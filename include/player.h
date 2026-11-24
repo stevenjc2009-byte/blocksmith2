@@ -43,7 +43,8 @@
 #define PLAYER_CURRENT 0.28f
 
 /* Ladders (row 5-10): the body is "on a ladder" when the block at its
- * feet is one (block_is_ladder()). There, out of water, walking into
+ * feet is one (block_is_ladder()), or the block above that: a ladder
+ * hung at head height is reached with no jump. There, out of water, walking into
  * something (a wall, the ladder's own wall) climbs at PLAYER_CLIMB_SPEED,
  * Minecraft's 0.1176 blocks a tick; otherwise it falls, but no faster
  * than PLAYER_LADDER_SLIDE, Minecraft's 0.15 a tick. A ladder breaks a
@@ -69,7 +70,8 @@ bool player_fits(const World *w, float x, float y, float z);
  * given, to the height of the top of that run of water. */
 bool player_in_water(const World *w, const Player *p, float *surface);
 
-/* Is the body on a ladder: is the block at its feet one (row 5-10)? */
+/* Is the body on a ladder: is the block at its feet one, or the block
+ * above that (a ladder hung at head height, row 5-10)? */
 bool player_on_ladder(const World *w, const Player *p);
 
 /* Stand the player in the middle of column (x, z), on its top solid block

@@ -218,10 +218,48 @@ static void ladder_climb(void)
     CHECK_EQ_INT(player_on_ladder(&s_w, &p), 0);
 }
 
+/* A ladder hung at head height (its bottom one up, on a wall two high,
+ * the cell at the feet air) is climbed too, and over onto the top: there
+ * is no jump button to get the feet onto it, and the wall is too high to
+ * hop (found on Azahar, row 5-10b). One higher than the head is not. */
+static void ladder_head_high(void)
+{
+    Player p = { 1.5f, (float)L, 0.5f, 0.0f, true };
+    float top;
+    int x, y, z;
+
+    test_world_cleared(&s_w);
+    for (z = -8; z <= 8; z++)
+        for (x = -8; x <= 8; x++) {
+            world_set(&s_w, x, L - 1, z, BLOCK_STONE);
+            for (y = L; y < L + 2; y++)
+                if (x >= -5 && x <= 0 && z >= -1 && z <= 1)
+                    world_set(&s_w, x, y, z, BLOCK_STONE);
+        }
+    world_set(&s_w, 1, L + 1, 0, BLOCK_LADDER);
+    CHECK_EQ_INT(player_on_ladder(&s_w, &p), 1);
+    top = p.y;
+    ladder_run(&p, -WALK, 0.0f, 45, &top, NULL);
+    CHECK_NEAR(p.y, (float)(L + 2), 1e-3f);
+    CHECK_EQ_INT(p.on_ground && p.x < 0.0f, 1);
+    CHECK_EQ_INT(player_on_ladder(&s_w, &p), 0);
+    /* The instrument: with no ladder the same walk stays on the floor. */
+    world_set(&s_w, 1, L + 1, 0, BLOCK_AIR);
+    p.x = 1.5f, p.y = (float)L, p.z = 0.5f, p.vy = 0.0f;
+    top = p.y;
+    ladder_run(&p, -WALK, 0.0f, 45, &top, NULL);
+    CHECK_NEAR(top, (float)L, 1e-4f);
+    /* Two up, above the head: out of reach. */
+    world_set(&s_w, 1, L + 2, 0, BLOCK_LADDER);
+    p.x = 1.5f, p.y = (float)L, p.z = 0.5f, p.vy = 0.0f;
+    CHECK_EQ_INT(player_on_ladder(&s_w, &p), 0);
+}
+
 void test_ladder_use(void)
 {
     ladder_place();
     ladder_falls();
     ladder_drops();
     ladder_climb();
+    ladder_head_high();
 }

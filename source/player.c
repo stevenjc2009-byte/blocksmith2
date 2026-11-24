@@ -133,9 +133,14 @@ bool player_in_water(const World *w, const Player *p, float *surface)
 
 bool player_on_ladder(const World *w, const Player *p)
 {
-    int y = down(p->y + EPS);
+    int x = down(p->x), y = down(p->y + EPS), z = down(p->z), k;
 
-    return y >= 0 && y < WORLD_HEIGHT && block_is_ladder(world_get(w, down(p->x), y, down(p->z)));
+    /* The feet's cell or the one above: a ladder hung at head height is
+     * reached too, with no jump button to get the feet onto it. */
+    for (k = 0; k < 2; k++, y++)
+        if (y >= 0 && y < WORLD_HEIGHT && block_is_ladder(world_get(w, x, y, z)))
+            return true;
+    return false;
 }
 
 /* In water the up speed eases toward a pull to the float height (slow and
