@@ -42,6 +42,7 @@ int main(void)
     test_tool();
     test_tool_craft();
     test_craft_table();
+    test_tool_digits();
     test_dropped();
     test_stacks();
     test_save_stacks();

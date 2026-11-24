@@ -273,6 +273,10 @@ static void test_wear_bar(void)
     CHECK_EQ_INT(px(s_pic, x0 + 4 + 17, y0 + 27), 0x80FF00);
     CHECK_EQ_INT(px(s_pic, x0 + 4 + 18, y0 + 27), 0x80FF00);
     CHECK_EQ_INT(px(s_pic, x0 + 4 + 19, y0 + 27), 0);
+    /* Rounded, not cut: 34 of 59 is 14.98 of 26, so 15 lit. */
+    hotbar_stack_draw_bgr8(s_pic, BW, BH, x0, y0, ITEM_WOOD_PICKAXE, 34);
+    CHECK_EQ_INT(px(s_pic, x0 + 4 + 14, y0 + 27), 0xD8FF00);
+    CHECK_EQ_INT(px(s_pic, x0 + 4 + 15, y0 + 27), 0);
     /* Anything else: the count, as before. */
     memset(s_pic, 0x55, sizeof s_pic);
     memcpy(s_ref, s_pic, sizeof s_pic);

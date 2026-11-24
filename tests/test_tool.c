@@ -217,6 +217,13 @@ static void test_drops(void)
     dropped_pop(&d, 0.5f, 64.0f, 0.5f, ITEM_STICK, 2);
     CHECK_EQ_INT(dropped_live(&d), 3);
     CHECK_EQ_INT(held_of(&d, ITEM_STICK), 5);
+    /* Even two worn ones that would fit in a stack together. */
+    dropped_pop(&d, 0.5f, 64.0f, 0.5f, ITEM_WOOD_SHOVEL, 3);
+    dropped_pop(&d, 0.5f, 64.0f, 0.5f, ITEM_WOOD_SHOVEL, 4);
+    CHECK_EQ_INT(dropped_live(&d), 5);
+    for (k = 0; k < DROPPED_MAX; k++)
+        if (d.d[k].live && d.d[k].id == ITEM_WOOD_SHOVEL)
+            d.d[k].live = false; /* out of the way of the pick-up below */
     /* Picked up into empty slots whole, one each. */
     for (k = 0; k < DROPPED_MAX; k++)
         d.d[k].age = 100.0f;
