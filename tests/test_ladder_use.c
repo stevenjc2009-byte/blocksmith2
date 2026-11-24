@@ -266,6 +266,11 @@ static void ladder_head_high(void)
     world_set(&s_w, 1, L + 2, 0, BLOCK_LADDER);
     p.x = 1.5f, p.y = (float)L, p.z = 0.5f, p.vy = 0.0f;
     CHECK_EQ_INT(player_on_ladder(&s_w, &p), 0);
+    /* One below the feet: not on it. The instrument: the feet in it, on. */
+    p.y = (float)(L + 3);
+    CHECK_EQ_INT(player_on_ladder(&s_w, &p), 0);
+    p.y = (float)(L + 2);
+    CHECK_EQ_INT(player_on_ladder(&s_w, &p), 1);
 }
 
 void test_ladder_use(void)
