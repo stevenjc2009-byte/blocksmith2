@@ -26,6 +26,9 @@ int main(void)
     test_break();
     test_place();
     test_hotbar();
+    test_bag();
+    test_save_bag();
+    test_playsave();
     test_font();
     test_fps();
     test_settings();

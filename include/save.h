@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "bag.h"
 #include "chunk.h"
 #include "gamemode.h"
 #include "hotbar.h"
@@ -20,7 +21,8 @@
  *   settings.dat               the view distance and the world played last
  *   worlds/<n>/world.dat       world n's seed, where the player stands and
  *                              looks, the hotbar, the time of day, the
- *                              weather, the game mode and death rule
+ *                              weather, the game mode and death rule,
+ *                              the bag
  *   worlds/<n>/name.dat        world n's name, if it was given one
  *   worlds/<n>/x<cx>z<cz>.chk  chunk (cx, cz) of world n, as it was changed
  *   backups/<n>/               world n's backup (row 2-07): its world.dat,
@@ -49,7 +51,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 61     /* world.dat (version 4, row 5-01) */
+#define SAVE_INFO_SIZE 88     /* world.dat (version 5, row 5-02) */
+#define SAVE_INFO_SIZE_V4 61  /* world.dat saved before row 5-02 */
 #define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
 #define SAVE_INFO_SIZE_V2 50  /* world.dat saved before row 3-06 */
 #define SAVE_INFO_SIZE_V1 46  /* world.dat saved before row 3-02 */
@@ -68,6 +71,8 @@ typedef struct {
     float daytime;                /* the time of day, 0 .. 1 (sky.h) */
     Weather weather;              /* raining, left and rng are kept (weather.h) */
     GameRules rules;              /* the game mode and death rule (gamemode.h) */
+    uint8_t bag[BAG_SLOTS];       /* each bag slot's block (row 5-02, bag.h) */
+    uint8_t version;              /* the version read; save_info_pack() ignores it */
 } SaveInfo;
 
 /* What settings.dat holds. */
@@ -108,7 +113,9 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 4 (SAVE_INFO_SIZE bytes), version 3
+/* Read world.dat's n bytes: version 5 (SAVE_INFO_SIZE bytes), version 4
+ * (SAVE_INFO_SIZE_V4, saved before row 5-02 with no bag, which reads as an
+ * empty one), version 3
  * (SAVE_INFO_SIZE_V3, saved before row 5-01 with no game mode, which reads
  * as survival with the NORMAL death rule), version 2 (SAVE_INFO_SIZE_V2,
  * saved before row 3-06 with no weather either, which reads as a new
@@ -119,7 +126,8 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * version or CRC is wrong, a number is not finite, the time of day is not
  * from 0 up to 1, the weather's spell is not over 0 and at most its
  * longest, the chosen slot is past the last, a slot holds no BLOCK_*, or
- * there is no such game mode or death rule. */
+ * there is no such game mode or death rule, or a bag slot holds no
+ * BLOCK_*. info->version says which version was read. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);

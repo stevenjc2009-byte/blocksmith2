@@ -119,6 +119,7 @@ static void sample_info(SaveInfo *info)
     info->daytime = 0.3125f;
     weather_init(&info->weather, info->seed);
     gamerules_new(&info->rules);
+    memset(info->bag, BLOCK_AIR, sizeof info->bag); /* row 5-02 */
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)

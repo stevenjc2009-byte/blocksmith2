@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include <math.h>
 
+#include "bag.h"
 #include "block.h"
 #include "blocktex.h"
 #include "camera.h"
@@ -17,6 +18,7 @@
 #include "mat4.h"
 #include "meshes.h"
 #include "player.h"
+#include "playsave.h"
 #include "save.h"
 #include "savebg.h"
 #include "saveui.h"
@@ -66,7 +68,9 @@
  * row 3-05). The meshes of the chunks a
  * change touches are rebuilt. The bottom screen is grass green with nine
  * block slots along its foot (grass, dirt, stone, then empty); tapping a
- * slot chooses it. SAVE in its top-right corner saves the world (saveui.h),
+ * slot chooses it. BAG, left of SAVE, opens the bag (bag.h, row 5-02): 27
+ * more slots above the hotbar, and two taps swap any two slots' blocks.
+ * SAVE in its top-right corner saves the world (saveui.h),
  * and so does an autosave every 3 minutes, closing the lid and HOME
  * (lidsave.h); a message says how it went, after the lid or HOME once the
  * game is back. The
@@ -99,9 +103,11 @@ static float s_daytime = SKY_NEW_WORLD; /* the time of day (sky.h) */
 static Weather s_weather; /* rain and snow (weather.h) */
 static WaterFlow s_flow;   /* flowing water (row 4-04, water_flow.h) */
 static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h) */
+static Bag s_bag;          /* the bag (row 5-02, bag.h) */
 
 /* The bottom screen: the settings screen while it is open, else grass green
- * with the hotbar along its foot, the SAVE button and the save message
+ * with the hotbar along its foot, the BAG tab (and the bag while open),
+ * the SAVE button and the save message
  * while it lasts; the frame counter in the top-left corner either way. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
  * calls it 240 wide and 320 tall), so the sizes are passed swapped. */
@@ -115,35 +121,24 @@ static void draw_bottom(const Hotbar *hb, int fps_shown)
     } else {
         fb_fill_bgr8(fb, fw * fh, 80, 150, 60);
         hotbar_draw_bgr8(fb, fh, fw, hb, s_atlas);
+        bag_draw_bgr8(fb, fh, fw, &s_bag, s_atlas);
         saveui_draw_bgr8(fb, fh, fw, osGetTime() < s_msg_until ? s_msg : SAVEUI_NONE);
     }
     fps_draw_bgr8(fb, fh, fw, fps_shown);
 }
 
-/* Save the game: the world's changed chunks, then world.dat (seed, where
- * the player stands and looks, the hotbar, the time of day), then
+/* Save the game: the world's changed chunks, then world.dat (playsave.h:
+ * where the player stands and looks, the hotbar, the bag, ...), then
  * settings.dat. True only if all of it was written; false too when the
  * world has no folder (the settings are still written). With bg the files
  * are written on a second thread (savebg.h): false then means the last
  * save is still to be collected, and nothing was done. */
-static bool save_game(const Player *p, const Camera *cam, const Hotbar *hb, bool bg)
+static bool save_game(const PlayParts *pp, bool bg)
 {
     SaveInfo info;
     SaveWorld *sw = s_saving ? &s_save : NULL;
-    int k;
 
-    info.seed = s_world.seed;
-    info.x = p->x;
-    info.y = p->y;
-    info.z = p->z;
-    info.yaw = cam->yaw;
-    info.pitch = cam->pitch;
-    for (k = 0; k < HOTBAR_SLOTS; k++)
-        info.hotbar[k] = (uint8_t)hb->block[k];
-    info.chosen = (uint8_t)hb->chosen;
-    info.daytime = s_daytime;
-    info.weather = s_weather;
-    info.rules = s_rules;
+    playsave_gather(pp, s_world.seed, &info);
     s_kept.view = s_settings.view;
     return bg ? savebg_start(&s_world, sw, &info, &s_kept) : savebg_now(&s_world, sw, &info, &s_kept);
 }
@@ -155,19 +150,12 @@ static void show_saved(bool ok)
     s_msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
-/* The game as it stands, for lidsave.h to save when the lid closes or HOME
- * is pressed (libctru calls it from aptMainLoop(), between frames). */
-typedef struct {
-    const Player *p;
-    const Camera *cam;
-    const Hotbar *hb;
-} Live;
-
+/* The game as it stands (ctx: its PlayParts), for lidsave.h to save when
+ * the lid closes or HOME is pressed (libctru calls it from aptMainLoop(),
+ * between frames). */
 static bool save_live(void *ctx)
 {
-    const Live *l = ctx;
-
-    return save_game(l->p, l->cam, l->hb, false);
+    return save_game(ctx, false);
 }
 
 int main(void)
@@ -176,7 +164,7 @@ int main(void)
     Camera cam = { 0.0f, 0.0f, 0.0f, 0.0f, -10.0f * PI / 180.0f };
     Player player;
     Hotbar hotbar;
-    Live live = { &player, &cam, &hotbar };
+    PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules };
     FpsCounter fps;
     Mat4 proj;
     SaveInfo info;
@@ -191,6 +179,7 @@ int main(void)
     gfxInitDefault();
     blocktex_build(s_atlas);
     hotbar_init(&hotbar);
+    bag_init(&s_bag);
     settings_init(&s_settings);
     /* The kept settings and the world played last, from the SD card. */
     s_kept.view = s_settings.view;
@@ -253,21 +242,11 @@ int main(void)
         return 1;
     }
     if (cont) {
-        player.x = info.x;
-        player.y = info.y;
-        player.z = info.z;
-        player.vy = 0.0f;
-        player.on_ground = false;
-        cam.yaw = info.yaw;
-        cam.pitch = info.pitch;
-        camera_turn(&cam, 0.0f, 0.0f); /* keeps them in range */
-        hotbar_load(&hotbar, info.hotbar, info.chosen);
-        s_daytime = info.daytime;
-        s_weather = info.weather;
+        playsave_restore(&live, &info);
     } else {
         weather_init(&s_weather, s_world.seed);
         player_spawn(&player, &s_world, sx, sz);
-        save_game(&player, &cam, &hotbar, false); /* so the new world can be carried on at once */
+        save_game(&live, false); /* so the new world can be carried on at once */
     }
     mat4_persp_tilt(&proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
 
@@ -343,7 +322,7 @@ int main(void)
                 if (saveui_hit(touch.px, touch.py)) {
                     wanted = true;
                     saved_at = osGetTime();
-                } else {
+                } else if (!bag_touch(&s_bag, &hotbar, touch.px, touch.py)) {
                     hotbar_tap(&hotbar, touch.px, touch.py);
                 }
             }
@@ -360,7 +339,7 @@ int main(void)
         }
         if (savebg_poll(&s_world, &ok)) /* a save written on the second thread */
             show_saved(ok);
-        if (wanted && save_game(&player, &cam, &hotbar, true))
+        if (wanted && save_game(&live, true))
             wanted = false;
         if (lidsave_back(&s_lid, &ok)) { /* back from the lid closed or HOME */
             show_saved(ok);
@@ -388,7 +367,7 @@ int main(void)
     }
 
     lidsave_hook_stop();
-    save_game(&player, &cam, &hotbar, false); /* START, or the system closing the game */
+    save_game(&live, false); /* START, or the system closing the game */
     save_world_close(&s_save);
     meshes_free();
     skydraw_exit();

@@ -138,6 +138,7 @@ static void sample_info(SaveInfo *info, uint32_t seed)
     info->daytime = 0.5f;
     weather_init(&info->weather, info->seed);
     gamerules_new(&info->rules);
+    memset(info->bag, BLOCK_AIR, sizeof info->bag); /* row 5-02 */
 }
 
 /* World 1's world.dat with seed seed. */

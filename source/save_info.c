@@ -9,9 +9,10 @@
 
 /* world.dat's packing (save.h): the seed, where the player stands and
  * looks, the hotbar, the time of day, the weather, the game mode and death
- * rule. Moved out of save.c whole (400-line rule, row 5-01). */
+ * rule, the bag. Moved out of save.c whole (400-line rule, row 5-01). */
 
-#define INFO_VERSION 4u /* world.dat, with the game mode (row 5-01) */
+#define INFO_VERSION 5u /* world.dat, with the bag (row 5-02) */
+#define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte */
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
 {
@@ -29,6 +30,7 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
     put32(out + 42 + HOTBAR_SLOTS, info->weather.rng);
     out[46 + HOTBAR_SLOTS] = (uint8_t)info->rules.mode;
     out[47 + HOTBAR_SLOTS] = (uint8_t)info->rules.death;
+    memcpy(out + BAG_AT, info->bag, BAG_SLOTS);
     seal_as(out, SAVE_INFO_SIZE, "BS2W", INFO_VERSION);
 }
 
@@ -38,10 +40,12 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     int k;
 
     if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
+        !(n == SAVE_INFO_SIZE_V4 && sealed_as(in, n, "BS2W", 4u)) &&
         !(n == SAVE_INFO_SIZE_V3 && sealed_as(in, n, "BS2W", 3u)) &&
         !(n == SAVE_INFO_SIZE_V2 && sealed_as(in, n, "BS2W", 2u)) &&
         !(n == SAVE_INFO_SIZE_V1 && sealed_as(in, n, "BS2W", 1u)))
         return false;
+    t.version = in[4];
     t.seed = get32(in + 8);
     t.x = get_float(in + 12);
     t.y = get_float(in + 16);
@@ -52,7 +56,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     t.chosen = in[32 + HOTBAR_SLOTS];
     t.daytime = n == SAVE_INFO_SIZE_V1 ? SKY_NEW_WORLD : get_float(in + 33 + HOTBAR_SLOTS);
     weather_init(&t.weather, t.seed);
-    if (n == SAVE_INFO_SIZE || n == SAVE_INFO_SIZE_V3) {
+    if (n == SAVE_INFO_SIZE || n == SAVE_INFO_SIZE_V4 || n == SAVE_INFO_SIZE_V3) {
         if (in[37 + HOTBAR_SLOTS] > 1)
             return false;
         t.weather.raining = in[37 + HOTBAR_SLOTS] == 1;
@@ -65,12 +69,19 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
             return false;
     }
     gamerules_new(&t.rules); /* saved before row 5-01: survival, NORMAL */
-    if (n == SAVE_INFO_SIZE) {
+    if (n == SAVE_INFO_SIZE || n == SAVE_INFO_SIZE_V4) {
         if (in[46 + HOTBAR_SLOTS] >= GAMEMODE_COUNT || in[47 + HOTBAR_SLOTS] >= DEATH_COUNT)
             return false;
         t.rules.mode = (GameMode)in[46 + HOTBAR_SLOTS];
         t.rules.death = (DeathRule)in[47 + HOTBAR_SLOTS];
         gamerules_settle(&t.rules);
+    }
+    memset(t.bag, BLOCK_AIR, sizeof t.bag); /* saved before row 5-02: empty */
+    if (n == SAVE_INFO_SIZE) {
+        memcpy(t.bag, in + BAG_AT, BAG_SLOTS);
+        for (k = 0; k < BAG_SLOTS; k++)
+            if (t.bag[k] >= BLOCK_COUNT)
+                return false;
     }
     if (!isfinite(t.x) || !isfinite(t.y) || !isfinite(t.z) || !isfinite(t.yaw) ||
         !isfinite(t.pitch) || t.chosen >= HOTBAR_SLOTS ||

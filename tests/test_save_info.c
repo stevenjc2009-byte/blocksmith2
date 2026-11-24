@@ -8,7 +8,7 @@
 #include "test.h"
 
 /* Row 2-04: world.dat packed and read back, and refused when it is wrong;
- * rows 2-06, 3-06 and 5-01: its older versions still read (split from
+ * rows 2-06, 3-06, 5-01 and 5-02: its older versions still read (split from
  * test_save.c, 400-line rule). */
 
 static void put32(uint8_t *p, uint32_t v)
@@ -42,6 +42,14 @@ static void sample_info(SaveInfo *info)
     weather_init(&info->weather, info->seed);
     info->rules.mode = GAMEMODE_SURVIVAL;
     info->rules.death = DEATH_KEEP_ITEMS; /* not a new world's, so a lost one shows */
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag[k] = (uint8_t)((k * 7 + 1) % BLOCK_COUNT);
+}
+
+/* The bag of a world.dat saved before row 5-02: empty. */
+static void no_bag(SaveInfo *info)
+{
+    memset(info->bag, BLOCK_AIR, sizeof info->bag);
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)
@@ -50,7 +58,7 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
            a->yaw == b->yaw && a->pitch == b->pitch &&
            memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
            a->daytime == b->daytime && a->rules.mode == b->rules.mode &&
-           a->rules.death == b->rules.death;
+           a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0;
 }
 
 static void test_info(void)
@@ -80,7 +88,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 5; i += i == 3 ? 2 : 1) { /* versions 1 to 3 at version 4's size, and 5 */
+    for (i = 1; i <= 6; i += i == 4 ? 2 : 1) { /* versions 1 to 4 at version 5's size, and 6 */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -140,6 +148,7 @@ static void test_info_v1(void)
     CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_NORMAL, 1);
     in.daytime = SKY_NEW_WORLD;
     gamerules_new(&in.rules);
+    no_bag(&in);
     CHECK_EQ_INT(info_equal(&in, &out), 1);
     old[4] = 2;
     reseal(old, sizeof old);
@@ -149,7 +158,7 @@ static void test_info_v1(void)
     CHECK_EQ_INT(save_info_unpack(buf, 0, &out), 0);
 }
 
-/* Row 5-01: world.dat version 4 keeps the game mode and death rule. */
+/* Row 5-01: world.dat keeps the game mode and death rule (from version 4). */
 static void test_info_rules(void)
 {
     static const uint8_t bad_mode[3] = { GAMEMODE_COUNT, 7, 255 };
@@ -159,11 +168,11 @@ static void test_info_rules(void)
     int m, d, kept = 0, refused = 0;
     size_t n;
 
-    CHECK_EQ_INT(SAVE_INFO_SIZE, 61);
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V4, 61);
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 4);
+    CHECK_EQ_INT(buf[4], 5);
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's
@@ -211,12 +220,13 @@ static void test_info_rules(void)
     CHECK_EQ_INT(out.weather.raining && out.weather.left == 33.5f && out.weather.rng == 0x12345678u,
                  1);
     gamerules_new(&in.rules);
+    no_bag(&in);
     CHECK_EQ_INT(info_equal(&in, &out), 1);
     /* Version 4 at version 3's size, and the sizes between: refused. */
     old[4] = 4;
     reseal(old, sizeof old);
     CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
-    for (n = SAVE_INFO_SIZE_V3 + 1; n < SAVE_INFO_SIZE; n++) {
+    for (n = SAVE_INFO_SIZE_V3 + 1; n < SAVE_INFO_SIZE_V4; n++) {
         buf[4] = 4;
         reseal(buf, n);
         CHECK_EQ_INT(save_info_unpack(buf, n, &out), 0);

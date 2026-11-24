@@ -37,15 +37,20 @@ static void add_if_missing(Hotbar *hb, int b)
         hb->block[empty] = b;
 }
 
-void hotbar_load(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
+void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
 {
     int i;
 
     for (i = 0; i < HOTBAR_SLOTS; i++) /* water cannot be held (rows 4-01, 4-04) */
         hb->block[i] = block_is_water(blocks[i]) ? BLOCK_AIR : blocks[i];
+    hb->chosen = chosen;
+}
+
+void hotbar_load(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
+{
+    hotbar_set(hb, blocks, chosen);
     add_if_missing(hb, BLOCK_TORCH); /* worlds from before row 3-03 */
     add_if_missing(hb, BLOCK_SAND);  /* and before row 4-01 */
-    hb->chosen = chosen;
 }
 
 int hotbar_slot_at(int x, int y)
@@ -107,16 +112,20 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
         }
 }
 
+void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int block,
+                           const uint32_t *atlas)
+{
+    ring(buf, w, h, x0, y0, HOTBAR_PITCH, 1, FRAME_GREY);
+    icon(buf, w, h, x0 + 1, y0 + 1, block, atlas);
+}
+
 void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const uint32_t *atlas)
 {
     int i;
 
-    for (i = 0; i < HOTBAR_SLOTS; i++) {
-        int x0 = HOTBAR_X0 + i * HOTBAR_PITCH;
-
-        ring(buf, w, h, x0, HOTBAR_Y0, HOTBAR_PITCH, 1, FRAME_GREY);
-        icon(buf, w, h, x0 + 1, HOTBAR_Y0 + 1, hb->block[i], atlas);
-    }
+    for (i = 0; i < HOTBAR_SLOTS; i++)
+        hotbar_slot_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->block[i],
+                              atlas);
     /* Last, so it lies over the neighbours' frames. */
     ring(buf, w, h, HOTBAR_X0 + hb->chosen * HOTBAR_PITCH - 1, HOTBAR_Y0 - 1, HOTBAR_PITCH + 2, 2,
          255);

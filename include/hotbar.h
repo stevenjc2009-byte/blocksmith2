@@ -35,6 +35,11 @@ void hotbar_init(Hotbar *hb);
  * it was. */
 void hotbar_load(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen);
 
+/* The hotbar a world saved with its bag kept (row 5-02, world.dat version
+ * 5 on): as it was, water taken out, nothing added (a torch or sand moved
+ * into the bag stays there). */
+void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen);
+
 /* The slot under bottom-screen point (x, y), or -1 if none. */
 int hotbar_slot_at(int x, int y);
 
@@ -51,5 +56,10 @@ int hotbar_block(const Hotbar *hb);
  * gets a white frame 2 pixels thick round it. Nothing outside the slots and
  * that white frame is touched. */
 void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const uint32_t *atlas);
+
+/* One slot as the hotbar draws them, HOTBAR_PITCH across from (x0, y0):
+ * its dark frame and block (row 5-02: the bag's slots too). */
+void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int block,
+                           const uint32_t *atlas);
 
 #endif

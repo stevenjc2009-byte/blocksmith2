@@ -57,7 +57,7 @@ static void test_kept(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 4); /* version 4 */
+    CHECK_EQ_INT(buf[4], 5); /* version 5 (row 5-02) */
     CHECK_EQ_INT(buf[37 + HOTBAR_SLOTS], 1);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.weather.raining, 1);
@@ -129,7 +129,7 @@ static void test_v2(void)
     old[4] = 3; /* version 3 at version 2's size */
     reseal(old, sizeof old);
     CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
-    buf[4] = 2; /* version 2 at version 4's size */
+    buf[4] = 2; /* version 2 at the newest version's size */
     reseal(buf, sizeof buf);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 0);
     for (n = SAVE_INFO_SIZE_V2 + 1; n < SAVE_INFO_SIZE_V3; n++) {
