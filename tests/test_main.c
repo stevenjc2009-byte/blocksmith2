@@ -60,6 +60,7 @@ int main(void)
     test_bed();
     test_bed_use();
     test_bed_sleep();
+    test_sneak();
     test_craft_page();
     test_dropped();
     test_stacks();

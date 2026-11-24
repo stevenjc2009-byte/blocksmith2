@@ -172,6 +172,7 @@ void test_door_use(void);      /* row 5-10: placing, breaking, opening and walki
 void test_bed(void);           /* row 5-10: the bed's ids, tiles, mesh and recipe */
 void test_bed_use(void);       /* row 5-10: placing, breaking and walking onto a bed */
 void test_bed_sleep(void);     /* row 5-10: sleeping, the bed spawn, world.dat version 9 */
+void test_sneak(void);         /* row 5-11: sneaking: slow, the eye lower, never off an edge */
 void test_craft_page(void);    /* row 5-10: the recipe list's second page */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
