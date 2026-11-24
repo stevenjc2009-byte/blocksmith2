@@ -47,21 +47,32 @@ static void sample_info(SaveInfo *info)
     info->health = 13; /* row 5-04: not a new world's either */
     info->food = 7;
     info->hunger = 21.5f;
+    for (k = 0; k < HOTBAR_SLOTS; k++) /* row 5-05: a different count in each */
+        info->hotbar_count[k] = info->hotbar[k] == BLOCK_AIR ? 0 : (uint8_t)(k * 7 % STACK_MAX + 1);
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag_count[k] = info->bag[k] == BLOCK_AIR ? 0 : (uint8_t)(k * 5 % STACK_MAX + 1);
 }
 
 /* The bag of a world.dat saved before row 5-02: empty. */
 static void no_bag(SaveInfo *info)
 {
     memset(info->bag, BLOCK_AIR, sizeof info->bag);
+    memset(info->bag_count, 0, sizeof info->bag_count);
 }
 
 /* Health and food of a world.dat saved before row 5-04: full, the
  * hunger clock at 0. */
 static void full_life(SaveInfo *info)
 {
+    int k;
+
     info->health = 20;
     info->food = 20;
     info->hunger = 0.0f;
+    for (k = 0; k < HOTBAR_SLOTS; k++) /* and no counts before row 5-05: full stacks */
+        info->hotbar_count[k] = info->hotbar[k] == BLOCK_AIR ? 0 : STACK_MAX;
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag_count[k] = info->bag[k] == BLOCK_AIR ? 0 : STACK_MAX;
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)
@@ -71,7 +82,9 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
            memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
            a->daytime == b->daytime && a->rules.mode == b->rules.mode &&
            a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0 &&
-           a->health == b->health && a->food == b->food && a->hunger == b->hunger;
+           a->health == b->health && a->food == b->food && a->hunger == b->hunger &&
+           memcmp(a->hotbar_count, b->hotbar_count, HOTBAR_SLOTS) == 0 &&
+           memcmp(a->bag_count, b->bag_count, BAG_SLOTS) == 0;
 }
 
 static void test_info(void)
@@ -101,7 +114,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 7; i += i == 5 ? 2 : 1) { /* versions 1 to 5 at version 6's size, and 7 */
+    for (i = 1; i <= 8; i += i == 6 ? 2 : 1) { /* versions 1 to 6 at version 7's size, and 8 */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -186,7 +199,7 @@ static void test_info_rules(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 6);
+    CHECK_EQ_INT(buf[4], 7);
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's

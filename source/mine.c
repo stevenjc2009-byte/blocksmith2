@@ -1,0 +1,116 @@
+#include "mine.h"
+
+#include "block.h"
+#include "blocktex.h"
+
+float mine_time(int block)
+{
+    if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
+        return -1.0f;
+    if (block == BLOCK_TORCH || block_is_plant(block))
+        return 0.0f;
+    switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
+    case BLOCK_SNOW:
+        return 0.3f; /* 0.2 */
+    case BLOCK_OAK_LEAVES:
+    case BLOCK_BIRCH_LEAVES:
+    case BLOCK_SPRUCE_LEAVES:
+    case BLOCK_DARK_OAK_LEAVES:
+    case BLOCK_JUNGLE_LEAVES:
+    case BLOCK_ACACIA_LEAVES:
+        return 0.3f; /* 0.2 */
+    case BLOCK_CACTUS:
+        return 0.6f; /* 0.4 */
+    case BLOCK_DIRT:
+    case BLOCK_SAND:
+    case BLOCK_RED_SAND:
+    case BLOCK_ICE:
+        return 0.75f; /* 0.5 */
+    case BLOCK_GRASS:
+    case BLOCK_SNOWY_GRASS:
+    case BLOCK_GRAVEL:
+        return 0.9f; /* 0.6 */
+    case BLOCK_SANDSTONE:
+        return 1.2f; /* 0.8 */
+    case BLOCK_TERRACOTTA:
+    case BLOCK_TERRACOTTA_WHITE:
+    case BLOCK_TERRACOTTA_YELLOW:
+    case BLOCK_TERRACOTTA_RED:
+    case BLOCK_TERRACOTTA_BROWN:
+        return 1.875f; /* 1.25 */
+    case BLOCK_STONE:
+        return 2.25f; /* 1.5 */
+    default: /* planks, logs, cobblestone: 2 */
+        return 3.0f;
+    }
+}
+
+void mine_init(Mine *m)
+{
+    m->active = false;
+    m->x = m->y = m->z = 0;
+    m->block = 0;
+    m->done = 0.0f;
+    m->gap = 0.0f;
+}
+
+bool mine_step(Mine *m, bool held, bool hit, int x, int y, int z, int block, float dt)
+{
+    float need = mine_time(block);
+
+    m->gap = m->gap > dt ? m->gap - dt : 0.0f;
+    if (!held || !hit || need < 0.0f) {
+        m->active = false;
+        m->done = 0.0f;
+        return false;
+    }
+    if (!m->active || m->x != x || m->y != y || m->z != z || m->block != block) {
+        m->active = true; /* a new block: start from nothing */
+        m->x = x;
+        m->y = y;
+        m->z = z;
+        m->block = block;
+        m->done = 0.0f;
+    }
+    if (m->gap > 0.0f)
+        return false;
+    m->done += dt;
+    if (m->done < need)
+        return false;
+    m->active = false;
+    m->done = 0.0f;
+    m->gap = MINE_GAP;
+    return true;
+}
+
+int mine_stage(const Mine *m)
+{
+    float need;
+    int s;
+
+    if (!m->active || m->done <= 0.0f) /* not dug yet: in the gap after a break */
+        return -1;
+    need = mine_time(m->block);
+    if (need <= 0.0f)
+        return -1;
+    s = (int)(m->done / need * MINE_STAGES);
+    return s < 0 ? 0 : s >= MINE_STAGES ? MINE_STAGES - 1 : s;
+}
+
+int mine_crack_build(const Mine *m, float t, MeshVertex out[MESH_BLOCK_VERTS])
+{
+    const float k = 1.0f + 2.0f * MINE_CRACK_GROW;
+    int stage = mine_stage(m), face, i;
+
+    if (stage < 0)
+        return 0;
+    for (face = 0; face < FACE_COUNT; face++)
+        mesh_face(out + face * MESH_FACE_VERTS, 0.0f, 0.0f, 0.0f, face, TILE_CRACK_0 + stage);
+    for (i = 0; i < MESH_BLOCK_VERTS; i++) { /* grown round the block's middle */
+        out[i].x = (float)m->x + 0.5f + (out[i].x - 0.5f) * k;
+        out[i].y = (float)m->y + 0.5f + (out[i].y - 0.5f) * k;
+        out[i].z = (float)m->z + 0.5f + (out[i].z - 0.5f) * k;
+        out[i].t = t;
+    }
+    return MESH_BLOCK_VERTS;
+}

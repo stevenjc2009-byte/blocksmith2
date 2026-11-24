@@ -35,8 +35,7 @@ static void start(void)
     s_started = true;
 }
 
-/* The block under the crosshair, if one is in reach. */
-static bool looked_at(const World *w, const Camera *cam, RayHit *hit)
+bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit)
 {
     float f[3];
 
@@ -52,8 +51,9 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 
     start();
     broke->block = BLOCK_AIR;
+    broke->above = BLOCK_AIR;
     held_swing(&s_held);
-    if (!looked_at(w, cam, &hit))
+    if (!hand_looked_at(w, cam, &hit))
         return true;
     b = world_get(w, hit.x, hit.y, hit.z);
     above = world_get(w, hit.x, hit.y + 1, hit.z);
@@ -65,21 +65,32 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->z = hit.z;
     t = light_brightness(light_world_level(w, hit.x, hit.y, hit.z));
     particles_burst(&s_bits, hit.x, hit.y, hit.z, b, b == BLOCK_TORCH ? 1.0f : t);
-    if ((above == BLOCK_TORCH || block_is_plant(above)) && world_get(w, hit.x, hit.y + 1, hit.z) != above)
+    if ((above == BLOCK_TORCH || block_is_plant(above)) && world_get(w, hit.x, hit.y + 1, hit.z) != above) {
         particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, above == BLOCK_TORCH ? 1.0f : t);
+        broke->above = above;
+    }
     s_lit_age = HAND_LIGHT_REFRESH;
     return meshes_rebuild_around(w, hit.x, hit.y, hit.z);
 }
 
-bool hand_place(World *w, const Camera *cam, const Player *player, int b)
+void hand_dig(void)
+{
+    start();
+    if (s_held.swing <= 0.0f)
+        held_swing(&s_held);
+}
+
+bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed)
 {
     RayHit hit;
     int x, y, z;
 
     start();
     held_swing(&s_held);
-    if (!looked_at(w, cam, &hit) || !place_block(w, player, &hit, b, &x, &y, &z))
+    *placed = false;
+    if (!hand_looked_at(w, cam, &hit) || !place_block(w, player, &hit, b, &x, &y, &z))
         return true;
+    *placed = true;
     s_lit_age = HAND_LIGHT_REFRESH;
     return meshes_rebuild_around(w, x, y, z);
 }

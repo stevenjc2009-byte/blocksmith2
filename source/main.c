@@ -29,6 +29,7 @@
 #include "start.h"
 #include "survival.h"
 #include "survive.h"
+#include "use.h"
 #include "terrain.h"
 #include "walk.h"
 #include "water_flow.h"
@@ -251,6 +252,7 @@ int main(void)
         weather_init(&s_weather, s_world.seed);
         player_spawn(&player, &s_world, sx, sz);
         survival_init(&s_survival, player.y);
+        use_new_world(&hotbar, &s_bag, &s_rules); /* survival: empty-handed */
         save_game(&live, false); /* so the new world can be carried on at once */
     }
     mat4_persp_tilt(&proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
@@ -320,7 +322,7 @@ int main(void)
                            block_to_chunk((int)floorf(player.z)), s_settings.view, 1))
             break; /* out of memory for a mesh */
         if (!s_settings.open) {
-            if (!bottom_dead(&bp) && !survive_hands(&sp, hidKeysDown()))
+            if (!bottom_dead(&bp) && !survive_hands(&sp, hidKeysDown(), hidKeysHeld() & ~stale, dt))
                 break; /* out of memory for a mesh */
             if (hidKeysDown() & KEY_TOUCH) {
                 touchPosition touch;
@@ -366,6 +368,7 @@ int main(void)
         skydraw(s_daytime, &s_weather, &s_world, &cam, &proj, &mvp, s_settings.view);
         meshes_draw(&mvp);
         hand_draw_bits(&cam, &mvp);
+        survive_draw(&sp, &mvp);
         meshes_draw_water(&mvp); /* see-through: after all it may show */
         hand_draw_held(&s_world, &cam, &proj, hotbar_block(&hotbar));
         gpu_frame_end();
@@ -379,6 +382,7 @@ int main(void)
     meshes_free();
     skydraw_exit();
     hand_exit();
+    survive_exit();
     gpu_exit();
     gfxExit();
     return 0;

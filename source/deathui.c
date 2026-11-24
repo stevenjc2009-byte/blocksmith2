@@ -27,7 +27,7 @@ void deathui_draw_bgr8(unsigned char *buf, int w, int h, DeathRule d)
         return;
     }
     centred(buf, w, h, DEATHUI_TITLE_Y, "YOU DIED", 3);
-    centred(buf, w, h, DEATHUI_NOTE_Y, d == DEATH_KEEP_ITEMS ? "ITEMS KEPT" : "ITEMS LOST", 2);
+    centred(buf, w, h, DEATHUI_NOTE_Y, d == DEATH_KEEP_ITEMS ? "ITEMS KEPT" : "ITEMS DROPPED", 2);
     bag_rect_bgr8(buf, w, h, DEATHUI_BUTTON_X, DEATHUI_BUTTON_Y, DEATHUI_BUTTON_W, DEATHUI_BUTTON_H,
                   SAVEUI_R, SAVEUI_G, SAVEUI_B);
     centred(buf, w, h, DEATHUI_BUTTON_Y + (DEATHUI_BUTTON_H - FONT_H * 2) / 2, "RESPAWN", 2);

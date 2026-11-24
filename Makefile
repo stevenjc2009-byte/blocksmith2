@@ -61,7 +61,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/village_apply.c source/village_cache.c source/village_ctx.c source/ruins.c source/worldgen.c \
 			source/water_flow.c source/water_rules.c \
 			source/trees.c source/trees_shape.c source/trees_plants.c source/blocktex_trees.c \
-			source/item.c source/survival.c source/hud.c source/deathui.c source/bottom.c source/use.c
+			source/item.c source/survival.c source/hud.c source/deathui.c source/bottom.c source/use.c source/mine.c source/dropped.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

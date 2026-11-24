@@ -3,11 +3,29 @@
 #include "block.h"
 #include "item.h"
 
-bool use_broke(Hotbar *hb, Bag *bag, const GameRules *r, uint32_t seed, int x, int y, int z,
-               int block)
+/* Pop n of id from the middle of cell (x, y, z): a drop's foot half its
+ * size under the middle. */
+static int pop(Dropped *d, int x, int y, int z, int id, int n)
 {
-    return r->mode == GAMEMODE_SURVIVAL && item_apple_drops(seed, x, y, z, block) &&
-           item_give(hb, bag, ITEM_APPLE);
+    if (id == BLOCK_AIR)
+        return 0;
+    dropped_pop(d, (float)x + 0.5f, (float)y + 0.5f - DROPPED_SIZE * 0.5f, (float)z + 0.5f, id,
+                n);
+    return 1;
+}
+
+int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
+              int above)
+{
+    int made = 0;
+
+    if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
+        return 0;
+    made += pop(d, x, y, z, item_drop_of(block), 1);
+    if (item_apple_drops(seed, x, y, z, block))
+        made += pop(d, x, y, z, ITEM_APPLE, 1);
+    made += pop(d, x, y + 1, z, item_drop_of(above), 1);
+    return made;
 }
 
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
@@ -17,8 +35,29 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
     if (food <= 0)
         return false;
     if (r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food))
-        hb->block[hb->chosen] = BLOCK_AIR;
+        hotbar_take(hb);
     return true;
+}
+
+void use_placed(Hotbar *hb, const GameRules *r)
+{
+    if (r->mode == GAMEMODE_SURVIVAL)
+        hotbar_take(hb);
+}
+
+void use_spill(Dropped *d, const Hotbar *hb, const Bag *bag, const GameRules *r, float x,
+               float y, float z)
+{
+    int s;
+
+    if (r->mode != GAMEMODE_SURVIVAL || r->death != DEATH_NORMAL)
+        return;
+    for (s = 0; s < HOTBAR_SLOTS; s++)
+        if (hb->block[s] != BLOCK_AIR)
+            dropped_pop(d, x, y, z, hb->block[s], hb->count[s]);
+    for (s = 0; s < BAG_SLOTS; s++)
+        if (bag->block[s] != BLOCK_AIR)
+            dropped_pop(d, x, y, z, bag->block[s], bag->count[s]);
 }
 
 void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
@@ -26,4 +65,10 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
     if (r->death == DEATH_NORMAL)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
+}
+
+void use_new_world(Hotbar *hb, Bag *bag, const GameRules *r)
+{
+    if (r->mode == GAMEMODE_SURVIVAL)
+        item_lose_all(hb, bag);
 }

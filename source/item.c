@@ -39,28 +39,71 @@ bool item_apple_drops(uint32_t seed, int x, int y, int z, int block)
     return h % ITEM_APPLE_CHANCE == 0;
 }
 
-bool item_give(Hotbar *hb, Bag *bag, int id)
+int item_drop_of(int block)
 {
-    int s;
+    switch (block) {
+    case BLOCK_GRASS:
+    case BLOCK_SNOWY_GRASS:
+        return BLOCK_DIRT;
+    case BLOCK_STONE:
+        return BLOCK_COBBLESTONE;
+    case BLOCK_OAK_LEAVES:
+    case BLOCK_BIRCH_LEAVES:
+    case BLOCK_SPRUCE_LEAVES:
+    case BLOCK_DARK_OAK_LEAVES:
+    case BLOCK_JUNGLE_LEAVES:
+    case BLOCK_ACACIA_LEAVES:
+    case BLOCK_SHORT_GRASS:
+    case BLOCK_FERN:
+    case BLOCK_DEAD_BUSH:
+    case BLOCK_ICE:
+        return BLOCK_AIR;
+    default:
+        if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
+            return BLOCK_AIR;
+        return block;
+    }
+}
 
-    for (s = 0; s < HOTBAR_SLOTS; s++)
-        if (hb->block[s] == BLOCK_AIR) {
-            hb->block[s] = id;
-            return true;
-        }
-    for (s = 0; s < BAG_SLOTS; s++)
-        if (bag->block[s] == BLOCK_AIR) {
-            bag->block[s] = id;
-            return true;
-        }
-    return false;
+/* Put up to n of id into slot (block, count): with fill, only onto a
+ * stack of id; without, only into an empty slot. Returns how many went in. */
+static int put(int *block, int *count, int id, int n, bool fill)
+{
+    int room;
+
+    if (fill ? *block != id : *block != BLOCK_AIR)
+        return 0;
+    room = STACK_MAX - (fill ? *count : 0);
+    room = room < n ? room : n;
+    if (room <= 0)
+        return 0;
+    *block = id;
+    *count = (fill ? *count : 0) + room;
+    return room;
+}
+
+int item_give_n(Hotbar *hb, Bag *bag, int id, int n)
+{
+    int given = 0, pass, s;
+
+    if (id == BLOCK_AIR || n <= 0)
+        return 0;
+    for (pass = 0; pass < 2; pass++) { /* onto stacks of id, then into empty slots */
+        for (s = 0; s < HOTBAR_SLOTS && given < n; s++)
+            given += put(&hb->block[s], &hb->count[s], id, n - given, pass == 0);
+        for (s = 0; s < BAG_SLOTS && given < n; s++)
+            given += put(&bag->block[s], &bag->count[s], id, n - given, pass == 0);
+    }
+    return given;
 }
 
 void item_lose_all(Hotbar *hb, Bag *bag)
 {
     int s;
 
-    for (s = 0; s < HOTBAR_SLOTS; s++)
+    for (s = 0; s < HOTBAR_SLOTS; s++) {
         hb->block[s] = BLOCK_AIR;
+        hb->count[s] = 0;
+    }
     bag_init(bag); /* empty, shut, nothing held */
 }

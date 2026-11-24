@@ -67,8 +67,10 @@ bool picker_touch(Picker *pk, Hotbar *hb, int x, int y)
     if (s < 0)
         return false;
     b = picker_block(pk->page * PICKER_PER_PAGE + s);
-    if (b != BLOCK_AIR)
+    if (b != BLOCK_AIR) {
         hb->block[hb->chosen] = b;
+        hb->count[hb->chosen] = 1; /* row 5-05: creative slots hold one */
+    }
     return true;
 }
 

@@ -1,24 +1,77 @@
 #include <3ds.h>
 
+#include "block.h"
 #include "chunk.h"
+#include "dropped.h"
+#include "gpu.h"
 #include "hand.h"
+#include "light.h"
 #include "meshes.h"
+#include "mine.h"
 #include "survive.h"
 #include "terrain.h"
 #include "use.h"
 
-bool survive_hands(const SurviveParts *sp, uint32_t down)
+static Dropped s_dropped;
+static Mine s_mine;
+static bool s_started;
+/* The drops' and the cracks' vertices, in linear memory for the GPU, made
+ * on first use (as hand.c's bits): with no memory nothing is drawn, but
+ * mining and picking up still work. */
+static MeshVertex *s_verts; /* DROPPED_VERTS_MAX + MESH_BLOCK_VERTS */
+/* The torch light of the block being dug, and the block it is for. */
+static float s_crack_t;
+static int s_crack_at[3];
+static bool s_crack_lit;
+
+static void start(void)
+{
+    if (s_started)
+        return;
+    dropped_init(&s_dropped);
+    mine_init(&s_mine);
+    s_started = true;
+}
+
+/* R held (or not) in a survival world: dig the block under the crosshair
+ * and, when its time is up, break it and drop what it drops. False only if
+ * a rebuild ran out of memory. */
+static bool dig(const SurviveParts *sp, bool held, float dt)
+{
+    RayHit hit = { 0 };
+    HandBroke broke;
+    bool seen = held && hand_looked_at(sp->world, sp->cam, &hit);
+    int b = seen ? world_get(sp->world, hit.x, hit.y, hit.z) : BLOCK_AIR;
+
+    if (held)
+        hand_dig();
+    if (!mine_step(&s_mine, held, seen, hit.x, hit.y, hit.z, b, dt))
+        return true;
+    if (!hand_break(sp->world, sp->cam, &broke))
+        return false;
+    use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
+              broke.above);
+    return true;
+}
+
+bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float dt)
 {
     HandBroke broke;
+    bool placed;
 
-    if (down & KEY_R) {
-        if (!hand_break(sp->world, sp->cam, &broke))
+    start();
+    if (sp->rules->mode == GAMEMODE_SURVIVAL) {
+        if (!dig(sp, (held & KEY_R) != 0, dt))
             return false;
-        use_broke(sp->hotbar, sp->bag, sp->rules, sp->world->seed, broke.x, broke.y, broke.z,
-                  broke.block);
+    } else if ((down & KEY_R) && !hand_break(sp->world, sp->cam, &broke)) {
+        return false; /* creative: at once, nothing drops */
     }
-    if ((down & KEY_L) && !use_food(sp->hotbar, sp->survival, sp->rules))
-        return hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar));
+    if ((down & KEY_L) && !use_food(sp->hotbar, sp->survival, sp->rules)) {
+        if (!hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar), &placed))
+            return false;
+        if (placed)
+            use_placed(sp->hotbar, sp->rules);
+    }
     return true;
 }
 
@@ -26,17 +79,65 @@ void survive_step(const SurviveParts *sp, float dt)
 {
     bool wet = player_in_water(sp->world, sp->player, NULL);
 
+    start();
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
+    dropped_step(&s_dropped, sp->world, dt);
+    if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))
+        dropped_pickup(&s_dropped, sp->hotbar, sp->bag, sp->player->x, sp->player->y,
+                       sp->player->z);
 }
 
 bool survive_respawn(const SurviveParts *sp, int view)
 {
     int sx = 0, sz = 0;
 
+    start();
+    use_spill(&s_dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
+              sp->player->z); /* where the player died */
+    mine_init(&s_mine);
     terrain_find_spawn(sp->world->seed, &sx, &sz); /* (0, 0) if none */
     if (!meshes_stream(sp->world, block_to_chunk(sx), block_to_chunk(sz), view, MESHES_ALL))
         return false;
     player_spawn(sp->player, sp->world, sx, sz);
     use_respawn(sp->hotbar, sp->bag, sp->survival, sp->rules, sp->player->y);
     return true;
+}
+
+/* The torch light for the cracks: worked out once for each block dug. */
+static float crack_light(const World *w)
+{
+    if (!s_crack_lit || s_mine.x != s_crack_at[0] || s_mine.y != s_crack_at[1] ||
+        s_mine.z != s_crack_at[2]) {
+        s_crack_t = light_brightness(light_world_level(w, s_mine.x, s_mine.y, s_mine.z));
+        s_crack_at[0] = s_mine.x;
+        s_crack_at[1] = s_mine.y;
+        s_crack_at[2] = s_mine.z;
+        s_crack_lit = true;
+    }
+    return s_crack_t;
+}
+
+void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
+{
+    int n;
+
+    start();
+    if (!s_verts)
+        s_verts = linearAlloc((DROPPED_VERTS_MAX + MESH_BLOCK_VERTS) * sizeof *s_verts);
+    if (!s_verts)
+        return;
+    n = dropped_build(&s_dropped, sp->cam, s_verts);
+    if (mine_stage(&s_mine) >= 0)
+        n += mine_crack_build(&s_mine, crack_light(sp->world), s_verts + n);
+    if (n > 0) { /* only the vertices written this frame */
+        GSPGPU_FlushDataCache(s_verts, n * sizeof *s_verts);
+        gpu_draw(s_verts, n, mvp);
+    }
+}
+
+void survive_exit(void)
+{
+    if (s_verts)
+        linearFree(s_verts);
+    s_verts = NULL;
 }

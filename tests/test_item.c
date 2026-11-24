@@ -73,31 +73,94 @@ static void test_give(void)
     Bag bag;
     int s;
 
-    hotbar_init(&hb); /* grass, dirt, stone, torch, sand, then empty */
+    hotbar_init(&hb); /* one each of grass, dirt, stone, torch, sand, then empty */
     bag_init(&bag);
-    CHECK_EQ_INT(item_give(&hb, &bag, ITEM_APPLE), 1);
-    CHECK_EQ_INT(hb.block[5], ITEM_APPLE); /* the first empty hotbar slot */
-    CHECK_EQ_INT(hb.block[4], BLOCK_SAND);
+    CHECK_EQ_INT(item_give_n(&hb, &bag, ITEM_APPLE, 1), 1);
+    CHECK_EQ_INT(hb.block[5] == ITEM_APPLE && hb.count[5] == 1, 1); /* the first empty slot */
+    CHECK_EQ_INT(hb.block[4] == BLOCK_SAND && hb.count[4] == 1, 1);
     CHECK_EQ_INT(bag.block[0], BLOCK_AIR);
     CHECK_EQ_INT(hb.chosen, 0); /* the chosen slot stays */
-    for (s = 0; s < HOTBAR_SLOTS; s++)
+    /* Onto the stack of the same, not into a new slot. */
+    CHECK_EQ_INT(item_give_n(&hb, &bag, ITEM_APPLE, 3), 3);
+    CHECK_EQ_INT(hb.count[5], 4);
+    CHECK_EQ_INT(hb.block[6], BLOCK_AIR);
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_DIRT, 10), 10);
+    CHECK_EQ_INT(hb.count[1], 11);
+    /* A stack fills to STACK_MAX and the rest goes to the first empty slot. */
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_DIRT, 60), 60);
+    CHECK_EQ_INT(hb.count[1], STACK_MAX);
+    CHECK_EQ_INT(hb.block[6] == BLOCK_DIRT && hb.count[6] == 7, 1);
+    /* More than a stack at once: two slots. */
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_GRAVEL, 100), 100);
+    CHECK_EQ_INT(hb.block[7] == BLOCK_GRAVEL && hb.count[7] == STACK_MAX, 1);
+    CHECK_EQ_INT(hb.block[8] == BLOCK_GRAVEL && hb.count[8] == 36, 1);
+    /* A stack in the bag is filled before an empty slot is used. */
+    hb.block[8] = BLOCK_AIR;
+    hb.count[8] = 0;
+    bag.block[4] = BLOCK_LOG;
+    bag.count[4] = 5;
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_LOG, 2), 2);
+    CHECK_EQ_INT(bag.count[4], 7);
+    CHECK_EQ_INT(hb.block[8], BLOCK_AIR);
+    /* The hotbar is full now: the rest goes to the first empty bag slot. */
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_SAND, 64), 64);
+    CHECK_EQ_INT(hb.count[4], STACK_MAX);
+    CHECK_EQ_INT(hb.block[8] == BLOCK_SAND && hb.count[8] == 1, 1); /* the one past a full stack */
+    CHECK_EQ_INT(item_give_n(&hb, &bag, ITEM_APPLE, 61), 61);
+    CHECK_EQ_INT(hb.count[5], STACK_MAX);
+    CHECK_EQ_INT(bag.block[0] == ITEM_APPLE && bag.count[0] == 1, 1);
+    /* All full: what fits goes in, the rest is left. */
+    for (s = 0; s < HOTBAR_SLOTS; s++) {
         hb.block[s] = BLOCK_STONE;
-    hb.block[2] = BLOCK_AIR;
-    CHECK_EQ_INT(item_give(&hb, &bag, ITEM_APPLE), 1);
-    CHECK_EQ_INT(hb.block[2], ITEM_APPLE);
-    /* A full hotbar: the first empty bag slot. */
-    bag.block[0] = BLOCK_LOG;
-    CHECK_EQ_INT(item_give(&hb, &bag, ITEM_APPLE), 1);
-    CHECK_EQ_INT(bag.block[1], ITEM_APPLE);
-    CHECK_EQ_INT(bag.block[2], BLOCK_AIR);
-    /* All full: nothing changes. */
-    for (s = 0; s < BAG_SLOTS; s++)
+        hb.count[s] = STACK_MAX;
+    }
+    hb.count[3] = 60;
+    for (s = 0; s < BAG_SLOTS; s++) {
         bag.block[s] = BLOCK_DIRT;
-    CHECK_EQ_INT(item_give(&hb, &bag, ITEM_APPLE), 0);
+        bag.count[s] = STACK_MAX;
+    }
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_STONE, 10), 4);
+    CHECK_EQ_INT(hb.count[3], STACK_MAX);
+    CHECK_EQ_INT(item_give_n(&hb, &bag, ITEM_APPLE, 1), 0);
     for (s = 0; s < HOTBAR_SLOTS; s++)
-        CHECK_EQ_INT(hb.block[s], s == 2 ? ITEM_APPLE : BLOCK_STONE);
+        CHECK_EQ_INT(hb.block[s] == BLOCK_STONE && hb.count[s] == STACK_MAX, 1);
     for (s = 0; s < BAG_SLOTS; s++)
-        CHECK_EQ_INT(bag.block[s], BLOCK_DIRT);
+        CHECK_EQ_INT(bag.block[s] == BLOCK_DIRT && bag.count[s] == STACK_MAX, 1);
+    /* Nothing for none, or for air. */
+    hb.block[0] = BLOCK_AIR;
+    hb.count[0] = 0;
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_STONE, 0), 0);
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_STONE, -3), 0);
+    CHECK_EQ_INT(item_give_n(&hb, &bag, BLOCK_AIR, 5), 0);
+    CHECK_EQ_INT(hb.block[0] == BLOCK_AIR && hb.count[0] == 0, 1);
+}
+
+static void test_drop_of(void)
+{
+    int b;
+
+    CHECK_EQ_INT(item_drop_of(BLOCK_GRASS), BLOCK_DIRT);
+    CHECK_EQ_INT(item_drop_of(BLOCK_SNOWY_GRASS), BLOCK_DIRT);
+    CHECK_EQ_INT(item_drop_of(BLOCK_STONE), BLOCK_COBBLESTONE);
+    CHECK_EQ_INT(item_drop_of(BLOCK_OAK_LEAVES), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_ACACIA_LEAVES), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_SHORT_GRASS), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_FERN), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_DEAD_BUSH), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_ICE), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_AIR), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_WATER), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(-1), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_COUNT), BLOCK_AIR);
+    CHECK_EQ_INT(item_drop_of(BLOCK_DIRT), BLOCK_DIRT);
+    CHECK_EQ_INT(item_drop_of(BLOCK_LOG), BLOCK_LOG);
+    CHECK_EQ_INT(item_drop_of(BLOCK_TORCH), BLOCK_TORCH);
+    CHECK_EQ_INT(item_drop_of(BLOCK_SAND), BLOCK_SAND);
+    /* Whatever drops, a slot can hold it and it is never water. */
+    for (b = 0; b < BLOCK_COUNT; b++) {
+        CHECK_EQ_INT(item_slot_ok(item_drop_of(b)), 1);
+        CHECK_EQ_INT(block_is_water(item_drop_of(b)), 0);
+    }
 }
 
 static void test_lose_all(void)
@@ -129,5 +192,6 @@ void test_item(void)
     test_ids();
     test_apple_drops();
     test_give();
+    test_drop_of();
     test_lose_all();
 }

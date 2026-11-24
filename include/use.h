@@ -5,31 +5,50 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "dropped.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "survival.h"
 
-/* What the hand does with items in a survival world (roadmap row 5-04),
- * and what respawning takes: the rules survive.c (3DS) follows round R, L
- * and RESPAWN. Pure C, no 3DS calls, so the PC tests run it. */
+/* What the hand does with items in a survival world (roadmap rows 5-04 and
+ * 5-05), and what dying and respawning take: the rules survive.c (3DS)
+ * follows round R, L and RESPAWN. Pure C, no 3DS calls, so the PC tests
+ * run it. A creative world never runs out of a block and gets no drops. */
 
 /* R broke block (x, y, z) of the world with this seed (BLOCK_AIR: nothing
- * broke). In a survival world, oak and dark oak leaves sometimes drop an
- * apple (item.h), which goes into the first empty slot, the hotbar's
- * before the bag's; with every slot full it is lost. True if one was
- * given. A creative world gets nothing. */
-bool use_broke(Hotbar *hb, Bag *bag, const GameRules *r, uint32_t seed, int x, int y, int z,
-               int block);
+ * broke), and with it `above`, a torch or plant that stood on it
+ * (BLOCK_AIR: none). In a survival world it drops what item_drop_of()
+ * says from the middle of the block, oak and dark oak leaves sometimes an
+ * apple too (item_apple_drops()), and `above` drops what it drops from
+ * the cell over it: drops to be picked up (dropped.h). Returns how many
+ * drops it made; 0 in a creative world. */
+int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
+              int above);
 
 /* L, with the chosen slot holding food: eaten if the player is alive in a
- * survival world and not full, which empties the slot. True whenever the
- * slot holds food, eaten or not, so L puts nothing in the world; false
- * for a block or an empty slot, which L places as before. */
+ * survival world and not full, which takes one from the slot. True
+ * whenever the slot holds food, eaten or not, so L puts nothing in the
+ * world; false for a block or an empty slot, which L places as before. */
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r);
 
+/* L put the chosen slot's block in the world: in a survival world that
+ * takes one from the slot (the last empties it). */
+void use_placed(Hotbar *hb, const GameRules *r);
+
+/* The player died with feet's middle at (x, y, z): in a survival world
+ * under the NORMAL death rule every hotbar and bag stack drops there, to
+ * be picked up again (use_respawn() then empties the slots). Nothing
+ * under KEEP ITEMS or ONE CHANCE. */
+void use_spill(Dropped *d, const Hotbar *hb, const Bag *bag, const GameRules *r, float x,
+               float y, float z);
+
 /* RESPAWN, the player stood again at y: under the NORMAL death rule every
- * slot is emptied (item.h: there are no dropped items to pick up yet);
- * KEEP ITEMS keeps them. Health and food are full again. */
+ * slot is emptied (use_spill() dropped them where the player died); KEEP
+ * ITEMS keeps them. Health and food are full again. */
 void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y);
+
+/* A new world: a survival one starts with nothing in the hotbar or the
+ * bag, as in Minecraft; a creative one keeps the starting blocks. */
+void use_new_world(Hotbar *hb, Bag *bag, const GameRules *r);
 
 #endif

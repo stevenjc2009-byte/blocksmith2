@@ -34,6 +34,10 @@ int main(void)
     test_bottom();
     test_save_life();
     test_use();
+    test_mine();
+    test_dropped();
+    test_stacks();
+    test_save_stacks();
     test_save_bag();
     test_playsave();
     test_font();

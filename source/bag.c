@@ -9,8 +9,10 @@ void bag_init(Bag *b)
 {
     int s;
 
-    for (s = 0; s < BAG_SLOTS; s++)
+    for (s = 0; s < BAG_SLOTS; s++) {
         b->block[s] = BLOCK_AIR;
+        b->count[s] = 0;
+    }
     b->open = false;
     b->held = BAG_NONE;
 }
@@ -19,8 +21,10 @@ void bag_load(Bag *b, const uint8_t blocks[BAG_SLOTS])
 {
     int s;
 
-    for (s = 0; s < BAG_SLOTS; s++) /* water cannot be held (rows 4-01, 4-04) */
+    for (s = 0; s < BAG_SLOTS; s++) { /* water cannot be held (rows 4-01, 4-04) */
         b->block[s] = block_is_water(blocks[s]) ? BLOCK_AIR : blocks[s];
+        b->count[s] = b->block[s] != BLOCK_AIR;
+    }
     b->open = false;
     b->held = BAG_NONE;
 }
@@ -39,11 +43,40 @@ bool bag_tab_hit(int x, int y)
            y < BAG_TAB_Y + BAG_TAB_H;
 }
 
-/* The block cell slot number s names: a bag slot or BAG_SLOTS + a hotbar
- * slot. */
-static int *cell(Bag *b, Hotbar *hb, int s)
+/* The block and count of slot number s: a bag slot or BAG_SLOTS + a
+ * hotbar slot. */
+static int *cell(Bag *b, Hotbar *hb, int s, int **count)
 {
-    return s >= BAG_SLOTS ? &hb->block[s - BAG_SLOTS] : &b->block[s];
+    if (s >= BAG_SLOTS) {
+        *count = &hb->count[s - BAG_SLOTS];
+        return &hb->block[s - BAG_SLOTS];
+    }
+    *count = &b->count[s];
+    return &b->block[s];
+}
+
+/* The second tap: slot p's stack onto slot q's. The same kind moves as
+ * many as fit; anything else swaps (row 5-05). */
+static void move_stack(int *p, int *pn, int *q, int *qn)
+{
+    int t;
+
+    if (*p == *q && *p != BLOCK_AIR) {
+        t = STACK_MAX - *qn < *pn ? STACK_MAX - *qn : *pn;
+        *qn += t;
+        *pn -= t;
+        if (*pn <= 0) {
+            *p = BLOCK_AIR;
+            *pn = 0;
+        }
+        return;
+    }
+    t = *p;
+    *p = *q;
+    *q = t;
+    t = *pn;
+    *pn = *qn;
+    *qn = t;
 }
 
 bool bag_touch(Bag *b, Hotbar *hb, int x, int y)
@@ -67,10 +100,9 @@ bool bag_touch(Bag *b, Hotbar *hb, int x, int y)
     } else if (b->held == BAG_NONE) {
         b->held = s;
     } else {
-        int *p = cell(b, hb, b->held), *q = cell(b, hb, s), t = *p;
+        int *pn, *qn, *p = cell(b, hb, b->held, &pn), *q = cell(b, hb, s, &qn);
 
-        *p = *q;
-        *q = t;
+        move_stack(p, pn, q, qn);
         b->held = BAG_NONE;
     }
     return true;
@@ -113,9 +145,12 @@ void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_
         return;
     bag_rect_bgr8(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD,
          BAG_ROWS * HOTBAR_PITCH + 2 * BAG_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    for (s = 0; s < BAG_SLOTS; s++)
-        hotbar_slot_draw_bgr8(buf, w, h, BAG_X0 + (s % BAG_COLS) * HOTBAR_PITCH,
-                              BAG_Y0 + (s / BAG_COLS) * HOTBAR_PITCH, b->block[s], atlas);
+    for (s = 0; s < BAG_SLOTS; s++) {
+        int x0 = BAG_X0 + (s % BAG_COLS) * HOTBAR_PITCH, y0 = BAG_Y0 + (s / BAG_COLS) * HOTBAR_PITCH;
+
+        hotbar_slot_draw_bgr8(buf, w, h, x0, y0, b->block[s], atlas);
+        hotbar_count_draw_bgr8(buf, w, h, x0, y0, b->count[s]);
+    }
     if (b->held >= BAG_SLOTS)
         bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (b->held - BAG_SLOTS) * HOTBAR_PITCH, HOTBAR_Y0);
     else if (b->held >= 0)

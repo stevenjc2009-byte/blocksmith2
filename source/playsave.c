@@ -1,5 +1,21 @@
 #include "playsave.h"
 
+#include "block.h"
+
+/* How many slot s holds once loaded: none when empty (water cannot be
+ * held, so a saved water slot loads empty), one in a creative world
+ * (it never runs out), else what was saved, or a full stack for a slot
+ * the load filled that was saved empty (a torch or sand added to a world
+ * from before rows 3-03 and 4-01). */
+static int loaded_count(int block, int saved, const GameRules *r)
+{
+    if (block == BLOCK_AIR)
+        return 0;
+    if (r->mode == GAMEMODE_CREATIVE)
+        return 1;
+    return saved > 0 ? saved : STACK_MAX;
+}
+
 void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
 {
     int k;
@@ -12,12 +28,16 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->pitch = pp->cam->pitch;
     for (k = 0; k < HOTBAR_SLOTS; k++)
         info->hotbar[k] = (uint8_t)pp->hotbar->block[k];
+    for (k = 0; k < HOTBAR_SLOTS; k++)
+        info->hotbar_count[k] = (uint8_t)pp->hotbar->count[k];
     info->chosen = (uint8_t)pp->hotbar->chosen;
     info->daytime = *pp->daytime;
     info->weather = *pp->weather;
     info->rules = *pp->rules;
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag[k] = (uint8_t)pp->bag->block[k];
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag_count[k] = (uint8_t)pp->bag->count[k];
     info->health = (uint8_t)pp->survival->health;
     info->food = (uint8_t)pp->survival->food;
     info->hunger = pp->survival->hunger;
@@ -26,6 +46,8 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
 
 void playsave_restore(const PlayParts *pp, const SaveInfo *info)
 {
+    int k;
+
     pp->player->x = info->x;
     pp->player->y = info->y;
     pp->player->z = info->z;
@@ -39,6 +61,11 @@ void playsave_restore(const PlayParts *pp, const SaveInfo *info)
     else
         hotbar_load(pp->hotbar, info->hotbar, info->chosen);
     bag_load(pp->bag, info->bag);
+    for (k = 0; k < HOTBAR_SLOTS; k++)
+        pp->hotbar->count[k] =
+            loaded_count(pp->hotbar->block[k], info->hotbar_count[k], &info->rules);
+    for (k = 0; k < BAG_SLOTS; k++)
+        pp->bag->count[k] = loaded_count(pp->bag->block[k], info->bag_count[k], &info->rules);
     *pp->daytime = info->daytime;
     *pp->weather = info->weather;
     survival_init(pp->survival, info->y);

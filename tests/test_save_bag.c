@@ -11,6 +11,7 @@
  * Version 6 (row 5-04, test_save_life.c) keeps it the same way. */
 
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte in world.dat */
+#define BAG_COUNT_AT (BAG_AT + BAG_SLOTS + 6 + HOTBAR_SLOTS) /* its counts (row 5-05) */
 
 static void put32(uint8_t *p, uint32_t v)
 {
@@ -45,6 +46,10 @@ static void sample(SaveInfo *info)
     info->rules.death = DEATH_ONE_CHANCE;
     for (k = 0; k < BAG_SLOTS; k++) /* every block there is, then again */
         info->bag[k] = (uint8_t)((k * 5 + 3) % BLOCK_COUNT);
+    for (k = 0; k < HOTBAR_SLOTS; k++) /* one of each (row 5-05) */
+        info->hotbar_count[k] = info->hotbar[k] != BLOCK_AIR;
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag_count[k] = info->bag[k] != BLOCK_AIR;
 }
 
 static void test_bag_kept(void)
@@ -57,19 +62,20 @@ static void test_bag_kept(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);
     CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE_V5);
     sample(&in);
-    in.version = 1; /* not packed: every file says 6 */
+    in.version = 1; /* not packed: every file says 7 */
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 6);
+    CHECK_EQ_INT(buf[4], 7);
     CHECK_EQ_INT(memcmp(buf + BAG_AT, in.bag, BAG_SLOTS), 0);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(memcmp(out.bag, in.bag, BAG_SLOTS), 0);
-    CHECK_EQ_INT(out.version, 6);
+    CHECK_EQ_INT(out.version, 7);
     CHECK_EQ_INT(out.rules.death, DEATH_ONE_CHANCE);
     CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS) == 0 && out.chosen == 3, 1);
     /* Water in a bag slot is a block like any other here: bag_load() takes
      * it out. */
     in.bag[9] = BLOCK_WATER;
+    in.bag_count[9] = 1;
     save_info_pack(&in, buf);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out) && out.bag[9] == BLOCK_WATER, 1);
     /* A bag slot with no such block, first, middle or last: refused, even
@@ -85,6 +91,7 @@ static void test_bag_kept(void)
     /* The highest block there is still reads. */
     memcpy(bad, buf, sizeof bad);
     bad[BAG_AT + 26] = BLOCK_COUNT - 1;
+    bad[BAG_COUNT_AT + 26] = 1;
     reseal(bad, sizeof bad);
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out) && out.bag[26] == BLOCK_COUNT - 1, 1);
 }
@@ -111,7 +118,7 @@ static void test_v4(void)
     CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_ONE_CHANCE, 1);
     CHECK_EQ_INT(out.seed == in.seed && out.chosen == 3 && out.daytime == 0.75f, 1);
     CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS), 0);
-    /* Version 5 at version 4's size, version 4 at version 6's, and the
+    /* Version 5 at version 4's size, version 4 at version 7's, and the
      * sizes between version 4's and 5's: refused. */
     old[4] = 5;
     reseal(old, sizeof old);

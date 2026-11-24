@@ -171,12 +171,12 @@ static void test_deathui_draw(void)
 {
     int x, y;
 
-    /* YOU DIED, ITEMS LOST, RESPAWN on its grey button. */
+    /* YOU DIED, ITEMS DROPPED, RESPAWN on its grey button. */
     fb_fill_bgr8(s_pic, BW * BH, 0, 0, 0);
     deathui_draw_bgr8(s_pic, BW, BH, DEATH_NORMAL);
     fb_fill_bgr8(s_ref, BW * BH, DEATHUI_R, DEATHUI_G, DEATHUI_B);
     centred(DEATHUI_TITLE_Y, "YOU DIED", 3);
-    centred(DEATHUI_NOTE_Y, "ITEMS LOST", 2);
+    centred(DEATHUI_NOTE_Y, "ITEMS DROPPED", 2);
     for (y = DEATHUI_BUTTON_Y; y < DEATHUI_BUTTON_Y + DEATHUI_BUTTON_H; y++)
         for (x = DEATHUI_BUTTON_X; x < DEATHUI_BUTTON_X + DEATHUI_BUTTON_W; x++)
             fb_put_bgr8(s_ref, BW, BH, x, y, SAVEUI_R, SAVEUI_G, SAVEUI_B);

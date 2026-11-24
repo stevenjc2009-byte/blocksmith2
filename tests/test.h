@@ -143,6 +143,10 @@ void test_flow_queue(void);
 void test_flow_world(void);
 void test_flow_mesh(void);
 void test_flow_swim(void);
+void test_mine(void);        /* row 5-05: mining takes time */
+void test_dropped(void);     /* row 5-05: drops to pick up */
+void test_stacks(void);      /* row 5-05: stacks in the slots */
+void test_save_stacks(void); /* row 5-05: world.dat version 7 */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

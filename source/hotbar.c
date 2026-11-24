@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "font.h"
 #include "framebuffer.h"
 #include "item.h"
 
@@ -19,6 +20,8 @@ void hotbar_init(Hotbar *hb)
     hb->block[2] = BLOCK_STONE;
     hb->block[3] = BLOCK_TORCH;
     hb->block[4] = BLOCK_SAND; /* row 4-01 */
+    for (i = 0; i < HOTBAR_SLOTS; i++)
+        hb->count[i] = hb->block[i] != BLOCK_AIR;
     hb->chosen = 0;
 }
 
@@ -34,16 +37,20 @@ static void add_if_missing(Hotbar *hb, int b)
         if (hb->block[i] == BLOCK_AIR && empty < 0)
             empty = i;
     }
-    if (empty >= 0)
+    if (empty >= 0) {
         hb->block[empty] = b;
+        hb->count[empty] = 1;
+    }
 }
 
 void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
 {
     int i;
 
-    for (i = 0; i < HOTBAR_SLOTS; i++) /* water cannot be held (rows 4-01, 4-04) */
+    for (i = 0; i < HOTBAR_SLOTS; i++) { /* water cannot be held (rows 4-01, 4-04) */
         hb->block[i] = block_is_water(blocks[i]) ? BLOCK_AIR : blocks[i];
+        hb->count[i] = hb->block[i] != BLOCK_AIR;
+    }
     hb->chosen = chosen;
 }
 
@@ -75,6 +82,18 @@ bool hotbar_tap(Hotbar *hb, int x, int y)
 int hotbar_block(const Hotbar *hb)
 {
     return hb->block[hb->chosen];
+}
+
+void hotbar_take(Hotbar *hb)
+{
+    int s = hb->chosen;
+
+    if (hb->block[s] == BLOCK_AIR)
+        return;
+    if (--hb->count[s] <= 0) {
+        hb->block[s] = BLOCK_AIR;
+        hb->count[s] = 0;
+    }
 }
 
 /* A square outline n pixels across from (x0, y0), t pixels thick. */
@@ -124,13 +143,31 @@ void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int
     icon(buf, w, h, x0 + 1, y0 + 1, block, atlas);
 }
 
+void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count)
+{
+    char text[4];
+    int x, y;
+
+    if (count <= 1)
+        return;
+    text[0] = (char)('0' + count / 10 % 10);
+    text[1] = (char)('0' + count % 10);
+    text[2] = 0;
+    x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, 1);
+    y = y0 + HOTBAR_PITCH - 3 - FONT_H;
+    font_draw_bgr8(buf, w, h, x + 1, y + 1, count >= 10 ? text : text + 1, 1, 0, 0, 0);
+    font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, 1, 255, 255, 255);
+}
+
 void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const uint32_t *atlas)
 {
     int i;
 
-    for (i = 0; i < HOTBAR_SLOTS; i++)
+    for (i = 0; i < HOTBAR_SLOTS; i++) {
         hotbar_slot_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->block[i],
                               atlas);
+        hotbar_count_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->count[i]);
+    }
     /* Last, so it lies over the neighbours' frames. */
     ring(buf, w, h, HOTBAR_X0 + hb->chosen * HOTBAR_PITCH - 1, HOTBAR_Y0 - 1, HOTBAR_PITCH + 2, 2,
          255);

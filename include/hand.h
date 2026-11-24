@@ -6,6 +6,7 @@
 #include "camera.h"
 #include "mat4.h"
 #include "player.h"
+#include "raycast.h"
 #include "world.h"
 
 /* What the player's hand does (roadmap row 3-05): R breaks the block under
@@ -22,11 +23,20 @@
 
 #define HAND_LIGHT_REFRESH 0.5f /* seconds */
 
-/* What hand_break() broke (row 5-04: leaves may drop an apple, use.h). */
+/* What hand_break() broke (rows 5-04 and 5-05: what it drops, use.h). */
 typedef struct {
     int block; /* BLOCK_AIR if nothing broke */
     int x, y, z;
+    int above; /* a torch or plant that stood on it and went too; BLOCK_AIR if none */
 } HandBroke;
+
+/* The block under the crosshair, if one is in reach (row 5-05: what R
+ * is digging). */
+bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit);
+
+/* R held on a block being dug (row 5-05): swing again whenever the last
+ * swing is over. */
+void hand_dig(void);
 
 /* R: swing, break the block under the crosshair (if one is in reach), throw
  * its bits (and a torch's that stood on it) and rebuild the chunks it
@@ -35,9 +45,10 @@ typedef struct {
 bool hand_break(World *w, const Camera *cam, HandBroke *broke);
 
 /* L: swing, put block b against the face under the crosshair (not inside
- * the player) and rebuild the chunks round the new block. False only if a
+ * the player) and rebuild the chunks round the new block; *placed says
+ * whether it went in (row 5-05: survival uses one up). False only if a
  * rebuild ran out of memory. */
-bool hand_place(World *w, const Camera *cam, const Player *player, int b);
+bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed);
 
 /* Move the swing and the bits on by dt seconds. */
 void hand_step(const World *w, float dt);

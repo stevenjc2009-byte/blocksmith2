@@ -1,4 +1,5 @@
 #include "blocktex_internal.h"
+#include "mine.h"
 
 /* Grass round the colour (r, g, b), with lighter and darker blades. */
 static uint32_t grass_blades(int x, int y, int r, int g, int b)
@@ -245,6 +246,43 @@ static uint32_t gravel_texel(int x, int y)
     return rgb(v, v, v + 2);
 }
 
+/* Row 5-05: the cracks on a block being mined (mine.h), stage 0 to 3, each
+ * with the lines of the stages before it and more: dark lines about a
+ * texel wide spreading from the middle, see-through between (alpha 0, as
+ * a plant's, so the block shows). */
+static const signed char k_crack[][5] = { /* stage, x0, y0, x1, y1 (texel corners) */
+    { 0, 8, 8, 4, 5 },  { 0, 8, 8, 12, 11 }, { 0, 8, 8, 9, 4 },
+    { 1, 4, 5, 1, 3 },  { 1, 12, 11, 15, 14 }, { 1, 9, 4, 12, 1 }, { 1, 8, 8, 4, 12 },
+    { 2, 1, 3, 0, 7 },  { 2, 4, 12, 1, 14 }, { 2, 4, 5, 5, 0 }, { 2, 12, 11, 15, 7 },
+    { 2, 9, 4, 7, 1 },
+    { 3, 4, 12, 6, 16 }, { 3, 15, 7, 16, 4 }, { 3, 12, 1, 14, 0 }, { 3, 15, 14, 12, 16 },
+    { 3, 1, 14, 0, 10 }, { 3, 8, 8, 11, 7 }, { 3, 11, 7, 13, 5 },
+};
+
+static uint32_t crack_texel(int stage, int x, int y)
+{
+    float px = (float)x + 0.5f, py = (float)y + 0.5f;
+    unsigned i;
+
+    for (i = 0; i < sizeof k_crack / sizeof k_crack[0]; i++) {
+        const signed char *s = k_crack[i];
+        float ax = s[1], ay = s[2], dx = (float)(s[3] - s[1]), dy = (float)(s[4] - s[2]);
+        float t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), ex, ey;
+
+        if (s[0] > stage)
+            continue;
+        t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+        ex = ax + t * dx - px;
+        ey = ay + t * dy - py;
+        if (ex * ex + ey * ey <= 0.55f * 0.55f) {
+            int d = wobble(hash3((uint32_t)x, (uint32_t)y, 90), 12);
+
+            return rgb(40 + d, 36 + d, 34 + d);
+        }
+    }
+    return 0u; /* see-through */
+}
+
 /* A loud check for tiles nothing uses yet. */
 static uint32_t missing_texel(int x, int y)
 {
@@ -282,6 +320,8 @@ static uint32_t tile_texel(int tile, int x, int y)
     case TILE_COBBLE:     return blocktex_cobble_texel(x, y);
     case TILE_MOSSY_COBBLE: return blocktex_mossy_cobble_texel(x, y);
     default:
+        if (tile >= TILE_CRACK_0 && tile < TILE_CRACK_0 + MINE_STAGES)
+            return crack_texel(tile - TILE_CRACK_0, x, y);
         if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_APPLE)
             return blocktex_tree_texel(tile, x, y);
         return missing_texel(x, y);

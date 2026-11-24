@@ -74,6 +74,12 @@ enum {
     /* Row 5-04: an item's icon (item.h), never on a block: see-through
      * round it like a plant (alpha 0 or 0xFF). */
     TILE_APPLE,
+    /* Row 5-05: the cracks on a block being mined, stage 0 to 3 (mine.h):
+     * dark lines, see-through between (alpha 0 or 0xFF, like a plant). */
+    TILE_CRACK_0,
+    TILE_CRACK_1,
+    TILE_CRACK_2,
+    TILE_CRACK_3,
     TILE_COUNT
 };
 

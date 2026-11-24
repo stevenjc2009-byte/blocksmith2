@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "gamemode.h"
 #include "hotbar.h"
+#include "mat4.h"
 #include "player.h"
 #include "survival.h"
 #include "world.h"
@@ -17,7 +18,13 @@
  * food in the chosen slot or else places its block, falls hurt and food
  * runs down (survival.h), and RESPAWN stands the player at the world's
  * spawn again. 3DS only (it calls hand.c and meshes.c); the rules it
- * follows are in survival.c, item.c and use.c, which the PC tests run. */
+ * follows are in survival.c, item.c and use.c, which the PC tests run.
+ *
+ * Row 5-05: in a survival world R is held on a block for its mining time
+ * (mine.h) while cracks spread over it, the block drops what it drops
+ * (dropped.h), walking into a drop picks it up, placing uses one from the
+ * stack, and dying under the NORMAL rule drops everything. A creative
+ * world still breaks a block at once on each press of R, with no drops. */
 
 typedef struct {
     World *world;
@@ -29,16 +36,25 @@ typedef struct {
     Survival *survival;
 } SurviveParts;
 
-/* R and L, as pressed this frame (down: hidKeysDown()), the player alive.
- * False only if a rebuild ran out of memory. */
-bool survive_hands(const SurviveParts *sp, uint32_t down);
+/* R and L over dt seconds, the player alive: down as pressed this frame
+ * (hidKeysDown()), held as held down (hidKeysHeld(), less keys left over
+ * from the start screens). False only if a rebuild ran out of memory. */
+bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float dt);
 
-/* Health and food over dt seconds, the player having moved. */
+/* Health and food over dt seconds, the player having moved; the drops
+ * move and, the player alive in a survival world, are picked up. */
 void survive_step(const SurviveParts *sp, float dt);
 
 /* RESPAWN: the items gone or kept by the death rule, the chunks round the
  * world's spawn made (view: the view distance), the player stood there
  * with health and food full. False only if out of memory for a mesh. */
 bool survive_respawn(const SurviveParts *sp, int view);
+
+/* Draw the drops and the cracks on the block being dug, in the world (mvp,
+ * with the world's fog): after meshes_draw(), before meshes_draw_water(). */
+void survive_draw(const SurviveParts *sp, const Mat4 *mvp);
+
+/* Free the drops' and cracks' vertex memory. */
+void survive_exit(void);
 
 #endif

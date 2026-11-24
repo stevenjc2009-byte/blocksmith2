@@ -22,7 +22,8 @@
  *   worlds/<n>/world.dat       world n's seed, where the player stands and
  *                              looks, the hotbar, the time of day, the
  *                              weather, the game mode and death rule,
- *                              the bag, health and food
+ *                              the bag, health and food, and how
+ *                              many each slot holds
  *   worlds/<n>/name.dat        world n's name, if it was given one
  *   worlds/<n>/x<cx>z<cz>.chk  chunk (cx, cz) of world n, as it was changed
  *   backups/<n>/               world n's backup (row 2-07): its world.dat,
@@ -51,7 +52,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 94     /* world.dat (version 6, row 5-04) */
+#define SAVE_INFO_SIZE 130    /* world.dat (version 7, row 5-05) */
+#define SAVE_INFO_SIZE_V6 94  /* world.dat saved before row 5-05 */
 #define SAVE_INFO_SIZE_V5 88  /* world.dat saved before row 5-04 */
 #define SAVE_INFO_SIZE_V4 61  /* world.dat saved before row 5-02 */
 #define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
@@ -75,6 +77,8 @@ typedef struct {
     uint8_t bag[BAG_SLOTS];       /* each bag slot's block (row 5-02, bag.h) */
     uint8_t health, food;         /* 0 .. SURVIVAL_MAX (row 5-04, survival.h) */
     float hunger;                 /* seconds towards the next food lost */
+    uint8_t hotbar_count[HOTBAR_SLOTS]; /* how many each slot holds (row 5-05) */
+    uint8_t bag_count[BAG_SLOTS];
     uint8_t version;              /* the version read; save_info_pack() ignores it */
 } SaveInfo;
 
@@ -116,7 +120,9 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 6 (SAVE_INFO_SIZE bytes), version 5
+/* Read world.dat's n bytes: version 7 (SAVE_INFO_SIZE bytes), version 6
+ * (SAVE_INFO_SIZE_V6, saved before row 5-05 with no stack counts, which
+ * read as STACK_MAX for every slot that holds something), version 5
  * (SAVE_INFO_SIZE_V5, saved before row 5-04 with no health or food,
  * which read as full, the hunger clock at 0), version 4
  * (SAVE_INFO_SIZE_V4, saved before row 5-02 with no bag, which reads as an
@@ -133,7 +139,9 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * longest, the chosen slot is past the last, a slot holds no BLOCK_*, or
  * there is no such game mode or death rule, or a bag slot holds no
  * BLOCK_*, or health or food is past SURVIVAL_MAX, or the hunger clock
- * is not from 0 up to SURVIVAL_HUNGER_S. A slot of the hotbar or bag may
+ * is not from 0 up to SURVIVAL_HUNGER_S, or a count is past STACK_MAX,
+ * or 0 for a slot that holds something, or not 0 for an empty one. A
+ * slot of the hotbar or bag may
  * hold an item (item.h) as well as a block. info->version says which
  * version was read. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);

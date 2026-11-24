@@ -58,8 +58,10 @@ static void game_played(Game *g)
     hotbar_init(&g->hotbar);
     g->hotbar.chosen = 6;
     bag_init(&g->bag);
-    for (s = 0; s < BAG_SLOTS; s += 4)
+    for (s = 0; s < BAG_SLOTS; s += 4) {
         g->bag.block[s] = BLOCK_LOG;
+        g->bag.count[s] = 1; /* row 5-05 */
+    }
     g->daytime = 0.875f;
     weather_init(&g->weather, 99u);
     g->weather.raining = true;
@@ -188,6 +190,41 @@ static void test_no_second_torch(void)
     CHECK_EQ_INT(count(&g, BLOCK_TORCH), 1);
 }
 
+/* Row 5-05: the counts go to world.dat and come back: as saved in a
+ * survival world, one each in a creative one (nothing runs out there),
+ * and a full stack for a slot saved with none. */
+static void test_counts(void)
+{
+    Game g;
+    SaveInfo info;
+
+    game_played(&g);
+    g.hotbar.count[0] = 12; /* grass */
+    g.hotbar.count[2] = STACK_MAX; /* stone */
+    g.bag.count[4] = 33; /* a log */
+    playsave_gather(&g.pp, 3u, &info);
+    info.version = 7;
+    CHECK_EQ_INT(info.hotbar_count[0] == 12 && info.hotbar_count[1] == 1, 1);
+    CHECK_EQ_INT(info.hotbar_count[2] == STACK_MAX && info.hotbar_count[5] == 0, 1);
+    CHECK_EQ_INT(info.bag_count[4] == 33 && info.bag_count[0] == 1 && info.bag_count[1] == 0, 1);
+    info.hotbar_count[3] = 0; /* the torch, saved with none */
+    info.bag[1] = BLOCK_WATER; /* cannot be held: loads empty */
+    info.bag_count[1] = 5;
+    game_new(&g);
+    playsave_restore(&g.pp, &info);
+    CHECK_EQ_INT(g.hotbar.count[0] == 12 && g.hotbar.count[1] == 1, 1);
+    CHECK_EQ_INT(g.hotbar.count[2] == STACK_MAX && g.hotbar.count[3] == STACK_MAX, 1);
+    CHECK_EQ_INT(g.hotbar.count[5] == 0 && g.hotbar.count[8] == 0, 1);
+    CHECK_EQ_INT(g.bag.count[4] == 33 && g.bag.count[0] == 1 && g.bag.count[2] == 0, 1);
+    CHECK_EQ_INT(g.bag.block[1] == BLOCK_AIR && g.bag.count[1] == 0, 1);
+    /* A creative world: one of each, whatever was saved. */
+    info.rules.mode = GAMEMODE_CREATIVE;
+    game_new(&g);
+    playsave_restore(&g.pp, &info);
+    CHECK_EQ_INT(g.hotbar.count[0] == 1 && g.hotbar.count[2] == 1 && g.bag.count[4] == 1, 1);
+    CHECK_EQ_INT(g.hotbar.count[5] == 0 && g.bag.count[1] == 0 && g.bag.count[2] == 0, 1);
+}
+
 /* hotbar_set() keeps the hotbar as saved: water out, nothing added. */
 static void test_hotbar_set(void)
 {
@@ -213,4 +250,5 @@ void test_playsave(void)
     test_restore();
     test_no_second_torch();
     test_hotbar_set();
+    test_counts();
 }

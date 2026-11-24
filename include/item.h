@@ -11,8 +11,8 @@
  * the slots' ids with the blocks (block.h), from ITEM_FIRST up, past every
  * block, so a hotbar or bag byte in world.dat is one or the other. An item
  * is never put in the world (place.c turns down every id that is not a
- * block). Each slot holds one item: eating an apple empties its slot. Pure
- * C, no 3DS calls, so the PC tests run it. */
+ * block). Items stack like blocks (row 5-05, hotbar.h): eating an apple
+ * takes one. Pure C, no 3DS calls, so the PC tests run it. */
 
 #define ITEM_FIRST 64 /* past BLOCK_COUNT (49), with room for blocks to come */
 
@@ -44,12 +44,22 @@ int item_tile(int id);
  * hash of the seed and the place picks: the same every time. */
 bool item_apple_drops(uint32_t seed, int x, int y, int z, int block);
 
-/* Put id in the first empty hotbar slot, else the first empty bag slot.
- * False, with nothing changed, if every slot is full. */
-bool item_give(Hotbar *hb, Bag *bag, int id);
+/* What breaking block in a survival world drops (row 5-05), as in
+ * Minecraft by hand: grass (and snowy grass) dirt, stone cobblestone;
+ * leaves, short grass, ferns, dead bushes and ice nothing (BLOCK_AIR);
+ * air and water nothing; anything else itself. (Apples from leaves come
+ * by item_apple_drops().) */
+int item_drop_of(int block);
+
+/* Give n of id (row 5-05): onto stacks of id that are not full, the
+ * hotbar's in slot order then the bag's, then into empty slots the same
+ * way, STACK_MAX at most in each. Returns how many went in (n when there
+ * was room for all); the rest is left to the caller. */
+int item_give_n(Hotbar *hb, Bag *bag, int id, int n);
 
 /* Empty every hotbar and bag slot, and shut the bag, letting go of any
- * held slot: what dying does under the NORMAL death rule (gamemode.h). */
+ * held slot: what dying does under the NORMAL death rule (gamemode.h),
+ * once use_spill() has dropped them (row 5-05). */
 void item_lose_all(Hotbar *hb, Bag *bag);
 
 #endif

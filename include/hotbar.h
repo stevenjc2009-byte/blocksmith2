@@ -18,17 +18,25 @@
 #define HOTBAR_X0 ((320 - HOTBAR_SLOTS * HOTBAR_PITCH) / 2) /* 7: centred */
 #define HOTBAR_Y0 (240 - HOTBAR_PITCH - 6)                  /* 200 */
 
+/* Row 5-05: a slot holds a stack of up to STACK_MAX of one block or item.
+ * Its count is 0 for an empty slot (BLOCK_AIR), else 1 .. STACK_MAX; it is
+ * drawn small in the slot's bottom right when more than 1. A creative
+ * world's slots hold 1 each (nothing is used up there). */
+#define STACK_MAX 64
+
 typedef struct {
     int block[HOTBAR_SLOTS]; /* BLOCK_AIR: an empty slot */
+    int count[HOTBAR_SLOTS]; /* how many (row 5-05) */
     int chosen;              /* 0 .. HOTBAR_SLOTS - 1 */
 } Hotbar;
 
 /* Grass, dirt, stone, a torch (row 3-03) and sand (row 4-01) in the first
- * five slots, the rest empty, the first slot chosen. */
+ * five slots, one of each, the rest empty, the first slot chosen. */
 void hotbar_init(Hotbar *hb);
 
 /* The hotbar a saved world kept: its slots' blocks and chosen slot (checked
- * by save.c). Water in a slot is taken out (row 4-01: it cannot be held).
+ * by save.c), one of each (playsave.c then sets the counts). Water in a
+ * slot is taken out (row 4-01: it cannot be held).
  * A world saved before torches came (row 3-03) gets one in its first empty
  * slot, so every world can have them, and then the same for sand (row
  * 4-01); a hotbar that already holds one, or has no empty slot, is kept as
@@ -49,6 +57,11 @@ bool hotbar_tap(Hotbar *hb, int x, int y);
 /* The chosen slot's block (BLOCK_AIR if that slot is empty). */
 int hotbar_block(const Hotbar *hb);
 
+/* Take one from the chosen slot's stack (row 5-05: placed or eaten in a
+ * survival world); the last one taken empties it. Nothing for an empty
+ * slot. */
+void hotbar_take(Hotbar *hb);
+
 /* Draw the hotbar into the bottom screen's picture: BGR8, w x h seen
  * (320 x 240), kept the way fb_put_bgr8() describes. atlas is the block
  * picture from blocktex_build(). Each slot has a dark frame round its
@@ -61,5 +74,10 @@ void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const 
  * its dark frame and block (row 5-02: the bag's slots too). */
 void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int block,
                            const uint32_t *atlas);
+
+/* A stack's count over the slot at (x0, y0), as hotbar_slot_draw_bgr8()
+ * draws it (row 5-05): white digits at scale 1 with a dark shadow, in the
+ * slot's bottom right. Nothing for a count of 1 or less. */
+void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count);
 
 #endif

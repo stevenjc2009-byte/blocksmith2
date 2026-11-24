@@ -15,8 +15,10 @@
  * lets go. Tapping the held slot again, or anywhere that is not a slot or
  * a button, just lets go. While the bag is open, hotbar taps move blocks
  * and do not choose; the game goes on (walking, R and L) all the while.
- * The bag is saved with the world. Slots hold one kind of block each, with
- * no counts yet (mining that drops what it breaks comes with row 5-05).
+ * The bag is saved with the world. Each slot holds a stack of one kind of
+ * block or item (row 5-05, hotbar.h): the second tap swaps two stacks, or,
+ * when both hold the same kind, moves as many of the held stack onto the
+ * other as fit there (STACK_MAX), the rest staying where it was.
  * Pure C, no 3DS calls, so the PC tests can run it.
  *
  * Bottom-screen points are as the touch screen reports them: x 0..319 from
@@ -46,6 +48,7 @@
 
 typedef struct {
     int block[BAG_SLOTS]; /* BLOCK_AIR: an empty slot */
+    int count[BAG_SLOTS]; /* how many (row 5-05, hotbar.h) */
     bool open;
     int held; /* the slot the first tap held, or BAG_NONE */
 } Bag;
@@ -54,7 +57,7 @@ typedef struct {
 void bag_init(Bag *b);
 
 /* The bag a saved world kept: shut, nothing held, water taken out (it
- * cannot be held). */
+ * cannot be held), one in each slot (playsave.c then sets the counts). */
 void bag_load(Bag *b, const uint8_t blocks[BAG_SLOTS]);
 
 /* The bag's slot under (x, y), 0 .. BAG_SLOTS - 1, or -1 if none. Where
@@ -70,7 +73,8 @@ bool bag_tab_hit(int x, int y);
  * leaves it for the hotbar. */
 bool bag_touch(Bag *b, Hotbar *hb, int x, int y);
 
-/* Draw the tab, and while open the panel, the bag's slots and the gold
+/* Draw the tab, and while open the panel, the bag's slots (their counts,
+ * hotbar_count_draw_bgr8()) and the gold
  * frame round the held slot (a hotbar slot's too, so draw after the
  * hotbar), into the bottom screen's picture: BGR8, w x h seen (320 x 240),
  * kept the way fb_put_bgr8() describes. atlas is blocktex_build()'s.

@@ -11,7 +11,8 @@
 
 /* Row 5-04: world.dat version 6 keeps health, food and the hunger clock,
  * and a slot may hold an item; a version 5 file (saved before it) reads
- * with both bars full. */
+ * with both bars full. Row 5-05 put the stack counts after them, as
+ * version 7 (test_save_stacks.c). */
 
 #define BAG_AT (48 + HOTBAR_SLOTS)
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
@@ -60,9 +61,16 @@ static void sample(SaveInfo *info)
         info->bag[k] = BLOCK_AIR;
     info->bag[4] = ITEM_APPLE;
     info->bag[5] = BLOCK_LOG;
+    info->bag[20] = BLOCK_DIRT;
     info->health = 7;
     info->food = 13;
     info->hunger = 33.5f;
+    for (k = 0; k < HOTBAR_SLOTS; k++) /* row 5-05 */
+        info->hotbar_count[k] = info->hotbar[k] != BLOCK_AIR;
+    for (k = 0; k < BAG_SLOTS; k++)
+        info->bag_count[k] = info->bag[k] != BLOCK_AIR;
+    info->bag_count[4] = 2;
+    info->bag_count[5] = 64;
 }
 
 /* buf with byte at set to v and the CRC put right: does it read? */
@@ -93,15 +101,16 @@ static void test_life_kept(void)
     SaveInfo in, out;
     uint8_t buf[SAVE_INFO_SIZE];
 
-    CHECK_EQ_INT(SAVE_INFO_SIZE, 94);
-    CHECK_EQ_INT(LIFE_AT + 6 + 4, SAVE_INFO_SIZE);
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V6, 94);
+    CHECK_EQ_INT(LIFE_AT + 6 + 4, SAVE_INFO_SIZE_V6);
+    CHECK_EQ_INT(LIFE_AT + 6 + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 6);
+    CHECK_EQ_INT(buf[4], 7);
     CHECK_EQ_INT(buf[LIFE_AT] == 7 && buf[LIFE_AT + 1] == 13, 1);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 6);
+    CHECK_EQ_INT(out.version, 7);
     CHECK_EQ_INT(out.health == 7 && out.food == 13 && out.hunger == 33.5f, 1);
     /* An apple in a slot of each reads back as one. */
     CHECK_EQ_INT(out.hotbar[7] == ITEM_APPLE && out.chosen == 7, 1);
@@ -152,14 +161,14 @@ static void test_v5(void)
     CHECK_EQ_INT(out.bag[5] == BLOCK_LOG && out.bag[4] == BLOCK_DIRT, 1);
     CHECK_EQ_INT(out.rules.death == DEATH_KEEP_ITEMS && out.chosen == 7, 1);
     /* Version 6 at version 5's size, version 5 at version 6's, and the
-     * sizes between: refused. */
+     * sizes between: refused (version 7, row 5-05: test_save_stacks.c). */
     old[4] = 6;
     reseal(old, sizeof old);
     CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
     buf[4] = 5;
-    reseal(buf, sizeof buf);
-    CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 0);
-    for (n = SAVE_INFO_SIZE_V5 + 1; n < SAVE_INFO_SIZE; n++) {
+    reseal(buf, SAVE_INFO_SIZE_V6);
+    CHECK_EQ_INT(save_info_unpack(buf, SAVE_INFO_SIZE_V6, &out), 0);
+    for (n = SAVE_INFO_SIZE_V5 + 1; n < SAVE_INFO_SIZE_V6; n++) {
         buf[4] = 6;
         reseal(buf, n);
         CHECK_EQ_INT(save_info_unpack(buf, n, &out), 0);
