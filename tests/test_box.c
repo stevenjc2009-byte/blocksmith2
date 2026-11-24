@@ -74,19 +74,25 @@ static void test_store(void)
     CHECK_EQ_INT(box_at(&s_a, 1, 2, -3) == NULL, 1);
     CHECK_EQ_INT(box_at(&s_a, 1, 1, 3) == NULL, 1);
     CHECK_EQ_INT(box_used(&s_a), 2);
+    a->burn = 5;
+    a->burn_max = 6;
+    a->cook = 7;
     box_free(a);
     CHECK_EQ_INT(box_at(&s_a, 1, 2, 3) == NULL, 1);
     CHECK_EQ_INT(box_at(&s_a, -1, 2, -3) == b, 1);
     CHECK_EQ_INT(box_used(&s_a), 1);
     CHECK_EQ_INT(a->block[26] == BLOCK_AIR && a->count[26] == 0, 1);
+    CHECK_EQ_INT(a->burn == 0 && a->burn_max == 0 && a->cook == 0, 1); /* no fire left */
     /* A Box made again where one was let go starts empty, even if its
      * slots were left holding something. */
     a = box_get(&s_a, 7, 7, 7);
     a->block[0] = BLOCK_STONE;
     a->count[0] = 5;
+    a->burn = a->burn_max = a->cook = 9;
     a->used = false;
     a = box_get(&s_a, 8, 8, 8);
     CHECK_EQ_INT(a != NULL && box_empty(a) && a->count[0] == 0, 1);
+    CHECK_EQ_INT(a->burn == 0 && a->burn_max == 0 && a->cook == 0, 1); /* a new furnace is cold */
     /* Up to BOX_MAX, then no more; the ones there still found. */
     box_init(&s_a);
     for (i = 0; i < BOX_MAX; i++)

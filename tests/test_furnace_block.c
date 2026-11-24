@@ -98,6 +98,7 @@ static void test_tiles(void)
 {
     static const int tiles[3] = { TILE_FURNACE_TOP, TILE_FURNACE_SIDE, TILE_FURNACE_FRONT };
     int i, j, x, y, bad = 0, dark = 0, out = 0, half = 0, black = 0;
+    int frame = 0, body = 0, edge = 0, rim = 0;
 
     blocktex_build(s_atlas);
     for (i = 0; i < 3; i++) {
@@ -128,6 +129,14 @@ static void test_tiles(void)
         for (x = 4; x <= 11; x++)
             dark += red(texel(TILE_FURNACE_FRONT, x, y)) < 60 && red(texel(TILE_FURNACE_SIDE, x, y)) > 80;
     CHECK_EQ_INT(dark, 3 * 8);
+    /* A side's frame, all four edges, darker than the stone it holds. */
+    for (i = 0; i < BLOCKTEX_TILE; i++) {
+        frame += red(texel(TILE_FURNACE_SIDE, i, 0)) < 100 && red(texel(TILE_FURNACE_SIDE, i, 15)) < 100;
+        frame += red(texel(TILE_FURNACE_SIDE, 0, i)) < 100 && red(texel(TILE_FURNACE_SIDE, 15, i)) < 100;
+        body += i > 0 && i < 15 && red(texel(TILE_FURNACE_SIDE, i, 8)) > 110;
+    }
+    CHECK_EQ_INT(frame, 2 * BLOCKTEX_TILE);
+    CHECK_EQ_INT(body, BLOCKTEX_TILE - 2);
     /* Charcoal: a black lump, cut out round it. */
     for (y = 0; y < BLOCKTEX_TILE; y++)
         for (x = 0; x < BLOCKTEX_TILE; x++) {
@@ -142,6 +151,19 @@ static void test_tiles(void)
     CHECK_EQ_INT(texel(TILE_CHARCOAL, 0, 0) & 0xFF, 0);
     CHECK_EQ_INT(texel(TILE_CHARCOAL, 8, 8) & 0xFF, 0xFF);
     CHECK_EQ_INT(black * 10 > (256 - out) * 8, 1); /* most of it near black, a few glints */
+    /* Where the lump meets the clear, a near-black outline (14, 12, 12). */
+    for (y = 1; y < BLOCKTEX_TILE - 1; y++)
+        for (x = 1; x < BLOCKTEX_TILE - 1; x++) {
+            uint32_t c = texel(TILE_CHARCOAL, x, y);
+            int by = (texel(TILE_CHARCOAL, x - 1, y) & 0xFF) == 0 || (texel(TILE_CHARCOAL, x + 1, y) & 0xFF) == 0 ||
+                     (texel(TILE_CHARCOAL, x, y - 1) & 0xFF) == 0 || (texel(TILE_CHARCOAL, x, y + 1) & 0xFF) == 0;
+
+            if ((c & 0xFF) == 0xFF && by) {
+                edge++;
+                rim += red(c) == 14 && green(c) == 12 && blue(c) == 12;
+            }
+        }
+    CHECK_EQ_INT(edge > 10 && rim == edge, 1);
     CHECK_EQ_INT(item_tile(ITEM_CHARCOAL), TILE_CHARCOAL);
     CHECK_EQ_INT(item_is(ITEM_CHARCOAL), 1);
     CHECK_EQ_INT(item_count_max(ITEM_CHARCOAL), STACK_MAX);

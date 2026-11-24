@@ -124,6 +124,8 @@ static void test_open(void)
         CHECK_EQ_INT(open_at(b, 1, 2, b), 1);
         CHECK_EQ_INT(c->open && c->oven && c->z == b, 1);
     }
+    chest_init(c); /* shut, and no furnace's screen left over */
+    CHECK_EQ_INT(c->open || c->oven, 0);
     /* A chest after it: a chest's screen. */
     CHECK_EQ_INT(open_at(BLOCK_CHEST, 1, 2, 3), 1);
     CHECK_EQ_INT(c->open && !c->oven, 1);
