@@ -9,6 +9,8 @@ void survival_init(Survival *s, float y)
     s->top = y;
     s->hunger = 0.0f;
     s->tick = 0.0f;
+    s->bed = false;
+    s->bed_x = s->bed_y = s->bed_z = 0;
 }
 
 /* The half hearts a fall from top to y takes. */
@@ -70,5 +72,11 @@ bool survival_dead(const Survival *s)
 
 void survival_respawn(Survival *s, float y)
 {
+    Survival was = *s;
+
     survival_init(s, y);
+    s->bed = was.bed; /* row 5-10 */
+    s->bed_x = was.bed_x;
+    s->bed_y = was.bed_y;
+    s->bed_z = was.bed_z;
 }

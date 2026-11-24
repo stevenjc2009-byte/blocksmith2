@@ -51,6 +51,10 @@ static void sample_info(SaveInfo *info)
         info->hotbar_count[k] = info->hotbar[k] == BLOCK_AIR ? 0 : (uint8_t)(k * 7 % STACK_MAX + 1);
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag_count[k] = info->bag[k] == BLOCK_AIR ? 0 : (uint8_t)(k * 5 % STACK_MAX + 1);
+    info->bed = 1; /* row 5-10: a bed far off */
+    info->bed_x = -70001;
+    info->bed_y = 61;
+    info->bed_z = 123456;
 }
 
 /* The bag of a world.dat saved before row 5-02: empty. */
@@ -73,6 +77,8 @@ static void full_life(SaveInfo *info)
         info->hotbar_count[k] = info->hotbar[k] == BLOCK_AIR ? 0 : STACK_MAX;
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag_count[k] = info->bag[k] == BLOCK_AIR ? 0 : STACK_MAX;
+    info->bed = 0; /* nor a bed before row 5-10 */
+    info->bed_x = info->bed_y = info->bed_z = 0;
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)
@@ -84,7 +90,8 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
            a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0 &&
            a->health == b->health && a->food == b->food && a->hunger == b->hunger &&
            memcmp(a->hotbar_count, b->hotbar_count, HOTBAR_SLOTS) == 0 &&
-           memcmp(a->bag_count, b->bag_count, BAG_SLOTS) == 0;
+           memcmp(a->bag_count, b->bag_count, BAG_SLOTS) == 0 && a->bed == b->bed &&
+           a->bed_x == b->bed_x && a->bed_y == b->bed_y && a->bed_z == b->bed_z;
 }
 
 static void test_info(void)
@@ -114,7 +121,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 9; i += i == 6 ? 3 : 1) { /* versions 1 to 6 at version 8's size, and 9 */
+    for (i = 1; i <= 10; i += i == 8 ? 2 : 1) { /* versions 1 to 8 at version 9's size, and 10 */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -199,7 +206,7 @@ static void test_info_rules(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 8);
+    CHECK_EQ_INT(buf[4], 9);
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's

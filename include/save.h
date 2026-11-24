@@ -52,7 +52,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 130    /* world.dat (version 8, row 5-09; version 7, row 5-05, the same) */
+#define SAVE_INFO_SIZE 143    /* world.dat (version 9, row 5-10) */
+#define SAVE_INFO_SIZE_V8 130 /* world.dat saved before row 5-10 (version 8, row 5-09; version 7, row 5-05, the same) */
 #define SAVE_INFO_SIZE_V6 94  /* world.dat saved before row 5-05 */
 #define SAVE_INFO_SIZE_V5 88  /* world.dat saved before row 5-04 */
 #define SAVE_INFO_SIZE_V4 61  /* world.dat saved before row 5-02 */
@@ -79,6 +80,8 @@ typedef struct {
     float hunger;                 /* seconds towards the next food lost */
     uint8_t hotbar_count[HOTBAR_SLOTS]; /* how many each slot holds (row 5-05) */
     uint8_t bag_count[BAG_SLOTS];
+    uint8_t bed;                  /* 1: a bed to come back to (row 5-10, survival.h) */
+    int bed_x, bed_y, bed_z;      /* that bed's half L was pressed on; 0 with none */
     uint8_t version;              /* the version read; save_info_pack() ignores it */
 } SaveInfo;
 
@@ -120,8 +123,9 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 8 (SAVE_INFO_SIZE bytes), version 7
- * (the same size, saved before row 5-09 with the items from
+/* Read world.dat's n bytes: version 9 (SAVE_INFO_SIZE bytes), version 8
+ * (SAVE_INFO_SIZE_V8, saved before row 5-10 with no bed, which reads as
+ * none), version 7 (the same size, saved before row 5-09 with the items from
  * ITEM_FIRST_V7: they read as today's, item.h), version 6
  * (SAVE_INFO_SIZE_V6, saved before row 5-05 with no stack counts, which
  * read as STACK_MAX for every slot that holds something), version 5
@@ -142,7 +146,8 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * there is no such game mode or death rule, or a bag slot holds no
  * BLOCK_*, or health or food is past SURVIVAL_MAX, or the hunger clock
  * is not from 0 up to SURVIVAL_HUNGER_S, or a count is past STACK_MAX,
- * or 0 for a slot that holds something, or not 0 for an empty one. A
+ * or 0 for a slot that holds something, or not 0 for an empty one, or
+ * the bed's flag is past 1, or its height outside the world. A
  * slot of the hotbar or bag may
  * hold an item (item.h) as well as a block. info->version says which
  * version was read. */

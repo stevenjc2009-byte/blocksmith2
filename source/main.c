@@ -174,7 +174,7 @@ int main(void)
     BottomParts bp = { &s_settings, &s_rules, &hotbar,  &s_bag,   &s_picker,          &s_survival,
                        s_atlas,     &s_craft, &s_chest, &s_world.boxes };
     SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft,
-                        &s_chest };
+                        &s_chest, &s_daytime };
     FpsCounter fps;
     Mat4 proj;
     SaveInfo info;

@@ -76,19 +76,19 @@ static void test_ids(void)
 static void test_v7(void)
 {
     SaveInfo in, out;
-    uint8_t buf[SAVE_INFO_SIZE], v7[SAVE_INFO_SIZE];
+    uint8_t buf[SAVE_INFO_SIZE], v7[SAVE_INFO_SIZE_V8];
     int k;
 
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 8);
+    CHECK_EQ_INT(buf[4], 9);
     CHECK_EQ_INT(buf[32] == ITEM_STICK && buf[BAG_AT] == ITEM_APPLE, 1);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.hotbar[0] == ITEM_STICK && out.bag[BAG_SLOTS - 1] == ITEM_STONE_PICKAXE, 1);
 
-    /* The same world saved by the last version: the items from 64. */
-    memcpy(v7, buf, sizeof v7);
+    /* The same world saved by version 7: the items from 64, no bed. */
+    memcpy(v7, buf, sizeof v7 - 4);
     v7[4] = 7;
     for (k = 0; k < HOTBAR_SLOTS; k++)
         v7[32 + k] = (uint8_t)old_id(in.hotbar[k]);

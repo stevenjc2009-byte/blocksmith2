@@ -46,6 +46,10 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->health = (uint8_t)pp->survival->health;
     info->food = (uint8_t)pp->survival->food;
     info->hunger = pp->survival->hunger;
+    info->bed = pp->survival->bed ? 1 : 0; /* row 5-10 */
+    info->bed_x = pp->survival->bed ? pp->survival->bed_x : 0;
+    info->bed_y = pp->survival->bed ? pp->survival->bed_y : 0;
+    info->bed_z = pp->survival->bed ? pp->survival->bed_z : 0;
     info->version = 0; /* not packed */
 }
 
@@ -77,4 +81,8 @@ void playsave_restore(const PlayParts *pp, const SaveInfo *info)
     pp->survival->health = info->health;
     pp->survival->food = info->food;
     pp->survival->hunger = info->hunger;
+    pp->survival->bed = info->bed != 0;
+    pp->survival->bed_x = info->bed_x;
+    pp->survival->bed_y = info->bed_y;
+    pp->survival->bed_z = info->bed_z;
 }

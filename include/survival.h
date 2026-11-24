@@ -32,9 +32,11 @@ typedef struct {
     float top;  /* the highest the feet have been since last on the ground or in water */
     float hunger; /* seconds toward the next food point lost */
     float tick;   /* seconds toward the next heal or starving hurt */
+    bool bed;     /* row 5-10: a bed was slept in (bed.h): come back beside it */
+    int bed_x, bed_y, bed_z; /* the half L was pressed on */
 } Survival;
 
-/* Full health and food, the feet at height y. */
+/* Full health and food, the feet at height y, no bed. */
 void survival_init(Survival *s, float y);
 
 /* After the player moved for dt seconds: their feet at height y, standing
@@ -51,7 +53,8 @@ bool survival_eat(Survival *s, int food);
 /* Is the player dead (health 0)? */
 bool survival_dead(const Survival *s);
 
-/* Respawning: full health and food again, the feet at height y. */
+/* Respawning: full health and food again, the feet at height y; the bed
+ * is kept. */
 void survival_respawn(Survival *s, float y);
 
 #endif

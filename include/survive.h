@@ -26,7 +26,10 @@
  * (mine.h) while cracks spread over it, the block drops what it drops
  * (dropped.h), walking into a drop picks it up, placing uses one from the
  * stack, and dying under the NORMAL rule drops everything. A creative
- * world still breaks a block at once on each press of R, with no drops. */
+ * world still breaks a block at once on each press of R, with no drops.
+ *
+ * Row 5-10: L on a bed, in either mode, makes it the player's bed and at
+ * night sleeps till sunrise (bed.h); RESPAWN then stands them beside it. */
 
 typedef struct {
     World *world;
@@ -38,6 +41,7 @@ typedef struct {
     Survival *survival;
     Craft *craft; /* the crafting grid (row 5-06) */
     Chest *chest; /* the chest open (row 5-09); its Boxes are the world's */
+    float *daytime; /* the time of day (sky.h): a bed sleeps the night away (row 5-10) */
 } SurviveParts;
 
 /* R and L over dt seconds, the player alive: down as pressed this frame
@@ -50,9 +54,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
 void survive_step(const SurviveParts *sp, float dt);
 
 /* RESPAWN: the items gone or kept by the death rule (the crafting grid's
- * with them, use_grid_death()), the chunks round the
- * world's spawn made (view: the view distance), the player stood there
- * with health and food full. False only if out of memory for a mesh. */
+ * with them, use_grid_death()), the chunks round the player's bed (row
+ * 5-10, bed_spawn()) or else the world's spawn made (view: the view
+ * distance), the player stood there with health and food full. False
+ * only if out of memory for a mesh. */
 bool survive_respawn(const SurviveParts *sp, int view);
 
 /* Draw the drops and the cracks on the block being dug, in the world (mvp,

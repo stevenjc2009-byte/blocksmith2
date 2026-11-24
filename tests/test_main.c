@@ -59,6 +59,7 @@ int main(void)
     test_door_use();
     test_bed();
     test_bed_use();
+    test_bed_sleep();
     test_craft_page();
     test_dropped();
     test_stacks();

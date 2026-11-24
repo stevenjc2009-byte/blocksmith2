@@ -61,6 +61,8 @@ static void sample_info(SaveInfo *info, uint32_t seed)
     for (k = 0; k < HOTBAR_SLOTS; k++) /* row 5-05: one in each filled slot */
         info->hotbar_count[k] = info->hotbar[k] != BLOCK_AIR;
     memset(info->bag_count, 0, sizeof info->bag_count);
+    info->bed = 0; /* row 5-10 */
+    info->bed_x = info->bed_y = info->bed_z = 0;
     info->health = 20; /* row 5-04 */
     info->food = 20;
     info->hunger = 0.0f;

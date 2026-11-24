@@ -1,5 +1,6 @@
 #include <3ds.h>
 
+#include "bed.h"
 #include "block.h"
 #include "chunk.h"
 #include "dropped.h"
@@ -86,6 +87,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         int at = hand_looked_at(sp->world, sp->cam, &hit) ? world_get(sp->world, hit.x, hit.y, hit.z)
                                                           : BLOCK_AIR;
 
+        if (block_is_bed(at)) { /* row 5-10: L on a bed: the player's bed, and sleep if night */
+            bed_use(sp->survival, sp->daytime, hit.x, hit.y, hit.z);
+            return true;
+        }
         if (block_is_door(at)) /* row 5-10: L on a door opens or shuts it, in either mode */
             return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
@@ -135,10 +140,16 @@ bool survive_respawn(const SurviveParts *sp, int view)
     use_spill(&s_dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
               sp->player->z); /* where the player died */
     mine_init(&s_mine);
-    terrain_find_spawn(sp->world->seed, &sx, &sz); /* (0, 0) if none */
-    if (!meshes_stream(sp->world, block_to_chunk(sx), block_to_chunk(sz), view, MESHES_ALL))
+    if (sp->survival->bed && /* row 5-10: beside the player's bed, if it still stands */
+        !meshes_stream(sp->world, block_to_chunk(sp->survival->bed_x),
+                       block_to_chunk(sp->survival->bed_z), view, MESHES_ALL))
         return false;
-    player_spawn(sp->player, sp->world, sx, sz);
+    if (!bed_spawn(sp->survival, sp->world, sp->player)) {
+        terrain_find_spawn(sp->world->seed, &sx, &sz); /* (0, 0) if none */
+        if (!meshes_stream(sp->world, block_to_chunk(sx), block_to_chunk(sz), view, MESHES_ALL))
+            return false;
+        player_spawn(sp->player, sp->world, sx, sz);
+    }
     use_respawn(sp->hotbar, sp->bag, sp->survival, sp->rules, sp->player->y);
     return true;
 }
