@@ -23,10 +23,10 @@ static unsigned char s_ref[BW * BH * 3];
 typedef struct {
     int x, y, w, h;
     NewWorldButton b;
-} Box;
+} ScreenRect;
 
 /* The buttons as a survival world shows them; creative leaves DEATH out. */
-static const Box k_boxes[NBOX] = {
+static const ScreenRect k_boxes[NBOX] = {
     { NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_RANDOM },
     { NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_TYPE },
     { NEWWORLD_BUTTON_X, NEWWORLD_MODE_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_MODE },
@@ -52,7 +52,7 @@ static int is_rgb(const unsigned char *p, int r, int g, int b)
     return p[0] == b && p[1] == g && p[2] == r;
 }
 
-static int in_box(const Box *k, int x, int y)
+static int in_box(const ScreenRect *k, int x, int y)
 {
     return x >= k->x && x < k->x + k->w && y >= k->y && y < k->y + k->h;
 }
@@ -118,7 +118,7 @@ static void check_box(int x0, int y0, int bw, int bh, const char *text, int r, i
 
 static void check_button(int i, const char *text)
 {
-    const Box *k = &k_boxes[i];
+    const ScreenRect *k = &k_boxes[i];
 
     if (k->b == NEWWORLD_PLAY)
         check_box(k->x, k->y, k->w, k->h, text, NEWWORLD_PLAY_R, NEWWORLD_PLAY_G, NEWWORLD_PLAY_B,
@@ -207,7 +207,7 @@ static void check_drawn(uint32_t seed, GameRules r, bool back)
 
 /* Draw a, then b: the pixels that differ inside box k (or anywhere, k
  * NULL), and outside it. */
-static void diff(GameRules a, GameRules b, const Box *k, int *inside, int *outside)
+static void diff(GameRules a, GameRules b, const ScreenRect *k, int *inside, int *outside)
 {
     int x, y;
 
@@ -230,7 +230,7 @@ static void test_draw(void)
 {
     char a[SEED_TEXT_SIZE], b[SEED_TEXT_SIZE];
     GameRules sn = rules(GAMEMODE_SURVIVAL, DEATH_NORMAL);
-    Box death_row = k_boxes[DEATH_BOX];
+    ScreenRect death_row = k_boxes[DEATH_BOX];
     int m, d, x, y, in, out, outside_same = 1, inside_diff = 0;
 
     check_drawn(2026, sn, false);

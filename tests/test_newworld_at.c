@@ -18,10 +18,10 @@
 typedef struct {
     int x, y, w, h;
     NewWorldButton b;
-} Box;
+} ScreenRect;
 
 /* The buttons as a survival world shows them; creative leaves DEATH out. */
-static const Box k_boxes[NBOX] = {
+static const ScreenRect k_boxes[NBOX] = {
     { NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_RANDOM },
     { NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_TYPE },
     { NEWWORLD_BUTTON_X, NEWWORLD_MODE_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_MODE },
@@ -29,7 +29,7 @@ static const Box k_boxes[NBOX] = {
     { NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_PLAY },
 };
 
-static int in_box(const Box *k, int x, int y)
+static int in_box(const ScreenRect *k, int x, int y)
 {
     return x >= k->x && x < k->x + k->w && y >= k->y && y < k->y + k->h;
 }
@@ -42,7 +42,7 @@ static void test_buttons_at(void)
         int inside_ok = 0, inside_n = 0, none_n = 0, none_ok = 0, area = 0;
 
         for (i = 0; i < NBOX; i++) {
-            const Box *k = &k_boxes[i];
+            const ScreenRect *k = &k_boxes[i];
             int l = k->x, r = k->x + k->w - 1, top = k->y, bot = k->y + k->h - 1;
             NewWorldButton want = (i == DEATH_BOX && m == GAMEMODE_CREATIVE) ? NEWWORLD_NONE : k->b;
 
@@ -87,12 +87,12 @@ static void test_buttons_at(void)
     /* The buttons fit on the screen, below the seed, each with a gap of
      * background round it; RANDOM and TYPE share their row. */
     for (i = 0; i < NBOX; i++) {
-        const Box *a = &k_boxes[i];
+        const ScreenRect *a = &k_boxes[i];
 
         CHECK_EQ_INT(a->x >= 1 && a->x + a->w < BW && a->y + a->h < BH, 1);
         CHECK_EQ_INT(a->y > NEWWORLD_SEED_Y + FONT_H * 2, 1);
         for (j = i + 1; j < NBOX; j++) {
-            const Box *b = &k_boxes[j];
+            const ScreenRect *b = &k_boxes[j];
 
             CHECK_EQ_INT(a->x + a->w < b->x || b->x + b->w < a->x || a->y + a->h < b->y ||
                              b->y + b->h < a->y, 1);

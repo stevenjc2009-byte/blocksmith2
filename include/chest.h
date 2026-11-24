@@ -1,0 +1,78 @@
+#ifndef CHEST_H
+#define CHEST_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bag.h"
+#include "box.h"
+#include "hotbar.h"
+#include "saveui.h"
+
+/* A chest's screen (roadmap row 5-09), on the bottom screen in the bag's
+ * place. Pure C, so the PC tests run it.
+ *
+ * L on a chest in a survival world opens it (use_open_chest(), use.h):
+ * its 27 slots (box.h) show where the bag's do, on a wooden panel, with
+ * CHEST over them and a CLOSE button. BAG shows the bag there instead,
+ * and again the chest. Stacks move as in the bag (bag_touch()): a tap
+ * holds a slot (the chest's, the bag's or the hotbar's), a second tap
+ * moves its stack there, and the held slot stays held while BAG switches
+ * between them, so a stack goes from the chest to the bag that way.
+ *
+ * It shuts on CLOSE, CRAFT, L again, dying, the chest going, or the
+ * player walking more than CHEST_REACH blocks away (chest_gone()). A chest
+ * shut empty lets its Box go (box.h). */
+
+#define CHEST_REACH 8.0f /* blocks from the player's middle to the chest's */
+#define CHEST_NONE (-1)
+/* A held slot: 0 .. BOX_SLOTS - 1 the chest's, CHEST_HOTBAR + k the
+ * hotbar's slot k, CHEST_BAG + s the bag's slot s; or CHEST_NONE. */
+#define CHEST_HOTBAR BOX_SLOTS
+#define CHEST_BAG (BOX_SLOTS + HOTBAR_SLOTS)
+
+/* CLOSE, at the right in the gap between the hearts and the slots, under
+ * SAVE; CHEST (or BAG) at the left. */
+#define CHEST_CLOSE_X SAVEUI_X
+#define CHEST_CLOSE_W SAVEUI_WIDTH
+#define CHEST_CLOSE_Y 63
+#define CHEST_CLOSE_H 20
+#define CHEST_LABEL_X 10
+#define CHEST_LABEL_Y 66
+#define CHEST_WOOD_R 120 /* the chest's panel */
+#define CHEST_WOOD_G 82
+#define CHEST_WOOD_B 44
+
+typedef struct {
+    bool open;
+    bool bag_view; /* the bag shown in the chest's place (BAG) */
+    int held;      /* CHEST_NONE, or a slot (above) */
+    int x, y, z;   /* the chest open */
+} Chest;
+
+/* Shut, nothing held. */
+void chest_init(Chest *c);
+
+/* Open the chest at (x, y, z), its Box made if it had none: false (still
+ * shut) if BOX_MAX chests hold something already. */
+bool chest_open(Chest *c, Boxes *bs, int x, int y, int z);
+
+/* Shut it (if open), letting its Box go if it holds nothing. */
+void chest_close(Chest *c, Boxes *bs);
+
+/* Should the open chest shut: the block at its place (block_there) no
+ * longer a chest, or the player (feet at px, py, pz) more than CHEST_REACH
+ * blocks from it? False when shut. */
+bool chest_gone(const Chest *c, float px, float py, float pz, int block_there);
+
+/* A tap at (x, y) while open: BAG, CLOSE, or a slot of the panel or the
+ * hotbar (or nowhere: let go). True if open (every tap is its own then). */
+bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y);
+
+/* Draw it while open (w by h, as bag_draw_bgr8()): over the bag's tab
+ * (lit while the bag shows), its label, CLOSE, and the chest's slots or the
+ * bag's, with the held slot framed in gold. */
+void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs, const Bag *bag,
+                     const uint32_t *atlas);
+
+#endif

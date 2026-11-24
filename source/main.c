@@ -119,6 +119,7 @@ static Bag s_bag;          /* the bag (row 5-02, bag.h) */
 static Picker s_picker;    /* creative's block picker, in the bag's place (row 5-03) */
 static Survival s_survival; /* health and food (row 5-04, survival.h) */
 static Craft s_craft;       /* the crafting grid (row 5-06, craft.h) */
+static Chest s_chest;       /* the chest open (row 5-09, chest.h) */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -170,8 +171,10 @@ int main(void)
     Hotbar hotbar;
     PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules, &s_survival,
                        &s_craft };
-    BottomParts bp = { &s_settings, &s_rules, &hotbar, &s_bag, &s_picker, &s_survival, s_atlas, &s_craft };
-    SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft };
+    BottomParts bp = { &s_settings, &s_rules, &hotbar,  &s_bag,   &s_picker,          &s_survival,
+                       s_atlas,     &s_craft, &s_chest, &s_world.boxes };
+    SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft,
+                        &s_chest };
     FpsCounter fps;
     Mat4 proj;
     SaveInfo info;
@@ -188,6 +191,7 @@ int main(void)
     hotbar_init(&hotbar);
     bag_init(&s_bag);
     craft_init(&s_craft);
+    chest_init(&s_chest);
     picker_init(&s_picker);
     settings_init(&s_settings);
     /* The kept settings and the world played last, from the SD card. */

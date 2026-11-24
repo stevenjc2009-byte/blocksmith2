@@ -156,6 +156,10 @@ void test_tool_craft(void);  /* row 5-08: making them, icons, wear bar */
 void test_craft_table(void); /* row 5-09: the crafting table */
 void test_tool_digits(void); /* row 5-08: no digits on a tool */
 void test_save_ids(void); /* row 5-09: items from 128 */
+void test_chest(void);    /* row 5-09: the chest block, its tiles and recipe */
+void test_box(void);      /* row 5-09: what chests hold, boxes.dat */
+void test_chest_ui(void); /* row 5-09: a chest's screen: open, shut, moves */
+void test_chest_draw(void); /* row 5-09: a chest's screen drawn */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

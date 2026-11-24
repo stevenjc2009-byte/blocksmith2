@@ -52,6 +52,8 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         return false;
     use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
               broke.above, tool);
+    use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
+                    broke.block); /* row 5-09: what it held drops */
     use_wore(sp->hotbar, sp->rules, broke.block);
     return true;
 }
@@ -65,17 +67,26 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     if (sp->rules->mode == GAMEMODE_SURVIVAL) {
         if (!dig(sp, (held & KEY_R) != 0, dt))
             return false;
-    } else if ((down & KEY_R) && !hand_break(sp->world, sp->cam, &broke)) {
-        return false; /* creative: at once, nothing drops */
+    } else if (down & KEY_R) { /* creative: at once, nothing drops */
+        if (!hand_break(sp->world, sp->cam, &broke))
+            return false;
+        use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
+                        broke.block);
     }
     if (!(down & KEY_L))
         return true;
-    { /* row 5-09: L on a crafting table opens it */
+    if (sp->chest->open) { /* row 5-09: L again shuts the chest */
+        chest_close(sp->chest, &sp->world->boxes);
+        return true;
+    }
+    { /* row 5-09: L on a crafting table or a chest opens it */
         RayHit hit = { 0 };
         int at = hand_looked_at(sp->world, sp->cam, &hit) ? world_get(sp->world, hit.x, hit.y, hit.z)
                                                           : BLOCK_AIR;
 
-        if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z))
+        if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
+            use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
+                           sp->rules, at, hit.x, hit.y, hit.z))
             return true;
     }
     if (!use_food(sp->hotbar, sp->survival, sp->rules)) {
@@ -97,6 +108,9 @@ void survive_step(const SurviveParts *sp, float dt)
     if (craft_table_gone(c, sp->player->x, sp->player->y, sp->player->z,
                          world_get(sp->world, c->table_x, c->table_y, c->table_z)))
         craft_close(sp->craft, sp->hotbar, sp->bag); /* row 5-09: walked away, or it broke */
+    if (chest_gone(sp->chest, sp->player->x, sp->player->y, sp->player->z,
+                   world_get(sp->world, sp->chest->x, sp->chest->y, sp->chest->z)))
+        chest_close(sp->chest, &sp->world->boxes); /* the same for a chest */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
     if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))
@@ -109,6 +123,7 @@ bool survive_respawn(const SurviveParts *sp, int view)
     int sx = 0, sz = 0;
 
     start();
+    chest_close(sp->chest, &sp->world->boxes);
     use_grid_death(&s_dropped, sp->craft, sp->hotbar, sp->bag, sp->rules, sp->player->x,
                    sp->player->y, sp->player->z);
     use_spill(&s_dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,

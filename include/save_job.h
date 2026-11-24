@@ -18,7 +18,7 @@
  * a save always did) and frees the job. Pure C: the PC tests run it. */
 
 /* Every chunk the world holds, then world.dat and settings.dat. */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 2)
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 3)
 
 typedef struct {
     char path[SAVE_PATH_MAX];

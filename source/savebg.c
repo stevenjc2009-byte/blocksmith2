@@ -1,4 +1,5 @@
 #include "bgjob.h"
+#include "save_boxes.h"
 #include "save_job.h"
 #include "savebg.h"
 
@@ -17,6 +18,7 @@ void savebg_init(World *w, SaveWorld *sw)
 {
     save_job_store_init(&s_hz, &sw->store, &sw->saved, bgjob_wait);
     world_set_store(w, &s_hz.store);
+    save_boxes_read(sw, &w->boxes); /* row 5-09: none in a new world, or one saved before */
 }
 
 bool savebg_start(World *w, SaveWorld *sw, const SaveInfo *info, const SaveSettings *s)

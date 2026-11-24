@@ -15,6 +15,7 @@ void world_init(World *w, uint32_t seed)
     w->lost = 0;
     w->torch_edits = 0;
     w->watch = NULL;
+    box_init(&w->boxes);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {
             w->slots[j][i].loaded = false;

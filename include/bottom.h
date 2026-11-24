@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "box.h"
+#include "chest.h"
 #include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
@@ -23,7 +25,9 @@
  * creative world, picker.h) and the bag while open, the hearts and food in
  * a survival world (hud.h), CRAFT and the crafting grid while open in a
  * survival world (craft.h, row 5-06; it and the bag are never open
- * together), SAVE and the save message. The frame counter is in the
+ * together), a chest's screen while one is open (chest.h, row 5-09: it has
+ * every tap but SAVE's and CRAFT's, which shuts it), SAVE and the save
+ * message. The frame counter is in the
  * top-left corner over all of them. */
 
 typedef struct {
@@ -35,6 +39,8 @@ typedef struct {
     const Survival *survival;
     const uint32_t *atlas; /* the block tiles (blocktex.h), for the slots */
     Craft *craft;          /* the crafting grid (survival) */
+    Chest *chest;          /* the chest open (survival, row 5-09); NULL: none */
+    Boxes *boxes;          /* what the world's chests hold */
 } BottomParts;
 
 typedef enum {

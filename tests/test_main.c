@@ -44,6 +44,10 @@ int main(void)
     test_craft_table();
     test_tool_digits();
     test_save_ids();
+    test_chest();
+    test_box();
+    test_chest_ui();
+    test_chest_draw();
     test_dropped();
     test_stacks();
     test_save_stacks();

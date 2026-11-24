@@ -156,8 +156,9 @@ static void test_table_recipe(void)
     grid[8] = BLOCK_AIR;
     r = recipe_match(grid);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_CRAFTING_TABLE, 1);
-    /* Added last: the recipes before it keep their places. */
-    CHECK_EQ_INT(recipe_at(recipe_count() - 1)->out, BLOCK_CRAFTING_TABLE);
+    /* Added after the tools (the chest after it): the recipes before it
+     * keep their places. */
+    CHECK_EQ_INT(recipe_at(9)->out, BLOCK_CRAFTING_TABLE);
     CHECK_EQ_INT(recipe_at(0)->out, BLOCK_PLANKS);
     CHECK_EQ_INT(recipe_at(8)->out, ITEM_STONE_SHOVEL);
 }

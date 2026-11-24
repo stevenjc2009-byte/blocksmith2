@@ -13,6 +13,8 @@
 
 #include "block.h"
 #include "save.h"
+#include "save_boxes.h"
+#include "save_io.h"
 #include "save_job.h"
 #include "test.h"
 #include "weather.h"
@@ -136,6 +138,22 @@ static void make_world(const char *root)
     world_set(&s_w, 3, 2, 3, BLOCK_AIR);
     world_set(&s_w, 2 * CHUNK_SIZE + 5, WORLD_HEIGHT - 2, CHUNK_SIZE + 9, BLOCK_STONE);
     world_set(&s_w, CHUNK_SIZE + 1, 1, 4, BLOCK_GRASS);
+    { /* row 5-09: a chest holding something, for boxes.dat */
+        Box *b = box_get(&s_w.boxes, 4, 9, 5);
+
+        b->block[2] = BLOCK_STONE;
+        b->count[2] = 12;
+    }
+}
+
+/* boxes.dat as a save writes it (row 5-09), for the save on the spot. */
+static int boxes_write(void)
+{
+    static uint8_t buf[SAVE_BOXES_MAX];
+    char path[SAVE_PATH_MAX];
+    size_t n = save_boxes_pack(&s_w.boxes, buf);
+
+    return save_join(path, s_sw.dir, "boxes.dat") && save_write_file(path, buf, n);
 }
 
 static bool ends_with(const char *s, const char *end)
@@ -146,7 +164,8 @@ static bool ends_with(const char *s, const char *end)
 }
 
 /* A job writes the same files a save on the spot does, in the order chunks,
- * world.dat, settings.dat; a chunk changed after the take stays changed and
+ * boxes.dat (row 5-09), world.dat, settings.dat; a chunk changed after the
+ * take stays changed and
  * its file holds it as it was at the take. */
 static void test_job_matches_save(void)
 {
@@ -160,16 +179,18 @@ static void test_job_matches_save(void)
     make_world(ROOT_A);
     CHECK_EQ_INT(world_save_changed(&s_w), 0);
     CHECK_EQ_INT(save_world_write(&s_sw, &info), 1);
+    CHECK_EQ_INT(boxes_write(), 1);
     CHECK_EQ_INT(save_settings_write(ROOT_A, &set), 1);
     snprintf(da, sizeof da, "%s", s_sw.dir);
     save_world_close(&s_sw);
 
     make_world(ROOT_B);
     save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
-    CHECK_EQ_INT(j.n, 5);
+    CHECK_EQ_INT(j.n, 6);
     CHECK_EQ_INT(j.failed, 0);
-    for (i = 0; i < j.n - 2; i++)
+    for (i = 0; i < j.n - 3; i++)
         CHECK_EQ_INT(j.file[i].chunk, 1);
+    CHECK_EQ_INT(ends_with(j.file[j.n - 3].path, "/boxes.dat"), 1);
     CHECK_EQ_INT(ends_with(j.file[j.n - 2].path, "/world.dat"), 1);
     CHECK_EQ_INT(ends_with(j.file[j.n - 1].path, "/settings.dat"), 1);
     CHECK_EQ_INT(save_set_has(&s_sw.saved, 2, 1), 1); /* noted at the take */
@@ -186,7 +207,16 @@ static void test_job_matches_save(void)
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 2, 1), 0);
     snprintf(db, sizeof db, "%s", s_sw.dir);
-    CHECK_EQ_INT(same_files(da, db), 4); /* 3 chunks and world.dat */
+    CHECK_EQ_INT(same_files(da, db), 5); /* 3 chunks, boxes.dat and world.dat */
+    {
+        static Boxes got;
+        Box *b;
+
+        CHECK_EQ_INT(save_boxes_read(&s_sw, &got), 1);
+        b = box_at(&got, 4, 9, 5);
+        CHECK_EQ_INT(b != NULL && b->block[2] == BLOCK_STONE && b->count[2] == 12, 1);
+        CHECK_EQ_INT(box_used(&got), 1);
+    }
     {
         unsigned char *sa = s_fa, *sb = s_fb;
         long la = read_all(ROOT_A "/settings.dat", sa), lb = read_all(ROOT_B "/settings.dat", sb);
@@ -214,7 +244,7 @@ static void test_job_write_fails(void)
     make_info(&info);
     make_world(ROOT_B);
     save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
-    CHECK_EQ_INT(j.n, 5);
+    CHECK_EQ_INT(j.n, 6);
     for (i = 0; i < j.n; i++)
         if (j.file[i].chunk) {
             snprintf(j.file[i].path, sizeof j.file[i].path, "%s/gone/x%dz%d.chk", ROOT_B,
@@ -228,7 +258,7 @@ static void test_job_write_fails(void)
     world_load(&s_w, 2 + WORLD_SLOTS, 1);
     CHECK_EQ_INT(save_job_run(&j), 0);
     CHECK_EQ_INT(j.failed, 3);
-    CHECK_EQ_INT(j.file[3].written && j.file[4].written, 1); /* world.dat, settings.dat */
+    CHECK_EQ_INT(j.file[3].written && j.file[4].written && j.file[5].written, 1); /* boxes.dat, world.dat, settings.dat */
     CHECK_EQ_INT(save_job_end(&j, &s_w), 0);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 1, 0), 1);

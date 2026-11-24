@@ -1,7 +1,7 @@
 #include "blocktex_internal.h"
 
 /* The tiles of row 5-09's special blocks (kickoff P-5), drawn in code like
- * the rest: the crafting table so far. Kept apart from blocktex.c only for
+ * the rest: the crafting table and the chest. Kept apart from blocktex.c only for
  * its length. Every texel is solid (alpha 0xFF): these are whole cubes. */
 
 /* Dark wood for the table's frame and its legs. */
@@ -78,12 +78,52 @@ static uint32_t table_front(int x, int y)
     return blocktex_planks_texel(x, y);
 }
 
+/* The chest's boards: warm wood, a darker line between boards every 4
+ * rows (or columns, across: the lid's boards run the other way). */
+static uint32_t chest_wood(int x, int y, int across)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 81), 6);
+    int line = (across ? x : y) % 4 == 3 ? 22 : 0;
+
+    return rgb(166 + d - line, 116 + d - line, 60 + d / 2 - line / 2);
+}
+
+/* A side: boards in a dark frame, the lid's edge across row 5. */
+static uint32_t chest_side(int x, int y)
+{
+    if (x == 0 || y == 0 || x == 15 || y == 15)
+        return frame(x, y, 82);
+    if (y == 5)
+        return rgb(58, 38, 18); /* the gap under the lid */
+    return chest_wood(x, y, 0);
+}
+
+/* The front: a side with the latch hung over the lid's edge, steel
+ * (columns 7 and 8, rows 4 to 7) in a dark rim. */
+static uint32_t chest_front(int x, int y)
+{
+    if (x >= 6 && x <= 9 && y >= 3 && y <= 8)
+        return x == 6 || x == 9 || y == 3 || y == 8 ? rgb(36, 36, 40) : steel(x, y, 4);
+    return chest_side(x, y);
+}
+
+/* The lid: boards across, in the dark frame. */
+static uint32_t chest_top(int x, int y)
+{
+    if (x == 0 || y == 0 || x == 15 || y == 15)
+        return frame(x, y, 83);
+    return chest_wood(x, y, 1);
+}
+
 uint32_t blocktex_box_texel(int tile, int x, int y)
 {
     switch (tile) {
     case TILE_TABLE_TOP:   return table_top(x, y);
     case TILE_TABLE_SIDE:  return table_side(x, y);
     case TILE_TABLE_FRONT: return table_front(x, y);
+    case TILE_CHEST_TOP:   return chest_top(x, y);
+    case TILE_CHEST_SIDE:  return chest_side(x, y);
+    case TILE_CHEST_FRONT: return chest_front(x, y);
     default:               return rgb(255, 0, 255);
     }
 }

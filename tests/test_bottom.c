@@ -29,6 +29,8 @@ typedef struct {
     Picker picker;
     Survival survival;
     Craft craft;
+    Chest chest;
+    Boxes boxes;
     BottomParts bp;
 } Parts;
 
@@ -50,6 +52,10 @@ static void parts_new(Parts *p, GameMode mode, DeathRule death)
     p->bp.atlas = s_atlas;
     craft_init(&p->craft);
     p->bp.craft = &p->craft;
+    chest_init(&p->chest);
+    box_init(&p->boxes);
+    p->bp.chest = &p->chest;
+    p->bp.boxes = &p->boxes;
 }
 
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }

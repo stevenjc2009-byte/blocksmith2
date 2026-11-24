@@ -1,0 +1,154 @@
+#include "chest.h"
+
+#include "block.h"
+#include "font.h"
+#include "settings.h"
+
+/* A chest's screen (chest.h). */
+
+void chest_init(Chest *c)
+{
+    c->open = false;
+    c->bag_view = false;
+    c->held = CHEST_NONE;
+    c->x = c->y = c->z = 0;
+}
+
+bool chest_open(Chest *c, Boxes *bs, int x, int y, int z)
+{
+    if (box_get(bs, x, y, z) == NULL)
+        return false;
+    chest_init(c);
+    c->open = true;
+    c->x = x;
+    c->y = y;
+    c->z = z;
+    return true;
+}
+
+void chest_close(Chest *c, Boxes *bs)
+{
+    Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
+
+    if (b != NULL && box_empty(b))
+        box_free(b);
+    chest_init(c);
+}
+
+bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
+{
+    float dx, dy, dz;
+
+    if (!c->open)
+        return false;
+    if (!block_is_chest(block_there))
+        return true;
+    dx = (float)c->x + 0.5f - px;
+    dy = (float)c->y + 0.5f - (py + 1.0f);
+    dz = (float)c->z + 0.5f - pz;
+    return dx * dx + dy * dy + dz * dz > CHEST_REACH * CHEST_REACH;
+}
+
+static bool close_hit(int x, int y)
+{
+    return x >= CHEST_CLOSE_X && x < CHEST_CLOSE_X + CHEST_CLOSE_W && y >= CHEST_CLOSE_Y &&
+           y < CHEST_CLOSE_Y + CHEST_CLOSE_H;
+}
+
+/* The id and count of held slot s (chest.h). */
+static int *cell(Box *b, Bag *bag, Hotbar *hb, int s, int **count)
+{
+    if (s >= CHEST_BAG) {
+        *count = &bag->count[s - CHEST_BAG];
+        return &bag->block[s - CHEST_BAG];
+    }
+    if (s >= CHEST_HOTBAR) {
+        *count = &hb->count[s - CHEST_HOTBAR];
+        return &hb->block[s - CHEST_HOTBAR];
+    }
+    *count = &b->count[s];
+    return &b->block[s];
+}
+
+bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
+{
+    Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
+    int s, k;
+
+    if (b == NULL)
+        return false;
+    if (bag_tab_hit(x, y)) {
+        c->bag_view = !c->bag_view; /* the held slot stays held */
+        return true;
+    }
+    if (close_hit(x, y)) {
+        chest_close(c, bs);
+        return true;
+    }
+    s = bag_slot_at(x, y); /* the panel's slots are where the bag's are */
+    if (s >= 0) {
+        s += c->bag_view ? CHEST_BAG : 0;
+    } else {
+        k = hotbar_slot_at(x, y);
+        s = k >= 0 ? CHEST_HOTBAR + k : CHEST_NONE;
+    }
+    if (s == CHEST_NONE || s == c->held) {
+        c->held = CHEST_NONE; /* no slot, or the held one again: let go */
+    } else if (c->held == CHEST_NONE) {
+        c->held = s;
+    } else {
+        int *pn, *qn, *p = cell(b, bag, hb, c->held, &pn), *q = cell(b, bag, hb, s, &qn);
+
+        bag_move_stack(p, pn, q, qn);
+        c->held = CHEST_NONE;
+    }
+    return true;
+}
+
+/* A button's grey box with its word in the middle, as SAVE's. */
+static void button(unsigned char *buf, int w, int h, int x0, int y0, int bw, int bh, const char *word,
+                   int r, int g, int b)
+{
+    bag_rect_bgr8(buf, w, h, x0, y0, bw, bh, r, g, b);
+    font_draw_bgr8(buf, w, h, x0 + (bw - font_text_width(word, 2)) / 2, y0 + (bh - FONT_H * 2) / 2,
+                   word, 2, 255, 255, 255);
+}
+
+void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs, const Bag *bag,
+                     const uint32_t *atlas)
+{
+    const Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
+    const int *block, *count;
+    int s, first = c->bag_view ? CHEST_BAG : 0;
+
+    if (b == NULL)
+        return;
+    block = c->bag_view ? bag->block : b->block;
+    count = c->bag_view ? bag->count : b->count;
+    if (c->bag_view)
+        button(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, "BAG", BAG_OPEN_R, BAG_OPEN_G,
+               BAG_OPEN_B);
+    font_draw_bgr8(buf, w, h, CHEST_LABEL_X, CHEST_LABEL_Y, c->bag_view ? "BAG" : "CHEST", 2, 255,
+                   255, 255);
+    button(buf, w, h, CHEST_CLOSE_X, CHEST_CLOSE_Y, CHEST_CLOSE_W, CHEST_CLOSE_H, "CLOSE", SAVEUI_R,
+           SAVEUI_G, SAVEUI_B);
+    if (c->bag_view)
+        bag_rect_bgr8(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD,
+                      BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD, BAG_ROWS * HOTBAR_PITCH + 2 * BAG_PAD,
+                      SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
+    else
+        bag_rect_bgr8(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD,
+                      BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD, BAG_ROWS * HOTBAR_PITCH + 2 * BAG_PAD,
+                      CHEST_WOOD_R, CHEST_WOOD_G, CHEST_WOOD_B);
+    for (s = 0; s < BOX_SLOTS; s++) {
+        int x0 = BAG_X0 + (s % BAG_COLS) * HOTBAR_PITCH, y0 = BAG_Y0 + (s / BAG_COLS) * HOTBAR_PITCH;
+
+        hotbar_slot_draw_bgr8(buf, w, h, x0, y0, block[s], atlas);
+        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, block[s], count[s]);
+    }
+    if (c->held >= CHEST_HOTBAR && c->held < CHEST_BAG)
+        bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (c->held - CHEST_HOTBAR) * HOTBAR_PITCH, HOTBAR_Y0);
+    else if (c->held >= first && c->held < first + BOX_SLOTS)
+        bag_gold_bgr8(buf, w, h, BAG_X0 + ((c->held - first) % BAG_COLS) * HOTBAR_PITCH,
+                      BAG_Y0 + ((c->held - first) / BAG_COLS) * HOTBAR_PITCH);
+}

@@ -16,7 +16,7 @@ int picker_count(void)
     int b, n = 0;
 
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        if (!block_is_water(b))
+        if (!block_is_water(b) && block_unturned(b) == b) /* one chest, row 5-09 */
             n++;
     return n;
 }
@@ -33,7 +33,7 @@ int picker_block(int i)
     if (i < 0)
         return BLOCK_AIR;
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        if (!block_is_water(b) && i-- == 0)
+        if (!block_is_water(b) && block_unturned(b) == b && i-- == 0)
             return b;
     return BLOCK_AIR;
 }

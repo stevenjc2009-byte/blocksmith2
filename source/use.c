@@ -45,6 +45,33 @@ bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, i
     return true;
 }
 
+bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const GameRules *r,
+                    int block, int x, int y, int z)
+{
+    if (r->mode != GAMEMODE_SURVIVAL || !block_is_chest(block))
+        return false;
+    craft_close(c, hb, bag); /* only one open at a time */
+    bag->open = false;
+    bag->held = BAG_NONE;
+    chest_close(ch, bs);
+    chest_open(ch, bs, x, y, z);
+    return true;
+}
+
+int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int z, int block)
+{
+    Box *b = block_is_chest(block) ? box_at(bs, x, y, z) : NULL;
+    int s, made = 0;
+
+    if (b == NULL)
+        return 0;
+    if (r->mode == GAMEMODE_SURVIVAL)
+        for (s = 0; s < BOX_SLOTS; s++)
+            made += pop(d, x, y, z, b->block[s], b->count[s]);
+    box_free(b);
+    return made;
+}
+
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 {
     int food = item_food(hotbar_block(hb));

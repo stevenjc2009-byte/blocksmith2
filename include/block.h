@@ -73,6 +73,13 @@ enum {
      * only ever go at the end, so these come after the plants, and
      * block_is_plant() stops at the dead bush. */
     BLOCK_CRAFTING_TABLE, /* L on it opens the 3 by 3 crafting grid (craft.h) */
+    /* A chest (chest.h): L on it opens what it holds. Four ids, one for
+     * each way its front can face (block_turned()); the first is the one
+     * held, dropped and made, its front to +x. */
+    BLOCK_CHEST,
+    BLOCK_CHEST_SOUTH, /* front to +z */
+    BLOCK_CHEST_WEST,  /* front to -x */
+    BLOCK_CHEST_NORTH, /* front to -z */
     BLOCK_COUNT
 };
 
@@ -103,6 +110,21 @@ static inline bool block_is_plant(int block)
  * except air, a torch, water and the plants (and anything not a block):
  * row 5-09's crafting table is. */
 bool block_solid(int block);
+
+/* Row 5-09: a chest, whichever way it faces. */
+static inline bool block_is_chest(int block)
+{
+    return block >= BLOCK_CHEST && block <= BLOCK_CHEST_NORTH;
+}
+
+/* The block a player looking yaw radians round (camera.h: 0 north, -z;
+ * more turns towards +x) puts down when holding block: a chest turned to
+ * face the player, anything else as it is. */
+int block_turned(int block, float yaw);
+
+/* The id a placed block is held, dropped and made as: a turned chest's
+ * first id, anything else itself. */
+int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
  * (row 4-04)? Everything that treats water as water asks this, never

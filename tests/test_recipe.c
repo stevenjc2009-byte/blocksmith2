@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 
 #include "block.h"
 #include "blocktex.h"
@@ -132,7 +133,7 @@ static void test_table(void)
 {
     int i, j, k, g[CRAFT_CELLS];
 
-    CHECK_EQ_INT(recipe_count(), 10); /* 3, 6 tools from row 5-08, the crafting table (5-09) */
+    CHECK_EQ_INT(recipe_count(), 11); /* 3, 6 tools from row 5-08, the crafting table and the chest (5-09) */
     CHECK_EQ_INT(recipe_at(-1) == 0, 1);
     CHECK_EQ_INT(recipe_at(recipe_count()) == 0, 1);
     grid_clear(g);
@@ -148,9 +149,9 @@ static void test_table(void)
         for (k = 0; k < r->w * r->h; k++)
             g[(k / r->w) * CRAFT_SIDE + k % r->w] = r->cell[k] == RECIPE_ANY_LOG ? BLOCK_LOG : r->cell[k];
         CHECK_EQ_INT(recipe_match(g) == r, 1);
-        for (j = 0; j < i; j++)
+        for (j = 0; j < i; j++) /* row 5-09: the whole shape (the chest and the pickaxe share a corner) */
             CHECK_EQ_INT(recipe_at(j)->w == r->w && recipe_at(j)->h == r->h &&
-                             recipe_at(j)->cell[0] == r->cell[0], 0);
+                             memcmp(recipe_at(j)->cell, r->cell, sizeof r->cell) == 0, 0);
     }
 }
 

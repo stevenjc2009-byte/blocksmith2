@@ -88,8 +88,9 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
     start();
     held_swing(&s_held);
     *placed = false;
-    if (!hand_looked_at(w, cam, &hit) || !place_block(w, player, &hit, b, &x, &y, &z))
-        return true;
+    if (!hand_looked_at(w, cam, &hit) ||
+        !place_block(w, player, &hit, block_turned(b, cam->yaw), &x, &y, &z))
+        return true; /* row 5-09: a chest faces the player */
     *placed = true;
     s_lit_age = HAND_LIGHT_REFRESH;
     return meshes_rebuild_around(w, x, y, z);

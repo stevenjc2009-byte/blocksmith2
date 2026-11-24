@@ -6,6 +6,7 @@
 
 #include "bag.h"
 #include "camera.h"
+#include "chest.h"
 #include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
@@ -36,6 +37,7 @@ typedef struct {
     const GameRules *rules;
     Survival *survival;
     Craft *craft; /* the crafting grid (row 5-06) */
+    Chest *chest; /* the chest open (row 5-09); its Boxes are the world's */
 } SurviveParts;
 
 /* R and L over dt seconds, the player alive: down as pressed this frame

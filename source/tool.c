@@ -67,6 +67,10 @@ int tool_wants(int block)
     case BLOCK_JUNGLE_LOG:
     case BLOCK_ACACIA_LOG:
     case BLOCK_CRAFTING_TABLE: /* row 5-09 */
+    case BLOCK_CHEST:
+    case BLOCK_CHEST_SOUTH:
+    case BLOCK_CHEST_WEST:
+    case BLOCK_CHEST_NORTH:
         return TOOL_AXE;
     case BLOCK_DIRT:
     case BLOCK_GRASS:

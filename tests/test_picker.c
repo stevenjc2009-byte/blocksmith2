@@ -20,6 +20,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
+#define TURNED 3 /* row 5-09: the chest turned south, west and north (block_turned()) */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
@@ -36,31 +37,34 @@ static int py(void) { return PICKER_PAGE_Y + PICKER_PAGE_W / 2; }
 static void test_list(void)
 {
     int seen[BLOCK_COUNT] = { 0 };
-    int i, b, ok = 1, waters = 0;
+    int i, b, ok = 1, waters = 0, turned = 0;
 
-    for (b = 0; b < BLOCK_COUNT; b++)
+    for (b = 0; b < BLOCK_COUNT; b++) {
         waters += block_is_water(b);
+        turned += block_unturned(b) != b;
+    }
     CHECK_EQ_INT(waters, WATERS);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS);
+    CHECK_EQ_INT(turned, TURNED);
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED);
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 2, 1);
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_COUNT - 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_CHEST); /* its turned ids after it */
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);
     /* Every block that can be held, once each, in block.h's order. */
     for (i = 0; i < picker_count(); i++) {
         b = picker_block(i);
-        ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b);
+        ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b) && block_unturned(b) == b;
         ok &= i == 0 || b > picker_block(i - 1);
         if (b > BLOCK_AIR && b < BLOCK_COUNT)
             seen[b]++;
     }
     CHECK_EQ_INT(ok, 1);
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        CHECK_EQ_INT(seen[b], block_is_water(b) ? 0 : 1);
+        CHECK_EQ_INT(seen[b], block_is_water(b) || block_unturned(b) != b ? 0 : 1);
 }
 
 static void test_layout(void)

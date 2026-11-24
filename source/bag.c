@@ -56,10 +56,7 @@ static int *cell(Bag *b, Hotbar *hb, int s, int **count)
     return &b->block[s];
 }
 
-/* The second tap: slot p's stack onto slot q's. The same kind moves as
- * many as fit; anything else swaps (row 5-05), tools too (row 5-08: they
- * never stack). */
-static void move_stack(int *p, int *pn, int *q, int *qn)
+void bag_move_stack(int *p, int *pn, int *q, int *qn)
 {
     int t;
 
@@ -104,7 +101,7 @@ bool bag_touch(Bag *b, Hotbar *hb, int x, int y)
     } else {
         int *pn, *qn, *p = cell(b, hb, b->held, &pn), *q = cell(b, hb, s, &qn);
 
-        move_stack(p, pn, q, qn);
+        bag_move_stack(p, pn, q, qn);
         b->held = BAG_NONE;
     }
     return true;

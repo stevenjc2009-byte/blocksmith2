@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "box.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
 
@@ -67,6 +68,7 @@ typedef struct World {
     unsigned torch_edits; /* world_set() calls that put or took away a torch
                              (row 3-03: meshes.c relights round them) */
     const WorldWatch *watch; /* NULL: nobody (row 4-04) */
+    Boxes boxes; /* what its chests hold (row 5-09, box.h): none at first */
 } World;
 
 /* An empty world: nothing loaded yet, no store. Its ground comes from the

@@ -42,6 +42,10 @@ float mine_time(int block)
     case BLOCK_STONE:
         return 2.25f; /* 1.5 */
     case BLOCK_CRAFTING_TABLE:
+    case BLOCK_CHEST:
+    case BLOCK_CHEST_SOUTH:
+    case BLOCK_CHEST_WEST:
+    case BLOCK_CHEST_NORTH:
         return 3.75f; /* 2.5 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;

@@ -99,6 +99,11 @@ enum {
     TILE_TABLE_TOP,
     TILE_TABLE_SIDE,
     TILE_TABLE_FRONT,
+    /* The chest (blocktex_boxes.c): its lid's top, a side with the lid's
+     * edge across it, and the front with its latch. */
+    TILE_CHEST_TOP,
+    TILE_CHEST_SIDE,
+    TILE_CHEST_FRONT,
     TILE_COUNT
 };
 

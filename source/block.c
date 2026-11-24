@@ -1,6 +1,12 @@
 #include "block.h"
 #include "blocktex.h"
 
+#include <math.h>
+
+/* Row 5-09: the side a turned block's front is on, by how far round it
+ * is from its first id: +x, then on clockwise seen from above. */
+static const int k_front[4] = { FACE_POS_X, FACE_POS_Z, FACE_NEG_X, FACE_NEG_Z };
+
 int block_face_tile(int block, int face)
 {
     if (face < 0 || face >= FACE_COUNT)
@@ -88,6 +94,13 @@ int block_face_tile(int block, int face)
         if (face == FACE_NEG_Y)
             return TILE_PLANKS;
         return face == FACE_POS_Z || face == FACE_NEG_Z ? TILE_TABLE_FRONT : TILE_TABLE_SIDE;
+    case BLOCK_CHEST:
+    case BLOCK_CHEST_SOUTH:
+    case BLOCK_CHEST_WEST:
+    case BLOCK_CHEST_NORTH:
+        if (face == FACE_POS_Y || face == FACE_NEG_Y)
+            return TILE_CHEST_TOP;
+        return face == k_front[block - BLOCK_CHEST] ? TILE_CHEST_FRONT : TILE_CHEST_SIDE;
     default:
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
@@ -100,7 +113,24 @@ bool block_solid(int block)
     return block == BLOCK_GRASS || block == BLOCK_DIRT || block == BLOCK_STONE ||
            block == BLOCK_SAND || (block >= BLOCK_SNOWY_GRASS && block <= BLOCK_MOSSY_COBBLESTONE) ||
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
-           block == BLOCK_CRAFTING_TABLE;                          /* row 5-09 */
+           (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_CHEST_NORTH); /* row 5-09 */
+}
+
+int block_turned(int block, float yaw)
+{
+    /* Which way the player looks, to the nearest quarter: 0 north (-z),
+     * 1 east (+x), 2 south, 3 west. The front faces back the other way:
+     * looking north it is to +z, one round from +x. */
+    int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
+
+    if (block != BLOCK_CHEST)
+        return block;
+    return BLOCK_CHEST + ((look + 1) & 3);
+}
+
+int block_unturned(int block)
+{
+    return block_is_chest(block) ? BLOCK_CHEST : block;
 }
 
 bool block_is_water(int block)

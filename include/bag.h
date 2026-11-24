@@ -73,6 +73,12 @@ bool bag_tab_hit(int x, int y);
  * leaves it for the hotbar. */
 bool bag_touch(Bag *b, Hotbar *hb, int x, int y);
 
+/* The second tap: the stack in slot (p, pn) onto slot (q, qn), as ids
+ * and counts. The same kind moves as many as fit; anything else swaps
+ * (row 5-05), tools too (row 5-08: they never stack). The chest's screen
+ * moves its stacks the same way (row 5-09, chest.h). */
+void bag_move_stack(int *p, int *pn, int *q, int *qn);
+
 /* Draw the tab, and while open the panel, the bag's slots (their counts,
  * hotbar_count_draw_bgr8()) and the gold
  * frame round the held slot (a hotbar slot's too, so draw after the

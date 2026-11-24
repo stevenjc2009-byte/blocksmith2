@@ -1,0 +1,131 @@
+#include "save_boxes.h"
+
+#include "block.h"
+#include "chunk.h"
+#include "item.h"
+#include "save_internal.h"
+#include "save_io.h"
+
+/* boxes.dat's packing and reading (save_boxes.h). */
+
+#define BOXES_VERSION 1u
+
+static uint8_t s_buf[SAVE_BOXES_MAX]; /* one file read at a time */
+
+size_t save_boxes_size(const Boxes *bs)
+{
+    return SAVE_BOXES_SIZE(box_used(bs));
+}
+
+size_t save_boxes_pack(const Boxes *bs, uint8_t *out)
+{
+    size_t size = save_boxes_size(bs);
+    uint8_t *p = out + 12;
+    int i, s;
+
+    put32(out + 8, (uint32_t)box_used(bs));
+    for (i = 0; i < BOX_MAX; i++) {
+        const Box *b = &bs->box[i];
+
+        if (!b->used)
+            continue;
+        put32(p, (uint32_t)b->x);
+        put32(p + 4, (uint32_t)b->y);
+        put32(p + 8, (uint32_t)b->z);
+        for (s = 0; s < BOX_SLOTS; s++) {
+            p[12 + s] = (uint8_t)b->block[s];
+            p[12 + BOX_SLOTS + s] = (uint8_t)b->count[s];
+        }
+        p += SAVE_BOX_BYTES;
+    }
+    seal_as(out, size, "BS2B", BOXES_VERSION);
+    return size;
+}
+
+/* Box k's bytes in a file. */
+static const uint8_t *box_bytes(const uint8_t *in, uint32_t k)
+{
+    return in + 12 + k * SAVE_BOX_BYTES;
+}
+
+/* One box's bytes: inside the world's height, every slot something a slot
+ * holds, with a count that fits it. */
+static bool box_ok(const uint8_t *p)
+{
+    int32_t y = (int32_t)get32(p + 4);
+    int s;
+
+    if (y < 0 || y >= WORLD_HEIGHT)
+        return false;
+    for (s = 0; s < BOX_SLOTS; s++) {
+        int id = p[12 + s], n = p[12 + BOX_SLOTS + s];
+
+        if (!item_slot_ok(id) || block_is_water(id) || n > item_count_max(id) ||
+            (id == BLOCK_AIR) != (n == 0))
+            return false;
+    }
+    return true;
+}
+
+bool save_boxes_ok(const uint8_t *in, long n)
+{
+    uint32_t count, i, j;
+
+    if (n < (long)SAVE_BOXES_SIZE(0))
+        return false;
+    count = get32(in + 8);
+    if (count > BOX_MAX || n != (long)SAVE_BOXES_SIZE(count) ||
+        !sealed_as(in, (size_t)n, "BS2B", BOXES_VERSION))
+        return false;
+    for (i = 0; i < count; i++) {
+        if (!box_ok(box_bytes(in, i)))
+            return false;
+        for (j = 0; j < i; j++) /* each chest has one box */
+            if (memcmp(box_bytes(in, i), box_bytes(in, j), 12) == 0)
+                return false;
+    }
+    return true;
+}
+
+bool save_boxes_unpack(const uint8_t *in, long n, Boxes *bs)
+{
+    uint32_t count, i;
+    int s;
+
+    if (!save_boxes_ok(in, n))
+        return false;
+    box_init(bs);
+    count = get32(in + 8);
+    for (i = 0; i < count; i++) {
+        const uint8_t *p = box_bytes(in, i);
+        Box *b = &bs->box[i];
+
+        b->used = true;
+        b->x = (int32_t)get32(p);
+        b->y = (int32_t)get32(p + 4);
+        b->z = (int32_t)get32(p + 8);
+        for (s = 0; s < BOX_SLOTS; s++) {
+            b->block[s] = p[12 + s];
+            b->count[s] = p[12 + BOX_SLOTS + s];
+        }
+    }
+    return true;
+}
+
+static bool file_ok(const uint8_t *buf, long n, void *arg)
+{
+    (void)arg;
+    return save_boxes_ok(buf, n);
+}
+
+bool save_boxes_read(const SaveWorld *sw, Boxes *bs)
+{
+    char path[SAVE_PATH_MAX];
+    long n;
+
+    box_init(bs);
+    if (!save_join(path, sw->dir, "boxes.dat"))
+        return false;
+    n = save_read_file(path, s_buf, sizeof s_buf, file_ok, NULL);
+    return n >= 0 && save_boxes_unpack(s_buf, n, bs);
+}

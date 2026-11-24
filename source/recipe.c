@@ -29,6 +29,7 @@ static const Recipe RECIPES[] = {
     { 1, 3, { CO, ST, ST }, ITEM_STONE_SHOVEL, TOOL_STONE_USES },
     /* Row 5-09: the special blocks, after the rest so no index moves. */
     { 2, 2, { PL, PL, PL, PL }, BLOCK_CRAFTING_TABLE, 1 },
+    { 3, 3, { PL, PL, PL, PL, NO, PL, PL, PL, PL }, BLOCK_CHEST, 1 }, /* a ring of planks */
 };
 
 #undef PL

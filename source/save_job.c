@@ -1,4 +1,5 @@
 #include "save_job.h"
+#include "save_boxes.h"
 #include "save_io.h"
 
 #include <stdlib.h>
@@ -95,6 +96,9 @@ void save_job_take(SaveJob *j, World *w, SaveWorld *sw, const SaveInfo *info, co
         w->store = &packer;
         j->failed += world_save_changed(w);
         w->store = real;
+        f = add_file(j, sw->dir, "boxes.dat", save_boxes_size(&w->boxes)); /* row 5-09 */
+        if (f != NULL)
+            save_boxes_pack(&w->boxes, f->data);
         f = add_file(j, sw->dir, "world.dat", SAVE_INFO_SIZE);
         if (f != NULL)
             save_info_pack(info, f->data);

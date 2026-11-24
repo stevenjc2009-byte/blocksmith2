@@ -71,7 +71,7 @@ int item_drop_of(int block)
     default:
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
             return BLOCK_AIR;
-        return block;
+        return block_unturned(block); /* row 5-09: a chest, however it faced */
     }
 }
 

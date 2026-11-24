@@ -5,6 +5,8 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "box.h"
+#include "chest.h"
 #include "craft.h"
 #include "dropped.h"
 #include "gamemode.h"
@@ -40,6 +42,20 @@ void use_wore(Hotbar *hb, const GameRules *r, int block);
  * more. True if it opened; false in a creative world (L places against
  * the table as against any block) or for any other block. */
 bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, int z);
+
+/* L on block at (x, y, z), as use_open() (row 5-09): in a survival world a
+ * chest shuts the crafting grid (its items back to the slots), the bag and
+ * any chest open, then opens its screen (chest.h). True if L was on a
+ * chest there, opened or not (BOX_MAX chests hold things already): L does
+ * nothing more. False in a creative world (L places against it as against
+ * any block) or for any other block. */
+bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const GameRules *r,
+                    int block, int x, int y, int z);
+
+/* R broke block at (x, y, z) (row 5-09): if a chest, what it held drops
+ * from its middle in a survival world, and its Box goes in either mode.
+ * Returns how many drops it made. */
+int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int z, int block);
 
 /* L, with the chosen slot holding food: eaten if the player is alive in a
  * survival world and not full, which takes one from the slot. True

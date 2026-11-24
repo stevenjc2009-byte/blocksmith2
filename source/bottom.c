@@ -21,6 +21,11 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
             hotbar_tap(bp->hotbar, x, y);
         return BOTTOM_NONE;
     }
+    if (bp->chest != NULL && bp->chest->open) { /* row 5-09 */
+        if (!craft_tab_hit(x, y) && chest_touch(bp->chest, bp->boxes, bp->bag, bp->hotbar, x, y))
+            return BOTTOM_NONE;
+        chest_close(bp->chest, bp->boxes); /* CRAFT, or its chest gone */
+    }
     if (bag_tab_hit(x, y) && bp->craft->open) /* only one open at a time */
         craft_close(bp->craft, bp->hotbar, bp->bag);
     if (craft_tab_hit(x, y)) {
@@ -62,6 +67,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             hud_draw_bgr8(buf, w, h, bp->survival);
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);
             craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->bag, bp->atlas);
+            if (bp->chest != NULL)
+                chest_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->bag, bp->atlas);
         }
         saveui_draw_bgr8(buf, w, h, msg);
     }
