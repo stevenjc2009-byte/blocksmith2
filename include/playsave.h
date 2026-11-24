@@ -5,6 +5,7 @@
 
 #include "bag.h"
 #include "camera.h"
+#include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "player.h"
@@ -26,11 +27,14 @@ typedef struct {
     Weather *weather;
     GameRules *rules;
     Survival *survival; /* health and food (row 5-04) */
+    const Craft *craft; /* the crafting grid (row 5-06), or 0 (NULL) for none */
 } PlayParts;
 
 /* world.dat as the game stands: the world's seed, where the player stands
  * and looks, the hotbar, the time of day, the weather, the game mode and
- * death rule, the bag, and health, food and the hunger clock. */
+ * death rule, the bag, and health, food and the hunger clock. The crafting
+ * grid is not kept: its items go in as if given back (craft_fold()); any
+ * with no room are lost. */
 void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info);
 
 /* Put a world.dat read back into the parts: the player where it stood,

@@ -60,6 +60,22 @@ void use_spill(Dropped *d, const Hotbar *hb, const Bag *bag, const GameRules *r,
             dropped_pop(d, x, y, z, bag->block[s], bag->count[s]);
 }
 
+void use_grid_death(Dropped *d, Craft *c, Hotbar *hb, Bag *bag, const GameRules *r, float x,
+                    float y, float z)
+{
+    int i;
+
+    craft_close(c, hb, bag);
+    if (r->mode != GAMEMODE_SURVIVAL || r->death != DEATH_NORMAL)
+        return;
+    for (i = 0; i < CRAFT_CELLS; i++)
+        if (c->cell[i] != BLOCK_AIR) {
+            dropped_pop(d, x, y, z, c->cell[i], c->count[i]);
+            c->cell[i] = BLOCK_AIR;
+            c->count[i] = 0;
+        }
+}
+
 void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
 {
     if (r->death == DEATH_NORMAL)

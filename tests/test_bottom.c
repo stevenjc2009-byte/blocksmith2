@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "block.h"
 #include "blocktex.h"
 #include "bottom.h"
 #include "deathui.h"
@@ -27,6 +28,7 @@ typedef struct {
     Bag bag;
     Picker picker;
     Survival survival;
+    Craft craft;
     BottomParts bp;
 } Parts;
 
@@ -46,6 +48,8 @@ static void parts_new(Parts *p, GameMode mode, DeathRule death)
     p->bp.picker = &p->picker;
     p->bp.survival = &p->survival;
     p->bp.atlas = s_atlas;
+    craft_init(&p->craft);
+    p->bp.craft = &p->craft;
 }
 
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }
@@ -56,6 +60,8 @@ static int hy(void) { return HOTBAR_Y0 + P / 2; }
 #define SAVE_Y (SAVEUI_Y + SAVEUI_HEIGHT / 2)
 #define RESPAWN_X (DEATHUI_BUTTON_X + DEATHUI_BUTTON_W / 2)
 #define RESPAWN_Y (DEATHUI_BUTTON_Y + DEATHUI_BUTTON_H / 2)
+#define CRAFT_TX (CRAFT_TAB_X + CRAFT_TAB_W / 2)
+#define CRAFT_TY (CRAFT_TAB_Y + CRAFT_TAB_H / 2)
 
 static void test_dead(void)
 {
@@ -113,6 +119,54 @@ static void test_touch(void)
     CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_NONE);
 }
 
+/* Row 5-06: CRAFT and the bag, and a drag through bottom_input(). */
+static void test_craft_routes(void)
+{
+    Parts p;
+    int cx = CRAFT_X0 + P + P / 2, cy = CRAFT_Y0 + P + P / 2; /* the middle slot */
+
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    p.hotbar.block[5] = BLOCK_LOG;
+    p.hotbar.count[5] = 2;
+    /* The bag open, then CRAFT: the grid opens, the bag shuts. */
+    bottom_touch(&p.bp, TAB_X, TAB_Y);
+    p.bag.held = 3;
+    CHECK_EQ_INT(bottom_touch(&p.bp, CRAFT_TX, CRAFT_TY), BOTTOM_NONE);
+    CHECK_EQ_INT(p.craft.open && !p.bag.open && p.bag.held == BAG_NONE, 1);
+    /* A drag from hotbar slot 5 to the middle slot puts one log there. */
+    CHECK_EQ_INT(bottom_input(&p.bp, true, true, hx(5), hy()), BOTTOM_NONE);
+    bottom_input(&p.bp, false, true, cx, cy);
+    bottom_input(&p.bp, false, false, 0, 0); /* let go: the 3DS reads (0, 0) */
+    CHECK_EQ_INT(p.craft.cell[4] == BLOCK_LOG && p.craft.count[4] == 1, 1);
+    CHECK_EQ_INT(p.hotbar.count[5], 1);
+    CHECK_EQ_INT(p.hotbar.chosen, 0); /* the drag chose nothing */
+    /* While open, a tap on a hotbar slot is the grid's: chosen on let go. */
+    bottom_input(&p.bp, true, true, hx(2), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 0);
+    bottom_input(&p.bp, false, false, 0, 0);
+    CHECK_EQ_INT(p.hotbar.chosen, 2);
+    /* BAG shuts the grid, giving the log back, and opens the bag. */
+    CHECK_EQ_INT(bottom_touch(&p.bp, TAB_X, TAB_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(!p.craft.open && p.bag.open, 1);
+    CHECK_EQ_INT(p.craft.cell[4] == BLOCK_AIR && p.hotbar.count[5] == 2, 1);
+    /* SAVE still saves with the grid open. */
+    bottom_touch(&p.bp, CRAFT_TX, CRAFT_TY);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_SAVE);
+    CHECK_EQ_INT(p.craft.open, 1);
+    /* Dead mid-drag: the drag is dropped, nothing put. */
+    bottom_input(&p.bp, true, true, hx(5), hy());
+    bottom_input(&p.bp, false, true, cx, cy);
+    p.survival.health = 0;
+    CHECK_EQ_INT(bottom_input(&p.bp, false, false, 0, 0), BOTTOM_NONE);
+    CHECK_EQ_INT(p.craft.drag, CRAFT_NONE);
+    CHECK_EQ_INT(p.craft.cell[4], BLOCK_AIR);
+    CHECK_EQ_INT(bottom_input(&p.bp, true, true, RESPAWN_X, RESPAWN_Y), BOTTOM_RESPAWN);
+    /* Creative: no CRAFT; its place is plain grass. */
+    parts_new(&p, GAMEMODE_CREATIVE, DEATH_NORMAL);
+    bottom_input(&p.bp, true, true, CRAFT_TX, CRAFT_TY);
+    CHECK_EQ_INT(p.craft.open, 0);
+}
+
 static int unlike(void)
 {
     int i, n = 0;
@@ -150,6 +204,7 @@ static void test_draw(void)
     hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
     hud_draw_bgr8(s_ref, BW, BH, &p.survival);
     bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
+    craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, s_atlas);
     saveui_draw_bgr8(s_ref, BW, BH, SAVEUI_SAVED);
     fps_draw_bgr8(s_ref, BW, BH, 29);
     CHECK_EQ_INT(unlike(), 0);
@@ -184,5 +239,6 @@ void test_bottom(void)
 {
     test_dead();
     test_touch();
+    test_craft_routes();
     test_draw();
 }

@@ -18,7 +18,12 @@ static int loaded_count(int block, int saved, const GameRules *r)
 
 void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
 {
+    Hotbar hb = *pp->hotbar;
+    Bag bag = *pp->bag;
     int k;
+
+    if (pp->craft)
+        craft_fold(pp->craft, &hb, &bag);
 
     info->seed = seed;
     info->x = pp->player->x;
@@ -27,17 +32,17 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->yaw = pp->cam->yaw;
     info->pitch = pp->cam->pitch;
     for (k = 0; k < HOTBAR_SLOTS; k++)
-        info->hotbar[k] = (uint8_t)pp->hotbar->block[k];
+        info->hotbar[k] = (uint8_t)hb.block[k];
     for (k = 0; k < HOTBAR_SLOTS; k++)
-        info->hotbar_count[k] = (uint8_t)pp->hotbar->count[k];
+        info->hotbar_count[k] = (uint8_t)hb.count[k];
     info->chosen = (uint8_t)pp->hotbar->chosen;
     info->daytime = *pp->daytime;
     info->weather = *pp->weather;
     info->rules = *pp->rules;
     for (k = 0; k < BAG_SLOTS; k++)
-        info->bag[k] = (uint8_t)pp->bag->block[k];
+        info->bag[k] = (uint8_t)bag.block[k];
     for (k = 0; k < BAG_SLOTS; k++)
-        info->bag_count[k] = (uint8_t)pp->bag->count[k];
+        info->bag_count[k] = (uint8_t)bag.count[k];
     info->health = (uint8_t)pp->survival->health;
     info->food = (uint8_t)pp->survival->food;
     info->hunger = pp->survival->hunger;

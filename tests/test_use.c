@@ -187,6 +187,57 @@ static void test_spill(void)
     CHECK_EQ_INT(dropped_live(&d), 0);
 }
 
+/* Row 5-06: dying with the crafting grid holding things. */
+static void test_grid_death(void)
+{
+    Dropped d;
+    Hotbar hb;
+    Bag bag;
+    Craft c;
+    int s;
+
+    /* Given back to the slots (use_spill() then drops them with the rest). */
+    hotbar_init(&hb);
+    bag_init(&bag);
+    craft_init(&c);
+    c.open = true;
+    c.cell[0] = BLOCK_LOG;
+    c.count[0] = 3;
+    dropped_init(&d);
+    use_grid_death(&d, &c, &hb, &bag, &k_survival, 1.5f, 70.0f, 2.5f);
+    CHECK_EQ_INT(c.open, 0);
+    CHECK_EQ_INT(c.cell[0] == BLOCK_AIR && c.count[0] == 0, 1);
+    CHECK_EQ_INT(hb.block[5] == BLOCK_LOG && hb.count[5] == 3, 1);
+    CHECK_EQ_INT(dropped_live(&d), 0);
+    /* No room: NORMAL drops them from the grid where the player died. */
+    for (s = 0; s < HOTBAR_SLOTS; s++) {
+        hb.block[s] = BLOCK_STONE;
+        hb.count[s] = STACK_MAX;
+    }
+    for (s = 0; s < BAG_SLOTS; s++) {
+        bag.block[s] = BLOCK_STONE;
+        bag.count[s] = STACK_MAX;
+    }
+    c.cell[4] = ITEM_APPLE;
+    c.count[4] = 2;
+    use_grid_death(&d, &c, &hb, &bag, &k_survival, 1.5f, 70.0f, 2.5f);
+    CHECK_EQ_INT(held_of(&d, ITEM_APPLE), 2);
+    CHECK_EQ_INT(dropped_live(&d), 1);
+    for (s = 0; s < DROPPED_MAX; s++)
+        if (d.d[s].live)
+            CHECK_EQ_INT(d.d[s].x == 1.5f && d.d[s].y == 70.0f && d.d[s].z == 2.5f, 1);
+    CHECK_EQ_INT(c.cell[4] == BLOCK_AIR && c.count[4] == 0, 1);
+    /* KEEP ITEMS, ONE CHANCE, creative: no drops; they stay in the grid. */
+    dropped_init(&d);
+    c.cell[4] = ITEM_APPLE;
+    c.count[4] = 2;
+    use_grid_death(&d, &c, &hb, &bag, &k_keep, 1.5f, 70.0f, 2.5f);
+    use_grid_death(&d, &c, &hb, &bag, &k_one, 1.5f, 70.0f, 2.5f);
+    use_grid_death(&d, &c, &hb, &bag, &k_creative, 1.5f, 70.0f, 2.5f);
+    CHECK_EQ_INT(dropped_live(&d), 0);
+    CHECK_EQ_INT(c.cell[4] == ITEM_APPLE && c.count[4] == 2, 1);
+}
+
 static void test_new_world(void)
 {
     Hotbar hb;
@@ -241,6 +292,7 @@ void test_use(void)
     test_food();
     test_placed();
     test_spill();
+    test_grid_death();
     test_new_world();
     test_respawn();
 }

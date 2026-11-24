@@ -32,6 +32,9 @@ int main(void)
     test_survival();
     test_hud();
     test_bottom();
+    test_recipe();
+    test_craft();
+    test_craft_draw();
     test_save_life();
     test_use();
     test_mine();

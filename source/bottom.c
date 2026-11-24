@@ -16,9 +16,33 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
         return deathui_hit(bp->rules->death, x, y) ? BOTTOM_RESPAWN : BOTTOM_NONE;
     if (saveui_hit(x, y))
         return BOTTOM_SAVE;
-    if (bp->rules->mode == GAMEMODE_CREATIVE ? !picker_touch(bp->picker, bp->hotbar, x, y)
-                                             : !bag_touch(bp->bag, bp->hotbar, x, y))
+    if (bp->rules->mode == GAMEMODE_CREATIVE) {
+        if (!picker_touch(bp->picker, bp->hotbar, x, y))
+            hotbar_tap(bp->hotbar, x, y);
+        return BOTTOM_NONE;
+    }
+    if (bag_tab_hit(x, y) && bp->craft->open) /* only one open at a time */
+        craft_close(bp->craft, bp->hotbar, bp->bag);
+    if (craft_tab_hit(x, y)) {
+        bp->bag->open = false;
+        bp->bag->held = BAG_NONE;
+    }
+    if (!craft_press(bp->craft, bp->hotbar, bp->bag, x, y) &&
+        !bag_touch(bp->bag, bp->hotbar, x, y))
         hotbar_tap(bp->hotbar, x, y);
+    return BOTTOM_NONE;
+}
+
+BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y)
+{
+    if (bottom_dead(bp))
+        bp->craft->drag = CRAFT_NONE;
+    if (down)
+        return bottom_touch(bp, x, y);
+    if (held)
+        craft_move(bp->craft, x, y);
+    else
+        craft_release(bp->craft, bp->hotbar);
     return BOTTOM_NONE;
 }
 
@@ -37,6 +61,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);
+            craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->atlas);
         }
         saveui_draw_bgr8(buf, w, h, msg);
     }

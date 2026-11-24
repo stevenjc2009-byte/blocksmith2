@@ -80,6 +80,9 @@ enum {
     TILE_CRACK_1,
     TILE_CRACK_2,
     TILE_CRACK_3,
+    /* Row 5-06 on: items' icons (item.h) drawn in blocktex_items.c,
+     * see-through round them like the apple. */
+    TILE_STICK,
     TILE_COUNT
 };
 

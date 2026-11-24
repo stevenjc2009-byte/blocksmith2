@@ -4,8 +4,10 @@
 #include "bag.h"
 #include "block.h"
 #include "camera.h"
+#include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
+#include "item.h"
 #include "player.h"
 #include "playsave.h"
 #include "save.h"
@@ -40,6 +42,7 @@ static void game_new(Game *g)
     g->pp.weather = &g->weather;
     g->pp.rules = &g->rules;
     g->pp.survival = &g->survival;
+    g->pp.craft = 0;
 }
 
 /* A game part way through: moved, turned, blocks moved about. */
@@ -225,6 +228,50 @@ static void test_counts(void)
     CHECK_EQ_INT(g.hotbar.count[5] == 0 && g.bag.count[1] == 0 && g.bag.count[2] == 0, 1);
 }
 
+/* How many of block world.dat's hotbar and bag hold between them. */
+static int saved_of(const SaveInfo *info, int block)
+{
+    int k, n = 0;
+
+    for (k = 0; k < HOTBAR_SLOTS; k++)
+        n += info->hotbar[k] == block ? info->hotbar_count[k] : 0;
+    for (k = 0; k < BAG_SLOTS; k++)
+        n += info->bag[k] == block ? info->bag_count[k] : 0;
+    return n;
+}
+
+/* Row 5-06: the crafting grid is not saved; world.dat keeps its items as
+ * if given back, and the game itself is left as it was. */
+static void test_grid_folded(void)
+{
+    Game g;
+    Craft c, c_was;
+    Hotbar hb_was;
+    Bag bag_was;
+    SaveInfo plain, folded;
+
+    game_played(&g);
+    playsave_gather(&g.pp, 3u, &plain);
+    craft_init(&c);
+    c.open = true;
+    c.cell[0] = BLOCK_LOG;
+    c.count[0] = 3;
+    c.cell[8] = ITEM_APPLE;
+    c.count[8] = 2;
+    c_was = c;
+    hb_was = g.hotbar;
+    bag_was = g.bag;
+    g.pp.craft = &c;
+    playsave_gather(&g.pp, 3u, &folded);
+    CHECK_EQ_INT(saved_of(&folded, BLOCK_LOG), saved_of(&plain, BLOCK_LOG) + 3);
+    CHECK_EQ_INT(saved_of(&folded, ITEM_APPLE), saved_of(&plain, ITEM_APPLE) + 2);
+    CHECK_EQ_INT(saved_of(&folded, BLOCK_DIRT), saved_of(&plain, BLOCK_DIRT));
+    CHECK_EQ_INT(folded.chosen, plain.chosen);
+    CHECK_EQ_INT(memcmp(&c, &c_was, sizeof c), 0);
+    CHECK_EQ_INT(memcmp(&g.hotbar, &hb_was, sizeof hb_was), 0);
+    CHECK_EQ_INT(memcmp(&g.bag, &bag_was, sizeof bag_was), 0);
+}
+
 /* hotbar_set() keeps the hotbar as saved: water out, nothing added. */
 static void test_hotbar_set(void)
 {
@@ -251,4 +298,5 @@ void test_playsave(void)
     test_no_second_torch();
     test_hotbar_set();
     test_counts();
+    test_grid_folded();
 }

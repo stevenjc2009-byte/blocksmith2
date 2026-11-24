@@ -1,0 +1,37 @@
+#ifndef RECIPE_H
+#define RECIPE_H
+
+/* Recipes (roadmap rows 5-06 and 5-07, kickoff P-3): what a 3 by 3
+ * crafting grid's contents make. Pure C, no 3DS calls, so the PC tests run
+ * it; the grid (craft.h, row 5-06) and the recipe list (row 5-07) both
+ * read this one table.
+ *
+ * A recipe is a shape, w across and h down (1 to 3 each), of what each
+ * cell must hold: a block or item id (block.h, item.h), BLOCK_AIR for a
+ * cell that must stay empty, or RECIPE_ANY_LOG for any of the six logs.
+ * The grid matches when the cells that hold something fit inside a w by h
+ * box anywhere in it, every cell of the box holds what the shape says,
+ * and nothing lies outside the box. One of each cell that holds something
+ * is used up and n of out made. (Every shape so far reads the same
+ * mirrored; tools, row 5-08, bring the first that does not.) */
+
+#define CRAFT_SIDE 3
+#define CRAFT_CELLS (CRAFT_SIDE * CRAFT_SIDE)
+#define RECIPE_ANY_LOG (-2) /* a shape cell any log fills (block_is_log()) */
+
+typedef struct {
+    int w, h;
+    int cell[CRAFT_CELLS]; /* row by row from the top-left, w * h used */
+    int out;               /* what it makes */
+    int n;                 /* how many */
+} Recipe;
+
+/* How many recipes there are, and recipe i (0 .. recipe_count() - 1). */
+int recipe_count(void);
+const Recipe *recipe_at(int i);
+
+/* The recipe grid (CRAFT_CELLS ids, row by row, BLOCK_AIR empty) makes,
+ * or 0 (NULL) for none. */
+const Recipe *recipe_match(const int grid[CRAFT_CELLS]);
+
+#endif

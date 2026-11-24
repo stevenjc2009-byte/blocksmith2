@@ -6,6 +6,7 @@
 
 #include "bag.h"
 #include "camera.h"
+#include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "mat4.h"
@@ -34,6 +35,7 @@ typedef struct {
     Bag *bag;
     const GameRules *rules;
     Survival *survival;
+    Craft *craft; /* the crafting grid (row 5-06) */
 } SurviveParts;
 
 /* R and L over dt seconds, the player alive: down as pressed this frame
@@ -45,7 +47,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
  * move and, the player alive in a survival world, are picked up. */
 void survive_step(const SurviveParts *sp, float dt);
 
-/* RESPAWN: the items gone or kept by the death rule, the chunks round the
+/* RESPAWN: the items gone or kept by the death rule (the crafting grid's
+ * with them, use_grid_death()), the chunks round the
  * world's spawn made (view: the view distance), the player stood there
  * with health and food full. False only if out of memory for a mesh. */
 bool survive_respawn(const SurviveParts *sp, int view);

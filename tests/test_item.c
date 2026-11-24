@@ -23,7 +23,7 @@ static void test_ids(void)
         CHECK_EQ_INT(item_is(id), want_item);
         CHECK_EQ_INT(item_slot_ok(id), want_item || (id >= BLOCK_AIR && id < BLOCK_COUNT));
         CHECK_EQ_INT(item_food(id), id == ITEM_APPLE ? ITEM_APPLE_FOOD : 0);
-        CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE ? TILE_APPLE : -1);
+        CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK : -1);
     }
     CHECK_EQ_INT(ITEM_APPLE_FOOD, 4);
     CHECK_EQ_INT(TILE_APPLE < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW, 1); /* in the picture */

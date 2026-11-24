@@ -18,6 +18,7 @@
 
 enum {
     ITEM_APPLE = ITEM_FIRST, /* food: oak and dark oak leaves drop it */
+    ITEM_STICK,              /* row 5-06: two planks make four (recipe.h) */
     ITEM_END
 };
 
@@ -36,7 +37,7 @@ bool item_slot_ok(int id);
 int item_food(int id);
 
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
- * apple; -1 for anything that is not an item. */
+ * apple, TILE_STICK for a stick; -1 for anything that is not an item. */
 int item_tile(int id);
 
 /* Does breaking block (x, y, z) of the world with this seed drop an apple?

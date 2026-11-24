@@ -75,7 +75,8 @@
  * slot chooses it. BAG, left of SAVE, opens the bag (bag.h, row 5-02): 27
  * more slots above the hotbar, and two taps swap any two slots' blocks. In a
  * creative world it reads BLOCKS and opens the block picker instead
- * (picker.h, row 5-03): a tap puts a block in the chosen slot.
+ * (picker.h, row 5-03): a tap puts a block in the chosen slot. In a survival
+ * world CRAFT, left of BAG, opens a 3 by 3 crafting grid (craft.h, row 5-06).
  * SAVE in its top-right corner saves the world (saveui.h),
  * and so does an autosave every 3 minutes, closing the lid and HOME
  * (lidsave.h); a message says how it went, after the lid or HOME once the
@@ -117,6 +118,7 @@ static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h
 static Bag s_bag;          /* the bag (row 5-02, bag.h) */
 static Picker s_picker;    /* creative's block picker, in the bag's place (row 5-03) */
 static Survival s_survival; /* health and food (row 5-04, survival.h) */
+static Craft s_craft;       /* the crafting grid (row 5-06, craft.h) */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -166,9 +168,10 @@ int main(void)
     Camera cam = { 0.0f, 0.0f, 0.0f, 0.0f, -10.0f * PI / 180.0f };
     Player player;
     Hotbar hotbar;
-    PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules, &s_survival };
-    BottomParts bp = { &s_settings, &s_rules, &hotbar, &s_bag, &s_picker, &s_survival, s_atlas };
-    SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival };
+    PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules, &s_survival,
+                       &s_craft };
+    BottomParts bp = { &s_settings, &s_rules, &hotbar, &s_bag, &s_picker, &s_survival, s_atlas, &s_craft };
+    SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft };
     FpsCounter fps;
     Mat4 proj;
     SaveInfo info;
@@ -184,6 +187,7 @@ int main(void)
     blocktex_build(s_atlas);
     hotbar_init(&hotbar);
     bag_init(&s_bag);
+    craft_init(&s_craft);
     picker_init(&s_picker);
     settings_init(&s_settings);
     /* The kept settings and the world played last, from the SD card. */
@@ -294,7 +298,8 @@ int main(void)
         hand_step(&s_world, dt);
         if (s_settings.open) {
             /* The settings screen: the player stands still; a touch or the
-             * D-pad moves the slider. */
+             * D-pad moves the slider. A drag into the crafting grid ends. */
+            s_craft.drag = CRAFT_NONE;
             if (hidKeysHeld() & KEY_TOUCH) {
                 touchPosition touch;
 
@@ -324,12 +329,13 @@ int main(void)
         if (!s_settings.open) {
             if (!bottom_dead(&bp) && !survive_hands(&sp, hidKeysDown(), hidKeysHeld() & ~stale, dt))
                 break; /* out of memory for a mesh */
-            if (hidKeysDown() & KEY_TOUCH) {
+            {
                 touchPosition touch;
                 BottomTap tap;
 
-                hidTouchRead(&touch);
-                tap = bottom_touch(&bp, touch.px, touch.py);
+                hidTouchRead(&touch); /* a tap, or a drag into the crafting grid */
+                tap = bottom_input(&bp, hidKeysDown() & KEY_TOUCH, hidKeysHeld() & KEY_TOUCH,
+                                   touch.px, touch.py);
                 if (tap == BOTTOM_SAVE) {
                     wanted = true;
                     saved_at = osGetTime();

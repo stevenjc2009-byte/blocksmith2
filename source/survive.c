@@ -92,6 +92,8 @@ bool survive_respawn(const SurviveParts *sp, int view)
     int sx = 0, sz = 0;
 
     start();
+    use_grid_death(&s_dropped, sp->craft, sp->hotbar, sp->bag, sp->rules, sp->player->x,
+                   sp->player->y, sp->player->z);
     use_spill(&s_dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
               sp->player->z); /* where the player died */
     mine_init(&s_mine);

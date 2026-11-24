@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "craft.h"
 #include "dropped.h"
 #include "gamemode.h"
 #include "hotbar.h"
@@ -41,6 +42,14 @@ void use_placed(Hotbar *hb, const GameRules *r);
  * under KEEP ITEMS or ONE CHANCE. */
 void use_spill(Dropped *d, const Hotbar *hb, const Bag *bag, const GameRules *r, float x,
                float y, float z);
+
+/* The player died with feet's middle at (x, y, z), before use_spill():
+ * the crafting grid (row 5-06) shuts, giving its items back to the slots
+ * (dropped or kept with them). Under the NORMAL death rule in a survival
+ * world, any that did not fit drop there from the grid, which is emptied;
+ * otherwise they stay in the grid. */
+void use_grid_death(Dropped *d, Craft *c, Hotbar *hb, Bag *bag, const GameRules *r, float x,
+                    float y, float z);
 
 /* RESPAWN, the player stood again at y: under the NORMAL death rule every
  * slot is emptied (use_spill() dropped them where the player died); KEEP

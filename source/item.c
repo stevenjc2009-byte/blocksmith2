@@ -20,7 +20,7 @@ int item_food(int id)
 
 int item_tile(int id)
 {
-    return id == ITEM_APPLE ? TILE_APPLE : -1;
+    return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK : -1;
 }
 
 bool item_apple_drops(uint32_t seed, int x, int y, int z, int block)
