@@ -42,15 +42,17 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
     HandBroke broke;
     bool seen = held && hand_looked_at(sp->world, sp->cam, &hit);
     int b = seen ? world_get(sp->world, hit.x, hit.y, hit.z) : BLOCK_AIR;
+    int tool = hotbar_block(sp->hotbar); /* row 5-08: tools dig faster */
 
     if (held)
         hand_dig();
-    if (!mine_step(&s_mine, held, seen, hit.x, hit.y, hit.z, b, dt))
+    if (!mine_step(&s_mine, held, seen, hit.x, hit.y, hit.z, b, tool, dt))
         return true;
     if (!hand_break(sp->world, sp->cam, &broke))
         return false;
     use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
-              broke.above);
+              broke.above, tool);
+    use_wore(sp->hotbar, sp->rules, broke.block);
     return true;
 }
 

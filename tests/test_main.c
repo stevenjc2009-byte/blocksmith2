@@ -39,6 +39,8 @@ int main(void)
     test_save_life();
     test_use();
     test_mine();
+    test_tool();
+    test_tool_craft();
     test_dropped();
     test_stacks();
     test_save_stacks();

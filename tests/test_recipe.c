@@ -126,12 +126,13 @@ static void test_sandstone(void)
 }
 
 /* The table itself: each recipe's shape fits the grid, makes something a
- * slot can hold, at most a full stack, and no two shapes are the same. */
+ * slot can hold, at most a full stack (or a new tool's uses: row 5-08),
+ * and no two shapes are the same. */
 static void test_table(void)
 {
     int i, j, k, g[CRAFT_CELLS];
 
-    CHECK_EQ_INT(recipe_count(), 3);
+    CHECK_EQ_INT(recipe_count(), 9); /* 3, and 6 tools from row 5-08 */
     CHECK_EQ_INT(recipe_at(-1) == 0, 1);
     CHECK_EQ_INT(recipe_at(recipe_count()) == 0, 1);
     grid_clear(g);
@@ -141,7 +142,7 @@ static void test_table(void)
 
         CHECK_EQ_INT(r->w >= 1 && r->w <= CRAFT_SIDE && r->h >= 1 && r->h <= CRAFT_SIDE, 1);
         CHECK_EQ_INT(item_slot_ok(r->out) && r->out != BLOCK_AIR, 1);
-        CHECK_EQ_INT(r->n >= 1 && r->n <= STACK_MAX, 1);
+        CHECK_EQ_INT(r->n >= 1 && r->n <= item_count_max(r->out), 1);
         /* Its own shape, top-left, makes it. */
         grid_clear(g);
         for (k = 0; k < r->w * r->h; k++)

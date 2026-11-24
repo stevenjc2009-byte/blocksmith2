@@ -17,6 +17,8 @@ static const GameRules k_keep = { GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS };
 static const GameRules k_one = { GAMEMODE_SURVIVAL, DEATH_ONE_CHANCE };
 static const GameRules k_creative = { GAMEMODE_CREATIVE, DEATH_NORMAL };
 
+#define HAND BLOCK_AIR /* nothing in the hand (row 5-08: tools, test_tool.c) */
+
 /* The first oak leaf place along x at y 64, z 0 that drops an apple with
  * this seed, and the first that does not. */
 static int dropping(uint32_t seed, int want)
@@ -48,10 +50,10 @@ static void test_broke(void)
     CHECK_EQ_INT(yes >= 0 && no >= 0, 1);
     dropped_init(&d);
     /* Leaves with no apple: nothing. */
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, no, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR), 0);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, no, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR, HAND), 0);
     CHECK_EQ_INT(dropped_live(&d), 0);
     /* Leaves with one: an apple, from the block's middle. */
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, yes, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR), 1);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, yes, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR, HAND), 1);
     CHECK_EQ_INT(held_of(&d, ITEM_APPLE), 1);
     CHECK_EQ_INT(dropped_live(&d), 1);
     for (k = 0; k < DROPPED_MAX; k++)
@@ -59,33 +61,33 @@ static void test_broke(void)
             CHECK_EQ_INT(d.d[k].x == (float)yes + 0.5f && d.d[k].z == 0.5f, 1);
             CHECK_EQ_INT(d.d[k].y == 64.5f - DROPPED_SIZE * 0.5f, 1);
         }
-    /* Stone drops cobblestone, grass dirt, a log itself. */
+    /* Stone drops cobblestone (with a pickaxe), grass dirt, a log itself. */
     dropped_init(&d);
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_STONE, BLOCK_AIR), 1);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_STONE, BLOCK_AIR, ITEM_WOOD_PICKAXE), 1);
     CHECK_EQ_INT(held_of(&d, BLOCK_COBBLESTONE), 1);
     CHECK_EQ_INT(held_of(&d, BLOCK_STONE), 0);
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 9, 64, 0, BLOCK_GRASS, BLOCK_AIR), 1);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 9, 64, 0, BLOCK_GRASS, BLOCK_AIR, HAND), 1);
     CHECK_EQ_INT(held_of(&d, BLOCK_DIRT), 1);
-    CHECK_EQ_INT(use_broke(&d, &k_keep, 5u, 15, 64, 0, BLOCK_LOG, BLOCK_AIR), 1);
+    CHECK_EQ_INT(use_broke(&d, &k_keep, 5u, 15, 64, 0, BLOCK_LOG, BLOCK_AIR, HAND), 1);
     CHECK_EQ_INT(held_of(&d, BLOCK_LOG), 1);
     /* What stood on it drops too, from the cell over it: a torch itself,
      * short grass nothing. */
     dropped_init(&d);
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_DIRT, BLOCK_TORCH), 2);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_DIRT, BLOCK_TORCH, HAND), 2);
     CHECK_EQ_INT(held_of(&d, BLOCK_DIRT) == 1 && held_of(&d, BLOCK_TORCH) == 1, 1);
     for (k = 0; k < DROPPED_MAX; k++)
         if (d.d[k].live && d.d[k].id == BLOCK_TORCH)
             CHECK_EQ_INT(d.d[k].y == 65.5f - DROPPED_SIZE * 0.5f, 1);
     dropped_init(&d);
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_DIRT, BLOCK_SHORT_GRASS), 1);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, 3, 64, 0, BLOCK_DIRT, BLOCK_SHORT_GRASS, HAND), 1);
     CHECK_EQ_INT(dropped_live(&d) == 1 && held_of(&d, BLOCK_DIRT) == 1, 1);
     /* Nothing broke: nothing. */
     dropped_init(&d);
-    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, yes, 64, 0, BLOCK_AIR, BLOCK_TORCH), 0);
+    CHECK_EQ_INT(use_broke(&d, &k_survival, 5u, yes, 64, 0, BLOCK_AIR, BLOCK_TORCH, HAND), 0);
     CHECK_EQ_INT(dropped_live(&d), 0);
     /* Creative: never anything. */
-    CHECK_EQ_INT(use_broke(&d, &k_creative, 5u, yes, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR), 0);
-    CHECK_EQ_INT(use_broke(&d, &k_creative, 5u, 3, 64, 0, BLOCK_STONE, BLOCK_TORCH), 0);
+    CHECK_EQ_INT(use_broke(&d, &k_creative, 5u, yes, 64, 0, BLOCK_OAK_LEAVES, BLOCK_AIR, HAND), 0);
+    CHECK_EQ_INT(use_broke(&d, &k_creative, 5u, 3, 64, 0, BLOCK_STONE, BLOCK_TORCH, HAND), 0);
     CHECK_EQ_INT(dropped_live(&d), 0);
 }
 

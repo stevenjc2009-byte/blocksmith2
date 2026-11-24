@@ -18,13 +18,21 @@
 
 /* R broke block (x, y, z) of the world with this seed (BLOCK_AIR: nothing
  * broke), and with it `above`, a torch or plant that stood on it
- * (BLOCK_AIR: none). In a survival world it drops what item_drop_of()
- * says from the middle of the block, oak and dark oak leaves sometimes an
- * apple too (item_apple_drops()), and `above` drops what it drops from
- * the cell over it: drops to be picked up (dropped.h). Returns how many
- * drops it made; 0 in a creative world. */
+ * (BLOCK_AIR: none), with tool in the hand (row 5-08: the chosen slot's
+ * id). In a survival world it drops what item_drop_of() says from the
+ * middle of the block, if tool may take it (tool_harvests(): stone and
+ * the like need a pickaxe), oak and dark oak leaves sometimes an apple
+ * too (item_apple_drops()), and `above` drops what it drops from the cell
+ * over it: drops to be picked up (dropped.h). Returns how many drops it
+ * made; 0 in a creative world. */
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
-              int above);
+              int above, int tool);
+
+/* R broke block with the chosen slot's id in the hand (row 5-08): in a
+ * survival world a tool there loses one use if block takes time to break
+ * (mine_time() over 0), and the last use breaks it (the slot empties).
+ * Nothing in a creative world, or for anything that is not a tool. */
+void use_wore(Hotbar *hb, const GameRules *r, int block);
 
 /* L, with the chosen slot holding food: eaten if the player is alive in a
  * survival world and not full, which takes one from the slot. True

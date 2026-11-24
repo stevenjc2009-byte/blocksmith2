@@ -18,25 +18,27 @@
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
 #define COUNT_AT (LIFE_AT + 6) /* the hotbar's counts, then the bag's */
 
-/* Every slot's count fits its block: 0 for an empty slot, 1 to STACK_MAX
- * for one that holds something. */
+/* Every slot's count fits its block: 0 for an empty slot, 1 to
+ * item_count_max() (STACK_MAX, or a tool's uses: row 5-08) for one that
+ * holds something. */
 static bool counts_ok(const uint8_t *block, const uint8_t *count, int n)
 {
     int k;
 
     for (k = 0; k < n; k++)
-        if (count[k] > STACK_MAX || (block[k] == BLOCK_AIR) != (count[k] == 0))
+        if (count[k] > item_count_max(block[k]) || (block[k] == BLOCK_AIR) != (count[k] == 0))
             return false;
     return true;
 }
 
-/* A full stack in every slot that holds something, 0 in an empty one. */
+/* A full stack (or a new tool) in every slot that holds something, 0 in an
+ * empty one. */
 static void full_counts(const uint8_t *block, uint8_t *count, int n)
 {
     int k;
 
     for (k = 0; k < n; k++)
-        count[k] = block[k] == BLOCK_AIR ? 0 : STACK_MAX;
+        count[k] = block[k] == BLOCK_AIR ? 0 : (uint8_t)item_count_max(block[k]);
 }
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])

@@ -23,6 +23,7 @@
  * drawn small in the slot's bottom right when more than 1. A creative
  * world's slots hold 1 each (nothing is used up there). */
 #define STACK_MAX 64
+#define HOTBAR_WEAR_W 26 /* a tool's wear bar, from (x0 + 4, y0 + 27) of its slot (row 5-08) */
 
 typedef struct {
     int block[HOTBAR_SLOTS]; /* BLOCK_AIR: an empty slot */
@@ -79,5 +80,13 @@ void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int
  * draws it (row 5-05): white digits at scale 1 with a dark shadow, in the
  * slot's bottom right. Nothing for a count of 1 or less. */
 void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count);
+
+/* What a slot at (x0, y0) holding count of id shows over its picture (row
+ * 5-08): for a tool (tool.h), whose count is its uses left, a wear bar
+ * along the slot's bottom once it has been used, HOTBAR_WEAR_W across and
+ * 4 pixels high, black with a bar 2 pixels high over its top half as long
+ * as the share of uses left, green when new through yellow to red; for
+ * anything else hotbar_count_draw_bgr8(). */
+void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count);
 
 #endif

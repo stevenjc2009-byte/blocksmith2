@@ -5,6 +5,7 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "item.h"
+#include "tool.h"
 
 #define FRAME_GREY 24 /* each slot's 1-pixel frame */
 #define EMPTY_GREY 60 /* inside an empty slot */
@@ -159,6 +160,30 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
     font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, 1, 255, 255, 255);
 }
 
+void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count)
+{
+    int uses = tool_uses(id), len, x, y, r, g;
+
+    if (uses <= 0) {
+        hotbar_count_draw_bgr8(buf, w, h, x0, y0, count);
+        return;
+    }
+    if (count >= uses || count <= 0)
+        return; /* new: no bar */
+    len = (count * HOTBAR_WEAR_W + uses / 2) / uses;
+    len = len < 1 ? 1 : len;
+    /* green (count = uses) to yellow (half) to red (none left) */
+    r = count * 2 >= uses ? 255 * 2 * (uses - count) / uses : 255;
+    g = count * 2 >= uses ? 255 : 255 * 2 * count / uses;
+    for (y = 0; y < 4; y++)
+        for (x = 0; x < HOTBAR_WEAR_W; x++) {
+            bool lit = y < 2 && x < len;
+
+            fb_put_bgr8(buf, w, h, x0 + 4 + x, y0 + 27 + y, (unsigned char)(lit ? r : 0),
+                        (unsigned char)(lit ? g : 0), 0);
+        }
+}
+
 void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const uint32_t *atlas)
 {
     int i;
@@ -166,7 +191,8 @@ void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const 
     for (i = 0; i < HOTBAR_SLOTS; i++) {
         hotbar_slot_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->block[i],
                               atlas);
-        hotbar_count_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->count[i]);
+        hotbar_stack_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->block[i],
+                               hb->count[i]);
     }
     /* Last, so it lies over the neighbours' frames. */
     ring(buf, w, h, HOTBAR_X0 + hb->chosen * HOTBAR_PITCH - 1, HOTBAR_Y0 - 1, HOTBAR_PITCH + 2, 2,

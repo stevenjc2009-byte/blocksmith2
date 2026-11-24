@@ -231,7 +231,7 @@ void test_blocktex(void)
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
     CHECK_EQ_INT(BLOCKTEX_SIZE, 128);
     CHECK_EQ_INT(BLOCKTEX_PER_ROW, 8);
-    CHECK_EQ_INT(TILE_COUNT, 54); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06) */
+    CHECK_EQ_INT(TILE_COUNT, 60); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08) */
     for (t = TILE_SNOW; t < TILE_COUNT; t++) {
         int x, y, check = 0;
 

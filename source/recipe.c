@@ -4,20 +4,36 @@
 
 #include "block.h"
 #include "item.h"
+#include "tool.h"
 
 #define PL BLOCK_PLANKS
 #define SA BLOCK_SAND
+#define CO BLOCK_COBBLESTONE
+#define ST ITEM_STICK
+#define NO BLOCK_AIR
 
-/* Row 5-06: the first recipes, as in Minecraft. Tools (row 5-08) and the
+/* Row 5-06: the first recipes, as in Minecraft; row 5-08 the tools, whose
+ * n is a new tool's uses (tool.h: a tool's count is its uses left). The
  * special blocks (rows 5-09, 5-10) add theirs here. */
 static const Recipe RECIPES[] = {
     { 1, 1, { RECIPE_ANY_LOG }, BLOCK_PLANKS, 4 },      /* a log: four planks */
     { 1, 2, { PL, PL }, ITEM_STICK, 4 },                /* two planks, one over the other */
     { 2, 2, { SA, SA, SA, SA }, BLOCK_SANDSTONE, 1 },   /* four sand in a square */
+    /* Three across the top on two sticks; two and one beside a stick on
+     * another (either way round); one on two sticks. */
+    { 3, 3, { PL, PL, PL, NO, ST, NO, NO, ST, NO }, ITEM_WOOD_PICKAXE, TOOL_WOOD_USES },
+    { 2, 3, { PL, PL, PL, ST, NO, ST }, ITEM_WOOD_AXE, TOOL_WOOD_USES },
+    { 1, 3, { PL, ST, ST }, ITEM_WOOD_SHOVEL, TOOL_WOOD_USES },
+    { 3, 3, { CO, CO, CO, NO, ST, NO, NO, ST, NO }, ITEM_STONE_PICKAXE, TOOL_STONE_USES },
+    { 2, 3, { CO, CO, CO, ST, NO, ST }, ITEM_STONE_AXE, TOOL_STONE_USES },
+    { 1, 3, { CO, ST, ST }, ITEM_STONE_SHOVEL, TOOL_STONE_USES },
 };
 
 #undef PL
 #undef SA
+#undef CO
+#undef ST
+#undef NO
 
 int recipe_count(void)
 {
@@ -40,14 +56,16 @@ int recipe_fills(int want, int got)
     return want == RECIPE_ANY_LOG ? is_log(got) : want == got;
 }
 
-/* Does the box from (x0, y0) hold r's shape? */
-static int box_holds(const Recipe *r, const int grid[CRAFT_CELLS], int x0, int y0)
+/* Does the box from (x0, y0) hold r's shape, or with mirror its shape
+ * turned left to right (row 5-08)? */
+static int box_holds(const Recipe *r, const int grid[CRAFT_CELLS], int x0, int y0, int mirror)
 {
     int x, y;
 
     for (y = 0; y < r->h; y++)
         for (x = 0; x < r->w; x++)
-            if (!recipe_fills(r->cell[y * r->w + x], grid[(y0 + y) * CRAFT_SIDE + x0 + x]))
+            if (!recipe_fills(r->cell[y * r->w + (mirror ? r->w - 1 - x : x)],
+                              grid[(y0 + y) * CRAFT_SIDE + x0 + x]))
                 return 0;
     return 1;
 }
@@ -71,7 +89,7 @@ const Recipe *recipe_match(const int grid[CRAFT_CELLS])
 
         if (r->w != x1 - x0 + 1 || r->h != y1 - y0 + 1)
             continue;
-        if (box_holds(r, grid, x0, y0))
+        if (box_holds(r, grid, x0, y0, 0) || box_holds(r, grid, x0, y0, 1))
             return r;
     }
     return NULL;

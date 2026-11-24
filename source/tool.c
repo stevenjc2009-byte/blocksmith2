@@ -1,0 +1,91 @@
+#include "tool.h"
+
+#include "block.h"
+#include "item.h"
+
+bool tool_is(int id)
+{
+    return id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL;
+}
+
+int tool_kind(int id)
+{
+    switch (id) {
+    case ITEM_WOOD_PICKAXE:
+    case ITEM_STONE_PICKAXE:
+        return TOOL_PICKAXE;
+    case ITEM_WOOD_AXE:
+    case ITEM_STONE_AXE:
+        return TOOL_AXE;
+    case ITEM_WOOD_SHOVEL:
+    case ITEM_STONE_SHOVEL:
+        return TOOL_SHOVEL;
+    default:
+        return TOOL_NONE;
+    }
+}
+
+/* Is id one of the stone tools (else a wooden one, if a tool)? */
+static bool stone(int id)
+{
+    return id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL;
+}
+
+int tool_speed(int id)
+{
+    if (!tool_is(id))
+        return 1;
+    return stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
+}
+
+int tool_uses(int id)
+{
+    if (!tool_is(id))
+        return 0;
+    return stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES;
+}
+
+int tool_wants(int block)
+{
+    switch (block) {
+    case BLOCK_STONE:
+    case BLOCK_COBBLESTONE:
+    case BLOCK_MOSSY_COBBLESTONE:
+    case BLOCK_SANDSTONE:
+    case BLOCK_TERRACOTTA:
+    case BLOCK_TERRACOTTA_WHITE:
+    case BLOCK_TERRACOTTA_YELLOW:
+    case BLOCK_TERRACOTTA_RED:
+    case BLOCK_TERRACOTTA_BROWN:
+    case BLOCK_ICE:
+        return TOOL_PICKAXE;
+    case BLOCK_PLANKS:
+    case BLOCK_LOG:
+    case BLOCK_BIRCH_LOG:
+    case BLOCK_SPRUCE_LOG:
+    case BLOCK_DARK_OAK_LOG:
+    case BLOCK_JUNGLE_LOG:
+    case BLOCK_ACACIA_LOG:
+        return TOOL_AXE;
+    case BLOCK_DIRT:
+    case BLOCK_GRASS:
+    case BLOCK_SNOWY_GRASS:
+    case BLOCK_SAND:
+    case BLOCK_RED_SAND:
+    case BLOCK_GRAVEL:
+    case BLOCK_SNOW:
+        return TOOL_SHOVEL;
+    default:
+        return TOOL_NONE;
+    }
+}
+
+bool tool_needed(int block)
+{
+    return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE;
+}
+
+bool tool_harvests(int block, int id)
+{
+    return !tool_needed(block) || tool_kind(id) == TOOL_PICKAXE;
+}

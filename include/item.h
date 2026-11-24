@@ -19,6 +19,12 @@
 enum {
     ITEM_APPLE = ITEM_FIRST, /* food: oak and dark oak leaves drop it */
     ITEM_STICK,              /* row 5-06: two planks make four (recipe.h) */
+    ITEM_WOOD_PICKAXE,       /* row 5-08: the tools (tool.h), wood ones... */
+    ITEM_WOOD_AXE,
+    ITEM_WOOD_SHOVEL,
+    ITEM_STONE_PICKAXE,      /* ...then stone ones, in the same order */
+    ITEM_STONE_AXE,
+    ITEM_STONE_SHOVEL,
     ITEM_END
 };
 
@@ -37,8 +43,14 @@ bool item_slot_ok(int id);
 int item_food(int id);
 
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
- * apple, TILE_STICK for a stick; -1 for anything that is not an item. */
+ * apple, TILE_STICK for a stick, TILE_WOOD_PICKAXE on for the tools in
+ * their order; -1 for anything that is not an item. */
 int item_tile(int id);
+
+/* The most a slot holding id may count (row 5-08): a tool's uses
+ * (tool_uses(), its count being the uses it has left), STACK_MAX for
+ * anything else. */
+int item_count_max(int id);
 
 /* Does breaking block (x, y, z) of the world with this seed drop an apple?
  * Only oak and dark oak leaves do, one in ITEM_APPLE_CHANCE of them, as a
@@ -55,7 +67,10 @@ int item_drop_of(int block);
 /* Give n of id (row 5-05): onto stacks of id that are not full, the
  * hotbar's in slot order then the bag's, then into empty slots the same
  * way, STACK_MAX at most in each. Returns how many went in (n when there
- * was room for all); the rest is left to the caller. */
+ * was room for all); the rest is left to the caller.
+ * A tool (row 5-08) never stacks: n is its uses left, and it goes whole
+ * into the first empty slot, the hotbar's then the bag's, with
+ * tool_uses() at most, and it returns n; 0 if there is no empty slot. */
 int item_give_n(Hotbar *hb, Bag *bag, int id, int n);
 
 /* Empty every hotbar and bag slot, and shut the bag, letting go of any

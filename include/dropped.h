@@ -20,7 +20,8 @@
  *
  * Each drop is one stack: an id (block.h or item.h) and a count. A new
  * drop joins a drop of the same id within DROPPED_MERGE blocks when the two
- * fit in one stack (STACK_MAX). It pops out at DROPPED_POP_SPEED either
+ * fit in one stack (STACK_MAX). A tool (row 5-08, tool.h) is a drop of its
+ * own, never joined, its count the uses it has left. It pops out at DROPPED_POP_SPEED either
  * way sideways at random and DROPPED_HOP up, falls at DROPPED_GRAVITY,
  * stops against the side or bottom of a solid block, lands on the top of
  * one and slides to a stop, sinks slowly in water (DROPPED_SINK), and is

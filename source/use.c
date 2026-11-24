@@ -2,6 +2,8 @@
 
 #include "block.h"
 #include "item.h"
+#include "mine.h"
+#include "tool.h"
 
 /* Pop n of id from the middle of cell (x, y, z): a drop's foot half its
  * size under the middle. */
@@ -15,17 +17,24 @@ static int pop(Dropped *d, int x, int y, int z, int id, int n)
 }
 
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
-              int above)
+              int above, int tool)
 {
     int made = 0;
 
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
-    made += pop(d, x, y, z, item_drop_of(block), 1);
+    if (tool_harvests(block, tool))
+        made += pop(d, x, y, z, item_drop_of(block), 1);
     if (item_apple_drops(seed, x, y, z, block))
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     made += pop(d, x, y + 1, z, item_drop_of(above), 1);
     return made;
+}
+
+void use_wore(Hotbar *hb, const GameRules *r, int block)
+{
+    if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && mine_time(block) > 0.0f)
+        hotbar_take(hb);
 }
 
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)

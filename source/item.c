@@ -1,7 +1,10 @@
 #include "item.h"
 
+#include <stddef.h>
+
 #include "block.h"
 #include "blocktex.h"
+#include "tool.h"
 
 bool item_is(int id)
 {
@@ -20,7 +23,14 @@ int item_food(int id)
 
 int item_tile(int id)
 {
+    if (tool_is(id)) /* the tools' tiles lie in their ids' order */
+        return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
     return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK : -1;
+}
+
+int item_count_max(int id)
+{
+    return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }
 
 bool item_apple_drops(uint32_t seed, int x, int y, int z, int block)
@@ -82,12 +92,36 @@ static int put(int *block, int *count, int id, int n, bool fill)
     return room;
 }
 
+/* A tool with n uses left, whole into the first empty slot (row 5-08). */
+static int give_tool(Hotbar *hb, Bag *bag, int id, int n)
+{
+    int *block = NULL, *count = NULL, s;
+
+    for (s = 0; s < HOTBAR_SLOTS && block == NULL; s++)
+        if (hb->block[s] == BLOCK_AIR) {
+            block = &hb->block[s];
+            count = &hb->count[s];
+        }
+    for (s = 0; s < BAG_SLOTS && block == NULL; s++)
+        if (bag->block[s] == BLOCK_AIR) {
+            block = &bag->block[s];
+            count = &bag->count[s];
+        }
+    if (block == NULL)
+        return 0;
+    *block = id;
+    *count = n < tool_uses(id) ? n : tool_uses(id);
+    return n;
+}
+
 int item_give_n(Hotbar *hb, Bag *bag, int id, int n)
 {
     int given = 0, pass, s;
 
     if (id == BLOCK_AIR || n <= 0)
         return 0;
+    if (tool_is(id))
+        return give_tool(hb, bag, id, n);
     for (pass = 0; pass < 2; pass++) { /* onto stacks of id, then into empty slots */
         for (s = 0; s < HOTBAR_SLOTS && given < n; s++)
             given += put(&hb->block[s], &hb->count[s], id, n - given, pass == 0);

@@ -141,6 +141,7 @@ void craft_list_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, cons
         int y0 = CRAFT_Y0 + (i / CRAFT_LIST_COLS) * HOTBAR_PITCH;
 
         hotbar_slot_draw_bgr8(buf, w, h, x0, y0, i < n ? list[i]->out : BLOCK_AIR, atlas);
-        hotbar_count_draw_bgr8(buf, w, h, x0, y0, i < n ? list[i]->n : 0);
+        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, i < n ? list[i]->out : BLOCK_AIR,
+                               i < n ? list[i]->n : 0);
     }
 }

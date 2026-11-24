@@ -7,6 +7,7 @@
 #include "font.h"
 #include "item.h"
 #include "settings.h"
+#include "tool.h"
 
 void craft_init(Craft *c)
 {
@@ -155,7 +156,7 @@ void craft_release(Craft *c, Hotbar *hb)
     c->drag = CRAFT_NONE;
     i = craft_cell_at(c->drag_x, c->drag_y);
     if (i >= 0) {
-        if (hb->block[k] == BLOCK_AIR || hb->count[k] <= 0 ||
+        if (hb->block[k] == BLOCK_AIR || hb->count[k] <= 0 || tool_is(hb->block[k]) ||
             (c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) || c->count[i] >= STACK_MAX)
             return;
         c->cell[i] = hb->block[k];
@@ -213,7 +214,8 @@ void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hot
     arrow(buf, w, h);
     r = craft_recipe(c);
     hotbar_slot_draw_bgr8(buf, w, h, CRAFT_OUT_X, CRAFT_OUT_Y, r ? r->out : BLOCK_AIR, atlas);
-    hotbar_count_draw_bgr8(buf, w, h, CRAFT_OUT_X, CRAFT_OUT_Y, r ? r->n : 0);
+    hotbar_stack_draw_bgr8(buf, w, h, CRAFT_OUT_X, CRAFT_OUT_Y, r ? r->out : BLOCK_AIR,
+                           r ? r->n : 0);
     if (c->drag == CRAFT_NONE)
         return;
     bag_gold_bgr8(buf, w, h, HOTBAR_X0 + c->drag * HOTBAR_PITCH, HOTBAR_Y0);

@@ -1,3 +1,5 @@
+#include <stdbool.h>
+
 #include "blocktex_internal.h"
 
 /* The items' icons from row 5-06 on (item.h), drawn in code like the
@@ -24,10 +26,77 @@ static uint32_t stick(int x, int y)
     return rgb(76 + d, 56 + d, 26 + d / 2);
 }
 
+/* The tools (row 5-08): which part of a tool's picture texel (x, y) is. */
+enum { PART_NONE, PART_HANDLE, PART_HEAD };
+enum { PICKAXE, AXE, SHOVEL };
+
+static int part(int kind, int x, int y)
+{
+    /* u runs up the handle to the top right, v across it to the bottom
+     * right, both in texels from the tile's middle. */
+    float px = (float)x + 0.5f, py = (float)y + 0.5f;
+    float u = (px - py) * 0.7071f, v = (px + py - 16.0f) * 0.7071f;
+    float av = v < 0.0f ? -v : v, d;
+    int across = x + y - 15, along = x - y, top;
+
+    if (x < 0 || y < 0 || x >= BLOCKTEX_TILE || y >= BLOCKTEX_TILE)
+        return PART_NONE;
+    switch (kind) {
+    case PICKAXE: /* a curved head across the handle's top, its points bent back */
+        d = u - (4.4f - 0.085f * v * v);
+        if (av <= 7.2f && d >= -(1.0f - 0.05f * av) && d <= 1.0f - 0.05f * av)
+            return PART_HEAD;
+        top = 6;
+        break;
+    case AXE: /* a blade flaring out on the upper-left side, a stub on the other */
+        if (v <= -0.4f && v >= -5.2f && u >= 2.6f + 0.35f * v && u <= 5.4f - 0.2f * v)
+            return PART_HEAD;
+        if (v >= 0.6f && v <= 1.8f && u >= 3.2f && u <= 4.8f)
+            return PART_HEAD;
+        top = 8;
+        break;
+    default: /* a rounded blade on the handle's end */
+        d = (u - 4.7f) / 2.5f;
+        if (d * d + (v / 2.1f) * (v / 2.1f) <= 1.0f)
+            return PART_HEAD;
+        top = 4;
+        break;
+    }
+    return across >= 0 && across <= 1 && along >= -10 && along <= top ? PART_HANDLE : PART_NONE;
+}
+
+static uint32_t tool(int kind, bool stone, int x, int y)
+{
+    int p = part(kind, x, y);
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, stone ? 93 : 92), 6);
+    int lit = (int)((15.0f - (float)(x + y)) * 2.0f); /* the light from the top left */
+
+    if (p == PART_NONE) {
+        if (part(kind, x - 1, y) || part(kind, x + 1, y) || part(kind, x, y - 1) ||
+            part(kind, x, y + 1))
+            return rgb(38, 30, 22); /* the outline */
+        return CLEAR;
+    }
+    if (p == PART_HANDLE)
+        return x + y == 15 ? rgb(150 + d, 116 + d, 62 + d / 2) : rgb(104 + d, 78 + d, 40 + d / 2);
+    if (stone) {
+        int g = 136 + lit + d - ((hash3((uint32_t)x, (uint32_t)y, 94) >> 9) % 5 == 0 ? 22 : 0);
+
+        return rgb(g, g, g + 3);
+    }
+    return rgb(178 + lit + d, 140 + lit + d, 86 + (lit + d) * 6 / 10);
+}
+
 uint32_t blocktex_item_texel(int tile, int x, int y)
 {
     switch (tile) {
-    case TILE_STICK: return stick(x, y);
-    default:         return rgb(255, 0, 255);
+    case TILE_STICK:         return stick(x, y);
+    case TILE_WOOD_PICKAXE:  return tool(PICKAXE, false, x, y);
+    case TILE_WOOD_AXE:      return tool(AXE, false, x, y);
+    case TILE_WOOD_SHOVEL:   return tool(SHOVEL, false, x, y);
+    case TILE_STONE_PICKAXE: return tool(PICKAXE, true, x, y);
+    case TILE_STONE_AXE:     return tool(AXE, true, x, y);
+    case TILE_STONE_SHOVEL:  return tool(SHOVEL, true, x, y);
+    default:                 return rgb(255, 0, 255);
     }
 }

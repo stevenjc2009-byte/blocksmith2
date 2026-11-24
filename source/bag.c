@@ -4,6 +4,7 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "settings.h"
+#include "tool.h"
 
 void bag_init(Bag *b)
 {
@@ -56,12 +57,13 @@ static int *cell(Bag *b, Hotbar *hb, int s, int **count)
 }
 
 /* The second tap: slot p's stack onto slot q's. The same kind moves as
- * many as fit; anything else swaps (row 5-05). */
+ * many as fit; anything else swaps (row 5-05), tools too (row 5-08: they
+ * never stack). */
 static void move_stack(int *p, int *pn, int *q, int *qn)
 {
     int t;
 
-    if (*p == *q && *p != BLOCK_AIR) {
+    if (*p == *q && *p != BLOCK_AIR && !tool_is(*p)) {
         t = STACK_MAX - *qn < *pn ? STACK_MAX - *qn : *pn;
         *qn += t;
         *pn -= t;
@@ -149,7 +151,7 @@ void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_
         int x0 = BAG_X0 + (s % BAG_COLS) * HOTBAR_PITCH, y0 = BAG_Y0 + (s / BAG_COLS) * HOTBAR_PITCH;
 
         hotbar_slot_draw_bgr8(buf, w, h, x0, y0, b->block[s], atlas);
-        hotbar_count_draw_bgr8(buf, w, h, x0, y0, b->count[s]);
+        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, b->block[s], b->count[s]);
     }
     if (b->held >= BAG_SLOTS)
         bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (b->held - BAG_SLOTS) * HOTBAR_PITCH, HOTBAR_Y0);

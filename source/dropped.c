@@ -7,6 +7,7 @@
 #include "item.h"
 #include "light.h"
 #include "player.h"
+#include "tool.h"
 #include "world_coords.h"
 
 #define RNG_START 0x6C1D4E27u
@@ -57,7 +58,7 @@ void dropped_pop(Dropped *d, float x, float y, float z, int id, int n)
         DroppedItem *p = &d->d[k];
         float dx = p->x - x, dy = p->y - y, dz = p->z - z;
 
-        if (p->live && p->id == id && p->count + n <= STACK_MAX &&
+        if (p->live && p->id == id && !tool_is(id) && p->count + n <= STACK_MAX &&
             dx * dx + dy * dy + dz * dz <= DROPPED_MERGE * DROPPED_MERGE) {
             p->count += n;
             return;
@@ -65,7 +66,8 @@ void dropped_pop(Dropped *d, float x, float y, float z, int id, int n)
     }
     while (n > 0) {
         DroppedItem *p = free_place(d);
-        int take = n < STACK_MAX ? n : STACK_MAX;
+        int most = item_count_max(id); /* a tool: one drop, its uses left (row 5-08) */
+        int take = n < most ? n : most;
 
         memset(p, 0, sizeof *p);
         p->live = true;

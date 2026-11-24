@@ -138,6 +138,13 @@ static void test_fall(void)
     run(&d, 10.0f);
     CHECK_EQ_INT(dropped_live(&d), 1);
     CHECK_EQ_INT(d.d[0].live && d.d[0].y == 11.0f, 1);
+    /* A long fall: no faster than DROPPED_FALL_MAX (uncapped, 3.5 s from the
+     * hop would be 53.5 blocks a second). */
+    dropped_init(&d);
+    dropped_pop(&d, 20.5f, 120.0f, 20.5f, BLOCK_DIRT, 1);
+    run(&d, 3.5f);
+    CHECK_EQ_INT(d.d[0].live, 1);
+    CHECK_NEAR(d.d[0].vy, -DROPPED_FALL_MAX, 1e-4);
 }
 
 static void test_wall_and_push(void)
@@ -158,6 +165,35 @@ static void test_wall_and_push(void)
     CHECK_NEAR(p->y, 12.0, 1e-6);
     run(&d, 1.0f);
     CHECK_NEAR(p->y, 12.0, 1e-6);
+    /* A wall the other way, across z. */
+    floor_world();
+    world_set(&s_w, 0, 11, 2, BLOCK_STONE);
+    p = still(&d, 0.5f, 11.0f, 0.5f, BLOCK_DIRT, 1);
+    p->vz = 20.0f;
+    run(&d, 1.0f);
+    CHECK_EQ_INT(p->z > 1.7f && p->z <= 2.0f - DROPPED_SIZE * 0.5f, 1);
+    /* A wall only as high as its top (its foot clear below it). */
+    floor_world();
+    world_set(&s_w, 2, 12, 0, BLOCK_STONE);
+    p = still(&d, 0.5f, 11.9f, 0.5f, BLOCK_DIRT, 1);
+    p->vx = 20.0f;
+    run(&d, 0.1f);
+    CHECK_EQ_INT(p->x > 1.7f && p->x <= 2.0f - DROPPED_SIZE * 0.5f, 1);
+    /* Thrown up under a ceiling: its top stops below it. */
+    {
+        float top = 0.0f;
+        int k;
+
+        floor_world();
+        world_set(&s_w, 0, 12, 0, BLOCK_STONE);
+        p = still(&d, 0.5f, 11.0f, 0.5f, BLOCK_DIRT, 1);
+        p->vy = 10.0f;
+        for (k = 0; k < 15; k++) {
+            run(&d, 1.0f / 30.0f);
+            top = p->y > top ? p->y : top;
+        }
+        CHECK_EQ_INT(top > 11.5f && top < 12.0f - DROPPED_SIZE, 1);
+    }
 }
 
 static void test_in_water(void)
@@ -170,7 +206,9 @@ static void test_in_water(void)
     for (y = 11; y <= 14; y++)
         world_set(&s_w, 2, y, 2, BLOCK_WATER);
     p = still(&d, 2.5f, 14.5f, 2.5f, BLOCK_SAND, 1);
-    run(&d, 1.0f);
+    run(&d, 1.0f / 30.0f); /* a quarter of gravity, under the cap at first */
+    CHECK_NEAR(p->vy, -DROPPED_GRAVITY * 0.25f / 30.0f, 1e-4);
+    run(&d, 29.0f / 30.0f);
     CHECK_EQ_INT(p->vy < 0.0f && p->vy >= -DROPPED_SINK, 1); /* sinking slowly */
     CHECK_EQ_INT(p->y >= 14.0f - 1e-4f && p->y < 14.5f, 1);
     run(&d, 10.0f);

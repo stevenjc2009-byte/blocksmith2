@@ -83,6 +83,15 @@ enum {
     /* Row 5-06 on: items' icons (item.h) drawn in blocktex_items.c,
      * see-through round them like the apple. */
     TILE_STICK,
+    /* Row 5-08: the tools, in item.h's order (item_tile()): a handle
+     * like the stick's with a dark outline round it all, the head in
+     * planks' browns or stone greys. */
+    TILE_WOOD_PICKAXE,
+    TILE_WOOD_AXE,
+    TILE_WOOD_SHOVEL,
+    TILE_STONE_PICKAXE,
+    TILE_STONE_AXE,
+    TILE_STONE_SHOVEL,
     TILE_COUNT
 };
 

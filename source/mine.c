@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "tool.h"
 
 float mine_time(int block)
 {
@@ -45,18 +46,33 @@ float mine_time(int block)
     }
 }
 
+float mine_time_with(int block, int tool)
+{
+    float t = mine_time(block);
+
+    if (t <= 0.0f)
+        return t;
+    if (tool_kind(tool) != TOOL_NONE && tool_kind(tool) == tool_wants(block))
+        return t / (float)tool_speed(tool);
+    if (tool_needed(block))
+        return t * 10.0f / 3.0f; /* Minecraft's 1/30 a tick when it may, 1/100 when not */
+    return t;
+}
+
 void mine_init(Mine *m)
 {
     m->active = false;
     m->x = m->y = m->z = 0;
     m->block = 0;
+    m->tool = BLOCK_AIR;
     m->done = 0.0f;
     m->gap = 0.0f;
 }
 
-bool mine_step(Mine *m, bool held, bool hit, int x, int y, int z, int block, float dt)
+bool mine_step(Mine *m, bool held, bool hit, int x, int y, int z, int block, int tool,
+               float dt)
 {
-    float need = mine_time(block);
+    float need = mine_time_with(block, tool);
 
     m->gap = m->gap > dt ? m->gap - dt : 0.0f;
     if (!held || !hit || need < 0.0f) {
@@ -64,12 +80,14 @@ bool mine_step(Mine *m, bool held, bool hit, int x, int y, int z, int block, flo
         m->done = 0.0f;
         return false;
     }
-    if (!m->active || m->x != x || m->y != y || m->z != z || m->block != block) {
-        m->active = true; /* a new block: start from nothing */
+    if (!m->active || m->x != x || m->y != y || m->z != z || m->block != block ||
+        m->tool != tool) {
+        m->active = true; /* a new block or tool: start from nothing */
         m->x = x;
         m->y = y;
         m->z = z;
         m->block = block;
+        m->tool = tool;
         m->done = 0.0f;
     }
     if (m->gap > 0.0f)
@@ -90,7 +108,7 @@ int mine_stage(const Mine *m)
 
     if (!m->active || m->done <= 0.0f) /* not dug yet: in the gap after a break */
         return -1;
-    need = mine_time(m->block);
+    need = mine_time_with(m->block, m->tool);
     if (need <= 0.0f)
         return -1;
     s = (int)(m->done / need * MINE_STAGES);

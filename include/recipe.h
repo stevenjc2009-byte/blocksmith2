@@ -11,9 +11,9 @@
  * cell that must stay empty, or RECIPE_ANY_LOG for any of the six logs.
  * The grid matches when the cells that hold something fit inside a w by h
  * box anywhere in it, every cell of the box holds what the shape says,
- * and nothing lies outside the box. One of each cell that holds something
- * is used up and n of out made. (Every shape so far reads the same
- * mirrored; tools, row 5-08, bring the first that does not.) */
+ * and nothing lies outside the box; a shape turned left to right matches
+ * too (row 5-08: the axe's blade either side). One of each cell that holds
+ * something is used up and n of out made (a tool's n is its uses, tool.h). */
 
 #define CRAFT_SIDE 3
 #define CRAFT_CELLS (CRAFT_SIDE * CRAFT_SIDE)
