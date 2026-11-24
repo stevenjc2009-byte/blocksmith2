@@ -64,7 +64,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/item.c source/survival.c source/hud.c source/deathui.c source/bottom.c source/use.c source/mine.c source/dropped.c \
 			source/recipe.c source/craft.c source/craft_list.c source/blocktex_items.c source/tool.c \
 			source/blocktex_boxes.c source/box.c source/chest.c source/save_boxes.c \
-			source/furnace.c source/furnace_ui.c source/blocktex_house.c
+			source/furnace.c source/furnace_ui.c source/blocktex_house.c \
+			source/chunk_layers.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

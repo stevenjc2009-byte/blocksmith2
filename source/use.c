@@ -31,6 +31,18 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
     return made;
 }
 
+int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
+{
+    int made = 0, f;
+
+    if (r->mode != GAMEMODE_SURVIVAL)
+        return 0;
+    for (f = 0; f < FACE_COUNT; f++)
+        if (hung & (1 << f))
+            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_LADDER, 1);
+    return made;
+}
+
 void use_wore(Hotbar *hb, const GameRules *r, int block)
 {
     if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && mine_time(block) > 0.0f)

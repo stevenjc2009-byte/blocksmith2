@@ -37,7 +37,8 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
-    bool stands = b == BLOCK_TORCH || block_is_plant(b);
+    bool ladder = block_is_ladder(b);
+    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder;
 
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in
@@ -49,6 +50,10 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     }
     if (b <= BLOCK_AIR || b >= BLOCK_COUNT || block_is_water(b))
         return false;
+    /* Row 5-10: a ladder hangs on the side it was put against, facing out
+     * of it; never on a top or a bottom. */
+    if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)
+        return false;
     if (*y < 0 || *y >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL)
         return false;
     here = world_get(w, *x, *y, *z);
@@ -59,8 +64,14 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false;
     /* A torch stands on a solid block and does not get in the way, so it
      * may go where the player is (row 3-03); a plant too (row 5-03). */
-    if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z))
+    if (ladder) { /* its wall, one step back from the way it faces, is solid (row 5-10) */
+        int f = block_ladder_face(b);
+
+        if (!block_solid(world_get(w, *x - block_face_dx(f), *y, *z - block_face_dz(f))))
+            return false;
+    } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
+    }
     world_set(w, *x, *y, *z, b);
     return true;
 }

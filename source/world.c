@@ -141,13 +141,30 @@ void world_set(World *w, int x, int y, int z, int block)
     }
 }
 
+int world_hung(const World *w, int x, int y, int z)
+{
+    static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
+    int i, hung = 0;
+
+    for (i = 0; i < 4; i++) {
+        int f = k_sides[i];
+
+        if (block_ladder_face(world_get(w, x + block_face_dx(f), y, z + block_face_dz(f))) == f)
+            hung |= 1 << f;
+    }
+    return hung;
+}
+
 bool world_break(World *w, int x, int y, int z)
 {
-    int b = world_get(w, x, y, z);
+    int b = world_get(w, x, y, z), hung = world_hung(w, x, y, z), f;
 
     if (y <= 0 || b == BLOCK_AIR || block_is_water(b))
         return false;
     world_set(w, x, y, z, BLOCK_AIR);
+    for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall */
+        if (hung & (1 << f))
+            world_set(w, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_AIR);
     b = world_get(w, x, y + 1, z);
     if (b == BLOCK_TORCH || block_is_plant(b)) /* what stood on it (plants: row 4-03) */
         world_set(w, x, y + 1, z, BLOCK_AIR);

@@ -110,6 +110,11 @@ int block_face_tile(int block, int face)
         return face == k_front[block - BLOCK_FURNACE] ? TILE_FURNACE_FRONT : TILE_FURNACE_SIDE;
     case BLOCK_GLASS: /* row 5-10 */
         return TILE_GLASS;
+    case BLOCK_LADDER: /* row 5-10: every face, though only one panel is drawn */
+    case BLOCK_LADDER_SOUTH:
+    case BLOCK_LADDER_WEST:
+    case BLOCK_LADDER_NORTH:
+        return TILE_LADDER;
     default:
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
@@ -145,7 +150,24 @@ int block_turned(int block, float yaw)
 
 int block_unturned(int block)
 {
+    if (block_is_ladder(block))
+        return BLOCK_LADDER; /* row 5-10 */
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
+}
+
+int block_ladder_facing(int face)
+{
+    int k;
+
+    for (k = 0; k < 4; k++)
+        if (k_front[k] == face)
+            return BLOCK_LADDER + k;
+    return BLOCK_AIR;
+}
+
+int block_ladder_face(int block)
+{
+    return block_is_ladder(block) ? k_front[block - BLOCK_LADDER] : -1;
 }
 
 bool block_is_water(int block)

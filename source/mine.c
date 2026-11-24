@@ -23,6 +23,10 @@ float mine_time(int block)
     case BLOCK_GLASS: /* row 5-10 */
         return 0.45f; /* 0.3 */
     case BLOCK_CACTUS:
+    case BLOCK_LADDER: /* row 5-10 */
+    case BLOCK_LADDER_SOUTH:
+    case BLOCK_LADDER_WEST:
+    case BLOCK_LADDER_NORTH:
         return 0.6f; /* 0.4 */
     case BLOCK_DIRT:
     case BLOCK_SAND:

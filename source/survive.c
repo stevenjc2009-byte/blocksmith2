@@ -53,6 +53,7 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         return false;
     use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
               broke.above, tool);
+    use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
     use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                     broke.block); /* row 5-09: what it held drops */
     use_wore(sp->hotbar, sp->rules, broke.block);
@@ -101,7 +102,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
 
 void survive_step(const SurviveParts *sp, float dt)
 {
-    bool wet = player_in_water(sp->world, sp->player, NULL);
+    /* Row 5-10: a ladder breaks a fall as water does. */
+    bool wet = player_in_water(sp->world, sp->player, NULL) || player_on_ladder(sp->world, sp->player);
 
     const Craft *c = sp->craft;
 

@@ -33,6 +33,8 @@ static const Recipe RECIPES[] = {
     { 3, 3, { PL, PL, PL, PL, NO, PL, PL, PL, PL }, BLOCK_CHEST, 1 }, /* a ring of planks */
     { 3, 3, { CO, CO, CO, CO, NO, CO, CO, CO, CO }, BLOCK_FURNACE, 1 }, /* a ring of cobblestone */
     { 1, 2, { CH, ST }, BLOCK_TORCH, 4 }, /* charcoal on a stick: four torches */
+    /* Row 5-10: sticks in an H, two rails and a rung: three ladders. */
+    { 3, 3, { ST, NO, ST, ST, ST, ST, ST, NO, ST }, BLOCK_LADDER, 3 },
 };
 
 #undef PL

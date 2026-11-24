@@ -90,8 +90,23 @@ int mesh_torch(MeshVertex out[MESH_TORCH_VERTS], float x, float y, float z);
 #define MESH_PLANT_SHADE 0.9f
 int mesh_plant(MeshVertex out[MESH_PLANT_VERTS], float x, float y, float z, int tile, float t);
 
+/* A ladder (row 5-10, block_is_ladder()) is one flat panel `gap` off its
+ * wall, facing block_ladder_face() (the wall is the cell's other side),
+ * drawn from both sides (the GPU culls back faces, and glass behind it
+ * shows its back): 2 faces, the front first, each the whole of
+ * TILE_LADDER. Every corner has its face's brightness (mesh_face_shade())
+ * and torch light t. The world's ladders hang MESH_LADDER_GAP off their
+ * walls; a held or dropped one is drawn through the middle (gap 0.5).
+ * Returns MESH_LADDER_VERTS, or 0 for a block that is not a ladder. */
+#define MESH_LADDER_GAP (1.0f / 16.0f)
+#define MESH_LADDER_FACES 2
+#define MESH_LADDER_VERTS (MESH_LADDER_FACES * MESH_FACE_VERTS)
+int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap,
+                float t);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
- * shape (mesh_torch()) for a torch and the crossed quads (mesh_plant()) for a plant. A grass top gets the plains tint
+ * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
+ * plant and the panel through the middle (mesh_ladder()) for a ladder. A grass top gets the plains tint
  * (biome.h), as in a plains chunk. Returns the number of vertices written:
  * 0 for air or a bad block. */
 int mesh_block(MeshVertex *out, float x, float y, float z, int block);

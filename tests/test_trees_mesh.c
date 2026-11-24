@@ -75,11 +75,11 @@ static void test_alpha(void)
                 clear += a < ALPHA_TEST_REF;
                 solid += a >= ALPHA_TEST_REF;
                 if ((t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL) || t == TILE_CHARCOAL ||
-                    t == TILE_GLASS)
+                    t == TILE_GLASS || t == TILE_LADDER)
                     bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
             }
         if ((t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL) || t == TILE_CHARCOAL ||
-            t == TILE_GLASS) { /* a plant, an item or glass (5-10): some picture, mostly see-through */
+            t == TILE_GLASS || t == TILE_LADDER) { /* a plant, an item, glass or a ladder (5-10): some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */
             bad += clear != 0;

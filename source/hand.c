@@ -46,17 +46,19 @@ bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit)
 bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 {
     RayHit hit;
-    int b, above;
+    int b, above, hung, f;
     float t;
 
     start();
     broke->block = BLOCK_AIR;
     broke->above = BLOCK_AIR;
+    broke->hung = 0;
     held_swing(&s_held);
     if (!hand_looked_at(w, cam, &hit))
         return true;
     b = world_get(w, hit.x, hit.y, hit.z);
     above = world_get(w, hit.x, hit.y + 1, hit.z);
+    hung = world_hung(w, hit.x, hit.y, hit.z);
     if (!world_break(w, hit.x, hit.y, hit.z))
         return true;
     broke->block = b;
@@ -68,6 +70,14 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     if ((above == BLOCK_TORCH || block_is_plant(above)) && world_get(w, hit.x, hit.y + 1, hit.z) != above) {
         particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, above == BLOCK_TORCH ? 1.0f : t);
         broke->above = above;
+    }
+    for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell */
+        int lx = hit.x + block_face_dx(f), lz = hit.z + block_face_dz(f);
+
+        if ((hung & (1 << f)) && world_get(w, lx, hit.y, lz) == BLOCK_AIR) {
+            particles_burst(&s_bits, lx, hit.y, lz, block_ladder_facing(f), t);
+            broke->hung |= 1 << f;
+        }
     }
     s_lit_age = HAND_LIGHT_REFRESH;
     return meshes_rebuild_around(w, hit.x, hit.y, hit.z);

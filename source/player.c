@@ -128,6 +128,13 @@ bool player_in_water(const World *w, const Player *p, float *surface)
     return true;
 }
 
+bool player_on_ladder(const World *w, const Player *p)
+{
+    int y = down(p->y + EPS);
+
+    return y >= 0 && y < WORLD_HEIGHT && block_is_ladder(world_get(w, down(p->x), y, down(p->z)));
+}
+
 /* In water the up speed eases toward a pull to the float height (slow and
  * capped, so it neither jerks nor bobs), and gravity is not used. A fast
  * climb (the kick) is left alone, falling under gravity as on land. */
@@ -172,6 +179,14 @@ void player_step(Player *p, const World *w, float vx, float vz, float dt)
         dx += fx * PLAYER_CURRENT * dt;
         dz += fz * PLAYER_CURRENT * dt;
         swim_speed(p, surface, dt);
+    } else if (player_on_ladder(w, p)) { /* row 5-10: climb, or slide down */
+        if ((dx != 0.0f || dz != 0.0f) && !player_fits(w, p->x + dx, p->y, p->z + dz)) {
+            p->vy = PLAYER_CLIMB_SPEED;
+        } else {
+            p->vy -= PLAYER_GRAVITY * dt;
+            if (p->vy < -PLAYER_LADDER_SLIDE)
+                p->vy = -PLAYER_LADDER_SLIDE;
+        }
     } else {
         p->vy -= PLAYER_GRAVITY * dt;
     }

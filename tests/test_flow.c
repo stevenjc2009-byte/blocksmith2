@@ -343,7 +343,8 @@ static void test_torch(void)
     CHECK_EQ_INT(s_washed, 1);
 }
 
-/* Row 4-03: water washes a plant away like a torch, but no light changes. */
+/* Row 4-03: water washes a plant away like a torch, but no light changes;
+ * row 5-10: a ladder too. */
 static void test_plant(void)
 {
     unsigned edits;
@@ -352,6 +353,7 @@ static void test_plant(void)
     channel();
     put(3, AT, 0, BLOCK_POPPY);
     put(5, AT, 0, BLOCK_SHORT_GRASS);
+    put(4, AT, 0, BLOCK_LADDER_SOUTH); /* on the channel's wall */
     put(0, AT, 0, BLOCK_WATER);
     edits = s_w.torch_edits;
     start(0, AT, 0);
@@ -361,7 +363,8 @@ static void test_plant(void)
     steps(3);
     CHECK_EQ_INT(at(3, AT, 0), BLOCK_FLOW_3);
     CHECK_EQ_INT(at(5, AT, 0), BLOCK_FLOW_5);
-    CHECK_EQ_INT(s_plants, 2);
+    CHECK_EQ_INT(at(4, AT, 0), BLOCK_FLOW_4);
+    CHECK_EQ_INT(s_plants, 3);
     CHECK_EQ_INT(s_washed, 0);
     CHECK_EQ_INT((int)(s_w.torch_edits - edits), 0);
 }

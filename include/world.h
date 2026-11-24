@@ -114,8 +114,14 @@ int world_get(const World *w, int x, int y, int z);
  * in w->torch_edits when it was or becomes a torch. */
 void world_set(World *w, int x, int y, int z, int block);
 
+/* The ladders hung on the sides of the block at (x, y, z) (row 5-10): a
+ * bit 1 << f for each side face f with a ladder on it, in the cell over f
+ * and facing f (block_ladder_face()). 0 for none. */
+int world_hung(const World *w, int x, int y, int z);
+
 /* Break the block at (x, y, z): it turns to air, and so does a torch
- * standing on it (row 3-03: a torch needs a solid block under it). False,
+ * standing on it (row 3-03: a torch needs a solid block under it), and so
+ * does every ladder hung on its sides (row 5-10, world_hung()). False,
  * and nothing changes, for air, for water of any kind (rows 4-01, 4-04,
  * block_is_water()), for y 0 (the floor
  * of the world stays, so nobody can dig out of it) and for spots outside a

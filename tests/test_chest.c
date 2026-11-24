@@ -76,7 +76,9 @@ static void test_ids(void)
     CHECK_EQ_INT(BLOCK_FURNACE_WEST, 56);
     CHECK_EQ_INT(BLOCK_FURNACE_NORTH, 57);
     CHECK_EQ_INT(BLOCK_GLASS, 58); /* row 5-10 */
-    CHECK_EQ_INT(BLOCK_COUNT, 59);
+    CHECK_EQ_INT(BLOCK_LADDER, 59);
+    CHECK_EQ_INT(BLOCK_LADDER_NORTH, 62);
+    CHECK_EQ_INT(BLOCK_COUNT, 63);
     CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1);
     for (b = 0; b < BLOCK_COUNT + 2; b++) {
         int chest = b >= BLOCK_CHEST && b <= BLOCK_CHEST_NORTH;
@@ -85,7 +87,9 @@ static void test_ids(void)
         CHECK_EQ_INT(block_is_chest(b), chest);
         CHECK_EQ_INT(block_is_furnace(b), furnace);
         CHECK_EQ_INT(block_holds(b), chest || furnace);
-        CHECK_EQ_INT(block_unturned(b), chest ? BLOCK_CHEST : furnace ? BLOCK_FURNACE : b);
+        CHECK_EQ_INT(block_unturned(b), chest     ? BLOCK_CHEST
+                                        : furnace ? BLOCK_FURNACE
+                                        : block_is_ladder(b) ? BLOCK_LADDER : b);
         if (!chest && !furnace)
             others += block_turned(b, 1.0f) != b;
     }
@@ -190,6 +194,12 @@ static void test_tiles(void)
         CHECK_EQ_INT(red(texel(TILE_CHEST_SIDE, x, 5)) + 40 < red(texel(TILE_CHEST_SIDE, x, 9)), 1);
     /* Warm wood: more red than blue. */
     CHECK_EQ_INT(red(texel(TILE_CHEST_TOP, 6, 6)) > blue(texel(TILE_CHEST_TOP, 6, 6)) + 60, 1);
+    /* The lines between boards: down column 3 of the lid (its boards run
+     * across), along row 7 of a side. */
+    for (i = 1; i < 15; i++) {
+        CHECK_EQ_INT(red(texel(TILE_CHEST_TOP, 3, i)) < red(texel(TILE_CHEST_TOP, 2, i)), 1);
+        CHECK_EQ_INT(red(texel(TILE_CHEST_SIDE, i, 7)) < red(texel(TILE_CHEST_SIDE, i, 6)), 1);
+    }
 }
 
 static void test_chest_recipe(void)
@@ -205,7 +215,7 @@ static void test_chest_recipe(void)
         g[i] = i == 4 ? BLOCK_AIR : BLOCK_PLANKS; /* a ring of planks */
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_CHEST && r->n == 1 && r->w == 3 && r->h == 3, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - 3) == r, 1); /* the furnace's and charcoal's torches after it */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 4) == r, 1); /* the furnace's, charcoal's torches and the ladder's after it */
     g[4] = BLOCK_PLANKS; /* full: not a chest */
     r = recipe_match(g);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_CHEST, 1);

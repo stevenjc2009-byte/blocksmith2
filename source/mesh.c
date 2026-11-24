@@ -144,6 +144,39 @@ int mesh_plant(MeshVertex out[MESH_PLANT_VERTS], float x, float y, float z, int 
     return MESH_PLANT_VERTS;
 }
 
+int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap,
+                float t)
+{
+    int f = block_ladder_face(block), axis, side, i;
+    float uv[4], at;
+
+    if (f < 0)
+        return 0;
+    axis = f / 2;                          /* FACE_* pairs: 0 x, 2 z */
+    at = (f % 2 == 0) ? gap : 1.0f - gap; /* facing +x: the wall is at x 0 */
+    blocktex_tile_uv(TILE_LADDER, uv);
+    for (side = 0; side < MESH_LADDER_FACES; side++) {
+        int face = side == 0 ? f : (f ^ 1); /* the front, then the back (the other of its pair) */
+
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            int c = k_order[0][i];
+            const signed char *p = k_corners[face][c];
+            MeshVertex *v = &out[side * MESH_FACE_VERTS + i];
+            float q[3] = { (float)p[0], (float)p[1], (float)p[2] };
+
+            q[axis] = at;
+            v->x = x + q[0];
+            v->y = y + q[1];
+            v->z = z + q[2];
+            v->u = (c == 1 || c == 2) ? uv[2] : uv[0];
+            v->v = (c >= 2) ? uv[3] : uv[1];
+            v->r = v->g = v->b = k_shade[face];
+            v->t = t;
+        }
+    }
+    return MESH_LADDER_VERTS;
+}
+
 void mesh_face(MeshVertex out[MESH_FACE_VERTS], float x, float y, float z,
                int face, int tile)
 {
@@ -160,6 +193,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_torch(out, x, y, z);
     if (block_is_plant(block))
         return mesh_plant(out, x, y, z, block_face_tile(block, 0), 0.0f);
+    if (block_is_ladder(block)) /* row 5-10 */
+        return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);
     for (face = 0; face < FACE_COUNT; face++)
         mesh_face(out + face * MESH_FACE_VERTS, x, y, z, face,
                   block_face_tile(block, face));

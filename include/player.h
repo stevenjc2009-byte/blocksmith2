@@ -42,6 +42,15 @@
  * drawn top is (water_height()). */
 #define PLAYER_CURRENT 0.28f
 
+/* Ladders (row 5-10): the body is "on a ladder" when the block at its
+ * feet is one (block_is_ladder()). There, out of water, walking into
+ * something (a wall, the ladder's own wall) climbs at PLAYER_CLIMB_SPEED,
+ * Minecraft's 0.1176 blocks a tick; otherwise it falls, but no faster
+ * than PLAYER_LADDER_SLIDE, Minecraft's 0.15 a tick. A ladder breaks a
+ * fall as water does (survive.c). */
+#define PLAYER_CLIMB_SPEED 2.35f
+#define PLAYER_LADDER_SLIDE 3.0f
+
 typedef struct {
     float x, y, z;   /* feet, middle of the box */
     float vy;        /* up speed, blocks a second */
@@ -59,6 +68,9 @@ bool player_fits(const World *w, float x, float y, float z);
  * given, to the height of the top of that run of water. */
 bool player_in_water(const World *w, const Player *p, float *surface);
 
+/* Is the body on a ladder: is the block at its feet one (row 5-10)? */
+bool player_on_ladder(const World *w, const Player *p);
+
 /* Stand the player in the middle of column (x, z), on its top solid block
  * (over any torch standing on it). */
 void player_spawn(Player *p, const World *w, int x, int z);
@@ -66,7 +78,8 @@ void player_spawn(Player *p, const World *w, int x, int z);
 /* Move for dt seconds, walking at (vx, vz) blocks a second (from
  * walk_velocity()). Falls under gravity, stops flush against blocks, and
  * when walking into a one-block step while standing, hops so the next
- * steps carry it up; in water, floats and swims (see above). Moves in pieces under half a block, so even a long dt
+ * steps carry it up; in water, floats and swims, and on a ladder climbs
+ * or slides (see above). Moves in pieces under half a block, so even a long dt
  * cannot pass through a block. */
 void player_step(Player *p, const World *w, float vx, float vz, float dt);
 

@@ -30,6 +30,12 @@
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool);
 
+/* The ladders hung on the sides of the block R broke at (x, y, z) fell
+ * with it (row 5-10: hung, world_hung()'s bits): in a survival world each
+ * drops a ladder from its own cell, whatever is in the hand. Returns how
+ * many drops it made; 0 in a creative world. */
+int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung);
+
 /* R broke block with the chosen slot's id in the hand (row 5-08): in a
  * survival world a tool there loses one use if block takes time to break
  * (mine_time() over 0), and the last use breaks it (the slot empties).

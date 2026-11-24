@@ -75,6 +75,10 @@ int tool_wants(int block)
     case BLOCK_CHEST_SOUTH:
     case BLOCK_CHEST_WEST:
     case BLOCK_CHEST_NORTH:
+    case BLOCK_LADDER: /* row 5-10 */
+    case BLOCK_LADDER_SOUTH:
+    case BLOCK_LADDER_WEST:
+    case BLOCK_LADDER_NORTH:
         return TOOL_AXE;
     case BLOCK_DIRT:
     case BLOCK_GRASS:

@@ -185,7 +185,7 @@ static void put(WaterFlow *f, World *w, int x, int y, int z, int b)
         c->y = (int16_t)y;
         c->z = z;
         c->torch = old == BLOCK_TORCH;
-        c->plant = block_is_plant(old);
+        c->plant = block_is_plant(old) || block_is_ladder(old); /* both in the solid mesh */
     }
     world_set(w, x, y, z, b);
 }

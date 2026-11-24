@@ -92,6 +92,15 @@ enum {
      * show through its clear texels, torch light goes through it, and it
      * hides only the faces of glass beside it. */
     BLOCK_GLASS,
+    /* Row 5-10: a ladder, a flat panel hung on the side of a solid block
+     * (its wall). Not solid: the player walks into its cell, and there
+     * climbs (player.h). Four ids, one for each way it faces, away from
+     * its wall; the first is the one held, dropped and made, facing +x
+     * (its wall on its -x side). It falls when its wall breaks. */
+    BLOCK_LADDER,
+    BLOCK_LADDER_SOUTH, /* faces +z */
+    BLOCK_LADDER_WEST,  /* faces -x */
+    BLOCK_LADDER_NORTH, /* faces -z */
     BLOCK_COUNT
 };
 
@@ -105,6 +114,18 @@ enum {
     FACE_NEG_Z,
     FACE_COUNT
 };
+
+/* The step to the cell over face f along x and along z (row 5-10): 1, -1
+ * or 0. */
+static inline int block_face_dx(int face)
+{
+    return (face == FACE_POS_X) - (face == FACE_NEG_X);
+}
+
+static inline int block_face_dz(int face)
+{
+    return (face == FACE_POS_Z) - (face == FACE_NEG_Z);
+}
 
 /* The TILE_* (blocktex.h) for one face of a block, or -1 for air or a
  * value out of range. */
@@ -139,6 +160,21 @@ static inline bool block_is_furnace(int block)
     return block >= BLOCK_FURNACE && block <= BLOCK_FURNACE_NORTH;
 }
 
+/* Row 5-10: a ladder, whichever way it faces. */
+static inline bool block_is_ladder(int block)
+{
+    return block >= BLOCK_LADDER && block <= BLOCK_LADDER_NORTH;
+}
+
+/* The ladder that faces `face` (a side FACE_*): the one put down against
+ * the side of a block that faces that way. BLOCK_AIR for the top, the
+ * bottom or a value out of range: a ladder hangs only on a side. */
+int block_ladder_facing(int face);
+
+/* The side FACE_* a ladder faces (its wall is one step the other way);
+ * -1 for anything not a ladder. */
+int block_ladder_face(int block);
+
 /* Does the block keep things in a Box (box.h): a chest or a furnace? */
 static inline bool block_holds(int block)
 {
@@ -150,8 +186,8 @@ static inline bool block_holds(int block)
  * furnace turned to face the player, anything else as it is. */
 int block_turned(int block, float yaw);
 
-/* The id a placed block is held, dropped and made as: a turned chest's
- * or furnace's first id, anything else itself. */
+/* The id a placed block is held, dropped and made as: a turned chest's,
+ * furnace's or ladder's first id, anything else itself. */
 int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
