@@ -60,6 +60,19 @@ static void ladder_place(void)
     CHECK_EQ_INT(ladder_put(&far, 0, L, 0, FACE_POS_Y, BLOCK_LADDER), 0);
     CHECK_EQ_INT(ladder_put(&far, 0, L, 0, FACE_NEG_Y, BLOCK_LADDER), 0);
     CHECK_EQ_INT(world_get(&s_w, 0, L + 1, 0) + world_get(&s_w, 0, L - 1, 0), BLOCK_AIR);
+    /* Not on a top or a bottom even with a wall on every side of the cell;
+     * the instrument: the same cell from a side takes one. */
+    world_set(&s_w, 11, L, 11, BLOCK_STONE);
+    world_set(&s_w, 11, L + 4, 11, BLOCK_STONE);
+    for (i = 0; i < 4; i++) {
+        world_set(&s_w, 11 + block_face_dx(k_sides[i]), L + 1, 11 + block_face_dz(k_sides[i]), BLOCK_STONE);
+        world_set(&s_w, 11 + block_face_dx(k_sides[i]), L + 3, 11 + block_face_dz(k_sides[i]), BLOCK_STONE);
+    }
+    CHECK_EQ_INT(ladder_put(&far, 11, L, 11, FACE_POS_Y, BLOCK_LADDER), 0);
+    CHECK_EQ_INT(ladder_put(&far, 11, L + 4, 11, FACE_NEG_Y, BLOCK_LADDER), 0);
+    CHECK_EQ_INT(world_get(&s_w, 11, L + 1, 11) + world_get(&s_w, 11, L + 3, 11), BLOCK_AIR);
+    CHECK_EQ_INT(ladder_put(&far, 10, L + 1, 11, FACE_POS_X, BLOCK_LADDER), 1);
+    CHECK_EQ_INT(world_get(&s_w, 11, L + 1, 11), BLOCK_LADDER);
     /* A turned id is put down facing the hit side all the same. */
     world_set(&s_w, 0, L, 2, BLOCK_GLASS); /* glass is solid: a wall */
     CHECK_EQ_INT(ladder_put(&far, 0, L, 2, FACE_POS_X, BLOCK_LADDER_NORTH), 1);
