@@ -149,6 +149,8 @@ void test_flow_mesh(void);
 void test_flow_swim(void);
 void test_mine(void);        /* row 5-05: mining takes time */
 void test_dropped(void);     /* row 5-05: drops to pick up */
+void test_drop_gaps(void);   /* row 5-05: drop and count rules the first tests left open */
+void test_light_edge(void);  /* row 5-10: glass in the chunk next door, full light queue */
 void test_stacks(void);      /* row 5-05: stacks in the slots */
 void test_save_stacks(void); /* row 5-05: world.dat version 7 */
 void test_tool(void);        /* row 5-08: tools mine faster and wear out */

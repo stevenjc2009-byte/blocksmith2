@@ -63,6 +63,8 @@ int main(void)
     test_sneak();
     test_craft_page();
     test_dropped();
+    test_drop_gaps();
+    test_light_edge();
     test_stacks();
     test_save_stacks();
     test_save_bag();
