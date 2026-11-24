@@ -47,8 +47,10 @@ void test_ref_light(const Chunk *c, const Chunk *const nb[NB_COUNT])
                 const Chunk *o = ref_chunk(c, nb, x / CHUNK_SIZE - 1, z / CHUNK_SIZE - 1);
                 int b = o ? chunk_get(o, x % CHUNK_SIZE, y, z % CHUNK_SIZE) : BLOCK_AIR;
 
-                /* Light goes through air, torches and water (row 4-01), nothing else. */
-                s_open[y][z][x] = b == BLOCK_AIR || b == BLOCK_TORCH || block_is_water(b);
+                /* Light goes through air, torches, water (row 4-01) and glass
+                 * (row 5-10), nothing else. */
+                s_open[y][z][x] = b == BLOCK_AIR || b == BLOCK_TORCH || block_is_water(b) ||
+                                  b == BLOCK_GLASS;
                 if (b == BLOCK_TORCH) {
                     s_ref[y][z][x] = 14;
                     any = 1;

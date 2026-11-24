@@ -7,8 +7,9 @@
 #include "mesh.h"
 
 /* Triangles for a whole chunk, skipping every face nobody can see: a face
- * is drawn only when the cell next to it is not solid (block_solid(): air,
- * a torch or water). A torch is drawn as its stick (mesh_torch(), all five
+ * is drawn only when the cell next to it is not opaque (block_opaque(): air,
+ * a torch, water, a plant or glass), except that a face of glass beside
+ * glass is not drawn either (row 5-10). A torch is drawn as its stick (mesh_torch(), all five
  * faces, whatever is round it), after the faces of the blocks before it in
  * the walk. Water has none here: it has its own mesh (water_mesh.h, row
  * 4-01), drawn after this one.
@@ -33,7 +34,7 @@
  * across the corner. Both sides solid: level 0; else MESH_AO_OPEN less one
  * for each of the three that is solid. Cells are judged solid by the same
  * rules as above, so a corner on a chunk's corner looks into the chunk
- * across that corner too.
+ * across that corner too; here solid means opaque (glass shades nothing).
  *
  * Torch light (row 3-03): each corner of a seen face gets t (mesh.h) from
  * the same four cells: the average of light_brightness() of their levels

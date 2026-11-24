@@ -52,7 +52,7 @@ static void test_tables(void)
     }
     CHECK_EQ_INT(logs, 6);
     CHECK_EQ_INT(fuels, 6 + 8); /* the logs, planks, the table, the chest, 3 tools, sticks, charcoal */
-    CHECK_EQ_INT(cooks, 6 + 1); /* the logs and cobblestone */
+    CHECK_EQ_INT(cooks, 6 + 3); /* the logs, cobblestone, sand and red sand (row 5-10) */
     CHECK_EQ_INT(over, 0);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_PLANKS), 15000);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_CRAFTING_TABLE), 15000);

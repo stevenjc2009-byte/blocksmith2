@@ -125,7 +125,7 @@ int light_world_level(const World *w, int x, int y, int z)
     b = c->blocks[y][lz][lx];
     if (b == BLOCK_TORCH)
         return LIGHT_TORCH;
-    if (block_solid(b))
+    if (block_opaque(b)) /* row 5-10: not glass, which light goes through */
         return 0;
     world_neighbours(w, cx, cz, nb);
     for (j = 0; j < 3; j++)
@@ -158,7 +158,7 @@ int light_world_level(const World *w, int x, int y, int z)
             b = o ? o->blocks[by][bz - dz * CHUNK_SIZE][bx - dx * CHUNK_SIZE] : BLOCK_AIR;
             if (b == BLOCK_TORCH)
                 return LIGHT_TORCH - d;
-            if (!block_solid(b) && d < LIGHT_REACH && tail < NEAR_QUEUE)
+            if (!block_opaque(b) && d < LIGHT_REACH && tail < NEAR_QUEUE)
                 s_near[tail++] = (uint32_t)d << 15 | (uint32_t)nz << 10 | (uint32_t)ny << 5 |
                                  (uint32_t)nx;
         }

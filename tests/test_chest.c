@@ -75,7 +75,8 @@ static void test_ids(void)
     CHECK_EQ_INT(BLOCK_FURNACE_SOUTH, 55);
     CHECK_EQ_INT(BLOCK_FURNACE_WEST, 56);
     CHECK_EQ_INT(BLOCK_FURNACE_NORTH, 57);
-    CHECK_EQ_INT(BLOCK_COUNT, 58);
+    CHECK_EQ_INT(BLOCK_GLASS, 58); /* row 5-10 */
+    CHECK_EQ_INT(BLOCK_COUNT, 59);
     CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1);
     for (b = 0; b < BLOCK_COUNT + 2; b++) {
         int chest = b >= BLOCK_CHEST && b <= BLOCK_CHEST_NORTH;

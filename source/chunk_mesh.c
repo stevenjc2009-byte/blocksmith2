@@ -20,24 +20,41 @@ static const signed char k_nb_at[3][3] = {
     { NB_NEG_X_POS_Z, NB_POS_Z, NB_POS_X_POS_Z },
 };
 
-/* Is the cell at local (x, y, z) solid (block_solid())? x and z are each at
- * most one step outside the chunk. */
-static bool solid_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z)
+/* What a cell is to the faces beside it: nothing (air, a torch, water, a
+ * plant), opaque (block_opaque(): it hides every face beside it and shades
+ * their corners) or glass (row 5-10: solid but see-through, it hides only
+ * the faces of glass beside it and shades nothing). */
+enum { PAD_NONE, PAD_OPAQUE, PAD_GLASS };
+
+static int pad_class(int block)
+{
+    return block_opaque(block) ? PAD_OPAQUE : block_solid(block) ? PAD_GLASS : PAD_NONE;
+}
+
+/* Does a cell of class o hide the face of a block of class me beside it? */
+static bool pad_hides(int o, int me)
+{
+    return o == PAD_OPAQUE || (o == PAD_GLASS && me == PAD_GLASS);
+}
+
+/* The class of the cell at local (x, y, z); x and z are each at most one
+ * step outside the chunk. */
+static int pad_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z)
 {
     const Chunk *o = c;
     int dx = x < 0 ? -1 : x >= CHUNK_SIZE ? 1 : 0;
     int dz = z < 0 ? -1 : z >= CHUNK_SIZE ? 1 : 0;
 
     if (y < 0)
-        return true;
+        return PAD_OPAQUE;
     if (y >= WORLD_HEIGHT)
-        return false;
+        return PAD_NONE;
     if (dx != 0 || dz != 0) {
         o = nb ? nb[k_nb_at[dz + 1][dx + 1]] : NULL;
         x -= dx * CHUNK_SIZE;
         z -= dz * CHUNK_SIZE;
     }
-    return o != NULL && block_solid(o->blocks[y][z][x]);
+    return o != NULL ? pad_class(o->blocks[y][z][x]) : PAD_NONE;
 }
 
 /* The two axes (0 x, 1 y, 2 z) across each face, FACE_* order. */
@@ -45,15 +62,15 @@ static const unsigned char k_across[FACE_COUNT][2] = {
     { 1, 2 }, { 1, 2 }, { 0, 2 }, { 0, 2 }, { 0, 1 }, { 0, 1 },
 };
 
-/* The cells a count or build looks at, judged once by solid_at()'s rules
+/* The cells a count or build looks at, judged once by pad_at()'s rules
  * (fill_pad()): local x and z from -1 to CHUNK_SIZE, y from -1 to
- * WORLD_HEIGHT, at s_pad[y + 1][z + 1][x + 1], 1 when solid. One table
+ * WORLD_HEIGHT, at s_pad[y + 1][z + 1][x + 1], each its PAD_* class. One table
  * read per look instead of a solid_at() call: a seen face looks at its own
  * neighbour and eight more for its corner shadows. */
 #define PAD (CHUNK_SIZE + 2)
 
 static uint8_t s_pad[WORLD_HEIGHT + 2][PAD][PAD];
-static uint8_t s_solid[256];                /* block_solid() of every byte */
+static uint8_t s_solid[256];                /* pad_class() of every byte */
 static float s_bright[LIGHT_TORCH + 1];     /* light_brightness() of every level */
 static float s_tint[BIOME_COUNT][3];        /* biome_grass_rgb() of every biome */
 static float s_foliage[BIOME_COUNT][3];     /* biome_foliage_rgb() of every biome (row 4-03) */
@@ -72,7 +89,7 @@ static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
 
     if (!s_tables) {
         for (i = 0; i < 256; i++)
-            s_solid[i] = block_solid(i);
+            s_solid[i] = (uint8_t)pad_class(i);
         for (i = 0; i <= LIGHT_TORCH; i++)
             s_bright[i] = light_brightness(i);
         for (i = 0; i < BIOME_COUNT; i++)
@@ -86,7 +103,7 @@ static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
             at[j][i] = (i == 1 && j == 1) ? c : nb ? nb[k_nb_at[j][i]] : NULL;
     for (y = ylo; y <= yhi; y++) {
         if (y < 0 || y >= WORLD_HEIGHT) {
-            memset(s_pad[y + 1], y < 0, sizeof s_pad[0]); /* under: solid; over: air */
+            memset(s_pad[y + 1], y < 0 ? PAD_OPAQUE : PAD_NONE, sizeof s_pad[0]); /* under: solid; over: air */
             continue;
         }
         for (z = -1; z <= CHUNK_SIZE; z++) {
@@ -115,12 +132,12 @@ static void face_ao(const uint8_t *o, int x, int y, int z, int f, bool lit, unsi
     int out[3] = { x + k_step[f][0], y + k_step[f][1], z + k_step[f][2] };
     int a = k_across[f][0], b = k_across[f][1], i, j, k;
     int sa = k_pad_axis[a], sb = k_pad_axis[b];
-    bool solid[3][3]; /* the layer outside the face, [b step + 1][a step + 1] */
+    bool solid[3][3]; /* the layer outside the face, [b step + 1][a step + 1]: opaque? */
     float br[3][3];   /* its cells' torch brightness, when lit */
 
     for (j = 0; j < 3; j++)
         for (i = 0; i < 3; i++) {
-            solid[j][i] = (i != 1 || j != 1) && o[(i - 1) * sa + (j - 1) * sb];
+            solid[j][i] = (i != 1 || j != 1) && o[(i - 1) * sa + (j - 1) * sb] == PAD_OPAQUE;
             if (lit) {
                 int p[3] = { out[0], out[1], out[2] };
 
@@ -199,14 +216,17 @@ bool chunk_face_visible(const Chunk *c, const Chunk *const nb[NB_COUNT],
 {
     if (face < 0 || face >= FACE_COUNT)
         return false;
-    return !solid_at(c, nb, x + k_step[face][0], y + k_step[face][1], z + k_step[face][2]);
+    return !pad_hides(pad_at(c, nb, x + k_step[face][0], y + k_step[face][1], z + k_step[face][2]),
+                      pad_at(c, nb, x, y, z));
 }
 
 _Static_assert(BLOCK_AIR == 0, "solid_top() compares layers against zero bytes");
 /* first_air_layer() takes every id from BLOCK_SHORT_GRASS up for maybe not
- * solid: the plants and, since row 5-09, the solid special blocks after them
- * (a layer holding one just meshes from lower down). A block that is not
- * solid must be air, the torch, water or have an id from the short grass up. */
+ * opaque: the plants and, since row 5-09, the special blocks after them (a
+ * layer holding one just meshes from lower down). A block that is not
+ * opaque must be air, the torch, water or have an id from the short grass
+ * up, as row 5-10's glass has. */
+_Static_assert(BLOCK_GLASS > BLOCK_DEAD_BUSH, "first_air_layer(): glass is not opaque");
 _Static_assert(BLOCK_SHORT_GRASS > BLOCK_CACTUS && BLOCK_DEAD_BUSH < BLOCK_COUNT, "first_air_layer(): the plants are the ids from the short grass to the dead bush, after every other block of row 4-03");
 _Static_assert(BLOCK_COUNT <= 128, "row_has_plant() reads four ids at a time and needs every id under 128");
 
@@ -304,7 +324,7 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
                     continue;
                 }
                 for (f = 0; f < FACE_COUNT; f++)
-                    n += !p[k_pad_step[f]];
+                    n += !pad_hides(p[k_pad_step[f]], s_solid[b]);
             }
     return n;
 }
@@ -353,7 +373,7 @@ int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
                     unsigned char ao[4];
                     float t[4];
 
-                    if (*o)
+                    if (pad_hides(*o, s_solid[b]))
                         continue;
                     if (n + MESH_FACE_VERTS > max_verts)
                         return -1;

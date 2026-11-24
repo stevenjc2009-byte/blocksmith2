@@ -112,12 +112,15 @@ enum {
     /* Charcoal (item.h, blocktex_items.c): a black lump, see-through round
      * it like the stick. */
     TILE_CHARCOAL,
+    /* Row 5-10 (blocktex_house.c): glass, a pale frame and three glints,
+     * clear (alpha 0) between. */
+    TILE_GLASS,
     TILE_COUNT
 };
 
 /* How solid the water tile is (0xFF would hide what is behind it). Every
  * other tile is wholly solid, except the plant tiles (TILE_SHORT_GRASS up),
- * whose texels are 0xFF or 0 (row 4-03). */
+ * the items' and glass (row 5-10), whose texels are 0xFF or 0 (row 4-03). */
 #define BLOCKTEX_WATER_ALPHA 0xB0
 
 /* Where the torch's stick is in its tile, in texels from the tile's top

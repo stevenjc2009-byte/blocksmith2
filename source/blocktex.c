@@ -328,6 +328,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_item_texel(tile, x, y);
         if (tile >= TILE_TABLE_TOP && tile <= TILE_FURNACE_FRONT)
             return blocktex_box_texel(tile, x, y);
+        if (tile == TILE_GLASS)
+            return blocktex_house_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

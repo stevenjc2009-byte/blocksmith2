@@ -108,6 +108,8 @@ int block_face_tile(int block, int face)
         if (face == FACE_POS_Y || face == FACE_NEG_Y)
             return TILE_FURNACE_TOP;
         return face == k_front[block - BLOCK_FURNACE] ? TILE_FURNACE_FRONT : TILE_FURNACE_SIDE;
+    case BLOCK_GLASS: /* row 5-10 */
+        return TILE_GLASS;
     default:
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
@@ -120,7 +122,13 @@ bool block_solid(int block)
     return block == BLOCK_GRASS || block == BLOCK_DIRT || block == BLOCK_STONE ||
            block == BLOCK_SAND || (block >= BLOCK_SNOWY_GRASS && block <= BLOCK_MOSSY_COBBLESTONE) ||
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
-           (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH); /* row 5-09 */
+           (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH) || /* row 5-09 */
+           block == BLOCK_GLASS; /* row 5-10 */
+}
+
+bool block_opaque(int block)
+{
+    return block_solid(block) && block != BLOCK_GLASS;
 }
 
 int block_turned(int block, float yaw)

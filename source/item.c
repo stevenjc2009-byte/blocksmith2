@@ -68,6 +68,7 @@ int item_drop_of(int block)
     case BLOCK_FERN:
     case BLOCK_DEAD_BUSH:
     case BLOCK_ICE:
+    case BLOCK_GLASS: /* row 5-10: it breaks to nothing, as Minecraft's does */
         return BLOCK_AIR;
     default:
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))

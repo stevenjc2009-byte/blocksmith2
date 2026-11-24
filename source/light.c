@@ -51,7 +51,7 @@ _Static_assert((size_t)QUEUE * 8 > sizeof s_level,
 
 /* Per grid column (x or z): which chunk over (0, 1, 2 for -1, 0, +1), the
  * column in it, and its steps to the sampled ring (sample_distance());
- * and block_solid() of every byte. */
+ * and block_opaque() of every byte (row 5-10: light goes through glass). */
 static uint8_t s_gc[GRID], s_gl[GRID], s_gd[GRID];
 static uint8_t s_solid[256];
 static bool s_tables;
@@ -75,7 +75,7 @@ static bool solid_cell(int x, int y, int z)
     int dz = z < 0 ? -1 : z >= CHUNK_SIZE ? 1 : 0;
     const Chunk *o = s_at[dz + 1][dx + 1];
 
-    return o != NULL && block_solid(o->blocks[y][z - dz * CHUNK_SIZE][x - dx * CHUNK_SIZE]);
+    return o != NULL && block_opaque(o->blocks[y][z - dz * CHUNK_SIZE][x - dx * CHUNK_SIZE]);
 }
 
 /* Steps from (x, y, z) to the nearest sampled cell, counting each axis
@@ -110,7 +110,7 @@ static void make_tables(void)
         s_gd[g] = (uint8_t)(l < -1 ? -1 - l : l > CHUNK_SIZE ? l - CHUNK_SIZE : 0);
     }
     for (g = 0; g < 256; g++)
-        s_solid[g] = block_solid(g);
+        s_solid[g] = block_opaque(g);
     s_tables = true;
 }
 

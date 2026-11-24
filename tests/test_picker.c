@@ -50,7 +50,8 @@ static void test_list(void)
     CHECK_EQ_INT(picker_pages() >= 2, 1);
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_FURNACE); /* its turned ids after it */
+    CHECK_EQ_INT(picker_block(picker_count() - 2), BLOCK_FURNACE); /* its turned ids after it */
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_GLASS);   /* row 5-10 */
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);

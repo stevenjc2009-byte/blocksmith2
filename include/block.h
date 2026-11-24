@@ -87,6 +87,11 @@ enum {
     BLOCK_FURNACE_SOUTH,
     BLOCK_FURNACE_WEST,
     BLOCK_FURNACE_NORTH,
+    /* Row 5-10: glass, made from sand in a furnace. Solid (nothing walks
+     * through it) but not opaque (block_opaque()): the blocks behind it
+     * show through its clear texels, torch light goes through it, and it
+     * hides only the faces of glass beside it. */
+    BLOCK_GLASS,
     BLOCK_COUNT
 };
 
@@ -112,11 +117,15 @@ static inline bool block_is_plant(int block)
     return block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH;
 }
 
-/* Is the block a solid cube: something the player cannot walk through, that
- * hides the faces of the blocks beside it and stops light? Every block is
- * except air, a torch, water and the plants (and anything not a block):
- * row 5-09's crafting table is. */
+/* Is the block a solid cube: something the player cannot walk through?
+ * Every block is except air, a torch, water and the plants (and anything
+ * not a block): row 5-09's crafting table is, and row 5-10's glass. */
 bool block_solid(int block);
+
+/* Is the block a solid cube nothing shows through: one that hides the
+ * faces of every block beside it, shades their corners and stops torch
+ * light? Every solid block except glass (row 5-10). */
+bool block_opaque(int block);
 
 /* Row 5-09: a chest, whichever way it faces. */
 static inline bool block_is_chest(int block)

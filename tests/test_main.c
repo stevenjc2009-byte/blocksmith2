@@ -52,6 +52,7 @@ int main(void)
     test_furnace_ui();
     test_furnace_block();
     test_furnace_draw();
+    test_glass();
     test_dropped();
     test_stacks();
     test_save_stacks();
