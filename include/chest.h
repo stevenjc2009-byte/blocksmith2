@@ -22,7 +22,12 @@
  *
  * It shuts on CLOSE, CRAFT, L again, dying, the chest going, or the
  * player walking more than CHEST_REACH blocks away (chest_gone()). A chest
- * shut empty lets its Box go (box.h). */
+ * shut empty lets its Box go (box.h).
+ *
+ * A furnace's screen is this one too (oven set: furnace_ui.h), its three
+ * slots shown instead of a chest's 27, under FURNACE. Moves into or out of
+ * them go only as furnace_slot_ok() (furnace.h) lets them: no other slot's
+ * move happens. */
 
 #define CHEST_REACH 8.0f /* blocks from the player's middle to the chest's */
 #define CHEST_NONE (-1)
@@ -46,6 +51,7 @@
 typedef struct {
     bool open;
     bool bag_view; /* the bag shown in the chest's place (BAG) */
+    bool oven;     /* a furnace's screen (set after chest_open()), not a chest's */
     int held;      /* CHEST_NONE, or a slot (above) */
     int x, y, z;   /* the chest open */
 } Chest;
@@ -61,7 +67,7 @@ bool chest_open(Chest *c, Boxes *bs, int x, int y, int z);
 void chest_close(Chest *c, Boxes *bs);
 
 /* Should the open chest shut: the block at its place (block_there) no
- * longer a chest, or the player (feet at px, py, pz) more than CHEST_REACH
+ * longer a chest (a furnace, for a furnace's screen), or the player (feet at px, py, pz) more than CHEST_REACH
  * blocks from it? False when shut. */
 bool chest_gone(const Chest *c, float px, float py, float pz, int block_there);
 

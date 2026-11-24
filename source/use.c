@@ -48,19 +48,20 @@ bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, i
 bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const GameRules *r,
                     int block, int x, int y, int z)
 {
-    if (r->mode != GAMEMODE_SURVIVAL || !block_is_chest(block))
+    if (r->mode != GAMEMODE_SURVIVAL || !block_holds(block))
         return false;
     craft_close(c, hb, bag); /* only one open at a time */
     bag->open = false;
     bag->held = BAG_NONE;
     chest_close(ch, bs);
-    chest_open(ch, bs, x, y, z);
+    if (chest_open(ch, bs, x, y, z))
+        ch->oven = block_is_furnace(block); /* its screen a furnace's (furnace_ui.h) */
     return true;
 }
 
 int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int z, int block)
 {
-    Box *b = block_is_chest(block) ? box_at(bs, x, y, z) : NULL;
+    Box *b = block_holds(block) ? box_at(bs, x, y, z) : NULL;
     int s, made = 0;
 
     if (b == NULL)

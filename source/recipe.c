@@ -10,6 +10,7 @@
 #define SA BLOCK_SAND
 #define CO BLOCK_COBBLESTONE
 #define ST ITEM_STICK
+#define CH ITEM_CHARCOAL
 #define NO BLOCK_AIR
 
 /* Row 5-06: the first recipes, as in Minecraft; row 5-08 the tools, whose
@@ -30,12 +31,15 @@ static const Recipe RECIPES[] = {
     /* Row 5-09: the special blocks, after the rest so no index moves. */
     { 2, 2, { PL, PL, PL, PL }, BLOCK_CRAFTING_TABLE, 1 },
     { 3, 3, { PL, PL, PL, PL, NO, PL, PL, PL, PL }, BLOCK_CHEST, 1 }, /* a ring of planks */
+    { 3, 3, { CO, CO, CO, CO, NO, CO, CO, CO, CO }, BLOCK_FURNACE, 1 }, /* a ring of cobblestone */
+    { 1, 2, { CH, ST }, BLOCK_TORCH, 4 }, /* charcoal on a stick: four torches */
 };
 
 #undef PL
 #undef SA
 #undef CO
 #undef ST
+#undef CH
 #undef NO
 
 int recipe_count(void)

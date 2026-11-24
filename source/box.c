@@ -62,6 +62,7 @@ void box_free(Box *b)
         b->block[s] = BLOCK_AIR;
         b->count[s] = 0;
     }
+    b->burn = b->burn_max = b->cook = 0;
 }
 
 int box_used(const Boxes *bs)

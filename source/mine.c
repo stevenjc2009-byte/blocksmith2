@@ -47,6 +47,11 @@ float mine_time(int block)
     case BLOCK_CHEST_WEST:
     case BLOCK_CHEST_NORTH:
         return 3.75f; /* 2.5 */
+    case BLOCK_FURNACE:
+    case BLOCK_FURNACE_SOUTH:
+    case BLOCK_FURNACE_WEST:
+    case BLOCK_FURNACE_NORTH:
+        return 5.25f; /* 3.5 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;
     }

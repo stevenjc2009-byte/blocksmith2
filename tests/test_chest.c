@@ -71,18 +71,26 @@ static void test_ids(void)
     CHECK_EQ_INT(BLOCK_CHEST_SOUTH, 51);
     CHECK_EQ_INT(BLOCK_CHEST_WEST, 52);
     CHECK_EQ_INT(BLOCK_CHEST_NORTH, 53);
-    CHECK_EQ_INT(BLOCK_COUNT, 54);
+    CHECK_EQ_INT(BLOCK_FURNACE, 54);
+    CHECK_EQ_INT(BLOCK_FURNACE_SOUTH, 55);
+    CHECK_EQ_INT(BLOCK_FURNACE_WEST, 56);
+    CHECK_EQ_INT(BLOCK_FURNACE_NORTH, 57);
+    CHECK_EQ_INT(BLOCK_COUNT, 58);
     CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1);
     for (b = 0; b < BLOCK_COUNT + 2; b++) {
         int chest = b >= BLOCK_CHEST && b <= BLOCK_CHEST_NORTH;
+        int furnace = b >= BLOCK_FURNACE && b <= BLOCK_FURNACE_NORTH;
 
         CHECK_EQ_INT(block_is_chest(b), chest);
-        CHECK_EQ_INT(block_unturned(b), chest ? BLOCK_CHEST : b);
-        if (!chest)
+        CHECK_EQ_INT(block_is_furnace(b), furnace);
+        CHECK_EQ_INT(block_holds(b), chest || furnace);
+        CHECK_EQ_INT(block_unturned(b), chest ? BLOCK_CHEST : furnace ? BLOCK_FURNACE : b);
+        if (!chest && !furnace)
             others += block_turned(b, 1.0f) != b;
     }
     CHECK_EQ_INT(block_is_chest(ITEM_STICK) || block_is_chest(-1), 0);
-    CHECK_EQ_INT(others, 0); /* only the chest turns */
+    CHECK_EQ_INT(block_holds(ITEM_CHARCOAL) || block_holds(-1), 0);
+    CHECK_EQ_INT(others, 0); /* only the chest and the furnace turn */
     CHECK_EQ_INT(block_turned(BLOCK_CHEST_WEST, 0.0f), BLOCK_CHEST_WEST); /* a turned one stays */
     for (b = BLOCK_CHEST; b <= BLOCK_CHEST_NORTH; b++) {
         CHECK_EQ_INT(block_solid(b), 1);
@@ -196,7 +204,7 @@ static void test_chest_recipe(void)
         g[i] = i == 4 ? BLOCK_AIR : BLOCK_PLANKS; /* a ring of planks */
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_CHEST && r->n == 1 && r->w == 3 && r->h == 3, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - 1) == r, 1); /* added last */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 3) == r, 1); /* the furnace's and charcoal's torches after it */
     g[4] = BLOCK_PLANKS; /* full: not a chest */
     r = recipe_match(g);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_CHEST, 1);

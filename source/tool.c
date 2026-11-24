@@ -57,6 +57,10 @@ int tool_wants(int block)
     case BLOCK_TERRACOTTA_YELLOW:
     case BLOCK_TERRACOTTA_RED:
     case BLOCK_TERRACOTTA_BROWN:
+    case BLOCK_FURNACE: /* row 5-09: by hand it drops nothing */
+    case BLOCK_FURNACE_SOUTH:
+    case BLOCK_FURNACE_WEST:
+    case BLOCK_FURNACE_NORTH:
     case BLOCK_ICE:
         return TOOL_PICKAXE;
     case BLOCK_PLANKS:

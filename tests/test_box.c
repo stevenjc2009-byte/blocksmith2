@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "box.h"
+#include "furnace.h"
 #include "item.h"
 #include "save.h"
 #include "save_boxes.h"
@@ -113,11 +114,15 @@ static void three(void)
     b->block[26] = ITEM_STICK;
     b->count[26] = 2;
     b = box_get(&s_a, 3, WORLD_HEIGHT - 1, -900);
+    b->burn = b->burn_max = FURNACE_FUEL_MAX_MS; /* a furnace's times: the most they can be */
     b->block[13] = ITEM_STONE_PICKAXE;
     b->count[13] = item_count_max(ITEM_STONE_PICKAXE);
     b->block[14] = BLOCK_CHEST;
     b->count[14] = 1;
     b = box_get(&s_a, 100000, 64, -100000);
+    b->burn = 1234;
+    b->burn_max = 15000;
+    b->cook = FURNACE_COOK_MS - 1;
     b->block[5] = ITEM_APPLE;
     b->count[5] = 1;
     box_free(box_get(&s_a, 9, 9, 9)); /* made and let go: not saved */
@@ -146,8 +151,11 @@ static void test_pack(void)
         same &= b != NULL;
         for (s = 0; b != NULL && s < BOX_SLOTS; s++)
             same &= b->block[s] == a->block[s] && b->count[s] == a->count[s];
+        same &= b != NULL && b->burn == a->burn && b->burn_max == a->burn_max && b->cook == a->cook;
     }
     CHECK_EQ_INT(same, 1);
+    CHECK_EQ_INT(box_at(&s_b, 100000, 64, -100000)->cook, FURNACE_COOK_MS - 1); /* not all 0 */
+    CHECK_EQ_INT(box_at(&s_b, -40, 0, 17)->burn_max, 0);
     /* None: a file all the same, which reads as none. */
     box_init(&s_a);
     n = save_boxes_pack(&s_a, s_buf);
@@ -175,7 +183,15 @@ static int ok_after(void (*edit)(uint8_t *buf), int seal)
 static void e_none(uint8_t *b) { (void)b; }
 static void e_byte(uint8_t *b) { b[20] ^= 1; }
 static void e_mark(uint8_t *b) { b[3] = 'C'; }
-static void e_version(uint8_t *b) { put32(b + 4, 2); }
+static void e_version(uint8_t *b) { put32(b + 4, 3); }
+static void e_v1(uint8_t *b) { put32(b + 4, 1); }
+static uint8_t *times(uint8_t *b, int k) { return b + 12 + k * SAVE_BOX_BYTES + SAVE_BOX_TIMERS; }
+static void e_burn_over(uint8_t *b) { put32(times(b, 0), 1); }
+static void e_max_over(uint8_t *b) { put32(times(b, 0) + 4, FURNACE_FUEL_MAX_MS + 1); }
+static void e_max_top(uint8_t *b) { put32(times(b, 0), FURNACE_FUEL_MAX_MS); put32(times(b, 0) + 4, FURNACE_FUEL_MAX_MS); }
+static void e_burn_less(uint8_t *b) { put32(times(b, 2), 0); }
+static void e_cook_over(uint8_t *b) { put32(times(b, 0) + 8, FURNACE_COOK_MS); }
+static void e_cook_less(uint8_t *b) { put32(times(b, 0) + 8, 0x80000000u); }
 static void e_count_less(uint8_t *b) { put32(b + 8, 2); }
 static void e_count_more(uint8_t *b) { put32(b + 8, 4); }
 static void e_water(uint8_t *b) { *id_at(b, 0, 1) = BLOCK_WATER; *count_at(b, 0, 1) = 1; }
@@ -198,6 +214,13 @@ static void test_refuse(void)
     CHECK_EQ_INT(ok_after(e_byte, 0), 0);           /* a byte off */
     CHECK_EQ_INT(ok_after(e_mark, 1), 0);           /* another file's mark */
     CHECK_EQ_INT(ok_after(e_version, 1), 0);        /* a version it does not know */
+    CHECK_EQ_INT(ok_after(e_v1, 1), 0);             /* version 1: chests only, never released */
+    CHECK_EQ_INT(ok_after(e_burn_over, 1), 0);      /* burning longer than it was lit for */
+    CHECK_EQ_INT(ok_after(e_max_over, 1), 0);       /* lit for longer than any fuel burns */
+    CHECK_EQ_INT(ok_after(e_max_top, 1), 1);        /* charcoal just lit: fine */
+    CHECK_EQ_INT(ok_after(e_burn_less, 1), 1);      /* its fire out: fine */
+    CHECK_EQ_INT(ok_after(e_cook_over, 1), 0);      /* cooked a whole one, not taken out */
+    CHECK_EQ_INT(ok_after(e_cook_less, 1), 0);      /* under 0 */
     CHECK_EQ_INT(ok_after(e_count_less, 1), 0);     /* its count wrong for its size */
     CHECK_EQ_INT(ok_after(e_count_more, 1), 0);
     CHECK_EQ_INT(ok_after(e_water, 1), 0);          /* water in a slot */

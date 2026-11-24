@@ -2,13 +2,14 @@
 
 #include "block.h"
 #include "chunk.h"
+#include "furnace.h"
 #include "item.h"
 #include "save_internal.h"
 #include "save_io.h"
 
 /* boxes.dat's packing and reading (save_boxes.h). */
 
-#define BOXES_VERSION 1u
+#define BOXES_VERSION 2u /* 1: chests only, before furnaces (never released) */
 
 static uint8_t s_buf[SAVE_BOXES_MAX]; /* one file read at a time */
 
@@ -36,6 +37,9 @@ size_t save_boxes_pack(const Boxes *bs, uint8_t *out)
             p[12 + s] = (uint8_t)b->block[s];
             p[12 + BOX_SLOTS + s] = (uint8_t)b->count[s];
         }
+        put32(p + SAVE_BOX_TIMERS, (uint32_t)b->burn);
+        put32(p + SAVE_BOX_TIMERS + 4, (uint32_t)b->burn_max);
+        put32(p + SAVE_BOX_TIMERS + 8, (uint32_t)b->cook);
         p += SAVE_BOX_BYTES;
     }
     seal_as(out, size, "BS2B", BOXES_VERSION);
@@ -49,13 +53,17 @@ static const uint8_t *box_bytes(const uint8_t *in, uint32_t k)
 }
 
 /* One box's bytes: inside the world's height, every slot something a slot
- * holds, with a count that fits it. */
+ * holds, with a count that fits it, and a furnace's times as they can be. */
 static bool box_ok(const uint8_t *p)
 {
     int32_t y = (int32_t)get32(p + 4);
+    uint32_t burn = get32(p + SAVE_BOX_TIMERS), burn_max = get32(p + SAVE_BOX_TIMERS + 4);
     int s;
 
     if (y < 0 || y >= WORLD_HEIGHT)
+        return false;
+    if (burn > burn_max || burn_max > FURNACE_FUEL_MAX_MS ||
+        get32(p + SAVE_BOX_TIMERS + 8) >= FURNACE_COOK_MS)
         return false;
     for (s = 0; s < BOX_SLOTS; s++) {
         int id = p[12 + s], n = p[12 + BOX_SLOTS + s];
@@ -108,6 +116,9 @@ bool save_boxes_unpack(const uint8_t *in, long n, Boxes *bs)
             b->block[s] = p[12 + s];
             b->count[s] = p[12 + BOX_SLOTS + s];
         }
+        b->burn = (int)get32(p + SAVE_BOX_TIMERS);
+        b->burn_max = (int)get32(p + SAVE_BOX_TIMERS + 4);
+        b->cook = (int)get32(p + SAVE_BOX_TIMERS + 8);
     }
     return true;
 }

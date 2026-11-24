@@ -160,6 +160,10 @@ void test_chest(void);    /* row 5-09: the chest block, its tiles and recipe */
 void test_box(void);      /* row 5-09: what chests hold, boxes.dat */
 void test_chest_ui(void); /* row 5-09: a chest's screen: open, shut, moves */
 void test_chest_draw(void); /* row 5-09: a chest's screen drawn */
+void test_furnace(void);       /* row 5-09: the furnace, its fire and cooking */
+void test_furnace_block(void); /* row 5-09: the furnace block, its tiles and recipe, charcoal */
+void test_furnace_ui(void);    /* row 5-09: a furnace's screen */
+void test_furnace_draw(void);  /* row 5-09: a furnace's screen drawn */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

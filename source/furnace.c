@@ -1,0 +1,133 @@
+#include "furnace.h"
+
+#include "block.h"
+#include "item.h"
+#include "recipe.h"
+#include "tool.h"
+
+/* A furnace's fire and cooking (furnace.h). */
+
+#define STEP_MS 1000 /* longer times are stepped in pieces this long */
+
+int furnace_fuel_ms(int id)
+{
+    if (recipe_fills(RECIPE_ANY_LOG, id))
+        return 15000;
+    switch (id) {
+    case BLOCK_PLANKS:
+    case BLOCK_CRAFTING_TABLE:
+    case BLOCK_CHEST:
+        return 15000;
+    case ITEM_WOOD_PICKAXE:
+    case ITEM_WOOD_AXE:
+    case ITEM_WOOD_SHOVEL:
+        return 10000;
+    case ITEM_STICK:
+        return 5000;
+    case ITEM_CHARCOAL:
+        return FURNACE_FUEL_MAX_MS;
+    default:
+        return 0;
+    }
+}
+
+int furnace_result(int id)
+{
+    if (id == BLOCK_COBBLESTONE)
+        return BLOCK_STONE;
+    return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
+}
+
+bool furnace_slot_ok(int slot, int was, int was_n, int id, int n)
+{
+    switch (slot) {
+    case FURNACE_IN:
+        return true;
+    case FURNACE_FUEL:
+        return id == BLOCK_AIR || furnace_fuel_ms(id) > 0;
+    case FURNACE_OUT:
+        return id == BLOCK_AIR || (id == was && n <= was_n);
+    default:
+        return id == BLOCK_AIR;
+    }
+}
+
+/* May b cook one more: what it holds cooks, and its output slot is empty
+ * or holds the same with room for one more? */
+static bool can_cook(const Box *b)
+{
+    int out = furnace_result(b->block[FURNACE_IN]);
+
+    if (out == BLOCK_AIR)
+        return false;
+    return b->block[FURNACE_OUT] == BLOCK_AIR
+           || (b->block[FURNACE_OUT] == out && b->count[FURNACE_OUT] < item_count_max(out));
+}
+
+/* One less in slot s; a tool (its count being its uses) goes whole. */
+static void take_one(Box *b, int s)
+{
+    if (tool_is(b->block[s]) || --b->count[s] <= 0) {
+        b->block[s] = BLOCK_AIR;
+        b->count[s] = 0;
+    }
+}
+
+/* One thing cooked: one less to cook, one more come out. */
+static void cook_one(Box *b)
+{
+    int out = furnace_result(b->block[FURNACE_IN]);
+
+    take_one(b, FURNACE_IN);
+    if (b->block[FURNACE_OUT] == BLOCK_AIR) {
+        b->block[FURNACE_OUT] = out;
+        b->count[FURNACE_OUT] = 1;
+    } else {
+        b->count[FURNACE_OUT]++;
+    }
+}
+
+static void step(Box *b, int ms)
+{
+    bool cook = can_cook(b);
+    int fuel = furnace_fuel_ms(b->block[FURNACE_FUEL]);
+
+    b->burn = b->burn > ms ? b->burn - ms : 0;
+    if (b->burn == 0 && cook && fuel > 0) {
+        b->burn = b->burn_max = fuel;
+        take_one(b, FURNACE_FUEL);
+    }
+    if (b->burn > 0 && cook) {
+        b->cook += ms;
+        if (b->cook >= FURNACE_COOK_MS) {
+            b->cook -= FURNACE_COOK_MS; /* what went over counts: as quick at any frame rate */
+            cook_one(b);
+        }
+    } else if (b->burn > 0) {
+        b->cook = 0;
+    } else {
+        b->cook = b->cook > 2 * ms ? b->cook - 2 * ms : 0;
+    }
+}
+
+void furnace_step(Box *b, int ms)
+{
+    while (ms > 0) {
+        int d = ms > STEP_MS ? STEP_MS : ms;
+
+        step(b, d);
+        ms -= d;
+    }
+}
+
+void furnace_tick(World *w, int ms)
+{
+    int i;
+
+    for (i = 0; i < BOX_MAX; i++) {
+        Box *b = &w->boxes.box[i];
+
+        if (b->used && block_is_furnace(world_get(w, b->x, b->y, b->z)))
+            furnace_step(b, ms);
+    }
+}

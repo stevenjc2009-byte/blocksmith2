@@ -324,9 +324,9 @@ static uint32_t tile_texel(int tile, int x, int y)
             return crack_texel(tile - TILE_CRACK_0, x, y);
         if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_APPLE)
             return blocktex_tree_texel(tile, x, y);
-        if (tile >= TILE_STICK && tile <= TILE_STONE_SHOVEL)
+        if ((tile >= TILE_STICK && tile <= TILE_STONE_SHOVEL) || tile == TILE_CHARCOAL)
             return blocktex_item_texel(tile, x, y);
-        if (tile >= TILE_TABLE_TOP && tile < TILE_COUNT)
+        if (tile >= TILE_TABLE_TOP && tile <= TILE_FURNACE_FRONT)
             return blocktex_box_texel(tile, x, y);
         return missing_texel(x, y);
     }

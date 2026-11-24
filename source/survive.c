@@ -3,6 +3,7 @@
 #include "block.h"
 #include "chunk.h"
 #include "dropped.h"
+#include "furnace.h"
 #include "gpu.h"
 #include "hand.h"
 #include "light.h"
@@ -110,7 +111,8 @@ void survive_step(const SurviveParts *sp, float dt)
         craft_close(sp->craft, sp->hotbar, sp->bag); /* row 5-09: walked away, or it broke */
     if (chest_gone(sp->chest, sp->player->x, sp->player->y, sp->player->z,
                    world_get(sp->world, sp->chest->x, sp->chest->y, sp->chest->z)))
-        chest_close(sp->chest, &sp->world->boxes); /* the same for a chest */
+        chest_close(sp->chest, &sp->world->boxes); /* the same for a chest or a furnace */
+    furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
     if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))

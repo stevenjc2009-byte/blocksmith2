@@ -20,7 +20,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
-#define TURNED 3 /* row 5-09: the chest turned south, west and north (block_turned()) */
+#define TURNED 6 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()) */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
@@ -50,7 +50,7 @@ static void test_list(void)
     CHECK_EQ_INT(picker_pages() >= 2, 1);
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_CHEST); /* its turned ids after it */
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_FURNACE); /* its turned ids after it */
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);

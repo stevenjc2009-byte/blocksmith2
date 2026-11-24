@@ -1,0 +1,50 @@
+#ifndef FURNACE_H
+#define FURNACE_H
+
+#include <stdbool.h>
+
+#include "box.h"
+#include "world.h"
+
+/* A furnace (roadmap row 5-09, kickoff P-5): it cooks what it holds with
+ * what it burns, as in Minecraft. Pure C, so the PC tests run it.
+ *
+ * Its things are a Box (box.h), as a chest's, using three slots: what is
+ * cooked, the fuel, and what came out. Its screen is the chest's (chest.h,
+ * furnace_ui.h). While the fire burns and something can be cooked, one
+ * thing cooks every FURNACE_COOK_MS; when the fire is out and there is
+ * something to cook, one more fuel is lit. A furnace whose fire is out
+ * loses its cooking twice as fast as it gained it. Furnaces tick in loaded
+ * chunks only (furnace_tick()). */
+
+#define FURNACE_IN 0   /* the slot of what is cooked */
+#define FURNACE_FUEL 1 /* the slot of what burns */
+#define FURNACE_OUT 2  /* the slot of what came out: only taken from */
+#define FURNACE_SLOTS 3
+
+#define FURNACE_COOK_MS 10000     /* one thing cooked */
+#define FURNACE_FUEL_MAX_MS 80000 /* the longest any fuel burns (charcoal) */
+
+/* How long one of id burns, in milliseconds: logs, planks, a crafting table
+ * or a chest 15 s, a wooden tool 10 s (burnt whole, whatever its wear), a
+ * stick 5 s, charcoal 80 s; 0 for anything that does not burn. */
+int furnace_fuel_ms(int id);
+
+/* What cooking one id makes: stone from cobblestone, charcoal from any
+ * log; BLOCK_AIR for anything that does not cook. */
+int furnace_result(int id);
+
+/* May the furnace's slot (FURNACE_IN ..) go from holding (was, was_n) to
+ * (id, n) by the player's hand: anything into FURNACE_IN, only fuel into
+ * FURNACE_FUEL, and FURNACE_OUT only emptied or made smaller. Its other
+ * slots are never used. */
+bool furnace_slot_ok(int slot, int was, int was_n, int id, int n);
+
+/* ms milliseconds of b's furnace (as above). */
+void furnace_step(Box *b, int ms);
+
+/* ms milliseconds of every furnace of w: each Box of w's whose place holds
+ * a furnace (world_get(): none in a chunk not loaded). */
+void furnace_tick(World *w, int ms);
+
+#endif

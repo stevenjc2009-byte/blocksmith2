@@ -67,7 +67,7 @@ static void test_ids(void)
 {
     CHECK_EQ_INT(ITEM_FIRST, 128);
     CHECK_EQ_INT(ITEM_END <= 256 && BLOCK_COUNT <= 128, 1);
-    CHECK_EQ_INT(ITEM_END_V7 - ITEM_FIRST_V7, ITEM_END - ITEM_FIRST); /* the same items */
+    CHECK_EQ_INT(ITEM_END_V7 - ITEM_FIRST_V7, ITEM_CHARCOAL - ITEM_FIRST); /* the same items; charcoal since (row 5-09) */
     CHECK_EQ_INT(item_slot_ok(ITEM_FIRST_V7), 0); /* 64 is nothing now */
     CHECK_EQ_INT(item_slot_ok(ITEM_FIRST - 1), 0);
 }

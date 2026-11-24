@@ -80,6 +80,13 @@ enum {
     BLOCK_CHEST_SOUTH, /* front to +z */
     BLOCK_CHEST_WEST,  /* front to -x */
     BLOCK_CHEST_NORTH, /* front to -z */
+    /* A furnace (furnace.h): L on it opens it, the screen a chest's is
+     * (chest.h); it cooks what it holds with what it burns. Four ids as
+     * the chest's, the first held, dropped and made. */
+    BLOCK_FURNACE,
+    BLOCK_FURNACE_SOUTH,
+    BLOCK_FURNACE_WEST,
+    BLOCK_FURNACE_NORTH,
     BLOCK_COUNT
 };
 
@@ -117,13 +124,25 @@ static inline bool block_is_chest(int block)
     return block >= BLOCK_CHEST && block <= BLOCK_CHEST_NORTH;
 }
 
+/* Row 5-09: a furnace, whichever way it faces. */
+static inline bool block_is_furnace(int block)
+{
+    return block >= BLOCK_FURNACE && block <= BLOCK_FURNACE_NORTH;
+}
+
+/* Does the block keep things in a Box (box.h): a chest or a furnace? */
+static inline bool block_holds(int block)
+{
+    return block_is_chest(block) || block_is_furnace(block);
+}
+
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;
- * more turns towards +x) puts down when holding block: a chest turned to
- * face the player, anything else as it is. */
+ * more turns towards +x) puts down when holding block: a chest or a
+ * furnace turned to face the player, anything else as it is. */
 int block_turned(int block, float yaw);
 
 /* The id a placed block is held, dropped and made as: a turned chest's
- * first id, anything else itself. */
+ * or furnace's first id, anything else itself. */
 int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling

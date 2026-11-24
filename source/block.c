@@ -101,6 +101,13 @@ int block_face_tile(int block, int face)
         if (face == FACE_POS_Y || face == FACE_NEG_Y)
             return TILE_CHEST_TOP;
         return face == k_front[block - BLOCK_CHEST] ? TILE_CHEST_FRONT : TILE_CHEST_SIDE;
+    case BLOCK_FURNACE:
+    case BLOCK_FURNACE_SOUTH:
+    case BLOCK_FURNACE_WEST:
+    case BLOCK_FURNACE_NORTH:
+        if (face == FACE_POS_Y || face == FACE_NEG_Y)
+            return TILE_FURNACE_TOP;
+        return face == k_front[block - BLOCK_FURNACE] ? TILE_FURNACE_FRONT : TILE_FURNACE_SIDE;
     default:
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
@@ -113,7 +120,7 @@ bool block_solid(int block)
     return block == BLOCK_GRASS || block == BLOCK_DIRT || block == BLOCK_STONE ||
            block == BLOCK_SAND || (block >= BLOCK_SNOWY_GRASS && block <= BLOCK_MOSSY_COBBLESTONE) ||
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
-           (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_CHEST_NORTH); /* row 5-09 */
+           (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH); /* row 5-09 */
 }
 
 int block_turned(int block, float yaw)
@@ -123,14 +130,14 @@ int block_turned(int block, float yaw)
      * looking north it is to +z, one round from +x. */
     int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
 
-    if (block != BLOCK_CHEST)
+    if (block != BLOCK_CHEST && block != BLOCK_FURNACE)
         return block;
-    return BLOCK_CHEST + ((look + 1) & 3);
+    return block + ((look + 1) & 3);
 }
 
 int block_unturned(int block)
 {
-    return block_is_chest(block) ? BLOCK_CHEST : block;
+    return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 
 bool block_is_water(int block)

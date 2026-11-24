@@ -5,8 +5,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* What the chests of a world hold (roadmap row 5-09). Pure C, so the PC
- * tests run it.
+/* What the chests and furnaces of a world hold (roadmap row 5-09). Pure
+ * C, so the PC tests run it.
  *
  * A chest's 27 slots (as many as the bag) are a Box, found by where the
  * chest stands. A Box is made the first time its chest is opened and let go
@@ -23,6 +23,10 @@ typedef struct {
     int x, y, z;              /* where its chest stands */
     int block[BOX_SLOTS];     /* BLOCK_AIR for an empty slot (item.h's ids) */
     int count[BOX_SLOTS];     /* how many, or a tool's uses left (tool.h) */
+    /* A furnace's (furnace.h; 0 for a chest), in milliseconds: how long
+     * its fire burns yet, how long it burned when lit, and how far its
+     * cooking has gone. */
+    int burn, burn_max, cook;
 } Box;
 
 typedef struct {

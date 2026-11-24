@@ -48,6 +48,10 @@ int main(void)
     test_box();
     test_chest_ui();
     test_chest_draw();
+    test_furnace();
+    test_furnace_ui();
+    test_furnace_block();
+    test_furnace_draw();
     test_dropped();
     test_stacks();
     test_save_stacks();

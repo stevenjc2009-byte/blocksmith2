@@ -30,6 +30,7 @@ enum {
     ITEM_STONE_PICKAXE,      /* ...then stone ones, in the same order */
     ITEM_STONE_AXE,
     ITEM_STONE_SHOVEL,
+    ITEM_CHARCOAL,           /* row 5-09: a furnace makes it from a log; it burns, and lights torches */
     ITEM_END
 };
 
@@ -49,7 +50,8 @@ int item_food(int id);
 
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
  * apple, TILE_STICK for a stick, TILE_WOOD_PICKAXE on for the tools in
- * their order; -1 for anything that is not an item. */
+ * their order, TILE_CHARCOAL for charcoal; -1 for anything that is not an
+ * item. */
 int item_tile(int id);
 
 /* The most a slot holding id may count (row 5-08): a tool's uses

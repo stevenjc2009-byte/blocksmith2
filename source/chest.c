@@ -2,6 +2,8 @@
 
 #include "block.h"
 #include "font.h"
+#include "furnace.h"
+#include "furnace_ui.h"
 #include "settings.h"
 
 /* A chest's screen (chest.h). */
@@ -10,6 +12,7 @@ void chest_init(Chest *c)
 {
     c->open = false;
     c->bag_view = false;
+    c->oven = false;
     c->held = CHEST_NONE;
     c->x = c->y = c->z = 0;
 }
@@ -41,7 +44,7 @@ bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
 
     if (!c->open)
         return false;
-    if (!block_is_chest(block_there))
+    if (c->oven ? !block_is_furnace(block_there) : !block_is_chest(block_there))
         return true;
     dx = (float)c->x + 0.5f - px;
     dy = (float)c->y + 0.5f - (py + 1.0f);
@@ -70,6 +73,13 @@ static int *cell(Box *b, Bag *bag, Hotbar *hb, int s, int **count)
     return &b->block[s];
 }
 
+/* May slot s (chest.h) go from (was, was_n) to (id, n)? Always, but a
+ * furnace's slot (furnace.h). */
+static bool move_ok(const Chest *c, int s, int was, int was_n, int id, int n)
+{
+    return !c->oven || s >= CHEST_HOTBAR || furnace_slot_ok(s, was, was_n, id, n);
+}
+
 bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
 {
     Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
@@ -86,8 +96,10 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
         return true;
     }
     s = bag_slot_at(x, y); /* the panel's slots are where the bag's are */
-    if (s >= 0) {
-        s += c->bag_view ? CHEST_BAG : 0;
+    if (s >= 0 && c->bag_view) {
+        s += CHEST_BAG;
+    } else if (s >= 0) {
+        s = c->oven ? furnace_ui_slot(s) : s; /* a furnace's: 3 of them, or none */
     } else {
         k = hotbar_slot_at(x, y);
         s = k >= 0 ? CHEST_HOTBAR + k : CHEST_NONE;
@@ -98,8 +110,15 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
         c->held = s;
     } else {
         int *pn, *qn, *p = cell(b, bag, hb, c->held, &pn), *q = cell(b, bag, hb, s, &qn);
+        int p2 = *p, pn2 = *pn, q2 = *q, qn2 = *qn; /* tried on copies first */
 
-        bag_move_stack(p, pn, q, qn);
+        bag_move_stack(&p2, &pn2, &q2, &qn2);
+        if (move_ok(c, c->held, *p, *pn, p2, pn2) && move_ok(c, s, *q, *qn, q2, qn2)) {
+            *p = p2;
+            *pn = pn2;
+            *q = q2;
+            *qn = qn2;
+        }
         c->held = CHEST_NONE;
     }
     return true;
@@ -128,10 +147,19 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
     if (c->bag_view)
         button(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, "BAG", BAG_OPEN_R, BAG_OPEN_G,
                BAG_OPEN_B);
-    font_draw_bgr8(buf, w, h, CHEST_LABEL_X, CHEST_LABEL_Y, c->bag_view ? "BAG" : "CHEST", 2, 255,
-                   255, 255);
+    font_draw_bgr8(buf, w, h, CHEST_LABEL_X, CHEST_LABEL_Y,
+                   c->bag_view ? "BAG" : c->oven ? "FURNACE" : "CHEST", 2, 255, 255, 255);
     button(buf, w, h, CHEST_CLOSE_X, CHEST_CLOSE_Y, CHEST_CLOSE_W, CHEST_CLOSE_H, "CLOSE", SAVEUI_R,
            SAVEUI_G, SAVEUI_B);
+    if (c->oven && !c->bag_view) {
+        furnace_ui_draw_bgr8(buf, w, h, b, atlas);
+        if (c->held >= 0 && c->held < FURNACE_SLOTS)
+            bag_gold_bgr8(buf, w, h, BAG_X0 + (furnace_ui_cell(c->held) % BAG_COLS) * HOTBAR_PITCH,
+                          BAG_Y0 + (furnace_ui_cell(c->held) / BAG_COLS) * HOTBAR_PITCH);
+        else if (c->held >= CHEST_HOTBAR && c->held < CHEST_BAG)
+            bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (c->held - CHEST_HOTBAR) * HOTBAR_PITCH, HOTBAR_Y0);
+        return;
+    }
     if (c->bag_view)
         bag_rect_bgr8(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD,
                       BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD, BAG_ROWS * HOTBAR_PITCH + 2 * BAG_PAD,

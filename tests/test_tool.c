@@ -63,10 +63,10 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), 1);
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), 1);
     }
-    CHECK_EQ_INT(wants[TOOL_PICKAXE], 10);
+    CHECK_EQ_INT(wants[TOOL_PICKAXE], 14); /* row 5-09: and the furnace's 4 ids */
     CHECK_EQ_INT(wants[TOOL_AXE], 12); /* row 5-09: and the crafting table, and the chest's 4 ids */
     CHECK_EQ_INT(wants[TOOL_SHOVEL], 7);
-    CHECK_EQ_INT(needed, 9);
+    CHECK_EQ_INT(needed, 13);
     CHECK_EQ_INT(tool_wants(BLOCK_STONE), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_TERRACOTTA_RED), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_JUNGLE_LOG), TOOL_AXE);

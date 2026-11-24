@@ -16,7 +16,7 @@ int picker_count(void)
     int b, n = 0;
 
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        if (!block_is_water(b) && block_unturned(b) == b) /* one chest, row 5-09 */
+        if (!block_is_water(b) && block_unturned(b) == b) /* one chest, one furnace (row 5-09) */
             n++;
     return n;
 }

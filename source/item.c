@@ -25,7 +25,8 @@ int item_tile(int id)
 {
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
-    return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK : -1;
+    return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK
+           : id == ITEM_CHARCOAL ? TILE_CHARCOAL : -1;
 }
 
 int item_count_max(int id)
@@ -71,7 +72,7 @@ int item_drop_of(int block)
     default:
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
             return BLOCK_AIR;
-        return block_unturned(block); /* row 5-09: a chest, however it faced */
+        return block_unturned(block); /* row 5-09: a chest or furnace, however it faced */
     }
 }
 

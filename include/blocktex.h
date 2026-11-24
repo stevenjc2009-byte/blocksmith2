@@ -104,6 +104,14 @@ enum {
     TILE_CHEST_TOP,
     TILE_CHEST_SIDE,
     TILE_CHEST_FRONT,
+    /* The furnace (blocktex_boxes.c): cobblestone in a smooth stone frame
+     * on top, plain stone sides, and the front with its dark mouth. */
+    TILE_FURNACE_TOP,
+    TILE_FURNACE_SIDE,
+    TILE_FURNACE_FRONT,
+    /* Charcoal (item.h, blocktex_items.c): a black lump, see-through round
+     * it like the stick. */
+    TILE_CHARCOAL,
     TILE_COUNT
 };
 

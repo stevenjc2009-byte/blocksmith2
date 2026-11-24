@@ -1,7 +1,7 @@
 #include "blocktex_internal.h"
 
 /* The tiles of row 5-09's special blocks (kickoff P-5), drawn in code like
- * the rest: the crafting table and the chest. Kept apart from blocktex.c only for
+ * the rest: the crafting table, the chest and the furnace. Kept apart from blocktex.c only for
  * its length. Every texel is solid (alpha 0xFF): these are whole cubes. */
 
 /* Dark wood for the table's frame and its legs. */
@@ -115,6 +115,47 @@ static uint32_t chest_top(int x, int y)
     return chest_wood(x, y, 1);
 }
 
+/* The furnace's stone: smooth grey, in a darker frame. */
+static uint32_t furnace_stone(int x, int y, int seed)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, (uint32_t)seed), 6);
+
+    if (x == 0 || y == 0 || x == 15 || y == 15)
+        return rgb(82 + d, 82 + d, 86 + d);
+    return rgb(128 + d, 128 + d, 131 + d);
+}
+
+/* The top: cobblestone in the frame. */
+static uint32_t furnace_top(int x, int y)
+{
+    if (x == 0 || y == 0 || x == 15 || y == 15)
+        return furnace_stone(x, y, 101);
+    return blocktex_cobble_texel(x, y);
+}
+
+/* A side: smooth stone, the top slab's edge across row 3. */
+static uint32_t furnace_side(int x, int y)
+{
+    if (y == 3 && x > 0 && x < 15)
+        return rgb(92, 92, 96);
+    return furnace_stone(x, y, 102);
+}
+
+/* The front: a side with a vent's slots (odd columns 5 to 9, rows 5 and
+ * 6) over the mouth (columns 3 to 12, rows 9 to 13): dark inside a pale
+ * rim, ash along its floor. */
+static uint32_t furnace_front(int x, int y)
+{
+    if (x >= 3 && x <= 12 && y >= 9 && y <= 13) {
+        if (x == 3 || x == 12 || y == 9 || y == 13)
+            return rgb(160, 160, 164); /* the rim */
+        return y == 12 ? rgb(52, 46, 42) : rgb(22, 18, 18);
+    }
+    if (x >= 5 && x <= 9 && x % 2 == 1 && (y == 5 || y == 6))
+        return rgb(46, 46, 50);
+    return furnace_side(x, y);
+}
+
 uint32_t blocktex_box_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -124,6 +165,9 @@ uint32_t blocktex_box_texel(int tile, int x, int y)
     case TILE_CHEST_TOP:   return chest_top(x, y);
     case TILE_CHEST_SIDE:  return chest_side(x, y);
     case TILE_CHEST_FRONT: return chest_front(x, y);
+    case TILE_FURNACE_TOP:   return furnace_top(x, y);
+    case TILE_FURNACE_SIDE:  return furnace_side(x, y);
+    case TILE_FURNACE_FRONT: return furnace_front(x, y);
     default:               return rgb(255, 0, 255);
     }
 }

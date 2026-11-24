@@ -25,6 +25,7 @@ static void test_ids(void)
         CHECK_EQ_INT(item_food(id), id == ITEM_APPLE ? ITEM_APPLE_FOOD : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
+                                    : id == ITEM_CHARCOAL ? TILE_CHARCOAL /* row 5-09 */
                                     : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

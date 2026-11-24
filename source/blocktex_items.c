@@ -5,7 +5,7 @@
 /* The items' icons from row 5-06 on (item.h), drawn in code like the
  * tiles: never on a block, see-through round them (alpha 0) like the apple
  * and the plants. Kept apart from blocktex.c and blocktex_trees.c only for
- * their length. */
+ * their length. Charcoal (row 5-09) too. */
 
 #define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
 
@@ -87,6 +87,29 @@ static uint32_t tool(int kind, bool stone, int x, int y)
     return rgb(178 + lit + d, 140 + lit + d, 86 + (lit + d) * 6 / 10);
 }
 
+/* Charcoal (row 5-09): a dark lump, rounded but uneven at its edge, its
+ * upper left catching the light, a few glints, outlined like the tools. */
+static bool lump(int x, int y)
+{
+    float dx = ((float)x + 0.5f - 8.0f) / 6.2f, dy = ((float)y + 0.5f - 8.5f) / 5.0f;
+    float edge = 1.0f - (float)((hash3((uint32_t)x, (uint32_t)y, 95) >> 8) % 3) * 0.08f;
+
+    return x >= 0 && y >= 0 && x < BLOCKTEX_TILE && y < BLOCKTEX_TILE && dx * dx + dy * dy <= edge;
+}
+
+static uint32_t charcoal(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 96), 6);
+    int lit = (int)((16.0f - (float)(x + y)) * 1.5f);
+
+    if (!lump(x, y))
+        return lump(x - 1, y) || lump(x + 1, y) || lump(x, y - 1) || lump(x, y + 1) ? rgb(14, 12, 12)
+                                                                                       : CLEAR;
+    if ((hash3((uint32_t)x, (uint32_t)y, 97) >> 10) % 9 == 0)
+        return rgb(96 + d, 90 + d, 86 + d); /* a glint */
+    return rgb(44 + lit + d, 38 + lit + d, 34 + lit + d);
+}
+
 uint32_t blocktex_item_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -97,6 +120,7 @@ uint32_t blocktex_item_texel(int tile, int x, int y)
     case TILE_STONE_PICKAXE: return tool(PICKAXE, true, x, y);
     case TILE_STONE_AXE:     return tool(AXE, true, x, y);
     case TILE_STONE_SHOVEL:  return tool(SHOVEL, true, x, y);
+    case TILE_CHARCOAL:      return charcoal(x, y);
     default:                 return rgb(255, 0, 255);
     }
 }
