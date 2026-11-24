@@ -10,6 +10,8 @@ float mine_time(int block)
         return -1.0f;
     if (block == BLOCK_TORCH || block_is_plant(block))
         return 0.0f;
+    if (block_is_door(block)) /* row 5-10 */
+        return 4.5f; /* 3 */
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */

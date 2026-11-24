@@ -1,6 +1,8 @@
 #ifndef MESH_H
 #define MESH_H
 
+#include <stdbool.h>
+
 /* Building triangles for blocks. A block at (x, y, z) fills the unit box
  * from (x, y, z) to (x + 1, y + 1, z + 1). Every face is two triangles
  * (six vertices), counter-clockwise when seen from outside the block. */
@@ -104,9 +106,24 @@ int mesh_plant(MeshVertex out[MESH_PLANT_VERTS], float x, float y, float z, int 
 int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap,
                 float t);
 
+/* A door half (row 5-10, block_is_door()) is a box MESH_DOOR_THICK thick
+ * against the side of its cell block_door_face() names, or through the
+ * middle (middle true: a held or dropped one): 6 faces in FACE_* order,
+ * each showing the part of TILE_DOOR_LOW (TILE_DOOR_TOP for the upper
+ * half) its corners cover, the back one turned round so the handle is on
+ * the same edge from both sides. Every corner has its face's brightness
+ * and torch light t. Returns MESH_DOOR_VERTS, or 0 for a block that is
+ * not a door. */
+#define MESH_DOOR_THICK (3.0f / 16.0f)
+#define MESH_DOOR_FACES 6
+#define MESH_DOOR_VERTS (MESH_DOOR_FACES * MESH_FACE_VERTS)
+int mesh_door(MeshVertex out[MESH_DOOR_VERTS], float x, float y, float z, int block, bool middle,
+              float t);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
- * plant and the panel through the middle (mesh_ladder()) for a ladder. A grass top gets the plains tint
+ * plant, the panel through the middle (mesh_ladder()) for a ladder and the
+ * box through the middle (mesh_door()) for a door. A grass top gets the plains tint
  * (biome.h), as in a plains chunk. Returns the number of vertices written:
  * 0 for air or a bad block. */
 int mesh_block(MeshVertex *out, float x, float y, float z, int block);

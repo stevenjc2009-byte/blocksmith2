@@ -51,6 +51,11 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke);
  * rebuild ran out of memory. */
 bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed);
 
+/* Row 5-10: L on the door at (x, y, z): swing, open or shut it
+ * (door_toggle()) and rebuild the chunks round it. False only if a
+ * rebuild ran out of memory. */
+bool hand_door(World *w, const Player *player, int x, int y, int z);
+
 /* Move the swing and the bits on by dt seconds. */
 void hand_step(const World *w, float dt);
 

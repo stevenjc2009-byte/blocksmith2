@@ -89,8 +89,9 @@ static long want(const Hotbar *hb, int x, int y)
         if (hb->block[i] == BLOCK_AIR)
             return 0x3C3C3C;
         {
-            int t = item_is(hb->block[i]) ? item_tile(hb->block[i]) /* row 5-04 */
-                                          : block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
+            int t = item_is(hb->block[i])       ? item_tile(hb->block[i]) /* row 5-04 */
+                    : block_is_door(hb->block[i]) ? TILE_DOOR_ICON /* row 5-10: the whole door */
+                                                  : block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
             int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x - x0 - 1) / 2;
             int ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y - Y0 - 1) / 2;
             uint32_t c = s_atlas[ty * BLOCKTEX_SIZE + tx];
@@ -120,6 +121,7 @@ static void test_draw(void)
     hb.block[6] = BLOCK_STONE; /* a filled slot after an empty one */
     hb.block[7] = BLOCK_POPPY; /* row 5-03: a plant, see-through round it */
     hb.block[8] = ITEM_APPLE;  /* row 5-04: an item, its own tile */
+    hb.block[4] = BLOCK_DOOR + 13; /* row 5-10: a door, either half, shows the whole door */
     for (c = 0; c < HOTBAR_SLOTS; c++) {
         int wrong = 0, white = 0, left = 0;
 

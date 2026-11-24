@@ -17,7 +17,9 @@ int furnace_fuel_ms(int id)
     case BLOCK_PLANKS:
     case BLOCK_CRAFTING_TABLE:
     case BLOCK_CHEST:
+    case BLOCK_LADDER: /* row 5-10 */
         return 15000;
+    case BLOCK_DOOR: /* row 5-10 */
     case ITEM_WOOD_PICKAXE:
     case ITEM_WOOD_AXE:
     case ITEM_WOOD_SHOVEL:

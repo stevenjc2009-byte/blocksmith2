@@ -37,7 +37,7 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
-    bool ladder = block_is_ladder(b);
+    bool ladder = block_is_ladder(b), door = block_is_door(b);
     bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder;
 
     place_spot(hit, x, y, z);
@@ -54,6 +54,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
      * of it; never on a top or a bottom. */
     if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)
         return false;
+    if (door) /* row 5-10: put down shut, its lower half, facing as turned */
+        b = BLOCK_DOOR + ((b - BLOCK_DOOR) & 3);
     if (*y < 0 || *y >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL)
         return false;
     here = world_get(w, *x, *y, *z);
@@ -69,6 +71,14 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
 
         if (!block_solid(world_get(w, *x - block_face_dx(f), *y, *z - block_face_dz(f))))
             return false;
+    } else if (door) { /* row 5-10: two cells high, on solid ground, both clear of the player */
+        int up = *y + 1 < WORLD_HEIGHT ? world_get(w, *x, *y + 1, *z) : BLOCK_STONE;
+
+        if (block_is_water(here) || (up != BLOCK_AIR && !block_is_plant(up)) ||
+            !block_solid(world_get(w, *x, *y - 1, *z)) || place_hits_player(p, *x, *y, *z) ||
+            place_hits_player(p, *x, *y + 1, *z))
+            return false;
+        world_set(w, *x, *y + 1, *z, block_door_other(b));
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
     }

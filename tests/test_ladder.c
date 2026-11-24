@@ -48,7 +48,7 @@ static void ladder_ids(void)
 
     CHECK_EQ_INT(BLOCK_LADDER, BLOCK_GLASS + 1); /* saved ids: only ever at the end */
     CHECK_EQ_INT(BLOCK_LADDER_NORTH, BLOCK_LADDER + 3);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_LADDER_NORTH + 1);
+    CHECK_EQ_INT(BLOCK_DOOR, BLOCK_LADDER_NORTH + 1); /* the door (5-10c) after it */
     for (b = -2; b < BLOCK_COUNT + 3; b++) {
         int is = b >= BLOCK_LADDER && b <= BLOCK_LADDER_NORTH;
 
@@ -129,7 +129,7 @@ static void ladder_recipe(void)
         g[i] = (i == 1 || i == 7) ? BLOCK_AIR : ITEM_STICK;
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_LADDER && r->n == 3, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - 1) == r, 1); /* the last: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 2) == r, 1); /* the door's after it: no index moves */
     g[1] = ITEM_STICK; /* the top shut: not a ladder */
     r = recipe_match(g);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_LADDER, 1);

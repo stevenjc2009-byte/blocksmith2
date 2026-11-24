@@ -4,6 +4,7 @@
 #include "block.h"
 #include "gpu.h"
 #include "hand.h"
+#include "door.h"
 #include "held.h"
 #include "light.h"
 #include "meshes.h"
@@ -67,7 +68,8 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->z = hit.z;
     t = light_brightness(light_world_level(w, hit.x, hit.y, hit.z));
     particles_burst(&s_bits, hit.x, hit.y, hit.z, b, b == BLOCK_TORCH ? 1.0f : t);
-    if ((above == BLOCK_TORCH || block_is_plant(above)) && world_get(w, hit.x, hit.y + 1, hit.z) != above) {
+    if ((above == BLOCK_TORCH || block_is_plant(above) || (block_is_door(above) && !block_door_upper(above))) &&
+        world_get(w, hit.x, hit.y + 1, hit.z) != above) { /* a door stood on it: row 5-10 */
         particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, above == BLOCK_TORCH ? 1.0f : t);
         broke->above = above;
     }
@@ -103,6 +105,15 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
         return true; /* row 5-09: a chest faces the player */
     *placed = true;
     s_lit_age = HAND_LIGHT_REFRESH;
+    return meshes_rebuild_around(w, x, y, z);
+}
+
+bool hand_door(World *w, const Player *player, int x, int y, int z)
+{
+    start();
+    held_swing(&s_held);
+    if (!door_toggle(w, player, x, y, z))
+        return true;
     return meshes_rebuild_around(w, x, y, z);
 }
 

@@ -118,12 +118,18 @@ enum {
     /* The ladder (blocktex_house.c): two rails and four rungs, clear
      * between like glass. */
     TILE_LADDER,
+    /* The door (blocktex_house.c): oak boards in a frame, the lower half
+     * with its handle, the upper with two small windows (clear), and the
+     * whole door at half size for the hotbar. */
+    TILE_DOOR_LOW,
+    TILE_DOOR_TOP,
+    TILE_DOOR_ICON,
     TILE_COUNT
 };
 
 /* How solid the water tile is (0xFF would hide what is behind it). Every
  * other tile is wholly solid, except the plant tiles (TILE_SHORT_GRASS up),
- * the items', glass and the ladder (row 5-10), whose texels are 0xFF or 0
+ * the items', glass, the ladder and the door (row 5-10), whose texels are 0xFF or 0
  * (row 4-03). */
 #define BLOCKTEX_WATER_ALPHA 0xB0
 

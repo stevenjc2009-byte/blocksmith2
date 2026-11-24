@@ -86,6 +86,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         int at = hand_looked_at(sp->world, sp->cam, &hit) ? world_get(sp->world, hit.x, hit.y, hit.z)
                                                           : BLOCK_AIR;
 
+        if (block_is_door(at)) /* row 5-10: L on a door opens or shuts it, in either mode */
+            return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
             use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
                            sp->rules, at, hit.x, hit.y, hit.z))

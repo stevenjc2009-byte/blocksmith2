@@ -165,9 +165,17 @@ bool world_break(World *w, int x, int y, int z)
     for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall */
         if (hung & (1 << f))
             world_set(w, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_AIR);
+    if (block_is_door(b)) { /* row 5-10: a door's other half goes with it */
+        int oy = block_door_upper(b) ? y - 1 : y + 1;
+
+        if (world_get(w, x, oy, z) == block_door_other(b))
+            world_set(w, x, oy, z, BLOCK_AIR);
+    }
     b = world_get(w, x, y + 1, z);
     if (b == BLOCK_TORCH || block_is_plant(b)) /* what stood on it (plants: row 4-03) */
         world_set(w, x, y + 1, z, BLOCK_AIR);
+    else if (block_is_door(b) && !block_door_upper(b)) /* a door stood on it: both halves */
+        world_break(w, x, y + 1, z);
     return true;
 }
 

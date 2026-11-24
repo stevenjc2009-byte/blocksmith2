@@ -55,6 +55,8 @@ int main(void)
     test_glass();
     test_ladder();
     test_ladder_use();
+    test_door();
+    test_door_use();
     test_dropped();
     test_stacks();
     test_save_stacks();

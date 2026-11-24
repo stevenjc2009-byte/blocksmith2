@@ -116,6 +116,8 @@ int block_face_tile(int block, int face)
     case BLOCK_LADDER_NORTH:
         return TILE_LADDER;
     default:
+        if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
+            return block_door_upper(block) ? TILE_DOOR_TOP : TILE_DOOR_LOW;
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
         return -1; /* air, or not a block */
@@ -143,7 +145,7 @@ int block_turned(int block, float yaw)
      * looking north it is to +z, one round from +x. */
     int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
 
-    if (block != BLOCK_CHEST && block != BLOCK_FURNACE)
+    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR)
         return block;
     return block + ((look + 1) & 3);
 }
@@ -152,6 +154,8 @@ int block_unturned(int block)
 {
     if (block_is_ladder(block))
         return BLOCK_LADDER; /* row 5-10 */
+    if (block_is_door(block))
+        return BLOCK_DOOR;
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 
@@ -168,6 +172,15 @@ int block_ladder_facing(int face)
 int block_ladder_face(int block)
 {
     return block_is_ladder(block) ? k_front[block - BLOCK_LADDER] : -1;
+}
+
+int block_door_face(int block)
+{
+    int k = (block - BLOCK_DOOR) & 3;
+
+    if (!block_is_door(block))
+        return -1;
+    return k_front[block_door_open(block) ? (k + 1) & 3 : k];
 }
 
 bool block_is_water(int block)

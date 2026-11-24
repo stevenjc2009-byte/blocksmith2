@@ -57,8 +57,9 @@ typedef struct {
     bool on_ground;  /* standing on something after the last step */
 } Player;
 
-/* Does block (x, y, z) stop the player? Solid blocks (block_solid()) do;
- * air and torches (row 3-03) do not. */
+/* Does block (x, y, z) stop the player? Solid blocks (block_solid()) do,
+ * and either half of a shut door (row 5-10), its whole cell; air and
+ * torches (row 3-03) do not, nor an open door. */
 bool player_solid(const World *w, int x, int y, int z);
 
 /* Would the body fit with its feet at (x, y, z), touching no solid block? */

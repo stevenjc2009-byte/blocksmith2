@@ -20,13 +20,16 @@ static int down(float v)
 
 bool player_solid(const World *w, int x, int y, int z)
 {
+    int b;
+
     if (y < 0)
         return true;
     if (y >= WORLD_HEIGHT)
         return false;
     if (world_chunk(w, block_to_chunk(x), block_to_chunk(z)) == NULL)
         return true; /* not loaded: a wall */
-    return block_solid(world_get(w, x, y, z));
+    b = world_get(w, x, y, z);
+    return block_solid(b) || block_door_shut(b); /* row 5-10: a shut door fills its cell */
 }
 
 /* Does the box from (x0, y0, z0) to (x1, y1, z1) overlap a solid block? */

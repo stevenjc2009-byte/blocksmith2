@@ -116,7 +116,9 @@ static void ring(unsigned char *buf, int w, int h, int x0, int y0, int n, int t,
  * anything with no tile). */
 static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, const uint32_t *atlas)
 {
-    int tile = item_is(block) ? item_tile(block) : block_face_tile(block, FACE_POS_X);
+    int tile = item_is(block)         ? item_tile(block)
+               : block_is_door(block) ? TILE_DOOR_ICON /* row 5-10: the whole door */
+                                      : block_face_tile(block, FACE_POS_X);
     int u, v;
 
     for (v = 0; v < HOTBAR_ICON; v++)

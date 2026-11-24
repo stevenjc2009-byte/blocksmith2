@@ -47,6 +47,8 @@ int tool_uses(int id)
 
 int tool_wants(int block)
 {
+    if (block_is_door(block)) /* row 5-10 */
+        return TOOL_AXE;
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:

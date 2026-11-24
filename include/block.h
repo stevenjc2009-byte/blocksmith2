@@ -101,6 +101,14 @@ enum {
     BLOCK_LADDER_SOUTH, /* faces +z */
     BLOCK_LADDER_WEST,  /* faces -x */
     BLOCK_LADDER_NORTH, /* faces -z */
+    /* Row 5-10: a door, two cells high, each half its own id. Sixteen ids:
+     * BLOCK_DOOR + k + 4 * open + 8 * upper, k the way it was turned
+     * (block_turned(), as a chest's: shut, its panel is on the side toward
+     * the player who put it down). BLOCK_DOOR itself, shut and the lower
+     * half, is the one held, dropped and made. Not solid and not opaque;
+     * a shut one stops the player all the same (player_solid()). */
+    BLOCK_DOOR,
+    BLOCK_DOOR_END = BLOCK_DOOR + 15,
     BLOCK_COUNT
 };
 
@@ -175,6 +183,48 @@ int block_ladder_facing(int face);
  * -1 for anything not a ladder. */
 int block_ladder_face(int block);
 
+/* Row 5-10: a door, either half, shut or open, whichever way it faces. */
+static inline bool block_is_door(int block)
+{
+    return block >= BLOCK_DOOR && block <= BLOCK_DOOR_END;
+}
+
+/* Is it a door standing open? A door's upper half? A shut door? (Each
+ * false for anything not a door.) */
+static inline bool block_door_open(int block)
+{
+    return block_is_door(block) && ((block - BLOCK_DOOR) & 4) != 0;
+}
+
+static inline bool block_door_upper(int block)
+{
+    return block_is_door(block) && ((block - BLOCK_DOOR) & 8) != 0;
+}
+
+static inline bool block_door_shut(int block)
+{
+    return block_is_door(block) && ((block - BLOCK_DOOR) & 4) == 0;
+}
+
+/* A door half, open or shut as asked, the same half facing the same way. */
+static inline int block_door_with_open(int block, bool open)
+{
+    return BLOCK_DOOR + (((block - BLOCK_DOOR) & ~4) | (open ? 4 : 0));
+}
+
+/* A door half's other half (the upper one for the lower, and back), open
+ * or shut the same and facing the same way. */
+static inline int block_door_other(int block)
+{
+    return BLOCK_DOOR + ((block - BLOCK_DOOR) ^ 8);
+}
+
+/* The side FACE_* of its cell a door's panel is against: shut, the side
+ * toward the player who put it down; open, the next side round from that
+ * (k_front order), having swung on the corner the two share. -1 for
+ * anything not a door. */
+int block_door_face(int block);
+
 /* Does the block keep things in a Box (box.h): a chest or a furnace? */
 static inline bool block_holds(int block)
 {
@@ -182,12 +232,13 @@ static inline bool block_holds(int block)
 }
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;
- * more turns towards +x) puts down when holding block: a chest or a
- * furnace turned to face the player, anything else as it is. */
+ * more turns towards +x) puts down when holding block: a chest, a furnace
+ * or a door (row 5-10) turned to face the player, anything else as it is. */
 int block_turned(int block, float yaw);
 
 /* The id a placed block is held, dropped and made as: a turned chest's,
- * furnace's or ladder's first id, anything else itself. */
+ * furnace's or ladder's first id, BLOCK_DOOR for either half of a door,
+ * open or shut, anything else itself. */
 int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling

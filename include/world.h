@@ -121,7 +121,9 @@ int world_hung(const World *w, int x, int y, int z);
 
 /* Break the block at (x, y, z): it turns to air, and so does a torch
  * standing on it (row 3-03: a torch needs a solid block under it), and so
- * does every ladder hung on its sides (row 5-10, world_hung()). False,
+ * does every ladder hung on its sides (row 5-10, world_hung()). A door
+ * (row 5-10) goes whole: either half takes the other, and the block under
+ * it takes both. False,
  * and nothing changes, for air, for water of any kind (rows 4-01, 4-04,
  * block_is_water()), for y 0 (the floor
  * of the world stays, so nobody can dig out of it) and for spots outside a

@@ -177,6 +177,65 @@ int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, in
     return MESH_LADDER_VERTS;
 }
 
+/* How far across its tile (0 to 1, left to right seen from outside) and
+ * how far up the point q of a face lies: the whole-face layout of
+ * k_corners, for a face of any size. */
+static void door_uv(int face, const float q[3], float *u, float *v)
+{
+    switch (face) {
+    case FACE_POS_X: *u = 1.0f - q[2]; *v = q[1]; break;
+    case FACE_NEG_X: *u = q[2];        *v = q[1]; break;
+    case FACE_POS_Z: *u = q[0];        *v = q[1]; break;
+    case FACE_NEG_Z: *u = 1.0f - q[0]; *v = q[1]; break;
+    case FACE_POS_Y: *u = q[0];        *v = 1.0f - q[2]; break;
+    default:         *u = q[0];        *v = q[2]; break; /* the bottom */
+    }
+}
+
+int mesh_door(MeshVertex out[MESH_DOOR_VERTS], float x, float y, float z, int block, bool middle,
+              float t)
+{
+    int g = block_door_face(block), axis, back, face, i, k;
+    float lo[3] = { 0.0f, 0.0f, 0.0f }, hi[3] = { 1.0f, 1.0f, 1.0f }, uv[4];
+
+    if (g < 0)
+        return 0;
+    axis = g / 2; /* FACE_* pairs: 0 x, 2 z */
+    if (middle) {
+        lo[axis] = 0.5f - MESH_DOOR_THICK / 2.0f;
+        hi[axis] = 0.5f + MESH_DOOR_THICK / 2.0f;
+    } else if (g % 2 == 0) {
+        lo[axis] = 1.0f - MESH_DOOR_THICK; /* against its +x or +z side */
+    } else {
+        hi[axis] = MESH_DOOR_THICK;
+    }
+    /* The back: shut, the face away from the player who put it down; the
+     * swing open turns that face to the panel's side. */
+    back = block_door_open(block) ? g : (g ^ 1);
+    blocktex_tile_uv(block_door_upper(block) ? TILE_DOOR_TOP : TILE_DOOR_LOW, uv);
+    for (face = 0; face < FACE_COUNT; face++)
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            int c = k_order[0][i];
+            const signed char *p = k_corners[face][c];
+            MeshVertex *v = &out[face * MESH_FACE_VERTS + i];
+            float q[3], fu, fv;
+
+            for (k = 0; k < 3; k++)
+                q[k] = lo[k] + (float)p[k] * (hi[k] - lo[k]);
+            door_uv(face, q, &fu, &fv);
+            if (face == back)
+                fu = 1.0f - fu;
+            v->x = x + q[0];
+            v->y = y + q[1];
+            v->z = z + q[2];
+            v->u = uv[0] + (uv[2] - uv[0]) * fu;
+            v->v = uv[1] + (uv[3] - uv[1]) * fv;
+            v->r = v->g = v->b = k_shade[face];
+            v->t = t;
+        }
+    return MESH_DOOR_VERTS;
+}
+
 void mesh_face(MeshVertex out[MESH_FACE_VERTS], float x, float y, float z,
                int face, int tile)
 {
@@ -195,6 +254,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_plant(out, x, y, z, block_face_tile(block, 0), 0.0f);
     if (block_is_ladder(block)) /* row 5-10 */
         return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);
+    if (block_is_door(block)) /* row 5-10 */
+        return mesh_door(out, x, y, z, block, true, 0.0f);
     for (face = 0; face < FACE_COUNT; face++)
         mesh_face(out + face * MESH_FACE_VERTS, x, y, z, face,
                   block_face_tile(block, face));

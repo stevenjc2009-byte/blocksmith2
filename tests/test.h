@@ -167,6 +167,8 @@ void test_furnace_draw(void);  /* row 5-09: a furnace's screen drawn */
 void test_glass(void);         /* row 5-10: glass, see-through but solid */
 void test_ladder(void);        /* row 5-10: ladders, hung on walls and climbed */
 void test_ladder_use(void);    /* row 5-10: placing, falling, drops and climbing */
+void test_door(void);          /* row 5-10: doors, their ids, picture, mesh and recipe */
+void test_door_use(void);      /* row 5-10: placing, breaking, opening and walking through */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule
