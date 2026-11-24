@@ -162,7 +162,7 @@ static float ladder_at(const MeshVertex *v, int axis)
  * block's face does, the back the other way; the whole tile on each. */
 static void ladder_mesh(void)
 {
-    MeshVertex v[MESH_LADDER_VERTS], face[MESH_FACE_VERTS];
+    MeshVertex v[MESH_LADDER_VERTS], face[MESH_FACE_VERTS], back[MESH_FACE_VERTS];
     float uv[4];
     int b, i, bad = 0;
 
@@ -175,11 +175,17 @@ static void ladder_mesh(void)
 
         CHECK_EQ_INT(mesh_ladder(v, 10.0f, 20.0f, 30.0f, b, MESH_LADDER_GAP, 0.25f), MESH_LADDER_VERTS);
         mesh_face(face, 10.0f, 20.0f, 30.0f, f, TILE_LADDER);
+        mesh_face(back, 10.0f, 20.0f, 30.0f, f ^ 1, TILE_LADDER);
         for (i = 0; i < MESH_LADDER_VERTS; i++) {
             bad += fabsf(ladder_at(&v[i], axis) - want) > 1e-5f;
             bad += v[i].t != 0.25f || v[i].r != mesh_face_shade(i < MESH_FACE_VERTS ? f : (f ^ 1));
             umin = v[i].u < umin ? v[i].u : umin;
             umax = v[i].u > umax ? v[i].u : umax;
+        }
+        /* Each side shows the tile as the block's face that way would: not mirrored. */
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            bad += v[i].u != face[i].u || v[i].v != face[i].v;
+            bad += v[MESH_FACE_VERTS + i].u != back[i].u || v[MESH_FACE_VERTS + i].v != back[i].v;
         }
         bad += umin != uv[0] || umax != uv[2];
         /* Front: the same way round as the block's face that way; back: the other. */
@@ -200,7 +206,8 @@ static void ladder_mesh(void)
 static void ladder_chunk(void)
 {
     static MeshVertex v[64 * MESH_FACE_VERTS];
-    int faces, n, i, panel = 0;
+    MeshVertex ref[MESH_LADDER_VERTS];
+    int faces, n, i, panel = 0, dark = 0;
 
     chunk_clear(&s_c);
     chunk_set(&s_c, 5, 10, 5, BLOCK_STONE);
@@ -221,6 +228,17 @@ static void ladder_chunk(void)
     CHECK_EQ_INT(light_build(&s_c, k_none, 0, WORLD_HEIGHT - 1), 1);
     CHECK_EQ_INT(light_level(6, 60, 5), LIGHT_TORCH - 1);
     CHECK_EQ_INT(light_level(7, 60, 5), LIGHT_TORCH - 2);
+    /* The panel takes its cell's light, as a plant does: not drawn black. */
+    faces = chunk_mesh_count(&s_c, k_none);
+    n = chunk_mesh_build(&s_c, k_none, 0.0f, 0.0f, v, faces * MESH_FACE_VERTS);
+    mesh_ladder(ref, 6.0f, 60.0f, 5.0f, BLOCK_LADDER_WEST, MESH_LADDER_GAP, 0.0f);
+    for (panel = 0, i = 0; i < n; i++)
+        if (fabsf(v[i].x - ref[0].x) < 1e-5f) {
+            panel++;
+            dark += !(v[i].t > 0.0f);
+        }
+    CHECK_EQ_INT(panel, MESH_LADDER_VERTS);
+    CHECK_EQ_INT(dark, 0);
 }
 
 void test_ladder(void)

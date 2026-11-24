@@ -169,6 +169,27 @@ static void check_torch(void)
     CHECK_NEAR(uv[1], 0.9375f + BLOCKTEX_INSET, TOL);
 }
 
+/* Row 5-05: each crack picture keeps the last one's cracks and adds more,
+ * so digging looks like it spreads; nothing but the cracks is drawn. */
+static void check_cracks(void)
+{
+    int k, x, y, bad = 0, n[4] = { 0, 0, 0, 0 };
+
+    for (k = 0; k < 4; k++)
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            for (x = 0; x < BLOCKTEX_TILE; x++) {
+                uint32_t c = texel(TILE_CRACK_0 + k, x, y);
+
+                n[k] += c != 0u;
+                bad += c != 0u && (c & 0xFF) != 0xFF;
+                bad += k > 0 && texel(TILE_CRACK_0 + k - 1, x, y) != 0u && c == 0u;
+            }
+    CHECK_EQ_INT(bad, 0);
+    CHECK_EQ_INT(n[0] > 0, 1);
+    CHECK_EQ_INT(n[0] < n[1] && n[1] < n[2] && n[2] < n[3], 1);
+    CHECK_EQ_INT(n[3] < BLOCKTEX_TILE * BLOCKTEX_TILE / 2, 1);
+}
+
 void test_blocktex(void)
 {
     static uint32_t again[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
@@ -195,6 +216,7 @@ void test_blocktex(void)
     check_grass_side();
     check_torch();
     check_structure_tiles();
+    check_cracks();
     check_tile_all(TILE_SAND, is_sand, "sand"); /* row 4-01 */
     check_tile_all(TILE_WATER, is_water, "water");
     CHECK_EQ_INT(TILE_SAND, 8);
