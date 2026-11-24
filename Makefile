@@ -53,7 +53,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/terrain_noise.c source/terrain_spawn.c source/world.c \
 			source/walk.c source/player.c source/raycast.c source/place.c source/hotbar.c \
 			source/font.c source/fps.c source/stream.c source/settings.c \
-			source/seed.c source/newworld.c source/save.c source/save_files.c source/saveui.c \
+			source/seed.c source/gamemode.c source/newworld.c source/save.c source/save_info.c source/save_files.c source/saveui.c \
 			source/worldname.c source/save_worlds.c source/worldlist.c source/lidsave.c \
 			source/save_backup.c source/sky.c source/light.c source/light_world.c source/cloud.c \
 			source/particles.c source/held.c source/weather.c source/save_job.c 			source/water.c source/water_mesh.c \

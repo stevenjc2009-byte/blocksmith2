@@ -30,6 +30,7 @@ int main(void)
     test_fps();
     test_settings();
     test_seed();
+    test_gamemode();
     test_newworld();
     test_save();
     test_save_files();

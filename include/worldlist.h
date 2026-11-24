@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "gamemode.h"
 #include "worldname.h"
 
 /* The world list (roadmap row 2-05, kickoff W-12), on the bottom screen
@@ -43,6 +44,13 @@
 #define WORLDLIST_ROW_Y 34
 #define WORLDLIST_ROW_STEP 28
 #define WORLDLIST_NAME_INSET 8
+
+/* Each row's world's game mode (row 5-01): gamemode_word() in grey
+ * WORLDLIST_MODE_GREY at the font's own size, in the row's middle, its
+ * right end WORLDLIST_MODE_INSET in from the row's right; the longest
+ * name never reaches it. */
+#define WORLDLIST_MODE_INSET 8
+#define WORLDLIST_MODE_GREY 200
 
 /* The buttons: two to a row, WORLDLIST_BUTTON_W x WORLDLIST_BUTTON_H. */
 #define WORLDLIST_LEFT_X 10
@@ -126,9 +134,12 @@ WorldListAsk worldlist_ask_at(int x, int y);
 /* Draw the list over the whole of the bottom screen's picture: BGR8, w x h
  * seen (320 x 240), kept the way fb_put_bgr8() describes; the settings
  * screen's background (settings.h). names[i] is the name in row i, for the
- * rows that hold a world (top + i < count). RESTORE only if l->backed_up. */
+ * rows that hold a world (top + i < count), modes[i] its world's game
+ * mode (no word for a value that is not a GameMode: its world.dat did not
+ * read). RESTORE only if l->backed_up. */
 void worldlist_draw_bgr8(unsigned char *buf, int w, int h, const WorldList *l,
-                         const char names[WORLDLIST_ROWS][WORLDNAME_SIZE]);
+                         const char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
+                         const GameMode modes[WORLDLIST_ROWS]);
 
 /* Draw the asking screen for the world called name, the same way. */
 void worldlist_question_draw_bgr8(unsigned char *buf, int w, int h, WorldListAsking kind,

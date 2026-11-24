@@ -1,34 +1,34 @@
 #include "newworld.h"
 
+#include <stdio.h>
+
 #include "font.h"
 #include "framebuffer.h"
 #include "seed.h"
 
 #define TITLE_SCALE 3
 #define TEXT_SCALE 2
-#define LABEL_GREY 200
 
-static int on_button(int x, int y, int top)
+/* Is (x, y) on the box at (x0, y0), bw x bh? */
+static int on_box(int x, int y, int x0, int y0, int bw, int bh)
 {
-    return x >= NEWWORLD_BUTTON_X && x < NEWWORLD_BUTTON_X + NEWWORLD_BUTTON_W && y >= top &&
-           y < top + NEWWORLD_BUTTON_H;
+    return x >= x0 && x < x0 + bw && y >= y0 && y < y0 + bh;
 }
 
-static int on_back(int x, int y)
+NewWorldButton newworld_button_at(int x, int y, bool back, GameMode mode)
 {
-    return x >= NEWWORLD_BACK_X && x < NEWWORLD_BACK_X + NEWWORLD_BACK_W && y >= NEWWORLD_BACK_Y &&
-           y < NEWWORLD_BACK_Y + NEWWORLD_BACK_H;
-}
-
-NewWorldButton newworld_button_at(int x, int y, bool back)
-{
-    if (back && on_back(x, y))
+    if (back && on_box(x, y, NEWWORLD_BACK_X, NEWWORLD_BACK_Y, NEWWORLD_BACK_W, NEWWORLD_BACK_H))
         return NEWWORLD_BACK;
-    if (on_button(x, y, NEWWORLD_RANDOM_Y))
+    if (on_box(x, y, NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H))
         return NEWWORLD_RANDOM;
-    if (on_button(x, y, NEWWORLD_TYPE_Y))
+    if (on_box(x, y, NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H))
         return NEWWORLD_TYPE;
-    if (on_button(x, y, NEWWORLD_PLAY_Y))
+    if (on_box(x, y, NEWWORLD_BUTTON_X, NEWWORLD_MODE_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H))
+        return NEWWORLD_MODE;
+    if (mode == GAMEMODE_SURVIVAL &&
+        on_box(x, y, NEWWORLD_BUTTON_X, NEWWORLD_DEATH_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H))
+        return NEWWORLD_DEATH;
+    if (on_box(x, y, NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H))
         return NEWWORLD_PLAY;
     return NEWWORLD_NONE;
 }
@@ -59,31 +59,42 @@ static void box(unsigned char *buf, int w, int h, int x0, int y0, int bw, int bh
             255, 255);
 }
 
-/* A button from row top, its words in white in the middle of it. */
-static void button(unsigned char *buf, int w, int h, int top, const char *text,
-                   unsigned char r, unsigned char g, unsigned char b)
+/* A grey button the full width, from row top. */
+static void wide(unsigned char *buf, int w, int h, int top, const char *text)
 {
-    box(buf, w, h, NEWWORLD_BUTTON_X, top, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, text, r, g, b);
+    box(buf, w, h, NEWWORLD_BUTTON_X, top, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, text,
+        NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
 }
 
-void newworld_draw_bgr8(unsigned char *buf, int w, int h, uint32_t seed, bool back)
+void newworld_draw_bgr8(unsigned char *buf, int w, int h, uint32_t seed, const GameRules *rules,
+                        bool back)
 {
     char text[SEED_TEXT_SIZE];
+    char line[40];
 
     fb_fill_bgr8(buf, w * h, NEWWORLD_BG_R, NEWWORLD_BG_G, NEWWORLD_BG_B);
     if (back)
         box(buf, w, h, NEWWORLD_BACK_X, NEWWORLD_BACK_Y, NEWWORLD_BACK_W, NEWWORLD_BACK_H,
             "B  BACK", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
     centred(buf, w, h, w / 2, NEWWORLD_TITLE_Y, "NEW WORLD", TITLE_SCALE, 255, 255, 255);
-    centred(buf, w, h, w / 2, NEWWORLD_LABEL_Y, "SEED", TEXT_SCALE, LABEL_GREY, LABEL_GREY,
-            LABEL_GREY);
+    centred(buf, w, h, w / 2, NEWWORLD_LABEL_Y, "SEED", TEXT_SCALE, NEWWORLD_GREY, NEWWORLD_GREY,
+            NEWWORLD_GREY);
     seed_to_text(seed, text);
     centred(buf, w, h, w / 2, NEWWORLD_SEED_Y, text, TEXT_SCALE, SETTINGS_GOLD_R, SETTINGS_GOLD_G,
             SETTINGS_GOLD_B);
-    button(buf, w, h, NEWWORLD_RANDOM_Y, "X  RANDOM SEED", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G,
-           NEWWORLD_BUTTON_B);
-    button(buf, w, h, NEWWORLD_TYPE_Y, "Y  TYPE A SEED", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G,
-           NEWWORLD_BUTTON_B);
-    button(buf, w, h, NEWWORLD_PLAY_Y, "A  PLAY", NEWWORLD_PLAY_R, NEWWORLD_PLAY_G,
-           NEWWORLD_PLAY_B);
+    box(buf, w, h, NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H,
+        "X  RANDOM", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
+    box(buf, w, h, NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H,
+        "Y  TYPE", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
+    snprintf(line, sizeof line, "L  MODE  %s", gamemode_word(rules->mode));
+    wide(buf, w, h, NEWWORLD_MODE_Y, line);
+    if (rules->mode == GAMEMODE_SURVIVAL) {
+        snprintf(line, sizeof line, "R  DEATH  %s", death_word(rules->death));
+        wide(buf, w, h, NEWWORLD_DEATH_Y, line);
+    } else {
+        centred(buf, w, h, w / 2, NEWWORLD_DEATH_Y + (NEWWORLD_BUTTON_H - FONT_H * TEXT_SCALE) / 2,
+                NEWWORLD_CREATIVE_NOTE, TEXT_SCALE, NEWWORLD_GREY, NEWWORLD_GREY, NEWWORLD_GREY);
+    }
+    box(buf, w, h, NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H,
+        "A  PLAY", NEWWORLD_PLAY_R, NEWWORLD_PLAY_G, NEWWORLD_PLAY_B);
 }

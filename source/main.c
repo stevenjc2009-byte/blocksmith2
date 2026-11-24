@@ -98,6 +98,7 @@ static LidSave s_lid; /* the lid closing or HOME saves the game */
 static float s_daytime = SKY_NEW_WORLD; /* the time of day (sky.h) */
 static Weather s_weather; /* rain and snow (weather.h) */
 static WaterFlow s_flow;   /* flowing water (row 4-04, water_flow.h) */
+static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h) */
 
 /* The bottom screen: the settings screen while it is open, else grass green
  * with the hotbar along its foot, the SAVE button and the save message
@@ -142,6 +143,7 @@ static bool save_game(const Player *p, const Camera *cam, const Hotbar *hb, bool
     info.chosen = (uint8_t)hb->chosen;
     info.daytime = s_daytime;
     info.weather = s_weather;
+    info.rules = s_rules;
     s_kept.view = s_settings.view;
     return bg ? savebg_start(&s_world, sw, &info, &s_kept) : savebg_now(&s_world, sw, &info, &s_kept);
 }
@@ -180,6 +182,7 @@ int main(void)
     SaveInfo info;
     u64 last, paced, saved_at;
     uint32_t seed;
+    GameRules rules; /* a new world's, from the new-world screen */
     u32 stale;
     StartChoice start;
     bool cont = false, ok, wanted = false; /* wanted: SAVE or the autosave, to start */
@@ -202,7 +205,7 @@ int main(void)
     }
     paced = svcGetSystemTick();
     fps_init(&fps, paced);
-    start = start_choose_world(&seed, &s_kept, &world, &fps, &paced);
+    start = start_choose_world(&seed, &rules, &s_kept, &world, &fps, &paced);
     if (start == START_QUIT) {
         gpu_exit();
         gfxExit();
@@ -211,11 +214,15 @@ int main(void)
     if (start == START_OPEN) {
         cont = save_world_open(&s_save, SAVE_ROOT, world, false) &&
                save_world_read(&s_save, &info);
-        if (cont)
+        if (cont) {
             seed = info.seed;
-        else
+            rules = info.rules;
+        } else {
             save_world_close(&s_save); /* a new world from the seed shown, then */
+        }
     }
+    s_rules = rules;
+    gamerules_settle(&s_rules); /* a broken save's new world: as shown */
     if (cont) {
         s_saving = true;
         s_kept.last = world;

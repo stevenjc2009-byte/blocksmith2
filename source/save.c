@@ -7,13 +7,13 @@
 
 #include "block.h"
 #include "sky.h"
+#include "save_internal.h"
 #include "stream.h"
 
 /* The packing half of save.h: bytes in, bytes out, no files (those are in
- * save_files.c). */
+ * save_files.c). world.dat's packing is in save_info.c. */
 
 #define VERSION 1u      /* every file but world.dat */
-#define INFO_VERSION 3u /* world.dat, with the weather (row 3-06) */
 #define SET_CAP_MAX (1 << 24) /* the chunk set's most places: 8 million saved chunks */
 
 /* --- Packing --- */
@@ -31,51 +31,6 @@ uint32_t save_crc32(const void *data, size_t n)
             crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
     }
     return ~crc;
-}
-
-static void put32(uint8_t *p, uint32_t v)
-{
-    p[0] = (uint8_t)v;
-    p[1] = (uint8_t)(v >> 8);
-    p[2] = (uint8_t)(v >> 16);
-    p[3] = (uint8_t)(v >> 24);
-}
-
-static uint32_t get32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
-static void put_float(uint8_t *p, float f)
-{
-    uint32_t v;
-
-    memcpy(&v, &f, sizeof v);
-    put32(p, v);
-}
-
-static float get_float(const uint8_t *p)
-{
-    uint32_t v = get32(p);
-    float f;
-
-    memcpy(&f, &v, sizeof f);
-    return f;
-}
-
-/* Mark and version at the front, CRC of the rest at the end (size bytes in
- * all). */
-static void seal_as(uint8_t *p, size_t size, const char *mark, uint32_t version)
-{
-    memcpy(p, mark, 4);
-    put32(p + 4, version);
-    put32(p + size - 4, save_crc32(p, size - 4));
-}
-
-static bool sealed_as(const uint8_t *p, size_t size, const char *mark, uint32_t version)
-{
-    return memcmp(p, mark, 4) == 0 && get32(p + 4) == version &&
-           get32(p + size - 4) == save_crc32(p, size - 4);
 }
 
 static void seal(uint8_t *p, size_t size, const char *mark)
@@ -121,65 +76,6 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
         i += run;
     }
     return i == SAVE_CHUNK_BLOCKS;
-}
-
-void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
-{
-    put32(out + 8, info->seed);
-    put_float(out + 12, info->x);
-    put_float(out + 16, info->y);
-    put_float(out + 20, info->z);
-    put_float(out + 24, info->yaw);
-    put_float(out + 28, info->pitch);
-    memcpy(out + 32, info->hotbar, HOTBAR_SLOTS);
-    out[32 + HOTBAR_SLOTS] = info->chosen;
-    put_float(out + 33 + HOTBAR_SLOTS, info->daytime);
-    out[37 + HOTBAR_SLOTS] = info->weather.raining ? 1 : 0;
-    put_float(out + 38 + HOTBAR_SLOTS, info->weather.left);
-    put32(out + 42 + HOTBAR_SLOTS, info->weather.rng);
-    seal_as(out, SAVE_INFO_SIZE, "BS2W", INFO_VERSION);
-}
-
-bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
-{
-    SaveInfo t;
-    int k;
-
-    if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
-        !(n == SAVE_INFO_SIZE_V2 && sealed_as(in, n, "BS2W", 2u)) &&
-        !(n == SAVE_INFO_SIZE_V1 && sealed_as(in, n, "BS2W", 1u)))
-        return false;
-    t.seed = get32(in + 8);
-    t.x = get_float(in + 12);
-    t.y = get_float(in + 16);
-    t.z = get_float(in + 20);
-    t.yaw = get_float(in + 24);
-    t.pitch = get_float(in + 28);
-    memcpy(t.hotbar, in + 32, HOTBAR_SLOTS);
-    t.chosen = in[32 + HOTBAR_SLOTS];
-    t.daytime = n == SAVE_INFO_SIZE_V1 ? SKY_NEW_WORLD : get_float(in + 33 + HOTBAR_SLOTS);
-    weather_init(&t.weather, t.seed);
-    if (n == SAVE_INFO_SIZE) {
-        if (in[37 + HOTBAR_SLOTS] > 1)
-            return false;
-        t.weather.raining = in[37 + HOTBAR_SLOTS] == 1;
-        t.weather.left = get_float(in + 38 + HOTBAR_SLOTS);
-        t.weather.rng = get32(in + 42 + HOTBAR_SLOTS);
-        t.weather.strength = t.weather.raining ? 1.0f : 0.0f;
-        t.weather.clock = 0.0f;
-        if (!(t.weather.left > 0.0f &&
-              t.weather.left <= (t.weather.raining ? WEATHER_RAIN_MAX : WEATHER_CLEAR_MAX)))
-            return false;
-    }
-    if (!isfinite(t.x) || !isfinite(t.y) || !isfinite(t.z) || !isfinite(t.yaw) ||
-        !isfinite(t.pitch) || t.chosen >= HOTBAR_SLOTS ||
-        !(t.daytime >= 0.0f && t.daytime < 1.0f))
-        return false;
-    for (k = 0; k < HOTBAR_SLOTS; k++)
-        if (t.hotbar[k] >= BLOCK_COUNT)
-            return false;
-    *info = t;
-    return true;
 }
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])

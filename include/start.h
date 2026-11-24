@@ -14,15 +14,17 @@
 
 typedef enum {
     START_QUIT, /* START, or the system closing the game */
-    START_NEW,  /* a new world from the seed in *seed */
+    START_NEW,  /* a new world from the seed in *seed, with *rules */
     START_OPEN  /* the saved world numbered *world */
 } StartChoice;
 
 /* The start screens, until the player chooses. kept is settings.dat as
  * read: the world played last is chosen in the list at first, and deleting
  * it sets kept->last to 0 and writes settings.dat. The top screen is sky
- * blue, nothing made yet. */
-StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, FpsCounter *fps,
-                               u64 *paced);
+ * blue, nothing made yet. rules: the new world's game mode and death rule
+ * (row 5-01, gamemode.h), survival and NORMAL at first, as
+ * gamerules_settle() leaves them on START_NEW. */
+StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
+                               FpsCounter *fps, u64 *paced);
 
 #endif

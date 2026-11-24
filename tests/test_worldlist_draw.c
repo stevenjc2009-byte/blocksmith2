@@ -12,7 +12,8 @@
 
 /* Row 2-05: the world list and its delete screen as drawn (split from
  * test_worldlist.c, which checks the choosing, rows and buttons); row
- * 2-07: the backup buttons, the restore and replace screens, the notes. */
+ * 2-07: the backup buttons, the restore and replace screens, the notes;
+ * row 5-01: each world's game mode, small and grey at its row's right. */
 
 #define BW 320
 #define BH 240
@@ -61,14 +62,6 @@ static int text_wrong(int x0, int x1, int y0, int y1, int tx, int ty, const char
     return wrong;
 }
 
-/* text_wrong() with the text's middle column on mid. */
-static int centred_wrong(int x0, int x1, int y0, int y1, int mid, int ty, const char *text,
-                         int scale, int r, int g, int b, int *lit)
-{
-    return text_wrong(x0, x1, y0, y1, mid - font_text_width(text, scale) / 2, ty, text, scale, r,
-                      g, b, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B, lit);
-}
-
 /* The background on every pixel one step round the box at (x0, y0). */
 static int ring_bg(int x0, int y0, int w, int h)
 {
@@ -79,6 +72,41 @@ static int ring_bg(int x0, int y0, int w, int h)
     for (y = y0; y < y0 + h; y++)
         ok &= is_bg(x0 - 1, y) && is_bg(x0 + w, y);
     return ok;
+}
+
+/* Row y0 (chosen: blue) against its colour, the name white at twice the
+ * font's size from its left, and the mode's word (gamemode_word(), none
+ * for a mode that is not one) grey at the font's size, its right end
+ * WORLDLIST_MODE_INSET in from the row's right, both in the row's middle;
+ * *name_lit and *mode_lit their own pixels. */
+static int row_wrong(int y0, int chosen, const char *name, GameMode mode, int *name_lit,
+                     int *mode_lit)
+{
+    int x, y, wrong = 0;
+    int r = chosen ? NEWWORLD_PLAY_R : NEWWORLD_BUTTON_R;
+    int g = chosen ? NEWWORLD_PLAY_G : NEWWORLD_BUTTON_G;
+    int b = chosen ? NEWWORLD_PLAY_B : NEWWORLD_BUTTON_B;
+    const char *word = mode < GAMEMODE_COUNT ? gamemode_word(mode) : "";
+    int wx = WORLDLIST_ROW_X + WORLDLIST_ROW_W - WORLDLIST_MODE_INSET - font_text_width(word, 1);
+
+    fb_fill_bgr8(s_ref, BW * BH, (unsigned char)r, (unsigned char)g, (unsigned char)b);
+    font_draw_bgr8(s_ref, BW, BH, WORLDLIST_ROW_X + WORLDLIST_NAME_INSET,
+                   y0 + (WORLDLIST_ROW_H - FONT_H * 2) / 2, name, 2, 255, 255, 255);
+    *name_lit = 0;
+    for (y = y0; y < y0 + WORLDLIST_ROW_H; y++)
+        for (x = WORLDLIST_ROW_X; x < WORLDLIST_ROW_X + WORLDLIST_ROW_W; x++)
+            *name_lit += is_rgb(at(s_ref, x, y), 255, 255, 255);
+    if (word[0] != '\0')
+        font_draw_bgr8(s_ref, BW, BH, wx, y0 + (WORLDLIST_ROW_H - FONT_H) / 2, word, 1,
+                       WORLDLIST_MODE_GREY, WORLDLIST_MODE_GREY, WORLDLIST_MODE_GREY);
+    *mode_lit = 0;
+    for (y = y0; y < y0 + WORLDLIST_ROW_H; y++)
+        for (x = WORLDLIST_ROW_X; x < WORLDLIST_ROW_X + WORLDLIST_ROW_W; x++) {
+            *mode_lit += is_rgb(at(s_ref, x, y), WORLDLIST_MODE_GREY, WORLDLIST_MODE_GREY,
+                                WORLDLIST_MODE_GREY);
+            wrong += memcmp(at(s_pic, x, y), at(s_ref, x, y), 3) != 0;
+        }
+    return wrong;
 }
 
 /* A button at (x0, y0): its colour, its words white in the middle, the
@@ -94,31 +122,34 @@ static void check_button(int x0, int y0, const char *text, int r, int g, int b)
     CHECK_EQ_INT(ring_bg(x0, y0, WORLDLIST_BUTTON_W, WORLDLIST_BUTTON_H), 1);
 }
 
-static void draw_list(const WorldList *l, char names[ROWS][WORLDNAME_SIZE])
+static void draw_list(const WorldList *l, char names[ROWS][WORLDNAME_SIZE],
+                      const GameMode modes[ROWS])
 {
     int n, guard_ok = 1;
 
     memset(s_pic, 0x77, sizeof s_pic);
     memset(s_pic + BW * BH * 3, 0xA5, GUARD);
-    worldlist_draw_bgr8(s_pic, BW, BH, l, (const char(*)[WORLDNAME_SIZE])names);
+    worldlist_draw_bgr8(s_pic, BW, BH, l, (const char(*)[WORLDNAME_SIZE])names, modes);
     for (n = 0; n < GUARD; n++)
         guard_ok &= s_pic[BW * BH * 3 + n] == 0xA5;
     CHECK_EQ_INT(guard_ok, 1);
 }
 
 /* The list drawn: "WORLDS" and the count, a row for each world shown (the
- * chosen one blue) with its name, the buttons (RESTORE only if s_backed),
- * background elsewhere (empty rows too, whatever names[] holds for them). */
-static void check_list(int count, int sel, char names[ROWS][WORLDNAME_SIZE])
+ * chosen one blue) with its name and its mode's word, the buttons
+ * (RESTORE only if s_backed), background elsewhere (empty rows too,
+ * whatever names[] and modes[] hold for them). */
+static void check_list(int count, int sel, char names[ROWS][WORLDNAME_SIZE],
+                       const GameMode modes[ROWS])
 {
     WorldList l;
     char text[32];
-    int i, x, y, lit, wrong, white, grey, bg_ok = 1;
+    int i, x, y, lit, mode_lit, wrong, white, grey, bg_ok = 1;
     int band = WORLDLIST_TITLE_Y + FONT_H * 2;
 
     worldlist_init(&l, count, sel);
     l.backed_up = s_backed != 0;
-    draw_list(&l, names);
+    draw_list(&l, names, modes);
     /* The title band against both lines drawn alone. */
     snprintf(text, sizeof text, "%d OF %d", count > 0 ? l.sel + 1 : 0, count);
     fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
@@ -138,13 +169,9 @@ static void check_list(int count, int sel, char names[ROWS][WORLDNAME_SIZE])
     for (i = 0; i < ROWS && l.top + i < count; i++) {
         int y0 = WORLDLIST_ROW_Y + i * WORLDLIST_ROW_STEP, chosen = l.top + i == l.sel;
 
-        CHECK_EQ_INT(text_wrong(WORLDLIST_ROW_X, WORLDLIST_ROW_X + WORLDLIST_ROW_W, y0,
-                                y0 + WORLDLIST_ROW_H, WORLDLIST_ROW_X + WORLDLIST_NAME_INSET,
-                                y0 + (WORLDLIST_ROW_H - FONT_H * 2) / 2, names[i], 2, 255, 255,
-                                255, chosen ? NEWWORLD_PLAY_R : NEWWORLD_BUTTON_R,
-                                chosen ? NEWWORLD_PLAY_G : NEWWORLD_BUTTON_G,
-                                chosen ? NEWWORLD_PLAY_B : NEWWORLD_BUTTON_B, &lit), 0);
+        CHECK_EQ_INT(row_wrong(y0, chosen, names[i], modes[i], &lit, &mode_lit), 0);
         CHECK_EQ_INT(lit > 8, 1);
+        CHECK_EQ_INT(modes[i] < GAMEMODE_COUNT ? mode_lit > 20 : mode_lit == 0, 1);
         CHECK_EQ_INT(ring_bg(WORLDLIST_ROW_X, y0, WORLDLIST_ROW_W, WORLDLIST_ROW_H), 1);
     }
     check_button(WORLDLIST_LEFT_X, WORLDLIST_TOP_Y, "A  OPEN", NEWWORLD_PLAY_R, NEWWORLD_PLAY_G,
@@ -175,27 +202,32 @@ static void test_draw(void)
 {
     char names[ROWS][WORLDNAME_SIZE] = { "WORLD 1", "MY HOUSE", "WWWWWWWWWWWWWWWW", "-" };
     char junk[ROWS][WORLDNAME_SIZE] = { "A", "JUNK ROW", "JUNK ROW", "JUNK ROW" };
+    const GameMode modes[ROWS] = { GAMEMODE_SURVIVAL, GAMEMODE_CREATIVE, GAMEMODE_CREATIVE,
+                                   GAMEMODE_SURVIVAL };
+    const GameMode odd[ROWS] = { GAMEMODE_CREATIVE, GAMEMODE_COUNT, (GameMode)7,
+                                 GAMEMODE_CREATIVE }; /* rows 1, 2: world.dat unread */
     WorldList l;
     int i;
 
-    check_list(4, 0, names);
-    check_list(4, 3, names);
-    check_list(9, 7, names);    /* "8 OF 9", rows 4..7 */
-    check_list(9999, 9998, names);
-    check_list(1, 0, junk);     /* the junk in rows 1..3 is not drawn */
-    check_list(2, 1, junk);
-    check_list(0, 0, junk);     /* "0 OF 0", no rows */
-    s_backed = 1;               /* with a backup: RESTORE too */
-    check_list(4, 0, names);
-    check_list(9, 7, names);
-    check_list(1, 0, junk);
+    check_list(4, 0, names, modes);
+    check_list(4, 3, names, modes);
+    check_list(9, 7, names, modes); /* "8 OF 9", rows 4..7 */
+    check_list(9999, 9998, names, modes);
+    check_list(4, 1, names, odd);   /* no word for a mode that is not one */
+    check_list(1, 0, junk, modes);  /* the junk in rows 1..3 is not drawn */
+    check_list(2, 1, junk, odd);
+    check_list(0, 0, junk, modes);  /* "0 OF 0", no rows */
+    s_backed = 1;                   /* with a backup: RESTORE too */
+    check_list(4, 0, names, modes);
+    check_list(9, 7, names, modes);
+    check_list(1, 0, junk, modes);
     s_backed = 0;
     /* A backup changes RESTORE's box and nothing else. */
     worldlist_init(&l, 4, 2);
-    draw_list(&l, names);
+    draw_list(&l, names, modes);
     memcpy(s_was, s_pic, BW * BH * 3);
     l.backed_up = true;
-    draw_list(&l, names);
+    draw_list(&l, names, modes);
     {
         int x, y, box_diff = 0, other_same = 1;
 
@@ -213,10 +245,10 @@ static void test_draw(void)
     }
     /* The chosen row is what changes between two choices. */
     worldlist_init(&l, 4, 0);
-    draw_list(&l, names);
+    draw_list(&l, names, modes);
     memcpy(s_ref, s_pic, BW * BH * 3);
     worldlist_choose(&l, 1);
-    draw_list(&l, names);
+    draw_list(&l, names, modes);
     {
         int x, y, rows_diff = 0, other_same = 1;
 
@@ -238,104 +270,51 @@ static void test_draw(void)
         CHECK_EQ_INT(worldname_valid(names[i]), 1);
 }
 
-/* An asking screen for one name: title, the name, the warning, the button
- * that does it (red) and KEEP. */
-static void check_question(WorldListAsking kind, const char *name, const char *title,
-                           const char *warn, const char *left)
+/* Row 5-01: one world's mode changes only the far right of its own row,
+ * and the widest word never meets the longest name. */
+static void test_mode_word(void)
 {
-    int n, x, y, lit, guard_ok = 1, bg_ok = 1;
-    int title_end = WORLDLIST_ASK_TITLE_Y + FONT_H * 3;
-
-    memset(s_pic, 0x77, sizeof s_pic);
-    memset(s_pic + BW * BH * 3, 0xA5, GUARD);
-    worldlist_question_draw_bgr8(s_pic, BW, BH, kind, name);
-    for (n = 0; n < GUARD; n++)
-        guard_ok &= s_pic[BW * BH * 3 + n] == 0xA5;
-    CHECK_EQ_INT(guard_ok, 1);
-    CHECK_EQ_INT(centred_wrong(0, BW, WORLDLIST_ASK_TITLE_Y, title_end, BW / 2,
-                               WORLDLIST_ASK_TITLE_Y, title, 3, 255, 255, 255, &lit), 0);
-    CHECK_EQ_INT(lit > 150, 1);
-    CHECK_EQ_INT(centred_wrong(0, BW, WORLDLIST_ASK_NAME_Y, WORLDLIST_ASK_NAME_Y + FONT_H * 2,
-                               BW / 2, WORLDLIST_ASK_NAME_Y, name, 2, SETTINGS_GOLD_R,
-                               SETTINGS_GOLD_G, SETTINGS_GOLD_B, &lit), 0);
-    CHECK_EQ_INT(lit > 8, 1);
-    CHECK_EQ_INT(centred_wrong(0, BW, WORLDLIST_ASK_WARN_Y, WORLDLIST_ASK_WARN_Y + FONT_H * 2,
-                               BW / 2, WORLDLIST_ASK_WARN_Y, warn, 2, 200, 200, 200, &lit), 0);
-    CHECK_EQ_INT(lit > 100, 1);
-    check_button(WORLDLIST_LEFT_X, WORLDLIST_TOP_Y, left, WORLDLIST_RED_R, WORLDLIST_RED_G,
-                 WORLDLIST_RED_B);
-    check_button(WORLDLIST_RIGHT_X, WORLDLIST_TOP_Y, "B  KEEP", NEWWORLD_BUTTON_R,
-                 NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
-    for (y = 0; y < BH; y++) {
-        int words = (y >= WORLDLIST_ASK_TITLE_Y && y < title_end) ||
-                    (y >= WORLDLIST_ASK_NAME_Y && y < WORLDLIST_ASK_NAME_Y + FONT_H * 2) ||
-                    (y >= WORLDLIST_ASK_WARN_Y && y < WORLDLIST_ASK_WARN_Y + FONT_H * 2);
-
-        for (x = 0; x < BW; x++)
-            if (!words && worldlist_ask_at(x, y) == WORLDLIST_ASK_NONE)
-                bg_ok &= is_bg(x, y);
-    }
-    CHECK_EQ_INT(bg_ok, 1);
-}
-
-static void check_ask(const char *name)
-{
-    check_question(WORLDLIST_ASKING_DELETE, name, "DELETE WORLD", "IT CANNOT BE UNDONE",
-                   "A  DELETE");
-    memcpy(s_was, s_pic, BW * BH * 3);
-    worldlist_ask_draw_bgr8(s_pic, BW, BH, name); /* the delete screen, the same */
-    CHECK_EQ_INT(memcmp(s_was, s_pic, BW * BH * 3), 0);
-    check_question(WORLDLIST_ASKING_RESTORE, name, "RESTORE WORLD", "ITS BACKUP REPLACES IT",
-                   "A  RESTORE");
-    check_question(WORLDLIST_ASKING_REPLACE, name, "REPLACE BACKUP", "THE OLD BACKUP IS LOST",
-                   "A  BACK UP");
-}
-
-/* A note over the list: its words centred in its box, red if failed,
- * nothing outside the box changed. */
-static void check_note(const char *text, int failed)
-{
-    char names[ROWS][WORLDNAME_SIZE] = { "WORLD 1", "MY HOUSE", "WWWWWWWWWWWWWWWW", "-" };
+    char names[ROWS][WORLDNAME_SIZE] = { "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW",
+                                         "WWWWWWWWWWWWWWWW", "WWWWWWWWWWWWWWWW" };
+    GameMode modes[ROWS] = { GAMEMODE_SURVIVAL, GAMEMODE_SURVIVAL, GAMEMODE_SURVIVAL,
+                             GAMEMODE_SURVIVAL };
+    int widest = font_text_width(gamemode_word(GAMEMODE_SURVIVAL), 1);
+    int word_x, k, x, y, inside, outside;
     WorldList l;
-    int x, y, lit, same = 1, tw = font_text_width(text, 2);
-    int x0 = (BW - tw) / 2 - SAVEUI_MSG_PAD, x1 = x0 + tw + 2 * SAVEUI_MSG_PAD;
 
-    worldlist_init(&l, 4, 1);
-    draw_list(&l, names);
-    memcpy(s_was, s_pic, BW * BH * 3);
-    worldlist_note_draw_bgr8(s_pic, BW, BH, text, failed != 0);
-    for (y = 0; y < BH; y++)
-        for (x = 0; x < BW; x++)
-            if (x < x0 || x >= x1 || y < SAVEUI_MSG_Y || y >= SAVEUI_MSG_Y + SAVEUI_MSG_H)
-                same &= memcmp(at(s_was, x, y), at(s_pic, x, y), 3) == 0;
-    CHECK_EQ_INT(same, 1);
-    CHECK_EQ_INT(text_wrong(x0, x1, SAVEUI_MSG_Y, SAVEUI_MSG_Y + SAVEUI_MSG_H, (BW - tw) / 2,
-                            SAVEUI_MSG_Y + 8, text, 2, failed ? SAVEUI_FAIL_R : 255,
-                            failed ? SAVEUI_FAIL_G : 255, failed ? SAVEUI_FAIL_B : 255,
-                            SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B, &lit), 0);
-    CHECK_EQ_INT(lit > 40, 1);
-    CHECK_EQ_INT(x0 > 0 && x1 < BW, 1);
-}
+    if (font_text_width(gamemode_word(GAMEMODE_CREATIVE), 1) > widest)
+        widest = font_text_width(gamemode_word(GAMEMODE_CREATIVE), 1);
+    word_x = WORLDLIST_ROW_X + WORLDLIST_ROW_W - WORLDLIST_MODE_INSET - widest;
+    CHECK_EQ_INT(WORLDLIST_ROW_X + WORLDLIST_NAME_INSET + font_text_width(names[0], 2) + 8 <=
+                     word_x, 1);
+    CHECK_EQ_INT(FONT_H + 4 <= WORLDLIST_ROW_H, 1);
+    for (k = 0; k < 2; k++) { /* row 2 chosen, then row 0 */
+        worldlist_init(&l, 4, k == 0 ? 2 : 0);
+        modes[1] = GAMEMODE_SURVIVAL;
+        draw_list(&l, names, modes);
+        memcpy(s_was, s_pic, BW * BH * 3);
+        modes[1] = GAMEMODE_CREATIVE;
+        draw_list(&l, names, modes);
+        inside = outside = 0;
+        for (y = 0; y < BH; y++)
+            for (x = 0; x < BW; x++) {
+                int same = memcmp(at(s_was, x, y), at(s_pic, x, y), 3) == 0;
+                int y1 = WORLDLIST_ROW_Y + WORLDLIST_ROW_STEP;
 
-static void test_ask_draw(void)
-{
-    check_ask("WORLD 1");
-    check_ask("MY HOUSE");
-    check_ask("WWWWWWWWWWWWWWWW");
-    check_note("BACKUP MADE", 0);
-    check_note("WORLD RESTORED", 0);
-    check_note("BACKUP FAILED", 1);
-    check_note("RESTORE FAILED", 1);
-    CHECK_EQ_INT(font_text_width("DELETE WORLD", 3) + 20 < BW, 1);
-    CHECK_EQ_INT(font_text_width("REPLACE BACKUP", 3) + 20 < BW, 1);
-    CHECK_EQ_INT(font_text_width("ITS BACKUP REPLACES IT", 2) + 20 < BW, 1);
-    CHECK_EQ_INT(WORLDLIST_ASK_TITLE_Y + FONT_H * 3 < WORLDLIST_ASK_NAME_Y, 1);
-    CHECK_EQ_INT(WORLDLIST_ASK_NAME_Y + FONT_H * 2 < WORLDLIST_ASK_WARN_Y, 1);
-    CHECK_EQ_INT(WORLDLIST_ASK_WARN_Y + FONT_H * 2 < WORLDLIST_TOP_Y, 1);
+                if (worldlist_row_at(&l, x, y) == 1 && x >= word_x && y >= y1 &&
+                    y < y1 + WORLDLIST_ROW_H)
+                    inside += !same;
+                else
+                    outside += !same;
+            }
+        CHECK_EQ_INT(outside, 0);
+        CHECK_EQ_INT(inside > 10, 1);
+    }
 }
 
 void test_worldlist_draw(void)
 {
     test_draw();
-    test_ask_draw();
+    test_mode_word();
+    test_worldlist_ask();
 }

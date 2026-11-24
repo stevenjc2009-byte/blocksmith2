@@ -2,19 +2,43 @@
 
 #include "font.h"
 #include "framebuffer.h"
+#include "gamemode.h"
 #include "newworld.h"
 #include "seed.h"
 #include "test.h"
 
-/* Row 2-03: the new-world screen, its seed and its three buttons; row
- * 2-05: its BACK button, shown when reached from the world list. */
+/* Row 2-03: the new-world screen, its seed and its buttons; row 2-05: its
+ * BACK button, shown when reached from the world list; row 5-01: its game
+ * mode and death rule buttons. */
 
 #define BW 320
 #define BH 240
 #define GUARD 64
+#define NBOX 5
+#define DEATH_BOX 3 /* k_boxes' DEATH */
 
 static unsigned char s_pic[BW * BH * 3 + GUARD];
 static unsigned char s_ref[BW * BH * 3];
+
+typedef struct {
+    int x, y, w, h;
+    NewWorldButton b;
+} Box;
+
+/* The buttons as a survival world shows them; creative leaves DEATH out. */
+static const Box k_boxes[NBOX] = {
+    { NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_RANDOM },
+    { NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H, NEWWORLD_TYPE },
+    { NEWWORLD_BUTTON_X, NEWWORLD_MODE_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_MODE },
+    { NEWWORLD_BUTTON_X, NEWWORLD_DEATH_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_DEATH },
+    { NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_PLAY },
+};
+
+/* The words on each rule's button, written out here so a wrong word in
+ * gamemode.c shows. */
+static const char *const k_mode_text[GAMEMODE_COUNT] = { "L  MODE  SURVIVAL", "L  MODE  CREATIVE" };
+static const char *const k_death_text[DEATH_COUNT] = { "R  DEATH  NORMAL", "R  DEATH  KEEP ITEMS",
+                                                       "R  DEATH  ONE CHANCE" };
 
 /* Screen pixel (x, y) of a picture kept the way fb_put_bgr8() describes:
  * column by column, bottom row first, blue green red. */
@@ -28,59 +52,18 @@ static int is_rgb(const unsigned char *p, int r, int g, int b)
     return p[0] == b && p[1] == g && p[2] == r;
 }
 
-static void test_buttons_at(void)
+static int in_box(const Box *k, int x, int y)
 {
-    static const struct {
-        int top;
-        NewWorldButton b;
-    } rows[3] = { { NEWWORLD_RANDOM_Y, NEWWORLD_RANDOM },
-                  { NEWWORLD_TYPE_Y, NEWWORLD_TYPE },
-                  { NEWWORLD_PLAY_Y, NEWWORLD_PLAY } };
-    int i, x, y, inside_ok = 0, inside_n = 0, none_n = 0, none_ok = 0;
+    return x >= k->x && x < k->x + k->w && y >= k->y && y < k->y + k->h;
+}
 
-    for (i = 0; i < 3; i++) {
-        int top = rows[i].top, l = NEWWORLD_BUTTON_X, r = NEWWORLD_BUTTON_X + NEWWORLD_BUTTON_W - 1,
-            bot = top + NEWWORLD_BUTTON_H - 1;
+static GameRules rules(GameMode m, DeathRule d)
+{
+    GameRules r;
 
-        /* Every corner and the middle press it... */
-        CHECK_EQ_INT(newworld_button_at(l, top, false), rows[i].b);
-        CHECK_EQ_INT(newworld_button_at(r, top, false), rows[i].b);
-        CHECK_EQ_INT(newworld_button_at(l, bot, false), rows[i].b);
-        CHECK_EQ_INT(newworld_button_at(r, bot, false), rows[i].b);
-        CHECK_EQ_INT(newworld_button_at(160, top + NEWWORLD_BUTTON_H / 2, false), rows[i].b);
-        /* ...one step outside each edge does not. */
-        CHECK_EQ_INT(newworld_button_at(l - 1, top + 5, false), NEWWORLD_NONE);
-        CHECK_EQ_INT(newworld_button_at(r + 1, top + 5, false), NEWWORLD_NONE);
-        CHECK_EQ_INT(newworld_button_at(160, top - 1, false), NEWWORLD_NONE);
-        CHECK_EQ_INT(newworld_button_at(160, bot + 1, false), NEWWORLD_NONE);
-    }
-    /* Over the whole screen: a point presses the button whose box holds it,
-     * and nothing anywhere else (the words, the gaps, the edges). */
-    for (y = -5; y < BH + 5; y++)
-        for (x = -5; x < BW + 5; x++) {
-            NewWorldButton want = NEWWORLD_NONE;
-
-            for (i = 0; i < 3; i++)
-                if (x >= NEWWORLD_BUTTON_X && x < NEWWORLD_BUTTON_X + NEWWORLD_BUTTON_W &&
-                    y >= rows[i].top && y < rows[i].top + NEWWORLD_BUTTON_H)
-                    want = rows[i].b;
-            if (want == NEWWORLD_NONE) {
-                none_n++;
-                none_ok += newworld_button_at(x, y, false) == NEWWORLD_NONE;
-            } else {
-                inside_n++;
-                inside_ok += newworld_button_at(x, y, false) == want;
-            }
-        }
-    CHECK_EQ_INT(inside_ok, inside_n);
-    CHECK_EQ_INT(inside_n, 3 * NEWWORLD_BUTTON_W * NEWWORLD_BUTTON_H);
-    CHECK_EQ_INT(none_ok, none_n);
-    /* The buttons fit on the screen, below the seed, without touching. */
-    CHECK_EQ_INT(NEWWORLD_SEED_Y + FONT_H * 2 < NEWWORLD_RANDOM_Y, 1);
-    CHECK_EQ_INT(NEWWORLD_RANDOM_Y + NEWWORLD_BUTTON_H < NEWWORLD_TYPE_Y, 1);
-    CHECK_EQ_INT(NEWWORLD_TYPE_Y + NEWWORLD_BUTTON_H < NEWWORLD_PLAY_Y, 1);
-    CHECK_EQ_INT(NEWWORLD_PLAY_Y + NEWWORLD_BUTTON_H <= BH, 1);
-    CHECK_EQ_INT(NEWWORLD_BUTTON_X >= 0 && NEWWORLD_BUTTON_X + NEWWORLD_BUTTON_W <= BW, 1);
+    r.mode = m;
+    r.death = d;
+    return r;
 }
 
 /* The rows y0..y1-1 between columns x0..x1-1 of the picture match text
@@ -133,22 +116,35 @@ static void check_box(int x0, int y0, int bw, int bh, const char *text, int r, i
     CHECK_EQ_INT(edge_bg, edge_n);
 }
 
-/* One of the three big buttons, from row top. */
-static void check_button(int top, const char *text, int r, int g, int b)
+static void check_button(int i, const char *text)
 {
-    check_box(NEWWORLD_BUTTON_X, top, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, text, r, g, b, 100);
+    const Box *k = &k_boxes[i];
+
+    if (k->b == NEWWORLD_PLAY)
+        check_box(k->x, k->y, k->w, k->h, text, NEWWORLD_PLAY_R, NEWWORLD_PLAY_G, NEWWORLD_PLAY_B,
+                  100);
+    else
+        check_box(k->x, k->y, k->w, k->h, text, NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G,
+                  NEWWORLD_BUTTON_B, 100);
 }
 
-/* The whole screen drawn for one seed; back: reached from the world list
- * (BACK in the top-right corner). */
-static void check_drawn(uint32_t seed, bool back)
+/* The creative note's rows. */
+static int note_top(void)
+{
+    return NEWWORLD_DEATH_Y + (NEWWORLD_BUTTON_H - FONT_H * 2) / 2;
+}
+
+/* The whole screen drawn for one seed and set of rules; back: reached from
+ * the world list (BACK in the top-right corner). */
+static void check_drawn(uint32_t seed, GameRules r, bool back)
 {
     char text[SEED_TEXT_SIZE];
     int lit, n, guard_ok = 1, x, y, bg_rows = 0;
+    int creative = r.mode == GAMEMODE_CREATIVE;
 
     memset(s_pic, 0x77, sizeof s_pic);
     memset(s_pic + BW * BH * 3, 0xA5, GUARD);
-    newworld_draw_bgr8(s_pic, BW, BH, seed, back);
+    newworld_draw_bgr8(s_pic, BW, BH, seed, &r, back);
     for (n = 0; n < GUARD; n++)
         guard_ok &= s_pic[BW * BH * 3 + n] == 0xA5;
     CHECK_EQ_INT(guard_ok, 1);
@@ -159,8 +155,8 @@ static void check_drawn(uint32_t seed, bool back)
                             NEWWORLD_BG_R, NEWWORLD_BG_G, NEWWORLD_BG_B, &lit), 0);
     CHECK_EQ_INT(lit > 100, 1);
     CHECK_EQ_INT(text_wrong(0, BW, NEWWORLD_LABEL_Y, NEWWORLD_LABEL_Y + FONT_H * 2,
-                            NEWWORLD_LABEL_Y, BW / 2, "SEED", 2, 200, 200, 200, NEWWORLD_BG_R,
-                            NEWWORLD_BG_G, NEWWORLD_BG_B, &lit), 0);
+                            NEWWORLD_LABEL_Y, BW / 2, "SEED", 2, NEWWORLD_GREY, NEWWORLD_GREY,
+                            NEWWORLD_GREY, NEWWORLD_BG_R, NEWWORLD_BG_G, NEWWORLD_BG_B, &lit), 0);
     CHECK_EQ_INT(lit > 40, 1);
     seed_to_text(seed, text);
     CHECK_EQ_INT(text_wrong(0, BW, NEWWORLD_SEED_Y, NEWWORLD_SEED_Y + FONT_H * 2, NEWWORLD_SEED_Y,
@@ -168,26 +164,37 @@ static void check_drawn(uint32_t seed, bool back)
                             NEWWORLD_BG_R, NEWWORLD_BG_G, NEWWORLD_BG_B, &lit), 0);
     CHECK_EQ_INT(lit >= 8, 1);
 
-    check_button(NEWWORLD_RANDOM_Y, "X  RANDOM SEED", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G,
-                 NEWWORLD_BUTTON_B);
-    check_button(NEWWORLD_TYPE_Y, "Y  TYPE A SEED", NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G,
-                 NEWWORLD_BUTTON_B);
-    check_button(NEWWORLD_PLAY_Y, "A  PLAY", NEWWORLD_PLAY_R, NEWWORLD_PLAY_G, NEWWORLD_PLAY_B);
+    check_button(0, "X  RANDOM");
+    check_button(1, "Y  TYPE");
+    check_button(2, k_mode_text[r.mode]);
+    if (creative) {
+        /* No DEATH button: the grey note, centred, on the background. */
+        CHECK_EQ_INT(text_wrong(0, BW, NEWWORLD_DEATH_Y - 1, NEWWORLD_DEATH_Y + NEWWORLD_BUTTON_H + 1,
+                                note_top(), BW / 2, NEWWORLD_CREATIVE_NOTE, 2, NEWWORLD_GREY,
+                                NEWWORLD_GREY, NEWWORLD_GREY, NEWWORLD_BG_R, NEWWORLD_BG_G,
+                                NEWWORLD_BG_B, &lit), 0);
+        CHECK_EQ_INT(lit > 100, 1);
+        CHECK_EQ_INT(font_text_width(NEWWORLD_CREATIVE_NOTE, 2) + 8 <= NEWWORLD_BUTTON_W, 1);
+    } else {
+        check_button(DEATH_BOX, k_death_text[r.death]);
+    }
+    check_button(4, "A  PLAY");
     if (back)
         check_box(NEWWORLD_BACK_X, NEWWORLD_BACK_Y, NEWWORLD_BACK_W, NEWWORLD_BACK_H, "B  BACK",
                   NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B, 60);
 
     /* Background everywhere else: above the title, between the lines, the
-     * bands left and right of the buttons, and the corner BACK takes when
-     * it is not shown. */
+     * gaps round the buttons, and the corner BACK takes when it is not
+     * shown. */
     for (y = 0; y < BH; y++) {
         int row_bg = 1;
         int in_words = (y >= NEWWORLD_TITLE_Y && y < NEWWORLD_TITLE_Y + FONT_H * 3) ||
                        (y >= NEWWORLD_LABEL_Y && y < NEWWORLD_LABEL_Y + FONT_H * 2) ||
-                       (y >= NEWWORLD_SEED_Y && y < NEWWORLD_SEED_Y + FONT_H * 2);
+                       (y >= NEWWORLD_SEED_Y && y < NEWWORLD_SEED_Y + FONT_H * 2) ||
+                       (creative && y >= note_top() && y < note_top() + FONT_H * 2);
 
         for (x = 0; x < BW; x++) {
-            int in_button = newworld_button_at(x, y, back) != NEWWORLD_NONE;
+            int in_button = newworld_button_at(x, y, back, r.mode) != NEWWORLD_NONE;
 
             if (in_button || in_words)
                 continue;
@@ -198,37 +205,101 @@ static void check_drawn(uint32_t seed, bool back)
     CHECK_EQ_INT(bg_rows, BH);
 }
 
+/* Draw a, then b: the pixels that differ inside box k (or anywhere, k
+ * NULL), and outside it. */
+static void diff(GameRules a, GameRules b, const Box *k, int *inside, int *outside)
+{
+    int x, y;
+
+    newworld_draw_bgr8(s_pic, BW, BH, 2026, &a, false);
+    memcpy(s_ref, s_pic, BW * BH * 3);
+    newworld_draw_bgr8(s_pic, BW, BH, 2026, &b, false);
+    *inside = *outside = 0;
+    for (y = 0; y < BH; y++)
+        for (x = 0; x < BW; x++) {
+            int differs = memcmp(at(s_ref, x, y), at(s_pic, x, y), 3) != 0;
+
+            if (k == NULL || in_box(k, x, y))
+                *inside += differs;
+            else
+                *outside += differs;
+        }
+}
+
 static void test_draw(void)
 {
     char a[SEED_TEXT_SIZE], b[SEED_TEXT_SIZE];
-    int x, y, outside_same = 1, inside_diff = 0;
+    GameRules sn = rules(GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    Box death_row = k_boxes[DEATH_BOX];
+    int m, d, x, y, in, out, outside_same = 1, inside_diff = 0;
 
-    check_drawn(2026, false);
-    check_drawn(0, false);
-    check_drawn(0x80000000u, false); /* "-2147483648", the longest */
-    check_drawn(0x7FFFFFFFu, false);
-    check_drawn(seed_random(77), false);
-    check_drawn(2026, true);
-    check_drawn(0x80000000u, true);
+    check_drawn(2026, sn, false);
+    check_drawn(0, sn, false);
+    check_drawn(0x80000000u, sn, false); /* "-2147483648", the longest */
+    check_drawn(0x7FFFFFFFu, sn, false);
+    check_drawn(seed_random(77), sn, false);
+    check_drawn(2026, sn, true);
+    check_drawn(0x80000000u, sn, true);
+    for (m = 0; m < GAMEMODE_COUNT; m++)
+        for (d = 0; d < DEATH_COUNT; d++) {
+            check_drawn(2026, rules((GameMode)m, (DeathRule)d), false);
+            check_drawn(77, rules((GameMode)m, (DeathRule)d), true);
+        }
     /* BACK changes the BACK box and nothing else. */
-    newworld_draw_bgr8(s_pic, BW, BH, 2026, true);
+    newworld_draw_bgr8(s_pic, BW, BH, 2026, &sn, true);
     memcpy(s_ref, s_pic, BW * BH * 3);
-    newworld_draw_bgr8(s_pic, BW, BH, 2026, false);
+    newworld_draw_bgr8(s_pic, BW, BH, 2026, &sn, false);
     for (y = 0; y < BH; y++)
         for (x = 0; x < BW; x++) {
             int same = memcmp(at(s_ref, x, y), at(s_pic, x, y), 3) == 0;
 
-            if (newworld_button_at(x, y, true) == NEWWORLD_BACK)
+            if (newworld_button_at(x, y, true, GAMEMODE_SURVIVAL) == NEWWORLD_BACK)
                 inside_diff += !same;
             else
                 outside_same &= same;
         }
     CHECK_EQ_INT(outside_same, 1);
     CHECK_EQ_INT(inside_diff, NEWWORLD_BACK_W * NEWWORLD_BACK_H);
+    /* Another death rule changes the DEATH button's words alone. */
+    diff(sn, rules(GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS), &k_boxes[DEATH_BOX], &in, &out);
+    CHECK_EQ_INT(in > 0 && out == 0, 1);
+    diff(rules(GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS), rules(GAMEMODE_SURVIVAL, DEATH_ONE_CHANCE),
+         &k_boxes[DEATH_BOX], &in, &out);
+    CHECK_EQ_INT(in > 0 && out == 0, 1);
+    /* Creative changes MODE's words and DEATH's row, nothing else... */
+    death_row.x = 0;
+    death_row.w = BW;
+    death_row.y -= 1;
+    death_row.h += 2;
+    diff(sn, rules(GAMEMODE_CREATIVE, DEATH_NORMAL), &k_boxes[2], &in, &out);
+    CHECK_EQ_INT(in > 0, 1);
+    diff(sn, rules(GAMEMODE_CREATIVE, DEATH_NORMAL), &death_row, &in, &out);
+    CHECK_EQ_INT(in > 0, 1);
+    {
+        int outside_both = 0;
+
+        newworld_draw_bgr8(s_pic, BW, BH, 2026, &sn, false);
+        memcpy(s_ref, s_pic, BW * BH * 3);
+        {
+            GameRules c = rules(GAMEMODE_CREATIVE, DEATH_NORMAL);
+
+            newworld_draw_bgr8(s_pic, BW, BH, 2026, &c, false);
+        }
+        for (y = 0; y < BH; y++)
+            for (x = 0; x < BW; x++)
+                if (!in_box(&k_boxes[2], x, y) && !in_box(&death_row, x, y))
+                    outside_both += memcmp(at(s_ref, x, y), at(s_pic, x, y), 3) != 0;
+        CHECK_EQ_INT(outside_both, 0);
+    }
+    /* ...and a creative world looks the same whatever death rule it
+     * carries (none is asked). */
+    diff(rules(GAMEMODE_CREATIVE, DEATH_NORMAL), rules(GAMEMODE_CREATIVE, DEATH_ONE_CHANCE), NULL,
+         &in, &out);
+    CHECK_EQ_INT(in, 0);
     /* Two seeds, two pictures: the seed line is what changes. */
-    newworld_draw_bgr8(s_pic, BW, BH, 2026, false);
+    newworld_draw_bgr8(s_pic, BW, BH, 2026, &sn, false);
     memcpy(s_ref, s_pic, BW * BH * 3);
-    newworld_draw_bgr8(s_pic, BW, BH, 2027, false);
+    newworld_draw_bgr8(s_pic, BW, BH, 2027, &sn, false);
     CHECK_EQ_INT(memcmp(s_ref, s_pic, BW * BH * 3) != 0, 1);
     seed_to_text(2026, a);
     seed_to_text(2027, b);
@@ -238,45 +309,8 @@ static void test_draw(void)
     CHECK_EQ_INT(font_text_width(a, 2) < BW - 40, 1);
 }
 
-/* With BACK shown: it answers in its corner, the other buttons as before;
- * without it nothing answers there. */
-static void test_back_at(void)
-{
-    int l = NEWWORLD_BACK_X, r = NEWWORLD_BACK_X + NEWWORLD_BACK_W - 1;
-    int top = NEWWORLD_BACK_Y, bot = NEWWORLD_BACK_Y + NEWWORLD_BACK_H - 1;
-    int x, y, same = 1, back_n = 0;
-
-    CHECK_EQ_INT(newworld_button_at(l, top, true), NEWWORLD_BACK);
-    CHECK_EQ_INT(newworld_button_at(r, top, true), NEWWORLD_BACK);
-    CHECK_EQ_INT(newworld_button_at(l, bot, true), NEWWORLD_BACK);
-    CHECK_EQ_INT(newworld_button_at(r, bot, true), NEWWORLD_BACK);
-    CHECK_EQ_INT(newworld_button_at(l - 1, top + 5, true), NEWWORLD_NONE);
-    CHECK_EQ_INT(newworld_button_at(r + 1, top + 5, true), NEWWORLD_NONE);
-    CHECK_EQ_INT(newworld_button_at(l + 5, top - 1, true), NEWWORLD_NONE);
-    CHECK_EQ_INT(newworld_button_at(l + 5, bot + 1, true), NEWWORLD_NONE);
-    CHECK_EQ_INT(newworld_button_at(l + 5, top + 5, false), NEWWORLD_NONE);
-    for (y = -5; y < BH + 5; y++)
-        for (x = -5; x < BW + 5; x++) {
-            NewWorldButton with = newworld_button_at(x, y, true),
-                           without = newworld_button_at(x, y, false);
-
-            if (with == NEWWORLD_BACK)
-                back_n++;
-            else
-                same &= with == without;
-            same &= without != NEWWORLD_BACK;
-        }
-    CHECK_EQ_INT(same, 1);
-    CHECK_EQ_INT(back_n, NEWWORLD_BACK_W * NEWWORLD_BACK_H);
-    /* On the screen, above the title, clear of the frames-a-second counter
-     * in the top-left corner (fps.h: about 40 pixels wide). */
-    CHECK_EQ_INT(NEWWORLD_BACK_Y >= 1 && NEWWORLD_BACK_Y + NEWWORLD_BACK_H < NEWWORLD_TITLE_Y, 1);
-    CHECK_EQ_INT(NEWWORLD_BACK_X > BW / 2 && NEWWORLD_BACK_X + NEWWORLD_BACK_W < BW, 1);
-}
-
 void test_newworld(void)
 {
-    test_buttons_at();
-    test_back_at();
+    test_newworld_at();
     test_draw();
 }

@@ -118,6 +118,7 @@ static void sample_info(SaveInfo *info)
     info->chosen = 8;
     info->daytime = 0.3125f;
     weather_init(&info->weather, info->seed);
+    gamerules_new(&info->rules);
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)
@@ -334,27 +335,49 @@ static void test_files(void)
 
 /* Every world number used: the last one is still given, then none. Makes
  * SAVE_WORLDS_MAX - 1 empty folders (a few seconds). */
-static void test_free_id_full(void)
+/* Row 5-01: save_world_info() reads world id's world.dat as
+ * save_world_read() does, so the world list can show its game mode. */
+static void test_world_info(void)
 {
-    char dir[SAVE_PATH_MAX];
-    int id, made = 0;
+    SaveInfo in, out;
+    long n;
 
     wipe(ROOT);
     CHECK_EQ_INT(save_root_make(ROOT), 1);
-    for (id = 1; id < SAVE_WORLDS_MAX; id++) {
-        snprintf(dir, sizeof dir, ROOT "/worlds/%d", id);
-        made += MAKE_DIR(dir) == 0;
-    }
-    CHECK_EQ_INT(made, SAVE_WORLDS_MAX - 1);
-    CHECK_EQ_INT(save_free_id(ROOT), SAVE_WORLDS_MAX);
-    snprintf(dir, sizeof dir, ROOT "/worlds/%d", SAVE_WORLDS_MAX);
-    CHECK_EQ_INT(MAKE_DIR(dir), 0);
-    CHECK_EQ_INT(save_free_id(ROOT), 0);
+    CHECK_EQ_INT(save_world_info(ROOT, 1, &out), 0); /* no world */
+    CHECK_EQ_INT(save_world_open(&s_sw, ROOT, 1, true), 1);
+    CHECK_EQ_INT(save_world_info(ROOT, 1, &out), 0); /* a folder, no world.dat */
+    sample_info(&in);
+    in.rules.mode = GAMEMODE_CREATIVE;
+    in.rules.death = DEATH_NORMAL;
+    CHECK_EQ_INT(save_world_write(&s_sw, &in), 1);
+    memset(&out, 0, sizeof out);
+    CHECK_EQ_INT(save_world_info(ROOT, 1, &out), 1);
+    CHECK_EQ_INT(info_equal(&in, &out), 1);
+    CHECK_EQ_INT(out.rules.mode, GAMEMODE_CREATIVE);
+    in.rules.mode = GAMEMODE_SURVIVAL;
+    in.rules.death = DEATH_KEEP_ITEMS;
+    CHECK_EQ_INT(save_world_write(&s_sw, &in), 1);
+    CHECK_EQ_INT(save_world_info(ROOT, 1, &out), 1);
+    CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_KEEP_ITEMS, 1);
+    /* Another world's number, numbers out of range, a world.dat a byte
+     * too long: none read. */
+    CHECK_EQ_INT(save_world_info(ROOT, 2, &out), 0);
+    CHECK_EQ_INT(save_world_info(ROOT, 0, &out) || save_world_info(ROOT, SAVE_WORLDS_MAX + 1, &out),
+                 0);
+    n = file_read(ROOT "/worlds/1/world.dat", s_filebuf, sizeof s_filebuf);
+    CHECK_EQ_INT((int)n, SAVE_INFO_SIZE);
+    s_filebuf[n] = 0;
+    CHECK_EQ_INT(file_write(ROOT "/worlds/1/world.dat", s_filebuf, (size_t)n + 1), 1);
+    CHECK_EQ_INT(save_world_info(ROOT, 1, &out), 0);
+    CHECK_EQ_INT(save_world_exists(ROOT, 1), 0);
+    save_world_close(&s_sw);
     wipe(ROOT);
 }
 
 void test_save_files(void)
 {
     test_files();
-    test_free_id_full();
+    test_world_info();
+    test_save_free_id_full();
 }

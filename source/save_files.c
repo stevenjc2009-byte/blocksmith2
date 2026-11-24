@@ -159,6 +159,13 @@ static bool read_info(const char *dir, SaveInfo *info)
            save_read_file(path, buf, sizeof buf, info_ok, info) >= 0;
 }
 
+bool save_world_info(const char *root, int id, SaveInfo *info)
+{
+    char dir[SAVE_PATH_MAX];
+
+    return id >= 1 && id <= SAVE_WORLDS_MAX && save_world_dir(dir, root, id) && read_info(dir, info);
+}
+
 bool save_world_exists(const char *root, int id)
 {
     char dir[SAVE_PATH_MAX];

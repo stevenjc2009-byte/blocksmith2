@@ -1,0 +1,231 @@
+#include <math.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "block.h"
+#include "save.h"
+#include "sky.h"
+#include "test.h"
+
+/* Row 2-04: world.dat packed and read back, and refused when it is wrong;
+ * rows 2-06, 3-06 and 5-01: its older versions still read (split from
+ * test_save.c, 400-line rule). */
+
+static void put32(uint8_t *p, uint32_t v)
+{
+    p[0] = (uint8_t)v;
+    p[1] = (uint8_t)(v >> 8);
+    p[2] = (uint8_t)(v >> 16);
+    p[3] = (uint8_t)(v >> 24);
+}
+
+/* A new CRC on the end of a packed file, after a test changed it. */
+static void reseal(uint8_t *p, size_t size)
+{
+    put32(p + size - 4, save_crc32(p, size - 4));
+}
+
+static void sample_info(SaveInfo *info)
+{
+    int k;
+
+    info->seed = 0xDEADBEEFu;
+    info->x = -1234.5f;
+    info->y = 67.25f;
+    info->z = 89012.125f;
+    info->yaw = 5.5f;
+    info->pitch = -1.25f;
+    for (k = 0; k < HOTBAR_SLOTS; k++)
+        info->hotbar[k] = (uint8_t)(k % BLOCK_COUNT);
+    info->chosen = 8;
+    info->daytime = 0.6875f;
+    weather_init(&info->weather, info->seed);
+    info->rules.mode = GAMEMODE_SURVIVAL;
+    info->rules.death = DEATH_KEEP_ITEMS; /* not a new world's, so a lost one shows */
+}
+
+static int info_equal(const SaveInfo *a, const SaveInfo *b)
+{
+    return a->seed == b->seed && a->x == b->x && a->y == b->y && a->z == b->z &&
+           a->yaw == b->yaw && a->pitch == b->pitch &&
+           memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
+           a->daytime == b->daytime && a->rules.mode == b->rules.mode &&
+           a->rules.death == b->rules.death;
+}
+
+static void test_info(void)
+{
+    SaveInfo in, out;
+    uint8_t buf[SAVE_INFO_SIZE], bad[SAVE_INFO_SIZE];
+    float nan = NAN, inf = INFINITY;
+    size_t i;
+    int flips_caught = 0;
+    const float times[4] = { NAN, -0.01f, 1.0f, 7.5f };
+
+    sample_info(&in);
+    save_info_pack(&in, buf);
+    CHECK_EQ_INT(memcmp(buf, "BS2W", 4), 0);
+    CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
+    CHECK_EQ_INT(info_equal(&in, &out), 1);
+    /* Every single bit flipped is caught. */
+    for (i = 0; i < SAVE_INFO_SIZE * 8; i++) {
+        memcpy(bad, buf, sizeof bad);
+        bad[i / 8] ^= (uint8_t)(1u << (i % 8));
+        flips_caught += !save_info_unpack(bad, sizeof bad, &out);
+    }
+    CHECK_EQ_INT(flips_caught, SAVE_INFO_SIZE * 8);
+    /* With a good CRC: resealing alone still reads... */
+    memcpy(bad, buf, sizeof bad);
+    reseal(bad, sizeof bad);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
+    /* ...but another version, a chosen slot past the last, a slot with no
+     * such block, or a number that is not finite does not. */
+    for (i = 1; i <= 5; i += i == 3 ? 2 : 1) { /* versions 1 to 3 at version 4's size, and 5 */
+        memcpy(bad, buf, sizeof bad);
+        bad[4] = (uint8_t)i;
+        reseal(bad, sizeof bad);
+        CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    }
+    memcpy(bad, buf, sizeof bad);
+    bad[3] = 'S'; /* another file's mark, "BS2S" */
+    reseal(bad, sizeof bad);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    memcpy(bad, buf, sizeof bad);
+    bad[32 + HOTBAR_SLOTS] = HOTBAR_SLOTS;
+    reseal(bad, sizeof bad);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    memcpy(bad, buf, sizeof bad);
+    bad[32 + 4] = BLOCK_COUNT;
+    reseal(bad, sizeof bad);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    for (i = 0; i < 5; i++) {
+        memcpy(bad, buf, sizeof bad);
+        memcpy(bad + 12 + 4 * i, i % 2 ? &inf : &nan, 4);
+        reseal(bad, sizeof bad);
+        CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    }
+    /* The time of day: 0 (sunrise) reads; not a number, below 0, or 1 and
+     * up does not. */
+    memcpy(bad, buf, sizeof bad);
+    memset(bad + 33 + HOTBAR_SLOTS, 0, 4);
+    reseal(bad, sizeof bad);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out) && out.daytime == 0.0f, 1);
+    for (i = 0; i < 4; i++) {
+        memcpy(bad, buf, sizeof bad);
+        memcpy(bad + 33 + HOTBAR_SLOTS, &times[i], 4);
+        reseal(bad, sizeof bad);
+        CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    }
+    /* A failed read leaves *info as it was. */
+    memset(&out, 0, sizeof out);
+    CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
+    CHECK_EQ_INT(out.seed == 0 && out.chosen == 0, 1);
+}
+
+/* A world.dat saved before row 3-02: version 1, SAVE_INFO_SIZE_V1 bytes,
+ * no time of day. It reads, at a new world's time of day; version 2 at its
+ * size, a size between, a version 2 file cut short and nothing do not. */
+static void test_info_v1(void)
+{
+    SaveInfo in, out;
+    uint8_t buf[SAVE_INFO_SIZE], old[SAVE_INFO_SIZE_V1];
+
+    sample_info(&in);
+    save_info_pack(&in, buf);
+    memcpy(old, buf, SAVE_INFO_SIZE_V1 - 4); /* all but the time of day and CRC */
+    old[4] = 1;
+    reseal(old, sizeof old);
+    CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 1);
+    CHECK_NEAR(out.daytime, SKY_NEW_WORLD, 0.0);
+    CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_NORMAL, 1);
+    in.daytime = SKY_NEW_WORLD;
+    gamerules_new(&in.rules);
+    CHECK_EQ_INT(info_equal(&in, &out), 1);
+    old[4] = 2;
+    reseal(old, sizeof old);
+    CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
+    CHECK_EQ_INT(save_info_unpack(buf, SAVE_INFO_SIZE_V1 + 1, &out), 0);
+    CHECK_EQ_INT(save_info_unpack(buf, SAVE_INFO_SIZE_V1, &out), 0);
+    CHECK_EQ_INT(save_info_unpack(buf, 0, &out), 0);
+}
+
+/* Row 5-01: world.dat version 4 keeps the game mode and death rule. */
+static void test_info_rules(void)
+{
+    static const uint8_t bad_mode[3] = { GAMEMODE_COUNT, 7, 255 };
+    static const uint8_t bad_death[3] = { DEATH_COUNT, 4, 255 };
+    SaveInfo in, out;
+    uint8_t buf[SAVE_INFO_SIZE], old[SAVE_INFO_SIZE_V3];
+    int m, d, kept = 0, refused = 0;
+    size_t n;
+
+    CHECK_EQ_INT(SAVE_INFO_SIZE, 61);
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
+    sample_info(&in);
+    save_info_pack(&in, buf);
+    CHECK_EQ_INT(buf[4], 4);
+    CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
+    CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
+    /* Every mode and rule reads back as it was, but a creative world's
+     * rule, which reads as NORMAL (it is never hurt). */
+    for (m = 0; m < GAMEMODE_COUNT; m++)
+        for (d = 0; d < DEATH_COUNT; d++) {
+            in.rules.mode = (GameMode)m;
+            in.rules.death = (DeathRule)d;
+            save_info_pack(&in, buf);
+            memset(&out, 0x5A, sizeof out);
+            if (!save_info_unpack(buf, sizeof buf, &out))
+                continue;
+            in.rules.death = m == GAMEMODE_CREATIVE ? DEATH_NORMAL : (DeathRule)d;
+            kept += info_equal(&in, &out);
+        }
+    CHECK_EQ_INT(kept, GAMEMODE_COUNT * DEATH_COUNT);
+    /* No such mode or rule: refused, even with a good CRC. */
+    sample_info(&in);
+    save_info_pack(&in, buf);
+    for (n = 0; n < 3; n++) {
+        uint8_t bad[SAVE_INFO_SIZE];
+
+        memcpy(bad, buf, sizeof bad);
+        bad[46 + HOTBAR_SLOTS] = bad_mode[n];
+        reseal(bad, sizeof bad);
+        refused += !save_info_unpack(bad, sizeof bad, &out);
+        memcpy(bad, buf, sizeof bad);
+        bad[47 + HOTBAR_SLOTS] = bad_death[n];
+        reseal(bad, sizeof bad);
+        refused += !save_info_unpack(bad, sizeof bad, &out);
+    }
+    CHECK_EQ_INT(refused, 6);
+    /* A world.dat saved before row 5-01 (version 3): survival, NORMAL,
+     * everything else as it was, the weather too. */
+    in.weather.raining = true;
+    in.weather.left = 33.5f;
+    in.weather.rng = 0x12345678u;
+    save_info_pack(&in, buf);
+    memcpy(old, buf, SAVE_INFO_SIZE_V3 - 4); /* all but the rules and CRC */
+    old[4] = 3;
+    reseal(old, sizeof old);
+    memset(&out, 0x5A, sizeof out);
+    CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 1);
+    CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_NORMAL, 1);
+    CHECK_EQ_INT(out.weather.raining && out.weather.left == 33.5f && out.weather.rng == 0x12345678u,
+                 1);
+    gamerules_new(&in.rules);
+    CHECK_EQ_INT(info_equal(&in, &out), 1);
+    /* Version 4 at version 3's size, and the sizes between: refused. */
+    old[4] = 4;
+    reseal(old, sizeof old);
+    CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
+    for (n = SAVE_INFO_SIZE_V3 + 1; n < SAVE_INFO_SIZE; n++) {
+        buf[4] = 4;
+        reseal(buf, n);
+        CHECK_EQ_INT(save_info_unpack(buf, n, &out), 0);
+    }
+}
+
+void test_save_info(void)
+{
+    test_info();
+    test_info_v1();
+    test_info_rules();
+}

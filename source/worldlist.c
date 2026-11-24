@@ -137,7 +137,8 @@ static void grey_button(unsigned char *buf, int w, int h, int left, int top, con
 }
 
 void worldlist_draw_bgr8(unsigned char *buf, int w, int h, const WorldList *l,
-                         const char names[WORLDLIST_ROWS][WORLDNAME_SIZE])
+                         const char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
+                         const GameMode modes[WORLDLIST_ROWS])
 {
     char count[32];
     int i;
@@ -159,6 +160,15 @@ void worldlist_draw_bgr8(unsigned char *buf, int w, int h, const WorldList *l,
         font_draw_bgr8(buf, w, h, WORLDLIST_ROW_X + WORLDLIST_NAME_INSET,
                        y + (WORLDLIST_ROW_H - FONT_H * TEXT_SCALE) / 2, names[i], TEXT_SCALE,
                        255, 255, 255);
+        if ((unsigned)modes[i] < GAMEMODE_COUNT) {
+            const char *mode = gamemode_word(modes[i]);
+
+            font_draw_bgr8(buf, w, h,
+                           WORLDLIST_ROW_X + WORLDLIST_ROW_W - WORLDLIST_MODE_INSET -
+                               font_text_width(mode, 1),
+                           y + (WORLDLIST_ROW_H - FONT_H) / 2, mode, 1, WORLDLIST_MODE_GREY,
+                           WORLDLIST_MODE_GREY, WORLDLIST_MODE_GREY);
+        }
     }
     button(buf, w, h, WORLDLIST_LEFT_X, WORLDLIST_TOP_Y, "A  OPEN", NEWWORLD_PLAY_R,
            NEWWORLD_PLAY_G, NEWWORLD_PLAY_B);

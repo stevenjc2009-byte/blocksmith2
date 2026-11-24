@@ -187,6 +187,7 @@ static void sample_info(SaveInfo *info, uint32_t seed)
     info->chosen = 0;
     info->daytime = 0.5f;
     weather_init(&info->weather, info->seed);
+    gamerules_new(&info->rules);
 }
 
 /* World id made with a world.dat (seed id) and chunks chunk files. */

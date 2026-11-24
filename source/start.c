@@ -66,17 +66,21 @@ static void type_name(int id)
     hidScanInput();
 }
 
-/* The names in the list's rows, and whether each has a backup, from the
- * SD card. Read on a scroll or after a change, never on a cursor move: an
- * SD card read there dropped a frame (row 2-07). */
+/* The names in the list's rows, whether each has a backup and each one's
+ * game mode (GAMEMODE_COUNT, no word, if its world.dat does not read),
+ * from the SD card. Read on a scroll or after a change, never on a cursor
+ * move: an SD card read there dropped a frame (row 2-07). */
 static void read_names(const WorldList *l, char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
-                       bool backed[WORLDLIST_ROWS])
+                       bool backed[WORLDLIST_ROWS], GameMode modes[WORLDLIST_ROWS])
 {
+    SaveInfo info;
     int i;
 
     for (i = 0; i < WORLDLIST_ROWS && l->top + i < l->count; i++) {
         save_name_read(SAVE_ROOT, s_ids[l->top + i], names[i]);
         backed[i] = save_backup_exists(SAVE_ROOT, s_ids[l->top + i]);
+        modes[i] = save_world_info(SAVE_ROOT, s_ids[l->top + i], &info) ? info.rules.mode
+                                                                         : GAMEMODE_COUNT;
     }
 }
 
@@ -110,6 +114,7 @@ typedef struct {
     SaveSettings kept; /* a delete: the settings, last played world and all */
     char names[WORLDLIST_ROWS][WORLDNAME_SIZE];
     bool backed[WORLDLIST_ROWS];
+    GameMode modes[WORLDLIST_ROWS];
 } Copying;
 
 static Copying s_copying;
@@ -139,7 +144,7 @@ static int copy_world(void *arg)
              : c->kind == JOB_RESTORE ? save_backup_restore(SAVE_ROOT, c->id)
                                       : save_backup_make(SAVE_ROOT, c->id);
 
-    read_names(&c->list, c->names, c->backed); /* RESTORE shown, an old name back */
+    read_names(&c->list, c->names, c->backed, c->modes); /* RESTORE shown, an old name back */
     return ok;
 }
 
@@ -161,7 +166,8 @@ static void copy_start(Note *n, const WorldList *l, const SaveSettings *kept, Jo
  * the thread), the rows' names and backups as it left them, the list and
  * the world played last after a delete, and true. */
 static bool copy_done(Note *n, char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
-                      bool backed[WORLDLIST_ROWS], WorldList *l, SaveSettings *kept)
+                      bool backed[WORLDLIST_ROWS], GameMode modes[WORLDLIST_ROWS],
+                      WorldList *l, SaveSettings *kept)
 {
     int ok;
 
@@ -169,6 +175,7 @@ static bool copy_done(Note *n, char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
         return false;
     memcpy(names, s_copying.names, sizeof s_copying.names);
     memcpy(backed, s_copying.backed, sizeof s_copying.backed);
+    memcpy(modes, s_copying.modes, sizeof s_copying.modes);
     if (s_copying.kind == JOB_DELETE) {
         *l = s_copying.list;
         kept->last = s_copying.kept.last;
@@ -181,11 +188,13 @@ static bool copy_done(Note *n, char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
     return true;
 }
 
-StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, FpsCounter *fps,
-                               u64 *paced)
+StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
+                               FpsCounter *fps, u64 *paced)
 {
     char names[WORLDLIST_ROWS][WORLDNAME_SIZE], asked[WORLDNAME_SIZE];
     bool backed[WORLDLIST_ROWS] = { false }; /* the rows' worlds have a backup */
+    GameMode modes[WORLDLIST_ROWS] = { GAMEMODE_COUNT, GAMEMODE_COUNT, GAMEMODE_COUNT,
+                                       GAMEMODE_COUNT }; /* and their game modes */
     WorldList list;
     Screen screen;
     WorldListAsking asking = WORLDLIST_ASKING_DELETE;
@@ -199,6 +208,7 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
     worldlist_init(&list, count, sel);
     screen = count > 0 ? SCREEN_LIST : SCREEN_NEW;
     *seed = seed_random(svcGetSystemTick());
+    gamerules_new(rules);
     hidSetRepeatParameters(REPEAT_DELAY, REPEAT_EVERY);
     while (aptMainLoop()) {
         u32 down, moved;
@@ -210,7 +220,7 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
         down = hidKeysDown();
         moved = hidKeysDownRepeat();
         if (bgjob_started()) { /* a backup, a restore or a delete: only START, after it */
-            if (copy_done(&note, names, backed, &list, kept)) {
+            if (copy_done(&note, names, backed, modes, &list, kept)) {
                 names_top = list.top; /* read on the thread */
                 if (list.count == 0)
                     screen = SCREEN_NEW; /* the last world was deleted */
@@ -220,7 +230,7 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
         }
         if (down & KEY_START) {
             bgjob_wait();
-            copy_done(&note, names, backed, &list, kept);
+            copy_done(&note, names, backed, modes, &list, kept);
             return START_QUIT;
         }
         if (down & KEY_TOUCH) {
@@ -241,7 +251,7 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
             if (moved & KEY_DDOWN)
                 worldlist_move(&list, 1);
             if (names_top != list.top) {
-                read_names(&list, names, backed);
+                read_names(&list, names, backed, modes);
                 names_top = list.top;
             }
             list.backed_up = list.sel >= list.top && list.sel - list.top < WORLDLIST_ROWS &&
@@ -285,31 +295,38 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
             }
         } else {
             bool back = list.count > 0;
-            NewWorldButton tapped = newworld_button_at(tx, ty, back);
+            NewWorldButton tapped = newworld_button_at(tx, ty, back, rules->mode);
 
             if (back && ((down & KEY_B) || tapped == NEWWORLD_BACK))
                 screen = SCREEN_LIST;
-            else if ((down & KEY_A) || tapped == NEWWORLD_PLAY)
+            else if ((down & KEY_A) || tapped == NEWWORLD_PLAY) {
+                gamerules_settle(rules);
                 return START_NEW;
-            else if ((down & KEY_X) || tapped == NEWWORLD_RANDOM)
+            } else if ((down & KEY_X) || tapped == NEWWORLD_RANDOM)
                 *seed = seed_random(svcGetSystemTick());
             else if ((down & KEY_Y) || tapped == NEWWORLD_TYPE)
                 type_seed(seed);
+            else if ((down & KEY_L) || tapped == NEWWORLD_MODE)
+                rules->mode = gamemode_next(rules->mode);
+            else if (((down & KEY_R) || tapped == NEWWORLD_DEATH) &&
+                     rules->mode == GAMEMODE_SURVIVAL)
+                rules->death = death_next(rules->death);
         }
 
         fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
         if (screen == SCREEN_LIST) {
             if (names_top != list.top) {
-                read_names(&list, names, backed);
+                read_names(&list, names, backed, modes);
                 names_top = list.top;
             }
-            worldlist_draw_bgr8(fb, fh, fw, &list, (const char(*)[WORLDNAME_SIZE])names);
+            worldlist_draw_bgr8(fb, fh, fw, &list, (const char(*)[WORLDNAME_SIZE])names,
+                                modes);
             if (note.text != NULL && osGetTime() < note.until)
                 worldlist_note_draw_bgr8(fb, fh, fw, note.text, note.failed);
         } else if (screen == SCREEN_ASK) {
             worldlist_question_draw_bgr8(fb, fh, fw, asking, asked);
         } else {
-            newworld_draw_bgr8(fb, fh, fw, *seed, list.count > 0);
+            newworld_draw_bgr8(fb, fh, fw, *seed, rules, list.count > 0);
         }
         fps_draw_bgr8(fb, fh, fw, fps->shown);
         gfxFlushBuffers();
@@ -318,6 +335,6 @@ StartChoice start_choose_world(uint32_t *seed, SaveSettings *kept, int *world, F
         frame_end(fps, paced);
     }
     bgjob_wait(); /* the system closing the game */
-    copy_done(&note, names, backed, &list, kept);
+    copy_done(&note, names, backed, modes, &list, kept);
     return START_QUIT;
 }

@@ -8,7 +8,7 @@
 
 /* world.dat version 3 keeps the weather (row 3-06): whether it rains, how
  * long until it turns and the random sequence; version 2 files read with a
- * new world's weather. */
+ * new world's weather. Version 4 (row 5-01) keeps it the same way. */
 
 static void put32le(uint8_t *p, uint32_t v)
 {
@@ -54,10 +54,10 @@ static void test_kept(void)
     SaveInfo in, out;
     uint8_t buf[SAVE_INFO_SIZE];
 
-    CHECK_EQ_INT(SAVE_INFO_SIZE, 59);
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 3); /* version 3 */
+    CHECK_EQ_INT(buf[4], 4); /* version 4 */
     CHECK_EQ_INT(buf[37 + HOTBAR_SLOTS], 1);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.weather.raining, 1);
@@ -129,10 +129,10 @@ static void test_v2(void)
     old[4] = 3; /* version 3 at version 2's size */
     reseal(old, sizeof old);
     CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
-    buf[4] = 2; /* version 2 at version 3's size */
+    buf[4] = 2; /* version 2 at version 4's size */
     reseal(buf, sizeof buf);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 0);
-    for (n = SAVE_INFO_SIZE_V2 + 1; n < SAVE_INFO_SIZE; n++) {
+    for (n = SAVE_INFO_SIZE_V2 + 1; n < SAVE_INFO_SIZE_V3; n++) {
         buf[4] = 3;
         reseal(buf, n);
         CHECK_EQ_INT(save_info_unpack(buf, n, &out), 0);

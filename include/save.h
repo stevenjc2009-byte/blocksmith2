@@ -6,6 +6,7 @@
 #include <stdint.h>
 
 #include "chunk.h"
+#include "gamemode.h"
 #include "hotbar.h"
 #include "weather.h"
 #include "world.h"
@@ -18,8 +19,8 @@
  * Everything lives under one root folder (SAVE_ROOT on the SD card):
  *   settings.dat               the view distance and the world played last
  *   worlds/<n>/world.dat       world n's seed, where the player stands and
- *                              looks, the hotbar, the time of day and
- *                              the weather
+ *                              looks, the hotbar, the time of day, the
+ *                              weather, the game mode and death rule
  *   worlds/<n>/name.dat        world n's name, if it was given one
  *   worlds/<n>/x<cx>z<cz>.chk  chunk (cx, cz) of world n, as it was changed
  *   backups/<n>/               world n's backup (row 2-07): its world.dat,
@@ -48,7 +49,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 59     /* world.dat (version 3, row 3-06) */
+#define SAVE_INFO_SIZE 61     /* world.dat (version 4, row 5-01) */
+#define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
 #define SAVE_INFO_SIZE_V2 50  /* world.dat saved before row 3-06 */
 #define SAVE_INFO_SIZE_V1 46  /* world.dat saved before row 3-02 */
 #define SAVE_SETTINGS_SIZE 17 /* settings.dat */
@@ -65,6 +67,7 @@ typedef struct {
     uint8_t chosen;               /* the chosen slot */
     float daytime;                /* the time of day, 0 .. 1 (sky.h) */
     Weather weather;              /* raining, left and rng are kept (weather.h) */
+    GameRules rules;              /* the game mode and death rule (gamemode.h) */
 } SaveInfo;
 
 /* What settings.dat holds. */
@@ -105,15 +108,18 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 3 (SAVE_INFO_SIZE bytes), version 2
- * (SAVE_INFO_SIZE_V2, saved before row 3-06 with no weather, which reads
- * as a new world's, weather_init()) or version 1 (SAVE_INFO_SIZE_V1, saved
- * before row 3-02 with no time of day either, which reads as
- * SKY_NEW_WORLD). The weather reads as full rain or clear, as it was
- * heading, its clock at 0. False if the size, mark, version or CRC is
- * wrong, a number is not finite, the time of day is not from 0 up to 1,
- * the weather's spell is not over 0 and at most its longest, the
- * chosen slot is past the last, or a slot holds no BLOCK_*. */
+/* Read world.dat's n bytes: version 4 (SAVE_INFO_SIZE bytes), version 3
+ * (SAVE_INFO_SIZE_V3, saved before row 5-01 with no game mode, which reads
+ * as survival with the NORMAL death rule), version 2 (SAVE_INFO_SIZE_V2,
+ * saved before row 3-06 with no weather either, which reads as a new
+ * world's, weather_init()) or version 1 (SAVE_INFO_SIZE_V1, saved before
+ * row 3-02 with no time of day either, which reads as SKY_NEW_WORLD). The
+ * weather reads as full rain or clear, as it was heading, its clock at 0;
+ * the rules as gamerules_settle() leaves them. False if the size, mark,
+ * version or CRC is wrong, a number is not finite, the time of day is not
+ * from 0 up to 1, the weather's spell is not over 0 and at most its
+ * longest, the chosen slot is past the last, a slot holds no BLOCK_*, or
+ * there is no such game mode or death rule. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
@@ -165,6 +171,11 @@ int save_free_id(const char *root);
 
 /* Is world id there with a world.dat that reads? */
 bool save_world_exists(const char *root, int id);
+
+/* World id's world.dat into *info, read as save_world_read() reads it
+ * (row 5-01: the world list shows each world's game mode). False if it
+ * is not there or does not read. */
+bool save_world_info(const char *root, int id, SaveInfo *info);
 
 /* Open world id's folder, making it first if make. Every chunk file in it
  * is noted in sw->saved. False if the folder is not there (or out of

@@ -80,15 +80,20 @@ void test_font(void);
 void test_fps(void);
 void test_settings(void);
 void test_seed(void);
+void test_gamemode(void);
 void test_newworld(void);
+void test_newworld_at(void); /* test_newworld_at.c, called by test_newworld() */
 void test_save(void);
+void test_save_info(void); /* test_save_info.c, called by test_save() */
 void test_save_files(void);
+void test_save_free_id_full(void); /* test_save_world.c, called by test_save_files() */
 void test_save_world(void);
 void test_saveui(void);
 void test_worldname(void);
 void test_save_names(void);
 void test_worldlist(void);
 void test_worldlist_draw(void); /* test_worldlist_draw.c, called by test_worldlist() */
+void test_worldlist_ask(void); /* test_worldlist_ask.c, called by test_worldlist_draw() */
 void test_lidsave(void);
 void test_save_backup(void);
 void test_ao(void);

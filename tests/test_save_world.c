@@ -5,10 +5,12 @@
 
 #ifdef _WIN32
 #include <direct.h>
+#define MAKE_DIR(p) _mkdir(p)
 #define RM_DIR(p) _rmdir(p)
 #else
 #include <sys/stat.h>
 #include <unistd.h>
+#define MAKE_DIR(p) mkdir((p), 0777)
 #define RM_DIR(p) rmdir(p)
 #endif
 
@@ -258,6 +260,25 @@ static void test_world_files(void)
     CHECK_EQ_INT(chunks_equal(world_chunk(&s_w, 0, 0), &s_a), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 0);
     save_world_close(&s_sw);
+    wipe(ROOT);
+}
+
+void test_save_free_id_full(void)
+{
+    char dir[SAVE_PATH_MAX];
+    int id, made = 0;
+
+    wipe(ROOT);
+    CHECK_EQ_INT(save_root_make(ROOT), 1);
+    for (id = 1; id < SAVE_WORLDS_MAX; id++) {
+        snprintf(dir, sizeof dir, ROOT "/worlds/%d", id);
+        made += MAKE_DIR(dir) == 0;
+    }
+    CHECK_EQ_INT(made, SAVE_WORLDS_MAX - 1);
+    CHECK_EQ_INT(save_free_id(ROOT), SAVE_WORLDS_MAX);
+    snprintf(dir, sizeof dir, ROOT "/worlds/%d", SAVE_WORLDS_MAX);
+    CHECK_EQ_INT(MAKE_DIR(dir), 0);
+    CHECK_EQ_INT(save_free_id(ROOT), 0);
     wipe(ROOT);
 }
 
