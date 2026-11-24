@@ -85,6 +85,7 @@ void test_bottom(void);
 void test_recipe(void);
 void test_craft(void);
 void test_craft_draw(void);
+void test_craft_list(void);
 void test_save_life(void);
 void test_use(void);
 void test_save_bag(void);

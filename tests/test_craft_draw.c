@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "craft.h"
+#include "craft_list.h"
 #include "font.h"
 #include "hotbar.h"
 #include "item.h"
@@ -13,7 +14,8 @@
 
 /* Row 5-06: how the crafting grid looks (craft_draw_bgr8()): CRAFT shut
  * and open, the grid's slots and counts, the arrow, what it makes, and the
- * dragged slot's block under the finger. */
+ * dragged slot's block under the finger. Row 5-07: the LIST / GRID button
+ * and the recipe list (craft_list_draw_bgr8()). */
 
 #define BW 320
 #define BH 240
@@ -22,6 +24,7 @@
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
 static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static Bag s_bag;
 
 static const unsigned char *at(const unsigned char *buf, int x, int y)
 {
@@ -58,7 +61,7 @@ static int slot_is(int x0, int y0, int block, int count)
 static void draw(const Craft *c, const Hotbar *hb)
 {
     memset(s_pic, 7, sizeof s_pic);
-    craft_draw_bgr8(s_pic, BW, BH, c, hb, s_atlas);
+    craft_draw_bgr8(s_pic, BW, BH, c, hb, &s_bag, s_atlas);
 }
 
 static int cell_x(int i) { return CRAFT_X0 + (i % CRAFT_SIDE) * P; }
@@ -170,8 +173,75 @@ static void test_dragged(void)
     CHECK_EQ_INT(is_rgb(HOTBAR_X0 + P - 1, HOTBAR_Y0 - 1, 7, 7, 7), 1);
 }
 
+/* The button's box, as a SAVE-grey box with text in white draws it. */
+static int button_is(const char *text)
+{
+    memset(s_ref, 7, sizeof s_ref);
+    bag_rect_bgr8(s_ref, BW, BH, CRAFT_MODE_X, CRAFT_MODE_Y, CRAFT_MODE_W, CRAFT_MODE_H, SAVEUI_R,
+                  SAVEUI_G, SAVEUI_B);
+    font_draw_bgr8(s_ref, BW, BH, CRAFT_MODE_X + (CRAFT_MODE_W - font_text_width(text, 2)) / 2,
+                   CRAFT_MODE_Y + (CRAFT_MODE_H - FONT_H * 2) / 2, text, 2, 255, 255, 255);
+    return unlike_box(CRAFT_MODE_X - 1, CRAFT_MODE_Y - 1, CRAFT_MODE_W + 2, CRAFT_MODE_H + 2) == 0;
+}
+
+static int list_x(int i) { return CRAFT_X0 + (i % CRAFT_LIST_COLS) * P; }
+static int list_y(int i) { return CRAFT_Y0 + (i / CRAFT_LIST_COLS) * P; }
+
+static void test_list_view(void)
+{
+    Craft c;
+    Hotbar hb;
+    int i, pw = CRAFT_LIST_COLS * P, ph = CRAFT_LIST_ROWS * P;
+
+    blocktex_build(s_atlas);
+    hotbar_init(&hb);
+    craft_init(&c);
+    c.open = true;
+    draw(&c, &hb); /* the grid: the button says LIST */
+    CHECK_EQ_INT(button_is("LIST"), 1);
+    /* The list, nothing to make: GRID, the dark panel, the two lines. */
+    for (i = 0; i < HOTBAR_SLOTS; i++) {
+        hb.block[i] = BLOCK_AIR;
+        hb.count[i] = 0;
+    }
+    c.list = true;
+    c.cell[4] = BLOCK_LOG; /* the grid's is not drawn under the list */
+    c.count[4] = 1;
+    draw(&c, &hb);
+    CHECK_EQ_INT(button_is("GRID"), 1);
+    memset(s_ref, 7, sizeof s_ref);
+    bag_rect_bgr8(s_ref, BW, BH, CRAFT_X0 - CRAFT_PAD, CRAFT_Y0 - CRAFT_PAD, pw + 2 * CRAFT_PAD,
+                  ph + 2 * CRAFT_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
+    font_draw_bgr8(s_ref, BW, BH, CRAFT_X0 + (pw - font_text_width("NOTHING", 2)) / 2,
+                   CRAFT_Y0 + (ph / 2 - FONT_H * 2) / 2, "NOTHING", 2, 255, 255, 255);
+    font_draw_bgr8(s_ref, BW, BH, CRAFT_X0 + (pw - font_text_width("TO MAKE", 2)) / 2,
+                   CRAFT_Y0 + ph / 2 + (ph / 2 - FONT_H * 2) / 2, "TO MAKE", 2, 255, 255, 255);
+    CHECK_EQ_INT(unlike_box(CRAFT_X0 - CRAFT_PAD - 1, CRAFT_Y0 - CRAFT_PAD - 1,
+                            pw + 2 * CRAFT_PAD + 2, ph + 2 * CRAFT_PAD + 2), 0);
+    /* A log, two planks, four sand: planks, sticks, sandstone, then empty
+     * slots; still no grid, arrow or made slot. */
+    hb.block[0] = BLOCK_SAND;
+    hb.count[0] = 4;
+    hb.block[5] = BLOCK_PLANKS;
+    hb.count[5] = 2;
+    s_bag.block[26] = BLOCK_DARK_OAK_LOG;
+    s_bag.count[26] = 1;
+    draw(&c, &hb);
+    CHECK_EQ_INT(slot_is(list_x(0), list_y(0), BLOCK_PLANKS, 4), 1);
+    CHECK_EQ_INT(slot_is(list_x(1), list_y(1), ITEM_STICK, 4), 1);
+    CHECK_EQ_INT(slot_is(list_x(2), list_y(2), BLOCK_SANDSTONE, 1), 1);
+    for (i = 3; i < CRAFT_LIST_MAX; i++)
+        CHECK_EQ_INT(slot_is(list_x(i), list_y(i), BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(is_rgb(CRAFT_X0 - 2, CRAFT_Y0 - 2, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
+    CHECK_EQ_INT(is_rgb(CRAFT_X0 + pw + CRAFT_PAD, CRAFT_Y0, 7, 7, 7), 1);
+    CHECK_EQ_INT(is_rgb(CRAFT_X0, CRAFT_Y0 + ph + CRAFT_PAD, 7, 7, 7), 1);
+    bag_init(&s_bag);
+}
+
 void test_craft_draw(void)
 {
+    bag_init(&s_bag);
+    test_list_view();
     test_shut();
     test_open();
     test_dragged();

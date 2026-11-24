@@ -34,4 +34,7 @@ const Recipe *recipe_at(int i);
  * or 0 (NULL) for none. */
 const Recipe *recipe_match(const int grid[CRAFT_CELLS]);
 
+/* Does got (a block or item id) fill a shape cell asking for want? */
+int recipe_fills(int want, int got);
+
 #endif

@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "block.h"
+#include "craft_list.h"
 #include "font.h"
 #include "item.h"
 #include "settings.h"
@@ -16,6 +17,7 @@ void craft_init(Craft *c)
         c->count[i] = 0;
     }
     c->open = false;
+    c->list = false;
     c->drag = CRAFT_NONE;
     c->drag_x = 0;
     c->drag_y = 0;
@@ -113,6 +115,16 @@ bool craft_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y)
     if (!c->open)
         return false;
     c->drag = CRAFT_NONE;
+    if (c->list) {
+        craft_list_press(c, hb, bag, x, y);
+        return true;
+    }
+    if (craft_mode_hit(x, y)) {
+        for (k = 0; k < CRAFT_CELLS; k++)
+            give_back(&c->cell[k], &c->count[k], hb, bag);
+        c->list = true;
+        return true;
+    }
     k = hotbar_slot_at(x, y);
     if (k >= 0) {
         c->drag = k;
@@ -169,7 +181,7 @@ static void arrow(unsigned char *buf, int w, int h)
 }
 
 void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hotbar *hb,
-                     const uint32_t *atlas)
+                     const Bag *bag, const uint32_t *atlas)
 {
     const Recipe *r;
     int i;
@@ -183,6 +195,9 @@ void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hot
     font_draw_bgr8(buf, w, h, CRAFT_TAB_X + (CRAFT_TAB_W - font_text_width("CRAFT", 2)) / 2,
                    CRAFT_TAB_Y + (CRAFT_TAB_H - FONT_H * 2) / 2, "CRAFT", 2, 255, 255, 255);
     if (!c->open)
+        return;
+    craft_list_draw_bgr8(buf, w, h, c, hb, bag, atlas);
+    if (c->list)
         return;
     bag_rect_bgr8(buf, w, h, CRAFT_X0 - CRAFT_PAD, CRAFT_Y0 - CRAFT_PAD,
                   CRAFT_OUT_X + HOTBAR_PITCH - CRAFT_X0 + 2 * CRAFT_PAD,

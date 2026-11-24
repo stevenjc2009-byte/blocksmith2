@@ -35,7 +35,7 @@ static int is_log(int id)
            id == BLOCK_DARK_OAK_LOG || id == BLOCK_JUNGLE_LOG || id == BLOCK_ACACIA_LOG;
 }
 
-static int fills(int want, int got)
+int recipe_fills(int want, int got)
 {
     return want == RECIPE_ANY_LOG ? is_log(got) : want == got;
 }
@@ -47,7 +47,7 @@ static int box_holds(const Recipe *r, const int grid[CRAFT_CELLS], int x0, int y
 
     for (y = 0; y < r->h; y++)
         for (x = 0; x < r->w; x++)
-            if (!fills(r->cell[y * r->w + x], grid[(y0 + y) * CRAFT_SIDE + x0 + x]))
+            if (!recipe_fills(r->cell[y * r->w + x], grid[(y0 + y) * CRAFT_SIDE + x0 + x]))
                 return 0;
     return 1;
 }

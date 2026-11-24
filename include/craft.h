@@ -39,11 +39,12 @@ typedef struct {
     int cell[CRAFT_CELLS];  /* row by row from the top-left; BLOCK_AIR empty */
     int count[CRAFT_CELLS]; /* 0 for an empty slot, else 1 .. STACK_MAX */
     bool open;
+    bool list;          /* the recipe list showing, not the grid (craft_list.h) */
     int drag;           /* the hotbar slot a press began on, or CRAFT_NONE */
     int drag_x, drag_y; /* where the finger was last */
 } Craft;
 
-/* Shut, the grid empty, nothing dragged. */
+/* Shut, the grid empty and showing, nothing dragged. */
 void craft_init(Craft *c);
 
 /* Is (x, y) on CRAFT? */
@@ -59,9 +60,11 @@ bool craft_out_hit(int x, int y);
 const Recipe *craft_recipe(const Craft *c);
 
 /* A press at (x, y): CRAFT opens or shuts the grid (craft_close()); with
- * it open, a hotbar slot starts a drag, a grid slot gives its stack back,
- * the made slot makes (craft_make()). True if the press was the grid's
- * (every press while it is open), false to pass it on. */
+ * it open, LIST gives the grid's items back and shows the recipe list
+ * (craft_list.h, which then takes the presses), a hotbar slot starts a
+ * drag, a grid slot gives its stack back, the made slot makes
+ * (craft_make()). True if the press was the grid's (every press while it
+ * is open), false to pass it on. */
 bool craft_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y);
 
 /* The finger, still down, now at (x, y). */
@@ -85,10 +88,12 @@ void craft_close(Craft *c, Hotbar *hb, Bag *bag);
  * world.dat) as craft_close() would, leaving c as it is. */
 void craft_fold(const Craft *c, Hotbar *hb, Bag *bag);
 
-/* Draw CRAFT, and while open the grid, its counts, the arrow, what it
- * makes and how many, and the dragged slot's block under the finger with
- * a gold frame on the slot it came from. hb gives the dragged block. */
+/* Draw CRAFT, and while open the LIST / GRID button and either the
+ * recipe list (craft_list_draw_bgr8(), from what hb and bag hold) or the
+ * grid, its counts, the arrow, what it makes and how many, and the
+ * dragged slot's block under the finger with a gold frame on the slot it
+ * came from. hb gives the dragged block. */
 void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hotbar *hb,
-                     const uint32_t *atlas);
+                     const Bag *bag, const uint32_t *atlas);
 
 #endif

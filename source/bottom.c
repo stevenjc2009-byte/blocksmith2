@@ -61,7 +61,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);
-            craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->atlas);
+            craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->bag, bp->atlas);
         }
         saveui_draw_bgr8(buf, w, h, msg);
     }

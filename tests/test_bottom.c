@@ -204,7 +204,7 @@ static void test_draw(void)
     hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
     hud_draw_bgr8(s_ref, BW, BH, &p.survival);
     bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
-    craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, s_atlas);
+    craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, &p.bag, s_atlas);
     saveui_draw_bgr8(s_ref, BW, BH, SAVEUI_SAVED);
     fps_draw_bgr8(s_ref, BW, BH, 29);
     CHECK_EQ_INT(unlike(), 0);
