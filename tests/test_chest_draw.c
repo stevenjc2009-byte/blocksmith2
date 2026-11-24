@@ -89,6 +89,7 @@ static void test_shut(void)
     chest_init(&s_c);
     box_init(&s_bs);
     bag_init(&s_bag);
+    box_get(&s_bs, 0, 0, 0); /* a Box where a shut screen's place points */
     draw();
     memset(s_ref, 7, sizeof s_ref);
     CHECK_EQ_INT(unlike_all(), 0); /* shut: nothing */

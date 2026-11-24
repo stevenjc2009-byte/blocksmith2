@@ -365,12 +365,36 @@ static void test_job_store(void)
     save_set_free(&set);
 }
 
+/* Every chunk slot changed at once: the job holds them all and the three
+ * files after them, nothing dropped (SAVE_JOB_FILES). */
+static void test_job_full(void)
+{
+    static SaveJob j;
+    SaveInfo info;
+    SaveSettings set = { 3, 1 };
+    int cx, cz;
+
+    make_info(&info);
+    make_world(ROOT_B);
+    for (cz = 0; cz < WORLD_SLOTS; cz++)
+        for (cx = 0; cx < WORLD_SLOTS; cx++) {
+            world_load(&s_w, cx, cz);
+            world_set(&s_w, cx * CHUNK_SIZE + 1, WORLD_HEIGHT - 1, cz * CHUNK_SIZE + 1, BLOCK_STONE);
+        }
+    save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
+    CHECK_EQ_INT(j.n == WORLD_SLOTS * WORLD_SLOTS + 3 && j.failed == 0, 1);
+    CHECK_EQ_INT(ends_with(j.file[j.n - 1].path, "/settings.dat"), 1);
+    save_job_end(&j, &s_w);
+    save_world_close(&s_sw);
+}
+
 void test_save_job(void)
 {
     test_job_matches_save();
     test_job_write_fails();
     test_job_no_folder();
     test_job_store();
+    test_job_full();
     wipe(ROOT_A);
     wipe(ROOT_B);
 }

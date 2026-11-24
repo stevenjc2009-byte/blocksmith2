@@ -115,6 +115,9 @@ static void test_open_close(void)
     box_get(bs, 0, 0, 0);
     chest_close(c, bs);
     CHECK_EQ_INT(box_at(bs, 0, 0, 0) != NULL, 1);
+    /* Nor does it take a tap, on a slot, CLOSE or BAG. */
+    CHECK_EQ_INT(touch(sx(0), sy(0)) || touch(CLOSE_X, CLOSE_Y) || touch(TAB_X, TAB_Y), 0);
+    CHECK_EQ_INT(c->held == CHEST_NONE && !c->bag_view, 1);
     /* BOX_MAX chests holding things: a new one does not open, an old one
      * does. */
     box_init(bs);
@@ -123,6 +126,13 @@ static void test_open_close(void)
     CHECK_EQ_INT(chest_open(c, bs, 900, 1, 1), 0);
     CHECK_EQ_INT(c->open, 0);
     CHECK_EQ_INT(chest_open(c, bs, 7, 1, 1), 1);
+    /* CLOSE is its box, no wider or taller: a tap just past its right
+     * or bottom edge leaves the chest open; its last corner shuts it. */
+    touch(CHEST_CLOSE_X + CHEST_CLOSE_W, CLOSE_Y);
+    touch(CLOSE_X, CHEST_CLOSE_Y + CHEST_CLOSE_H);
+    CHECK_EQ_INT(c->open, 1);
+    touch(CHEST_CLOSE_X + CHEST_CLOSE_W - 1, CHEST_CLOSE_Y + CHEST_CLOSE_H - 1);
+    CHECK_EQ_INT(c->open, 0);
 }
 
 static void test_gone(void)
@@ -292,8 +302,8 @@ static void test_chest_use(void)
     x = box_get(&s_p.boxes, 5, 6, 7);
     x->block[0] = BLOCK_STONE;
     x->count[0] = 12;
-    x->block[20] = ITEM_STICK;
-    x->count[20] = 3;
+    x->block[26] = ITEM_STICK; /* the last slot too */
+    x->count[26] = 3;
     CHECK_EQ_INT(use_chest_broke(&s_d, &s_p.boxes, &s_p.rules, 5, 6, 7, BLOCK_CHEST_WEST), 2);
     CHECK_EQ_INT(dropped_live(&s_d), 2);
     CHECK_EQ_INT(box_at(&s_p.boxes, 5, 6, 7) == NULL, 1);
