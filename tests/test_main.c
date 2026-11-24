@@ -27,6 +27,7 @@ int main(void)
     test_place();
     test_hotbar();
     test_bag();
+    test_picker();
     test_save_bag();
     test_playsave();
     test_font();

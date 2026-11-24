@@ -242,11 +242,60 @@ static void test_plant(void)
     check_place(&p, 0, 64, 0, FACE_POS_Y, 0, 0, 64, 0, BLOCK_SHORT_GRASS);
 }
 
+/* Row 5-03: a plant (from the creative picker) stands on a solid block
+ * like a torch: not on air, a torch or another plant, not under water;
+ * it does not get in the way, so it may go where the player stands. */
+static void test_plant_placed(void)
+{
+    Player p = player_at(0.5f, 64.0f, 0.5f);
+    RayHit h;
+    int x, y, z;
+
+    flat(63);
+    h = hit_at(3, 63, 3, FACE_POS_Y); /* on the ground */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_POPPY, &x, &y, &z), 1);
+    CHECK_EQ_INT(world_get(&s_w, 3, 64, 3), BLOCK_POPPY);
+    h = hit_at(0, 63, 0, FACE_POS_Y); /* under the feet */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_FERN, &x, &y, &z), 1);
+    CHECK_EQ_INT(world_get(&s_w, 0, 64, 0), BLOCK_FERN);
+    world_set(&s_w, 5, 66, 5, BLOCK_STONE);
+    h = hit_at(5, 66, 5, FACE_NEG_Y); /* under a block, air below */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_DANDELION, &x, &y, &z), 0);
+    CHECK_EQ_INT(world_get(&s_w, 5, 65, 5), BLOCK_AIR);
+    world_set(&s_w, 9, 66, 9, BLOCK_STONE);
+    h = hit_at(9, 66, 9, FACE_POS_X); /* beside a block high up */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_DEAD_BUSH, &x, &y, &z), 0);
+    CHECK_EQ_INT(world_get(&s_w, 10, 66, 9), BLOCK_AIR);
+    world_set(&s_w, 12, 64, 12, BLOCK_TORCH);
+    h = hit_at(12, 64, 12, FACE_POS_Y); /* on a torch */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_POPPY, &x, &y, &z), 0);
+    CHECK_EQ_INT(world_get(&s_w, 12, 65, 12), BLOCK_AIR);
+    world_set(&s_w, 14, 64, 14, BLOCK_SHORT_GRASS);
+    world_set(&s_w, 15, 64, 14, BLOCK_STONE);
+    world_set(&s_w, 15, 65, 14, BLOCK_STONE);
+    h = hit_at(15, 65, 14, FACE_NEG_X); /* over a plant */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_BLUE_ORCHID, &x, &y, &z), 0);
+    CHECK_EQ_INT(world_get(&s_w, 14, 65, 14), BLOCK_AIR);
+    world_set(&s_w, 20, 64, 20, BLOCK_WATER);
+    h = hit_at(20, 63, 20, FACE_POS_Y); /* into water */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_POPPY, &x, &y, &z), 0);
+    CHECK_EQ_INT(world_get(&s_w, 20, 64, 20), BLOCK_WATER);
+    h = hit_at(14, 64, 14, FACE_POS_Y); /* aimed at a plant: takes its place */
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_OXEYE_DAISY, &x, &y, &z), 1);
+    CHECK_EQ_INT(world_get(&s_w, 14, 64, 14), BLOCK_OXEYE_DAISY);
+    /* Plain blocks are as before: water, air below and all. */
+    h = hit_at(20, 63, 20, FACE_POS_Y);
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_SAND, &x, &y, &z), 1);
+    h = hit_at(9, 66, 9, FACE_POS_X);
+    CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_OAK_LEAVES, &x, &y, &z), 1);
+}
+
 void test_place(void)
 {
     test_spot();
     test_rules();
     test_torch();
     test_plant();
+    test_plant_placed();
     test_agrees_with_fits();
 }

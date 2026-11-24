@@ -77,4 +77,11 @@ bool bag_touch(Bag *b, Hotbar *hb, int x, int y);
  * Nothing else is touched. */
 void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_t *atlas);
 
+/* Drawing helpers the picker shares (picker.h, row 5-03): a filled
+ * rectangle rw x rh from (x0, y0), and the 2-pixel gold frame round the
+ * slot at (x0, y0), lying just over the slot's own frame. */
+void bag_rect_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int rw, int rh, int r,
+                   int g, int bl);
+void bag_gold_bgr8(unsigned char *buf, int w, int h, int x0, int y0);
+
 #endif

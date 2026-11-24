@@ -37,6 +37,7 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
+    bool stands = b == BLOCK_TORCH || block_is_plant(b);
 
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in
@@ -52,12 +53,13 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false;
     here = world_get(w, *x, *y, *z);
     /* Row 4-01: a block takes water's place; a torch does not go under water.
-     * Row 4-03: anything takes a plant's place. */
-    if (here != BLOCK_AIR && !block_is_plant(here) && (!block_is_water(here) || b == BLOCK_TORCH))
+     * Row 4-03: anything takes a plant's place. Row 5-03: nor does a plant
+     * (the creative picker hands them out). */
+    if (here != BLOCK_AIR && !block_is_plant(here) && (!block_is_water(here) || stands))
         return false;
     /* A torch stands on a solid block and does not get in the way, so it
-     * may go where the player is (row 3-03). */
-    if (b == BLOCK_TORCH ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z))
+     * may go where the player is (row 3-03); a plant too (row 5-03). */
+    if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z))
         return false;
     world_set(w, *x, *y, *z, b);
     return true;

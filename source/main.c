@@ -17,6 +17,7 @@
 #include "look.h"
 #include "mat4.h"
 #include "meshes.h"
+#include "picker.h"
 #include "player.h"
 #include "playsave.h"
 #include "save.h"
@@ -69,7 +70,9 @@
  * change touches are rebuilt. The bottom screen is grass green with nine
  * block slots along its foot (grass, dirt, stone, then empty); tapping a
  * slot chooses it. BAG, left of SAVE, opens the bag (bag.h, row 5-02): 27
- * more slots above the hotbar, and two taps swap any two slots' blocks.
+ * more slots above the hotbar, and two taps swap any two slots' blocks. In a
+ * creative world it reads BLOCKS and opens the block picker instead
+ * (picker.h, row 5-03): a tap puts a block in the chosen slot.
  * SAVE in its top-right corner saves the world (saveui.h),
  * and so does an autosave every 3 minutes, closing the lid and HOME
  * (lidsave.h); a message says how it went, after the lid or HOME once the
@@ -104,6 +107,7 @@ static Weather s_weather; /* rain and snow (weather.h) */
 static WaterFlow s_flow;   /* flowing water (row 4-04, water_flow.h) */
 static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h) */
 static Bag s_bag;          /* the bag (row 5-02, bag.h) */
+static Picker s_picker;    /* creative's block picker, in the bag's place (row 5-03) */
 
 /* The bottom screen: the settings screen while it is open, else grass green
  * with the hotbar along its foot, the BAG tab (and the bag while open),
@@ -121,7 +125,10 @@ static void draw_bottom(const Hotbar *hb, int fps_shown)
     } else {
         fb_fill_bgr8(fb, fw * fh, 80, 150, 60);
         hotbar_draw_bgr8(fb, fh, fw, hb, s_atlas);
-        bag_draw_bgr8(fb, fh, fw, &s_bag, s_atlas);
+        if (s_rules.mode == GAMEMODE_CREATIVE)
+            picker_draw_bgr8(fb, fh, fw, &s_picker, hb, s_atlas);
+        else
+            bag_draw_bgr8(fb, fh, fw, &s_bag, s_atlas);
         saveui_draw_bgr8(fb, fh, fw, osGetTime() < s_msg_until ? s_msg : SAVEUI_NONE);
     }
     fps_draw_bgr8(fb, fh, fw, fps_shown);
@@ -180,6 +187,7 @@ int main(void)
     blocktex_build(s_atlas);
     hotbar_init(&hotbar);
     bag_init(&s_bag);
+    picker_init(&s_picker);
     settings_init(&s_settings);
     /* The kept settings and the world played last, from the SD card. */
     s_kept.view = s_settings.view;
@@ -322,7 +330,9 @@ int main(void)
                 if (saveui_hit(touch.px, touch.py)) {
                     wanted = true;
                     saved_at = osGetTime();
-                } else if (!bag_touch(&s_bag, &hotbar, touch.px, touch.py)) {
+                } else if (s_rules.mode == GAMEMODE_CREATIVE
+                               ? !picker_touch(&s_picker, &hotbar, touch.px, touch.py)
+                               : !bag_touch(&s_bag, &hotbar, touch.px, touch.py)) {
                     hotbar_tap(&hotbar, touch.px, touch.py);
                 }
             }

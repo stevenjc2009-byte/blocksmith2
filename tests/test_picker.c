@@ -1,0 +1,292 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "bag.h"
+#include "block.h"
+#include "blocktex.h"
+#include "font.h"
+#include "fps.h"
+#include "framebuffer.h"
+#include "hotbar.h"
+#include "picker.h"
+#include "saveui.h"
+#include "settings.h"
+#include "test.h"
+
+/* Row 5-03: the creative block picker behind the BLOCKS tab; a tap puts a
+ * block in the chosen hotbar slot. */
+
+#define BW 320
+#define BH 240
+#define P HOTBAR_PITCH
+#define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
+
+static unsigned char s_pic[BW * BH * 3];
+static unsigned char s_ref[BW * BH * 3];
+static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+
+/* The middle of picker slot s, of hotbar slot k and of page button k. */
+static int sx(int s) { return BAG_X0 + (s % BAG_COLS) * P + P / 2; }
+static int sy(int s) { return BAG_Y0 + (s / BAG_COLS) * P + P / 2; }
+static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }
+static int hy(void) { return HOTBAR_Y0 + P / 2; }
+static int px(int k) { return PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W / 2; }
+static int py(void) { return PICKER_PAGE_Y + PICKER_PAGE_W / 2; }
+
+static void test_list(void)
+{
+    int seen[BLOCK_COUNT] = { 0 };
+    int i, b, ok = 1, waters = 0;
+
+    for (b = 0; b < BLOCK_COUNT; b++)
+        waters += block_is_water(b);
+    CHECK_EQ_INT(waters, WATERS);
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS);
+    CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
+    CHECK_EQ_INT(picker_pages() >= 2, 1);
+    CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
+    CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_COUNT - 1);
+    CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
+    CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
+    CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);
+    /* Every block that can be held, once each, in block.h's order. */
+    for (i = 0; i < picker_count(); i++) {
+        b = picker_block(i);
+        ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b);
+        ok &= i == 0 || b > picker_block(i - 1);
+        if (b > BLOCK_AIR && b < BLOCK_COUNT)
+            seen[b]++;
+    }
+    CHECK_EQ_INT(ok, 1);
+    for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
+        CHECK_EQ_INT(seen[b], block_is_water(b) ? 0 : 1);
+}
+
+static void test_layout(void)
+{
+    int k, last = picker_pages() - 1;
+
+    /* The page buttons: clear of the frame counter and of the tab. */
+    CHECK_EQ_INT(PICKER_PAGE_X0 > FPS_BOX_X + 2 * FPS_PAD + font_text_width("XXXXXX", FPS_SCALE), 1);
+    CHECK_EQ_INT(PICKER_PAGE_X0 + last * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W < BAG_TAB_X, 1);
+    for (k = 0; k <= last; k++) {
+        int x0 = PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP);
+
+        CHECK_EQ_INT(picker_page_at(x0, PICKER_PAGE_Y), k);
+        CHECK_EQ_INT(picker_page_at(x0 + PICKER_PAGE_W - 1, PICKER_PAGE_Y + PICKER_PAGE_W - 1), k);
+        CHECK_EQ_INT(picker_page_at(x0 + PICKER_PAGE_W, PICKER_PAGE_Y + 5), -1); /* the gap */
+        CHECK_EQ_INT(picker_page_at(x0 + 5, PICKER_PAGE_Y - 1), -1);
+        CHECK_EQ_INT(picker_page_at(x0 + 5, PICKER_PAGE_Y + PICKER_PAGE_W), -1);
+    }
+    CHECK_EQ_INT(picker_page_at(PICKER_PAGE_X0 - 1, py()), -1);
+    CHECK_EQ_INT(picker_page_at(px(last + 1), py()), -1);
+    CHECK_EQ_INT(picker_page_at(BAG_TAB_X + 5, BAG_TAB_Y + 5), -1);
+}
+
+static void test_touch(void)
+{
+    Picker pk;
+    Hotbar hb, before;
+
+    picker_init(&pk);
+    hotbar_init(&hb);
+    CHECK_EQ_INT(pk.open == false && pk.page == 0, 1);
+    /* Shut: its place, the page buttons and the hotbar are not its own. */
+    hb.chosen = 2;
+    before = hb;
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(4), sy(4)), 0);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 0);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, hx(0), hy()), 0);
+    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb) == 0 && pk.page == 0 && !pk.open, 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, BAG_TAB_X + 3, BAG_TAB_Y + 3), 1);
+    CHECK_EQ_INT(pk.open, 1);
+    /* A block goes into the chosen slot only; it stays open, the choice too. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(5), sy(5)), 1);
+    CHECK_EQ_INT(hb.block[2], picker_block(5));
+    CHECK_EQ_INT(hb.block[0] == before.block[0] && hb.block[1] == before.block[1], 1);
+    CHECK_EQ_INT(hb.block[3] == before.block[3] && hb.block[8] == before.block[8], 1);
+    CHECK_EQ_INT(hb.chosen == 2 && pk.open, 1);
+    /* The hotbar still chooses (left to hotbar_tap()). */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, hx(6), hy()), 0);
+    hb.chosen = 6;
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(26), sy(26)), 1);
+    CHECK_EQ_INT(hb.block[6], picker_block(26));
+    CHECK_EQ_INT(hb.block[2], picker_block(5));
+    /* The same block may be in two slots: nothing is used up. */
+    hb.chosen = 7;
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(5), sy(5)), 1);
+    CHECK_EQ_INT(hb.block[7] == picker_block(5) && hb.block[2] == picker_block(5), 1);
+    /* Page 2: its first slot is block 27; past the last block, nothing. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 1);
+    CHECK_EQ_INT(pk.page, 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(0), sy(0)), 1);
+    CHECK_EQ_INT(hb.block[7], picker_block(PICKER_PER_PAGE));
+    before = hb;
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(PICKER_PER_PAGE - 1), sy(PICKER_PER_PAGE - 1)), 1);
+    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb), 0);
+    /* Somewhere that is nothing: not its tap. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, 160, 60), 0);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(0), py()), 1);
+    CHECK_EQ_INT(pk.page, 0);
+    /* The tab shuts it; the page is kept for next time. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, BAG_TAB_X + BAG_TAB_W - 2, BAG_TAB_Y + BAG_TAB_H - 2), 1);
+    CHECK_EQ_INT(!pk.open && pk.page == 1, 1);
+    before = hb;
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(0), sy(0)), 0);
+    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb), 0);
+}
+
+static void rect(unsigned char *buf, int x0, int y0, int w, int h, int r, int g, int b)
+{
+    int x, y;
+
+    for (y = y0; y < y0 + h; y++)
+        for (x = x0; x < x0 + w; x++)
+            fb_put_bgr8(buf, BW, BH, x, y, (unsigned char)r, (unsigned char)g, (unsigned char)b);
+}
+
+/* The 2-pixel gold frame round the slot at (x0, y0), pixel by pixel. */
+static void gold_frame(unsigned char *buf, int x0, int y0)
+{
+    int x, y;
+
+    for (y = y0 - 1; y <= y0 + P; y++)
+        for (x = x0 - 1; x <= x0 + P; x++)
+            if (x <= x0 || x >= x0 + P - 1 || y <= y0 || y >= y0 + P - 1)
+                fb_put_bgr8(buf, BW, BH, x, y, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+}
+
+/* The picture the picker should leave over the green fill and the hotbar. */
+static void expect(const Picker *pk, const Hotbar *hb)
+{
+    int s, k, b;
+    char d[2] = { 0, 0 };
+
+    fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
+    hotbar_draw_bgr8(s_ref, BW, BH, hb, s_atlas);
+    if (pk->open)
+        rect(s_ref, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B);
+    else
+        rect(s_ref, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+    font_draw_bgr8(s_ref, BW, BH, BAG_TAB_X + (BAG_TAB_W - font_text_width("BLOCKS", 2)) / 2,
+                   BAG_TAB_Y + (BAG_TAB_H - FONT_H * 2) / 2, "BLOCKS", 2, 255, 255, 255);
+    if (!pk->open)
+        return;
+    rect(s_ref, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, BAG_COLS * P + 2 * BAG_PAD,
+         BAG_ROWS * P + 2 * BAG_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
+    for (s = 0; s < PICKER_PER_PAGE; s++)
+        hotbar_slot_draw_bgr8(s_ref, BW, BH, BAG_X0 + (s % BAG_COLS) * P, BAG_Y0 + (s / BAG_COLS) * P,
+                              picker_block(pk->page * PICKER_PER_PAGE + s), s_atlas);
+    for (s = 0; s < PICKER_PER_PAGE; s++) {
+        b = picker_block(pk->page * PICKER_PER_PAGE + s);
+        if (b != BLOCK_AIR && b == hb->block[hb->chosen])
+            gold_frame(s_ref, BAG_X0 + (s % BAG_COLS) * P, BAG_Y0 + (s / BAG_COLS) * P);
+    }
+    for (k = 0; k < picker_pages(); k++) {
+        int x0 = PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP);
+
+        if (k == pk->page)
+            rect(s_ref, x0, PICKER_PAGE_Y, PICKER_PAGE_W, PICKER_PAGE_W, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B);
+        else
+            rect(s_ref, x0, PICKER_PAGE_Y, PICKER_PAGE_W, PICKER_PAGE_W, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+        d[0] = (char)('1' + k);
+        font_draw_bgr8(s_ref, BW, BH, x0 + (PICKER_PAGE_W - font_text_width(d, 2)) / 2,
+                       PICKER_PAGE_Y + (PICKER_PAGE_W - FONT_H * 2) / 2, d, 2, 255, 255, 255);
+    }
+}
+
+/* Pixels of s_pic unlike s_ref. */
+static int unlike(void)
+{
+    int i, n = 0;
+
+    for (i = 0; i < BW * BH; i++)
+        n += memcmp(s_pic + 3 * i, s_ref + 3 * i, 3) != 0;
+    return n;
+}
+
+static int is_rgb(int x, int y, int r, int g, int b)
+{
+    const unsigned char *p = &s_pic[(x * BH + (BH - 1 - y)) * 3];
+
+    return p[0] == b && p[1] == g && p[2] == r;
+}
+
+static void draw(const Picker *pk, const Hotbar *hb)
+{
+    fb_fill_bgr8(s_pic, BW * BH, 80, 150, 60);
+    hotbar_draw_bgr8(s_pic, BW, BH, hb, s_atlas);
+    picker_draw_bgr8(s_pic, BW, BH, pk, hb, s_atlas);
+    expect(pk, hb);
+}
+
+/* Gold pixels in the frame spot of picker slot s. */
+static int gold_at(int s)
+{
+    int x0 = BAG_X0 + (s % BAG_COLS) * P, y0 = BAG_Y0 + (s / BAG_COLS) * P;
+
+    return is_rgb(x0 - 1, y0 - 1, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B) &&
+           is_rgb(x0 + P, y0 + P, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+}
+
+static void test_draw(void)
+{
+    Picker pk;
+    Hotbar hb;
+    int white = 0, x, y;
+
+    blocktex_build(s_atlas);
+    hotbar_init(&hb);
+    picker_init(&pk);
+    /* Shut: the tab alone, grey, BLOCKS in white. */
+    draw(&pk, &hb);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(is_rgb(BAG_TAB_X, BAG_TAB_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    for (y = BAG_TAB_Y; y < BAG_TAB_Y + BAG_TAB_H; y++)
+        for (x = BAG_TAB_X; x < BAG_TAB_X + BAG_TAB_W; x++)
+            white += is_rgb(x, y, 255, 255, 255);
+    CHECK_EQ_INT(white > 100, 1); /* six letters, not BAG's three */
+    CHECK_EQ_INT(is_rgb(sx(0), sy(0), 80, 150, 60), 1);
+    CHECK_EQ_INT(is_rgb(px(0), PICKER_PAGE_Y + 1, 80, 150, 60), 1);
+    /* Open on page 1, grass chosen: the gold frame round grass, slot 0. */
+    pk.open = true;
+    draw(&pk, &hb);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(is_rgb(BAG_TAB_X, BAG_TAB_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
+    CHECK_EQ_INT(is_rgb(BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
+    CHECK_EQ_INT(gold_at(0), 1);
+    CHECK_EQ_INT(gold_at(1), 0);
+    CHECK_EQ_INT(is_rgb(px(0) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
+    CHECK_EQ_INT(is_rgb(px(1) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    /* The torch chosen: its frame moves to slot 3. */
+    hb.chosen = 3;
+    draw(&pk, &hb);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(gold_at(3) && !gold_at(0), 1);
+    /* Page 2: its blocks, the empty slots after them, no frame; button 2 lit. */
+    pk.page = 1;
+    hb.chosen = 0;
+    hb.block[0] = picker_block(PICKER_PER_PAGE + 2);
+    draw(&pk, &hb);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(gold_at(2) && !gold_at(0), 1);
+    CHECK_EQ_INT(is_rgb(px(1) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
+    CHECK_EQ_INT(is_rgb(px(0) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    /* An empty chosen slot: no frame anywhere, not even round page 2's
+     * empty slots (air is not in the picker). */
+    hb.block[0] = BLOCK_AIR;
+    pk.page = 1;
+    draw(&pk, &hb);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(gold_at(0) || gold_at(1) || gold_at(26), 0);
+}
+
+void test_picker(void)
+{
+    test_list();
+    test_layout();
+    test_touch();
+    test_draw();
+}

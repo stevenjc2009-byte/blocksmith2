@@ -77,6 +77,7 @@ void test_break(void);
 void test_place(void);
 void test_hotbar(void);
 void test_bag(void);
+void test_picker(void);
 void test_save_bag(void);
 void test_playsave(void);
 void test_font(void);

@@ -91,8 +91,10 @@ static long want(const Hotbar *hb, int x, int y)
             int t = block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
             int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x - x0 - 1) / 2;
             int ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y - Y0 - 1) / 2;
+            uint32_t c = s_atlas[ty * BLOCKTEX_SIZE + tx];
 
-            return (long)(s_atlas[ty * BLOCKTEX_SIZE + tx] >> 8);
+            /* Row 5-03: where a plant is see-through, the slot's grey. */
+            return (c & 0xFF) < 0x80 ? 0x3C3C3C : (long)(c >> 8);
         }
     }
     return -1;
@@ -114,6 +116,7 @@ static void test_draw(void)
     blocktex_build(s_atlas);
     hotbar_init(&hb);
     hb.block[6] = BLOCK_STONE; /* a filled slot after an empty one */
+    hb.block[7] = BLOCK_POPPY; /* row 5-03: a plant, see-through round it */
     for (c = 0; c < HOTBAR_SLOTS; c++) {
         int wrong = 0, white = 0, left = 0;
 
@@ -152,6 +155,9 @@ static void test_draw(void)
         CHECK_EQ_INT(tg > tr, 1);
         CHECK_EQ_INT(br > bg, 1);
         CHECK_EQ_INT(sr - sg < 16 && sg - sr < 16 && sg - sb < 16 && sb - sg < 16, 1);
+        /* Row 5-03: the poppy's slot is grey in its top-left corner, not
+         * black (the plant is see-through there). */
+        CHECK_EQ_INT(seen(X0 + 7 * P + 3, Y0 + 3), 0x3C3C3C);
     }
 }
 

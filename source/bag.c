@@ -76,8 +76,8 @@ bool bag_touch(Bag *b, Hotbar *hb, int x, int y)
     return true;
 }
 
-static void rect(unsigned char *buf, int w, int h, int x0, int y0, int rw, int rh, int r, int g,
-                 int bl)
+void bag_rect_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int rw, int rh, int r,
+                   int g, int bl)
 {
     int x, y;
 
@@ -88,14 +88,14 @@ static void rect(unsigned char *buf, int w, int h, int x0, int y0, int rw, int r
 
 /* The gold frame round the slot at (x0, y0): 2 pixels thick, lying just
  * over the slot's own frame like the hotbar's chosen one. */
-static void gold(unsigned char *buf, int w, int h, int x0, int y0)
+void bag_gold_bgr8(unsigned char *buf, int w, int h, int x0, int y0)
 {
     int n = HOTBAR_PITCH + 2;
 
-    rect(buf, w, h, x0 - 1, y0 - 1, n, 2, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-    rect(buf, w, h, x0 - 1, y0 + n - 3, n, 2, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-    rect(buf, w, h, x0 - 1, y0 - 1, 2, n, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-    rect(buf, w, h, x0 + n - 3, y0 - 1, 2, n, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+    bag_rect_bgr8(buf, w, h, x0 - 1, y0 - 1, n, 2, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+    bag_rect_bgr8(buf, w, h, x0 - 1, y0 + n - 3, n, 2, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+    bag_rect_bgr8(buf, w, h, x0 - 1, y0 - 1, 2, n, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+    bag_rect_bgr8(buf, w, h, x0 + n - 3, y0 - 1, 2, n, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
 }
 
 void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_t *atlas)
@@ -103,22 +103,22 @@ void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_
     int s;
 
     if (b->open)
-        rect(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, BAG_OPEN_R, BAG_OPEN_G,
+        bag_rect_bgr8(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, BAG_OPEN_R, BAG_OPEN_G,
              BAG_OPEN_B);
     else
-        rect(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+        bag_rect_bgr8(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, SAVEUI_R, SAVEUI_G, SAVEUI_B);
     font_draw_bgr8(buf, w, h, BAG_TAB_X + (BAG_TAB_W - font_text_width("BAG", 2)) / 2,
                    BAG_TAB_Y + (BAG_TAB_H - FONT_H * 2) / 2, "BAG", 2, 255, 255, 255);
     if (!b->open)
         return;
-    rect(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD,
+    bag_rect_bgr8(buf, w, h, BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, BAG_COLS * HOTBAR_PITCH + 2 * BAG_PAD,
          BAG_ROWS * HOTBAR_PITCH + 2 * BAG_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     for (s = 0; s < BAG_SLOTS; s++)
         hotbar_slot_draw_bgr8(buf, w, h, BAG_X0 + (s % BAG_COLS) * HOTBAR_PITCH,
                               BAG_Y0 + (s / BAG_COLS) * HOTBAR_PITCH, b->block[s], atlas);
     if (b->held >= BAG_SLOTS)
-        gold(buf, w, h, HOTBAR_X0 + (b->held - BAG_SLOTS) * HOTBAR_PITCH, HOTBAR_Y0);
+        bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (b->held - BAG_SLOTS) * HOTBAR_PITCH, HOTBAR_Y0);
     else if (b->held >= 0)
-        gold(buf, w, h, BAG_X0 + (b->held % BAG_COLS) * HOTBAR_PITCH,
+        bag_gold_bgr8(buf, w, h, BAG_X0 + (b->held % BAG_COLS) * HOTBAR_PITCH,
              BAG_Y0 + (b->held / BAG_COLS) * HOTBAR_PITCH);
 }

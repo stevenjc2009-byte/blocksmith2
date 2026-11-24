@@ -106,8 +106,11 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
                 int ty = (tile / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + v / 2;
                 uint32_t c = atlas[ty * BLOCKTEX_SIZE + tx]; /* 0xRRGGBBAA */
 
-                fb_put_bgr8(buf, w, h, x0 + u, y0 + v, (unsigned char)(c >> 24),
-                            (unsigned char)(c >> 16), (unsigned char)(c >> 8));
+                if ((c & 0xFF) < 0x80) /* a plant's see-through part (row 5-03) */
+                    fb_put_bgr8(buf, w, h, x0 + u, y0 + v, EMPTY_GREY, EMPTY_GREY, EMPTY_GREY);
+                else
+                    fb_put_bgr8(buf, w, h, x0 + u, y0 + v, (unsigned char)(c >> 24),
+                                (unsigned char)(c >> 16), (unsigned char)(c >> 8));
             }
         }
 }
