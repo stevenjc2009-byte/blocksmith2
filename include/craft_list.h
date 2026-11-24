@@ -21,18 +21,25 @@
  * (so the block in hand goes last), and what it makes is given
  * (item_give_n()); nothing happens unless there is room for all of it
  * once the ingredients are gone. A hotbar tap chooses that slot. CRAFT
- * remembers which of the two was showing. The list holds one page,
- * CRAFT_LIST_MAX slots in rows of five over the grid's place; a test
- * fails once recipe.c holds more recipes than that, so the list gets a
- * second page before any recipe could go missing from it. */
+ * remembers which of the two was showing. A page of the list is
+ * CRAFT_LIST_MAX slots in rows of five over the grid's place. Row 5-10's
+ * bed made sixteen recipes, so a list longer than a page shows a MORE
+ * button under the LIST / GRID one, which turns to the next page; on the
+ * last it reads BACK and turns to the first. A test fails once recipe.c
+ * holds more recipes than CRAFT_LIST_PAGES pages, so the list grows
+ * before any recipe could go missing from it. */
 
 #define CRAFT_LIST_COLS 5
 #define CRAFT_LIST_ROWS CRAFT_SIDE
-#define CRAFT_LIST_MAX (CRAFT_LIST_COLS * CRAFT_LIST_ROWS) /* 15 */
+#define CRAFT_LIST_MAX (CRAFT_LIST_COLS * CRAFT_LIST_ROWS) /* 15: one page */
+#define CRAFT_LIST_PAGES 2
+#define CRAFT_LIST_ALL (CRAFT_LIST_MAX * CRAFT_LIST_PAGES)
 #define CRAFT_MODE_X HOTBAR_X0 /* 7: the LIST / GRID button, left of the grid */
 #define CRAFT_MODE_Y CRAFT_Y0  /* 90 */
 #define CRAFT_MODE_W 60
 #define CRAFT_MODE_H SAVEUI_HEIGHT
+#define CRAFT_PAGE_X CRAFT_MODE_X /* the MORE / BACK button, under it */
+#define CRAFT_PAGE_Y (CRAFT_MODE_Y + CRAFT_MODE_H + 6) /* 124 */
 
 /* Do the hotbar and bag hold all r needs (one of each shape cell that is
  * not BLOCK_AIR; RECIPE_ANY_LOG takes any log)? */
@@ -51,12 +58,22 @@ bool craft_list_make(const Recipe *r, Hotbar *hb, Bag *bag);
 /* Is (x, y) on the LIST / GRID button? */
 bool craft_mode_hit(int x, int y);
 
-/* The list slot under (x, y), 0 .. CRAFT_LIST_MAX - 1, or -1 for none. */
+/* Is (x, y) on the MORE / BACK button (CRAFT_MODE_W by CRAFT_MODE_H at
+ * CRAFT_PAGE_X, CRAFT_PAGE_Y; there only while the list runs past a
+ * page)? */
+bool craft_page_hit(int x, int y);
+
+/* The page showing of a list n long: c->page while that page holds some
+ * of it, else the first (0). */
+int craft_list_page(const Craft *c, int n);
+
+/* The list slot under (x, y), 0 .. CRAFT_LIST_MAX - 1 on the page
+ * showing, or -1 for none. */
 int craft_list_at(int x, int y);
 
 /* A press at (x, y) while the list shows (CRAFT open, c->list): the
- * button swaps to the grid, a list slot makes its recipe, a hotbar slot is
- * chosen. Anything else does nothing. */
+ * button swaps to the grid, MORE / BACK turns the page, a list slot makes
+ * its recipe, a hotbar slot is chosen. Anything else does nothing. */
 void craft_list_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y);
 
 /* Draw the button (both views, CRAFT open) and, with c->list, the list:

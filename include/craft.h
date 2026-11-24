@@ -47,6 +47,7 @@ typedef struct {
     int count[CRAFT_CELLS]; /* 0 for an empty slot, else 1 .. STACK_MAX */
     bool open;
     bool list;          /* the recipe list showing, not the grid (craft_list.h) */
+    int page;           /* the list's page (row 5-10), 0 up */
     int drag;           /* the hotbar slot a press began on, or CRAFT_NONE */
     int drag_x, drag_y; /* where the finger was last */
     bool table;         /* opened from a crafting table (row 5-09): the whole 3 by 3 */

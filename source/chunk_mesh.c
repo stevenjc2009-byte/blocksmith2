@@ -253,6 +253,10 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
                     n += MESH_DOOR_FACES;
                     continue;
                 }
+                if (block_is_bed(b)) {
+                    n += MESH_BED_FACES;
+                    continue;
+                }
                 for (f = 0; f < FACE_COUNT; f++)
                     n += !pad_hides(p[k_pad_step[f]], s_solid[b]);
             }
@@ -310,6 +314,13 @@ int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
                         return -1;
                     n += mesh_door(out + n, ox + (float)x, (float)y, oz + (float)z, b, false,
                                    lit ? s_bright[light_level(x, y, z)] : 0.0f);
+                    continue;
+                }
+                if (block_is_bed(b)) { /* a low box over the cell (row 5-10) */
+                    if (n + MESH_BED_VERTS > max_verts)
+                        return -1;
+                    n += mesh_bed(out + n, ox + (float)x, (float)y, oz + (float)z, b,
+                                  lit ? s_bright[light_level(x, y, z)] : 0.0f);
                     continue;
                 }
                 for (f = 0; f < FACE_COUNT; f++) {

@@ -8,7 +8,8 @@
  *
  * A recipe is a shape, w across and h down (1 to 3 each), of what each
  * cell must hold: a block or item id (block.h, item.h), BLOCK_AIR for a
- * cell that must stay empty, or RECIPE_ANY_LOG for any of the six logs.
+ * cell that must stay empty, RECIPE_ANY_LOG for any of the six logs, or
+ * RECIPE_ANY_FLOWER for any of the four flowers (row 5-10).
  * The grid matches when the cells that hold something fit inside a w by h
  * box anywhere in it, every cell of the box holds what the shape says,
  * and nothing lies outside the box; a shape turned left to right matches
@@ -18,6 +19,7 @@
 #define CRAFT_SIDE 3
 #define CRAFT_CELLS (CRAFT_SIDE * CRAFT_SIDE)
 #define RECIPE_ANY_LOG (-2) /* a shape cell any log fills (block_is_log()) */
+#define RECIPE_ANY_FLOWER (-3) /* one a dandelion, poppy, oxeye daisy or blue orchid fills */
 
 typedef struct {
     int w, h;

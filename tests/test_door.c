@@ -40,7 +40,7 @@ static void door_ids(void)
 
     CHECK_EQ_INT(BLOCK_DOOR, BLOCK_LADDER_NORTH + 1); /* saved ids: only ever at the end */
     CHECK_EQ_INT(BLOCK_DOOR_END, BLOCK_DOOR + 15);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_DOOR_END + 1);
+    CHECK_EQ_INT(BLOCK_BED, BLOCK_DOOR_END + 1); /* row 5-10: the bed's after it */
     for (b = -2; b < BLOCK_COUNT + 3; b++) {
         int door = b >= BLOCK_DOOR && b <= BLOCK_DOOR_END, k = b - BLOCK_DOOR;
 
@@ -265,7 +265,7 @@ static void door_recipe(void)
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_DOOR && r->n == 3, 1);
     }
-    CHECK_EQ_INT(recipe_at(recipe_count() - 1) == r, 1); /* the last: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 2) == r, 1); /* the bed's after it: no index moves */
     for (i = 0; i < CRAFT_CELLS; i++) /* 3 wide, 2 high: not a door */
         g[i] = i < 6 ? BLOCK_PLANKS : BLOCK_AIR;
     r = recipe_match(g);

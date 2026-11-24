@@ -19,6 +19,7 @@ void craft_init(Craft *c)
     }
     c->open = false;
     c->list = false;
+    c->page = 0;
     c->drag = CRAFT_NONE;
     c->drag_x = 0;
     c->drag_y = 0;
@@ -170,6 +171,7 @@ bool craft_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y)
         for (k = 0; k < CRAFT_CELLS; k++)
             give_back(&c->cell[k], &c->count[k], hb, bag);
         c->list = true;
+        c->page = 0;
         return true;
     }
     k = hotbar_slot_at(x, y);

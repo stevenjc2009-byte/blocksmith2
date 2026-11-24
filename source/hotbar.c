@@ -118,6 +118,7 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
 {
     int tile = item_is(block)         ? item_tile(block)
                : block_is_door(block) ? TILE_DOOR_ICON /* row 5-10: the whole door */
+               : block_is_bed(block)  ? TILE_BED_ICON  /* and the whole bed */
                                       : block_face_tile(block, FACE_POS_X);
     int u, v;
 

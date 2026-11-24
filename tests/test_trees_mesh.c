@@ -75,13 +75,15 @@ static void test_alpha(void)
                 clear += a < ALPHA_TEST_REF;
                 solid += a >= ALPHA_TEST_REF;
                 if ((t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL) || t == TILE_CHARCOAL ||
-                    t == TILE_GLASS || t == TILE_LADDER || t == TILE_DOOR_TOP || t == TILE_DOOR_ICON)
+                    t == TILE_GLASS || t == TILE_LADDER || t == TILE_DOOR_TOP || t == TILE_DOOR_ICON ||
+                    t == TILE_BED_SIDE || t == TILE_BED_ICON)
                     bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
             }
         if (t == TILE_DOOR_TOP) { /* row 5-10: the door's two windows, 4 by 5 texels each */
             bad += clear != 40;
         } else if ((t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL) || t == TILE_CHARCOAL ||
-            t == TILE_GLASS || t == TILE_LADDER || t == TILE_DOOR_ICON) { /* a plant, an item, glass or a ladder (5-10): some picture, mostly see-through */
+            t == TILE_GLASS || t == TILE_LADDER || t == TILE_DOOR_ICON || t == TILE_BED_SIDE || t == TILE_BED_ICON) {
+            /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */
             bad += clear != 0;

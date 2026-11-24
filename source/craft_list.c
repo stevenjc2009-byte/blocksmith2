@@ -85,6 +85,24 @@ bool craft_mode_hit(int x, int y)
            y < CRAFT_MODE_Y + CRAFT_MODE_H;
 }
 
+bool craft_page_hit(int x, int y)
+{
+    return x >= CRAFT_PAGE_X && x < CRAFT_PAGE_X + CRAFT_MODE_W && y >= CRAFT_PAGE_Y &&
+           y < CRAFT_PAGE_Y + CRAFT_MODE_H;
+}
+
+int craft_list_page(const Craft *c, int n)
+{
+    return c->page > 0 && c->page < CRAFT_LIST_PAGES && c->page * CRAFT_LIST_MAX < n ? c->page : 0;
+}
+
+/* The page MORE / BACK turns to from page, for a list n long: the next
+ * one if it holds some of the list, else the first. */
+static int next_page(int page, int n)
+{
+    return page + 1 < CRAFT_LIST_PAGES && (page + 1) * CRAFT_LIST_MAX < n ? page + 1 : 0;
+}
+
 int craft_list_at(int x, int y)
 {
     if (x < CRAFT_X0 || x >= CRAFT_X0 + CRAFT_LIST_COLS * HOTBAR_PITCH || y < CRAFT_Y0 ||
@@ -95,16 +113,18 @@ int craft_list_at(int x, int y)
 
 void craft_list_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y)
 {
-    const Recipe *list[CRAFT_LIST_MAX];
-    int k, n;
+    const Recipe *list[CRAFT_LIST_ALL];
+    int n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_ALL), page = craft_list_page(c, n), k;
 
     if (craft_mode_hit(x, y)) {
         c->list = false;
+    } else if (n > CRAFT_LIST_MAX && craft_page_hit(x, y)) { /* row 5-10 */
+        c->page = next_page(page, n);
     } else if ((k = hotbar_slot_at(x, y)) >= 0) {
         hb->chosen = k;
     } else if ((k = craft_list_at(x, y)) >= 0) {
-        n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_MAX);
-        if (k < n && k < CRAFT_LIST_MAX)
+        k += page * CRAFT_LIST_MAX;
+        if (k < n && k < CRAFT_LIST_ALL)
             craft_list_make(list[k], hb, bag);
     }
 }
@@ -120,8 +140,8 @@ static void label(unsigned char *buf, int w, int h, int x0, int y0, int bw, int 
 void craft_list_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hotbar *hb,
                           const Bag *bag, const uint32_t *atlas)
 {
-    const Recipe *list[CRAFT_LIST_MAX];
-    int i, n, pw = CRAFT_LIST_COLS * HOTBAR_PITCH, ph = CRAFT_LIST_ROWS * HOTBAR_PITCH;
+    const Recipe *list[CRAFT_LIST_ALL];
+    int i, n, page, pw = CRAFT_LIST_COLS * HOTBAR_PITCH, ph = CRAFT_LIST_ROWS * HOTBAR_PITCH;
 
     bag_rect_bgr8(buf, w, h, CRAFT_MODE_X, CRAFT_MODE_Y, CRAFT_MODE_W, CRAFT_MODE_H, SAVEUI_R,
                   SAVEUI_G, SAVEUI_B);
@@ -131,7 +151,14 @@ void craft_list_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, cons
         return;
     bag_rect_bgr8(buf, w, h, CRAFT_X0 - CRAFT_PAD, CRAFT_Y0 - CRAFT_PAD, pw + 2 * CRAFT_PAD,
                   ph + 2 * CRAFT_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_MAX);
+    n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_ALL);
+    page = craft_list_page(c, n);
+    if (n > CRAFT_LIST_MAX) { /* row 5-10: more than a page */
+        bag_rect_bgr8(buf, w, h, CRAFT_PAGE_X, CRAFT_PAGE_Y, CRAFT_MODE_W, CRAFT_MODE_H, SAVEUI_R,
+                      SAVEUI_G, SAVEUI_B);
+        label(buf, w, h, CRAFT_PAGE_X, CRAFT_PAGE_Y, CRAFT_MODE_W, CRAFT_MODE_H,
+              next_page(page, n) > page ? "MORE" : "BACK");
+    }
     if (n == 0) {
         label(buf, w, h, CRAFT_X0, CRAFT_Y0, pw, ph / 2, "NOTHING");
         label(buf, w, h, CRAFT_X0, CRAFT_Y0 + ph / 2, pw, ph / 2, "TO MAKE");
@@ -140,9 +167,10 @@ void craft_list_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, cons
     for (i = 0; i < CRAFT_LIST_MAX; i++) {
         int x0 = CRAFT_X0 + (i % CRAFT_LIST_COLS) * HOTBAR_PITCH;
         int y0 = CRAFT_Y0 + (i / CRAFT_LIST_COLS) * HOTBAR_PITCH;
+        int k = page * CRAFT_LIST_MAX + i;
 
-        hotbar_slot_draw_bgr8(buf, w, h, x0, y0, i < n ? list[i]->out : BLOCK_AIR, atlas);
-        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, i < n ? list[i]->out : BLOCK_AIR,
-                               i < n ? list[i]->n : 0);
+        hotbar_slot_draw_bgr8(buf, w, h, x0, y0, k < n ? list[k]->out : BLOCK_AIR, atlas);
+        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, k < n ? list[k]->out : BLOCK_AIR,
+                               k < n ? list[k]->n : 0);
     }
 }

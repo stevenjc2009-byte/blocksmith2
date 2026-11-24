@@ -118,6 +118,11 @@ int block_face_tile(int block, int face)
     default:
         if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
             return block_door_upper(block) ? TILE_DOOR_TOP : TILE_DOOR_LOW;
+        if (block_is_bed(block)) { /* row 5-10: blanket (and pillow) on top, planks under */
+            if (face == FACE_POS_Y)
+                return block_bed_head(block) ? TILE_BED_TOP_HEAD : TILE_BED_TOP_FOOT;
+            return face == FACE_NEG_Y ? TILE_PLANKS : TILE_BED_SIDE;
+        }
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
         return -1; /* air, or not a block */
@@ -145,7 +150,7 @@ int block_turned(int block, float yaw)
      * looking north it is to +z, one round from +x. */
     int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
 
-    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR)
+    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR && block != BLOCK_BED)
         return block;
     return block + ((look + 1) & 3);
 }
@@ -156,6 +161,8 @@ int block_unturned(int block)
         return BLOCK_LADDER; /* row 5-10 */
     if (block_is_door(block))
         return BLOCK_DOOR;
+    if (block_is_bed(block))
+        return BLOCK_BED;
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 
@@ -181,6 +188,15 @@ int block_door_face(int block)
     if (!block_is_door(block))
         return -1;
     return k_front[block_door_open(block) ? (k + 1) & 3 : k];
+}
+
+int block_bed_face(int block)
+{
+    int f = k_front[(block - BLOCK_BED) & 3];
+
+    if (!block_is_bed(block))
+        return -1;
+    return block_bed_head(block) ? f : (f ^ 1); /* FACE_* pairs: the other way is f ^ 1 */
 }
 
 bool block_is_water(int block)

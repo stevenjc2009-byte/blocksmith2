@@ -1,7 +1,7 @@
 #include "blocktex_internal.h"
 
 /* The tiles of row 5-10's blocks (kickoff P-5), drawn in code like the
- * rest: glass, the ladder and the door. */
+ * rest: glass, the ladder, the door and the bed. */
 
 #define CLEAR 0x00000000u /* a see-through texel: alpha 0, which the alpha test drops */
 
@@ -80,6 +80,75 @@ static uint32_t door_icon(int x, int y)
     return y < 8 ? door_top((x - 4) * 2, y * 2) : door_low((x - 4) * 2, (y - 8) * 2);
 }
 
+/* The bed's blanket: red wool, darker down both long edges (columns 0
+ * and 15) where it turns over the sides. */
+static uint32_t blanket(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 115), 8);
+
+    if (x == 0 || x == 15)
+        d -= 26;
+    return rgb(172 + d, 36 + d / 2, 40 + d / 2);
+}
+
+/* The white sheet and pillow, a little warm. */
+static uint32_t sheet(int x, int y, int lift)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 116), 5) + lift;
+
+    return rgb(216 + d, 212 + d, 202 + d);
+}
+
+/* The foot's top: all blanket, its last row (the foot end) folded under,
+ * darker. */
+static uint32_t bed_top_foot(int x, int y)
+{
+    return blanket(y == 15 ? 0 : x, y);
+}
+
+/* The head's top: the pillow (columns 2-13, rows 1-6, edged darker) on
+ * the sheet at the far end (rows 0-7), the sheet turned down over the
+ * blanket (rows 8-9), then the blanket (rows 10-15). */
+static uint32_t bed_top_head(int x, int y)
+{
+    if (y >= 1 && y <= 6 && x >= 2 && x <= 13)
+        return sheet(x, y, (y == 1 || y == 6 || x == 2 || x == 13) ? 4 : 22);
+    if (y <= 9)
+        return sheet(x, y, y >= 8 ? 12 : 0);
+    return blanket(x, y);
+}
+
+/* A side (rows 7-15; above that clear, the bed being 9/16 high): the
+ * blanket hanging over (rows 7-10), the sheet's edge (row 11), and the
+ * oak frame (rows 12-15). */
+static uint32_t bed_side(int x, int y)
+{
+    if (y < 7)
+        return CLEAR;
+    if (y <= 10)
+        return blanket(y == 7 ? 1 : x, y);
+    if (y == 11)
+        return sheet(x, y, 0);
+    return door_wood(x, y, 1, 117);
+}
+
+/* The whole bed from the side for the hotbar: the pillow standing up at
+ * its head end (left), blanket, sheet, frame, and a leg at each end. */
+static uint32_t bed_icon(int x, int y)
+{
+    if (y >= 6 && y <= 7)
+        return x >= 1 && x <= 4 ? sheet(x, y, 22) : CLEAR;
+    if (y >= 8 && y <= 10)
+        return x <= 4 ? sheet(x, y, 8) : blanket(x == 15 ? 15 : 1, y);
+    if (y == 11)
+        return sheet(x, y, 0);
+    if (y >= 12 && y <= 13)
+        return door_wood(x, y, 1, 118);
+    if (y >= 14)
+        return x <= 1 || x >= 14 ? door_wood(x, y, 1, 118) : CLEAR;
+    return CLEAR;
+}
+
 uint32_t blocktex_house_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -88,6 +157,10 @@ uint32_t blocktex_house_texel(int tile, int x, int y)
     case TILE_DOOR_LOW: return door_low(x, y);
     case TILE_DOOR_TOP: return door_top(x, y);
     case TILE_DOOR_ICON: return door_icon(x, y);
+    case TILE_BED_TOP_FOOT: return bed_top_foot(x, y);
+    case TILE_BED_TOP_HEAD: return bed_top_head(x, y);
+    case TILE_BED_SIDE: return bed_side(x, y);
+    case TILE_BED_ICON: return bed_icon(x, y);
     default:         return rgb(255, 0, 255);
     }
 }

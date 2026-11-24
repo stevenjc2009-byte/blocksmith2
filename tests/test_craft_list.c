@@ -103,9 +103,10 @@ static void test_list(void)
     Bag bag;
     const Recipe *out[CRAFT_LIST_MAX];
 
-    /* One page holds every recipe; when it no longer can, the list needs
-     * a second page before a recipe can go missing from it. */
-    CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_MAX, 1);
+    /* The pages hold every recipe; when they no longer can, the list
+     * needs another page before a recipe can go missing from it (row
+     * 5-10: the bed's made sixteen, past one page). */
+    CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_ALL, 1);
     empty(&hb, &bag);
     CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 0);
     put(&bag.block[1], &bag.count[1], BLOCK_SAND, 4);

@@ -12,6 +12,7 @@
 #define ST ITEM_STICK
 #define CH ITEM_CHARCOAL
 #define NO BLOCK_AIR
+#define AF RECIPE_ANY_FLOWER
 
 /* Row 5-06: the first recipes, as in Minecraft; row 5-08 the tools, whose
  * n is a new tool's uses (tool.h: a tool's count is its uses left). The
@@ -37,6 +38,9 @@ static const Recipe RECIPES[] = {
     { 3, 3, { ST, NO, ST, ST, ST, ST, ST, NO, ST }, BLOCK_LADDER, 3 },
     /* Planks two wide and three high: three doors. */
     { 2, 3, { PL, PL, PL, PL, PL, PL }, BLOCK_DOOR, 3 },
+    /* Three flowers (for Minecraft's wool: this world has no sheep) on
+     * three planks: a bed. */
+    { 3, 2, { AF, AF, AF, PL, PL, PL }, BLOCK_BED, 1 },
 };
 
 #undef PL
@@ -45,6 +49,7 @@ static const Recipe RECIPES[] = {
 #undef ST
 #undef CH
 #undef NO
+#undef AF
 
 int recipe_count(void)
 {
@@ -62,8 +67,15 @@ static int is_log(int id)
            id == BLOCK_DARK_OAK_LOG || id == BLOCK_JUNGLE_LOG || id == BLOCK_ACACIA_LOG;
 }
 
+static int is_flower(int id)
+{
+    return id == BLOCK_DANDELION || id == BLOCK_POPPY || id == BLOCK_OXEYE_DAISY || id == BLOCK_BLUE_ORCHID;
+}
+
 int recipe_fills(int want, int got)
 {
+    if (want == RECIPE_ANY_FLOWER) /* row 5-10 */
+        return is_flower(got);
     return want == RECIPE_ANY_LOG ? is_log(got) : want == got;
 }
 

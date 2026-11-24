@@ -133,7 +133,7 @@ static void test_table(void)
 {
     int i, j, k, g[CRAFT_CELLS];
 
-    CHECK_EQ_INT(recipe_count(), 15); /* 3, 6 tools from row 5-08, the crafting table, the chest, the furnace and charcoal's torches (5-09), the ladder and the door (5-10) */
+    CHECK_EQ_INT(recipe_count(), 16); /* 3, 6 tools from row 5-08, the crafting table, the chest, the furnace and charcoal's torches (5-09), the ladder, the door and the bed (5-10) */
     CHECK_EQ_INT(recipe_at(-1) == 0, 1);
     CHECK_EQ_INT(recipe_at(recipe_count()) == 0, 1);
     grid_clear(g);
@@ -147,7 +147,9 @@ static void test_table(void)
         /* Its own shape, top-left, makes it. */
         grid_clear(g);
         for (k = 0; k < r->w * r->h; k++)
-            g[(k / r->w) * CRAFT_SIDE + k % r->w] = r->cell[k] == RECIPE_ANY_LOG ? BLOCK_LOG : r->cell[k];
+            g[(k / r->w) * CRAFT_SIDE + k % r->w] = r->cell[k] == RECIPE_ANY_LOG      ? BLOCK_LOG
+                                                    : r->cell[k] == RECIPE_ANY_FLOWER ? BLOCK_POPPY
+                                                                                      : r->cell[k];
         CHECK_EQ_INT(recipe_match(g) == r, 1);
         for (j = 0; j < i; j++) /* row 5-09: the whole shape (the chest and the pickaxe share a corner) */
             CHECK_EQ_INT(recipe_at(j)->w == r->w && recipe_at(j)->h == r->h &&

@@ -169,6 +169,9 @@ void test_ladder(void);        /* row 5-10: ladders, hung on walls and climbed *
 void test_ladder_use(void);    /* row 5-10: placing, falling, drops and climbing */
 void test_door(void);          /* row 5-10: doors, their ids, picture, mesh and recipe */
 void test_door_use(void);      /* row 5-10: placing, breaking, opening and walking through */
+void test_bed(void);           /* row 5-10: the bed's ids, tiles, mesh and recipe */
+void test_bed_use(void);       /* row 5-10: placing, breaking and walking onto a bed */
+void test_craft_page(void);    /* row 5-10: the recipe list's second page */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

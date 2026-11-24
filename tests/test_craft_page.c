@@ -1,0 +1,251 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "bag.h"
+#include "block.h"
+#include "blocktex.h"
+#include "craft.h"
+#include "craft_list.h"
+#include "font.h"
+#include "hotbar.h"
+#include "item.h"
+#include "recipe.h"
+#include "saveui.h"
+#include "test.h"
+
+/* Row 5-10: the recipe list's second page. The bed made sixteen recipes,
+ * one past a page (CRAFT_LIST_MAX); while more than a page can be made, a
+ * MORE button under LIST / GRID turns to the next page, and on the last
+ * it reads BACK and turns to the first. A list that shrinks back onto one
+ * page shows that page. */
+
+#define BW 320
+#define BH 240
+#define P HOTBAR_PITCH
+
+static unsigned char s_pic[BW * BH * 3];
+static unsigned char s_ref[BW * BH * 3];
+static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+
+static int lx(int i) { return CRAFT_X0 + (i % CRAFT_LIST_COLS) * P + P / 2; }
+static int ly(int i) { return CRAFT_Y0 + (i / CRAFT_LIST_COLS) * P + P / 2; }
+#define PAGE_X (CRAFT_PAGE_X + CRAFT_MODE_W / 2)
+#define PAGE_Y (CRAFT_PAGE_Y + CRAFT_MODE_H / 2)
+#define MODE_X (CRAFT_MODE_X + CRAFT_MODE_W / 2)
+#define MODE_Y (CRAFT_MODE_Y + CRAFT_MODE_H / 2)
+
+/* Enough in the bag to make every recipe once: a log, planks, sand,
+ * cobblestone, sticks, charcoal and three different flowers. */
+static void stock(Hotbar *hb, Bag *bag)
+{
+    static const int k_id[9] = { BLOCK_LOG, BLOCK_PLANKS, BLOCK_SAND, BLOCK_COBBLESTONE, ITEM_STICK,
+                                 ITEM_CHARCOAL, BLOCK_DANDELION, BLOCK_POPPY, BLOCK_BLUE_ORCHID };
+    static const int k_n[9] = { 1, 64, 4, 64, 64, 1, 1, 1, 1 };
+    int s;
+
+    hotbar_init(hb);
+    for (s = 0; s < HOTBAR_SLOTS; s++) {
+        hb->block[s] = BLOCK_AIR;
+        hb->count[s] = 0;
+    }
+    bag_init(bag);
+    for (s = 0; s < 9; s++) {
+        bag->block[s] = k_id[s];
+        bag->count[s] = k_n[s];
+    }
+}
+
+static int count_of(const Hotbar *hb, const Bag *bag, int id)
+{
+    int s, n = 0;
+
+    for (s = 0; s < HOTBAR_SLOTS; s++)
+        n += hb->block[s] == id ? hb->count[s] : 0;
+    for (s = 0; s < BAG_SLOTS; s++)
+        n += bag->block[s] == id ? bag->count[s] : 0;
+    return n;
+}
+
+/* The list open on a crafting table (3 by 3 recipes too). */
+static void open_list(Craft *c, Bag *bag)
+{
+    craft_init(c);
+    craft_open_table(c, bag, 0, 0, 0);
+    c->list = true;
+}
+
+static void page_list(void)
+{
+    const Recipe *list[CRAFT_LIST_ALL];
+    Craft c;
+    Hotbar hb;
+    Bag bag;
+    int n;
+
+    stock(&hb, &bag);
+    open_list(&c, &bag);
+    n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
+    CHECK_EQ_INT(n, recipe_count());
+    CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
+    CHECK_EQ_INT(list[n - 1]->out, BLOCK_BED);
+    craft_init(&c); /* no table: 2 by 2 only, one page */
+    CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
+    /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
+    CHECK_EQ_INT(craft_page_hit(CRAFT_PAGE_X, CRAFT_PAGE_Y), 1);
+    CHECK_EQ_INT(craft_page_hit(CRAFT_PAGE_X + CRAFT_MODE_W - 1, CRAFT_PAGE_Y + CRAFT_MODE_H - 1), 1);
+    CHECK_EQ_INT(craft_page_hit(CRAFT_PAGE_X - 1, PAGE_Y), 0);
+    CHECK_EQ_INT(craft_page_hit(CRAFT_PAGE_X + CRAFT_MODE_W, PAGE_Y), 0);
+    CHECK_EQ_INT(craft_page_hit(PAGE_X, CRAFT_PAGE_Y - 1), 0);
+    CHECK_EQ_INT(craft_page_hit(PAGE_X, CRAFT_PAGE_Y + CRAFT_MODE_H), 0);
+    CHECK_EQ_INT(craft_page_hit(MODE_X, MODE_Y), 0);
+    CHECK_EQ_INT(craft_mode_hit(PAGE_X, PAGE_Y), 0);
+    CHECK_EQ_INT(craft_list_at(PAGE_X, PAGE_Y), -1);
+    CHECK_EQ_INT(hotbar_slot_at(PAGE_X, PAGE_Y), -1);
+    CHECK_EQ_INT(CRAFT_PAGE_Y > CRAFT_MODE_Y + CRAFT_MODE_H, 1);
+    CHECK_EQ_INT(CRAFT_PAGE_X + CRAFT_MODE_W < CRAFT_X0, 1);
+    CHECK_EQ_INT(CRAFT_PAGE_Y + CRAFT_MODE_H < HOTBAR_Y0, 1);
+}
+
+static void page_press(void)
+{
+    Craft c;
+    Hotbar hb, hb0;
+    Bag bag, bag0;
+
+    stock(&hb, &bag);
+    open_list(&c, &bag);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 0);
+    craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
+    CHECK_EQ_INT(c.page, 1);
+    CHECK_EQ_INT(c.list, 1);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 1);
+    /* An empty slot on page 2 makes nothing. */
+    hb0 = hb;
+    bag0 = bag;
+    craft_list_press(&c, &hb, &bag, lx(1), ly(1));
+    CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
+    /* Its first slot: the bed, from the three flowers and three planks. */
+    craft_list_press(&c, &hb, &bag, lx(0), ly(0));
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_BED), 1);
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_POPPY) + count_of(&hb, &bag, BLOCK_DANDELION) +
+                 count_of(&hb, &bag, BLOCK_BLUE_ORCHID), 0);
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 61);
+    /* No flowers left: one page again, the first showing; the button does
+     * nothing, and the first slot is the first recipe's (planks). */
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 1), 0);
+    craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 1), 0);
+    craft_list_press(&c, &hb, &bag, lx(0), ly(0));
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_LOG), 0);
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 65);
+    CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_BED), 1);
+
+    /* BACK, on the last page, turns to the first. */
+    stock(&hb, &bag);
+    open_list(&c, &bag);
+    craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
+    craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
+    CHECK_EQ_INT(c.page, 0);
+    /* GRID and back to LIST, or the crafting shut, start at the first page. */
+    craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
+    craft_list_press(&c, &hb, &bag, MODE_X, MODE_Y);
+    CHECK_EQ_INT(c.list, 0);
+    CHECK_EQ_INT(craft_press(&c, &hb, &bag, MODE_X, MODE_Y), 1);
+    CHECK_EQ_INT(c.list, 1);
+    CHECK_EQ_INT(c.page, 0);
+    c.page = 1;
+    craft_init(&c);
+    CHECK_EQ_INT(c.page, 0);
+    /* A page past the list's end, or below 0, shows the first. */
+    c.page = 1;
+    CHECK_EQ_INT(craft_list_page(&c, CRAFT_LIST_MAX), 0);
+    CHECK_EQ_INT(craft_list_page(&c, CRAFT_LIST_MAX + 1), 1);
+    c.page = CRAFT_LIST_PAGES;
+    CHECK_EQ_INT(craft_list_page(&c, CRAFT_LIST_ALL), 0);
+    c.page = -1;
+    CHECK_EQ_INT(craft_list_page(&c, CRAFT_LIST_ALL), 0);
+}
+
+static const unsigned char *at(const unsigned char *buf, int x, int y)
+{
+    return &buf[(x * BH + (BH - 1 - y)) * 3];
+}
+
+static int unlike_box(int x0, int y0, int w, int h)
+{
+    int x, y, n = 0;
+
+    for (y = y0; y < y0 + h; y++)
+        for (x = x0; x < x0 + w; x++)
+            n += memcmp(at(s_pic, x, y), at(s_ref, x, y), 3) != 0;
+    return n;
+}
+
+/* Is the MORE / BACK box as a SAVE-grey box with text in white draws it?
+ * NULL: nothing drawn there. */
+static int page_button_is(const char *text)
+{
+    memset(s_ref, 7, sizeof s_ref);
+    if (text != NULL) {
+        bag_rect_bgr8(s_ref, BW, BH, CRAFT_PAGE_X, CRAFT_PAGE_Y, CRAFT_MODE_W, CRAFT_MODE_H, SAVEUI_R,
+                      SAVEUI_G, SAVEUI_B);
+        font_draw_bgr8(s_ref, BW, BH, CRAFT_PAGE_X + (CRAFT_MODE_W - font_text_width(text, 2)) / 2,
+                       CRAFT_PAGE_Y + (CRAFT_MODE_H - FONT_H * 2) / 2, text, 2, 255, 255, 255);
+    }
+    return unlike_box(CRAFT_PAGE_X - 1, CRAFT_PAGE_Y - 1, CRAFT_MODE_W + 2, CRAFT_MODE_H + 2) == 0;
+}
+
+/* Is list slot i as the slot (id, count) draws? */
+static int slot_is(int i, int id, int count)
+{
+    int x0 = CRAFT_X0 + (i % CRAFT_LIST_COLS) * P, y0 = CRAFT_Y0 + (i / CRAFT_LIST_COLS) * P;
+
+    memset(s_ref, 7, sizeof s_ref);
+    hotbar_slot_draw_bgr8(s_ref, BW, BH, x0, y0, id, s_atlas);
+    hotbar_stack_draw_bgr8(s_ref, BW, BH, x0, y0, id, count);
+    return unlike_box(x0, y0, P, P) == 0;
+}
+
+static void draw(const Craft *c, const Hotbar *hb, const Bag *bag)
+{
+    memset(s_pic, 7, sizeof s_pic);
+    craft_list_draw_bgr8(s_pic, BW, BH, c, hb, bag, s_atlas);
+}
+
+static void page_draw(void)
+{
+    Craft c;
+    Hotbar hb;
+    Bag bag;
+
+    blocktex_build(s_atlas);
+    stock(&hb, &bag);
+    open_list(&c, &bag);
+    draw(&c, &hb, &bag);
+    CHECK_EQ_INT(page_button_is("MORE"), 1);
+    CHECK_EQ_INT(slot_is(0, recipe_at(0)->out, recipe_at(0)->n), 1);
+    CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, recipe_at(CRAFT_LIST_MAX - 1)->out, recipe_at(CRAFT_LIST_MAX - 1)->n), 1);
+    c.page = 1;
+    draw(&c, &hb, &bag);
+    CHECK_EQ_INT(page_button_is("BACK"), 1);
+    CHECK_EQ_INT(slot_is(0, BLOCK_BED, 1), 1);
+    CHECK_EQ_INT(slot_is(1, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_AIR, 0), 1);
+    /* One page: no button, page 1 or not. */
+    bag.count[7] = 0;
+    bag.block[7] = BLOCK_AIR;
+    draw(&c, &hb, &bag);
+    CHECK_EQ_INT(page_button_is(NULL), 1);
+    CHECK_EQ_INT(slot_is(0, recipe_at(0)->out, recipe_at(0)->n), 1);
+    c.list = false; /* the grid showing: no button either */
+    stock(&hb, &bag);
+    draw(&c, &hb, &bag);
+    CHECK_EQ_INT(page_button_is(NULL), 1);
+}
+
+void test_craft_page(void)
+{
+    page_list();
+    page_press();
+    page_draw();
+}

@@ -120,10 +120,23 @@ int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, in
 int mesh_door(MeshVertex out[MESH_DOOR_VERTS], float x, float y, float z, int block, bool middle,
               float t);
 
+/* A bed half (row 5-10, block_is_bed()) is a box MESH_BED_HIGH high over
+ * its whole cell: 6 faces in FACE_* order, its top showing
+ * TILE_BED_TOP_FOOT or TILE_BED_TOP_HEAD turned so the tile's top edge is
+ * at the bed's head end, its sides the part of TILE_BED_SIDE they cover
+ * (rows 7-15), its bottom planks. Every corner has its face's brightness
+ * and torch light t. Returns MESH_BED_VERTS, or 0 for a block that is
+ * not a bed. */
+#define MESH_BED_HIGH (9.0f / 16.0f)
+#define MESH_BED_FACES 6
+#define MESH_BED_VERTS (MESH_BED_FACES * MESH_FACE_VERTS)
+int mesh_bed(MeshVertex out[MESH_BED_VERTS], float x, float y, float z, int block, float t);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
  * plant, the panel through the middle (mesh_ladder()) for a ladder and the
- * box through the middle (mesh_door()) for a door. A grass top gets the plains tint
+ * box through the middle (mesh_door()) for a door, the low box
+ * (mesh_bed()) for a bed. A grass top gets the plains tint
  * (biome.h), as in a plains chunk. Returns the number of vertices written:
  * 0 for air or a bad block. */
 int mesh_block(MeshVertex *out, float x, float y, float z, int block);

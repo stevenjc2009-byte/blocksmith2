@@ -57,6 +57,9 @@ int main(void)
     test_ladder_use();
     test_door();
     test_door_use();
+    test_bed();
+    test_bed_use();
+    test_craft_page();
     test_dropped();
     test_stacks();
     test_save_stacks();

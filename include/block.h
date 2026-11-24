@@ -109,6 +109,14 @@ enum {
      * a shut one stops the player all the same (player_solid()). */
     BLOCK_DOOR,
     BLOCK_DOOR_END = BLOCK_DOOR + 15,
+    /* Row 5-10: a bed, two cells long, each half its own id. Eight ids:
+     * BLOCK_BED + k + 4 * head, k the way it was turned (block_turned(), as
+     * a chest's): the foot where it was put, the head one step on, away
+     * from the player who put it down. BLOCK_BED itself, a foot, is the
+     * one held, dropped and made. Not solid and not opaque; the player
+     * cannot walk into one all the same (player_solid()). */
+    BLOCK_BED,
+    BLOCK_BED_END = BLOCK_BED + 7,
     BLOCK_COUNT
 };
 
@@ -225,6 +233,30 @@ static inline int block_door_other(int block)
  * anything not a door. */
 int block_door_face(int block);
 
+/* Row 5-10: a bed, either half, whichever way it faces. */
+static inline bool block_is_bed(int block)
+{
+    return block >= BLOCK_BED && block <= BLOCK_BED_END;
+}
+
+/* Is it a bed's head half (false for anything not a bed)? */
+static inline bool block_bed_head(int block)
+{
+    return block_is_bed(block) && ((block - BLOCK_BED) & 4) != 0;
+}
+
+/* A bed half's other half (the head for the foot, and back), facing the
+ * same way. */
+static inline int block_bed_other(int block)
+{
+    return BLOCK_BED + ((block - BLOCK_BED) ^ 4);
+}
+
+/* The side FACE_* of its cell a bed half's other half is on: from the
+ * foot, away from the player who put it down; from the head, back toward
+ * them. -1 for anything not a bed. */
+int block_bed_face(int block);
+
 /* Does the block keep things in a Box (box.h): a chest or a furnace? */
 static inline bool block_holds(int block)
 {
@@ -232,13 +264,15 @@ static inline bool block_holds(int block)
 }
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;
- * more turns towards +x) puts down when holding block: a chest, a furnace
- * or a door (row 5-10) turned to face the player, anything else as it is. */
+ * more turns towards +x) puts down when holding block: a chest, a furnace,
+ * a door or a bed (row 5-10) turned to face the player, anything else as
+ * it is. */
 int block_turned(int block, float yaw);
 
 /* The id a placed block is held, dropped and made as: a turned chest's,
  * furnace's or ladder's first id, BLOCK_DOOR for either half of a door,
- * open or shut, anything else itself. */
+ * open or shut, BLOCK_BED for either half of a bed, anything else
+ * itself. */
 int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling

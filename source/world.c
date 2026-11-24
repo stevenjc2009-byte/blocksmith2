@@ -171,6 +171,12 @@ bool world_break(World *w, int x, int y, int z)
         if (world_get(w, x, oy, z) == block_door_other(b))
             world_set(w, x, oy, z, BLOCK_AIR);
     }
+    if (block_is_bed(b)) { /* and a bed's */
+        int f = block_bed_face(b), ox = x + block_face_dx(f), oz = z + block_face_dz(f);
+
+        if (world_get(w, ox, y, oz) == block_bed_other(b))
+            world_set(w, ox, y, oz, BLOCK_AIR);
+    }
     b = world_get(w, x, y + 1, z);
     if (b == BLOCK_TORCH || block_is_plant(b)) /* what stood on it (plants: row 4-03) */
         world_set(w, x, y + 1, z, BLOCK_AIR);

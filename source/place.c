@@ -37,7 +37,7 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
-    bool ladder = block_is_ladder(b), door = block_is_door(b);
+    bool ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
     bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder;
 
     place_spot(hit, x, y, z);
@@ -56,6 +56,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false;
     if (door) /* row 5-10: put down shut, its lower half, facing as turned */
         b = BLOCK_DOOR + ((b - BLOCK_DOOR) & 3);
+    if (bed) /* row 5-10: put down as its foot, facing as turned */
+        b = BLOCK_BED + ((b - BLOCK_BED) & 3);
     if (*y < 0 || *y >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL)
         return false;
     here = world_get(w, *x, *y, *z);
@@ -79,6 +81,16 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
             place_hits_player(p, *x, *y + 1, *z))
             return false;
         world_set(w, *x, *y + 1, *z, block_door_other(b));
+    } else if (bed) { /* row 5-10: two cells long, the head one on, both on solid ground and clear */
+        int f = block_bed_face(b), hx = *x + block_face_dx(f), hz = *z + block_face_dz(f);
+        int head = world_get(w, hx, *y, hz);
+
+        if (block_is_water(here) || world_chunk(w, block_to_chunk(hx), block_to_chunk(hz)) == NULL ||
+            (head != BLOCK_AIR && !block_is_plant(head)) || !block_solid(world_get(w, *x, *y - 1, *z)) ||
+            !block_solid(world_get(w, hx, *y - 1, hz)) || place_hits_player(p, *x, *y, *z) ||
+            place_hits_player(p, hx, *y, hz))
+            return false;
+        world_set(w, hx, *y, hz, block_bed_other(b));
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
     }

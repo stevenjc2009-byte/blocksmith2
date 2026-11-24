@@ -236,6 +236,58 @@ int mesh_door(MeshVertex out[MESH_DOOR_VERTS], float x, float y, float z, int bl
     return MESH_DOOR_VERTS;
 }
 
+/* How far (0 to 1) the point q lies across its cell the way side f
+ * looks (one of the four sides). */
+static float along(int f, const float q[3])
+{
+    switch (f) {
+    case FACE_POS_X: return q[0];
+    case FACE_NEG_X: return 1.0f - q[0];
+    case FACE_POS_Z: return q[2];
+    default:         return 1.0f - q[2]; /* FACE_NEG_Z */
+    }
+}
+
+int mesh_bed(MeshVertex out[MESH_BED_VERTS], float x, float y, float z, int block, float t)
+{
+    int f = block_bed_face(block), h, r, face, i, k;
+    float uv[4];
+
+    if (f < 0)
+        return 0;
+    /* The way to its head end, and that turned a quarter clockwise seen
+     * from above: the top tile's up and its right. */
+    h = block_bed_head(block) ? (f ^ 1) : f;
+    r = h == FACE_POS_X ? FACE_POS_Z : h == FACE_POS_Z ? FACE_NEG_X : h == FACE_NEG_X ? FACE_NEG_Z : FACE_POS_X;
+    for (face = 0; face < FACE_COUNT; face++) {
+        blocktex_tile_uv(block_face_tile(block, face), uv);
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            int c = k_order[0][i];
+            const signed char *p = k_corners[face][c];
+            MeshVertex *v = &out[face * MESH_FACE_VERTS + i];
+            float q[3], fu, fv;
+
+            for (k = 0; k < 3; k++)
+                q[k] = (float)p[k];
+            q[1] *= MESH_BED_HIGH;
+            if (face == FACE_POS_Y) {
+                fu = along(r, q);
+                fv = along(h, q);
+            } else {
+                door_uv(face, q, &fu, &fv);
+            }
+            v->x = x + q[0];
+            v->y = y + q[1];
+            v->z = z + q[2];
+            v->u = uv[0] + (uv[2] - uv[0]) * fu;
+            v->v = uv[1] + (uv[3] - uv[1]) * fv;
+            v->r = v->g = v->b = k_shade[face];
+            v->t = t;
+        }
+    }
+    return MESH_BED_VERTS;
+}
+
 void mesh_face(MeshVertex out[MESH_FACE_VERTS], float x, float y, float z,
                int face, int tile)
 {
@@ -256,6 +308,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);
     if (block_is_door(block)) /* row 5-10 */
         return mesh_door(out, x, y, z, block, true, 0.0f);
+    if (block_is_bed(block))
+        return mesh_bed(out, x, y, z, block, 0.0f);
     for (face = 0; face < FACE_COUNT; face++)
         mesh_face(out + face * MESH_FACE_VERTS, x, y, z, face,
                   block_face_tile(block, face));

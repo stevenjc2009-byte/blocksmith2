@@ -124,12 +124,22 @@ enum {
     TILE_DOOR_LOW,
     TILE_DOOR_TOP,
     TILE_DOOR_ICON,
+    /* The bed (blocktex_house.c): the foot's top all red blanket, the
+     * head's a white pillow at its far end (the tile's top rows) and the
+     * blanket's turned-down edge; its sides (rows 7-15 only: the bed is
+     * 9/16 high) blanket, sheet and an oak frame; the whole bed from the
+     * side for the hotbar. */
+    TILE_BED_TOP_FOOT,
+    TILE_BED_TOP_HEAD,
+    TILE_BED_SIDE,
+    TILE_BED_ICON,
     TILE_COUNT
 };
 
 /* How solid the water tile is (0xFF would hide what is behind it). Every
  * other tile is wholly solid, except the plant tiles (TILE_SHORT_GRASS up),
- * the items', glass, the ladder and the door (row 5-10), whose texels are 0xFF or 0
+ * the items', glass, the ladder, the door and the bed's side and icon (row
+ * 5-10), whose texels are 0xFF or 0
  * (row 4-03). */
 #define BLOCKTEX_WATER_ALPHA 0xB0
 

@@ -91,6 +91,7 @@ static long want(const Hotbar *hb, int x, int y)
         {
             int t = item_is(hb->block[i])       ? item_tile(hb->block[i]) /* row 5-04 */
                     : block_is_door(hb->block[i]) ? TILE_DOOR_ICON /* row 5-10: the whole door */
+                    : block_is_bed(hb->block[i])  ? TILE_BED_ICON  /* and the whole bed */
                                                   : block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
             int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x - x0 - 1) / 2;
             int ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y - Y0 - 1) / 2;
