@@ -1,0 +1,74 @@
+#include "survival.h"
+
+#include <math.h>
+
+void survival_init(Survival *s, float y)
+{
+    s->health = SURVIVAL_MAX;
+    s->food = SURVIVAL_MAX;
+    s->top = y;
+    s->hunger = 0.0f;
+    s->tick = 0.0f;
+}
+
+/* The half hearts a fall from top to y takes. */
+static int fall_hurt(float top, float y)
+{
+    float past = top - y - SURVIVAL_FALL_SAFE - SURVIVAL_FALL_EASE;
+
+    return past > 0.0f ? (int)ceilf(past) : 0;
+}
+
+int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool in_water, float dt)
+{
+    int hurt = 0;
+
+    if (r->mode != GAMEMODE_SURVIVAL || survival_dead(s)) {
+        s->top = y;
+        return 0;
+    }
+    if (in_water) {
+        s->top = y; /* water breaks a fall */
+    } else if (on_ground) {
+        hurt = fall_hurt(s->top, y);
+        s->top = y;
+    } else if (y > s->top) {
+        s->top = y;
+    }
+    s->health = s->health > hurt ? s->health - hurt : 0;
+    if (s->health == 0)
+        return hurt;
+    s->hunger += dt;
+    while (s->hunger >= SURVIVAL_HUNGER_S) {
+        s->hunger -= SURVIVAL_HUNGER_S;
+        if (s->food > 0)
+            s->food--;
+    }
+    s->tick += dt;
+    while (s->tick >= SURVIVAL_TICK_S) {
+        s->tick -= SURVIVAL_TICK_S;
+        if (s->food >= SURVIVAL_HEAL_FOOD && s->health < SURVIVAL_MAX)
+            s->health++;
+        else if (s->food == 0 && s->health > 1)
+            s->health--;
+    }
+    return hurt;
+}
+
+bool survival_eat(Survival *s, int food)
+{
+    if (food <= 0 || s->food >= SURVIVAL_MAX || survival_dead(s))
+        return false;
+    s->food = s->food + food < SURVIVAL_MAX ? s->food + food : SURVIVAL_MAX;
+    return true;
+}
+
+bool survival_dead(const Survival *s)
+{
+    return s->health <= 0;
+}
+
+void survival_respawn(Survival *s, float y)
+{
+    survival_init(s, y);
+}

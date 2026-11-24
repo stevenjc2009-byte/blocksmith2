@@ -201,6 +201,25 @@ static uint32_t dead_bush(int x, int y)
     return twig ? rgb(118 + d, 88 + d, 50 + d / 2) : CLEAR;
 }
 
+/* Row 5-04: an apple, a red ball with a light spot, a brown stalk and a
+ * green leaf, see-through round it. */
+static uint32_t apple(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 76), 8);
+    int dx = 2 * x + 1 - 16, dy = 2 * y + 1 - 20; /* from (8, 10), in half texels */
+
+    if (dx * dx + dy * dy <= 12 * 12) {
+        if ((x == 5 || x == 6) && (y == 7 || y == 8))
+            return rgb(246, 132, 120); /* the light spot */
+        return rgb(196 + d, 28 + d / 2, 32 + d / 2);
+    }
+    if (x == 8 && y >= 2 && y <= 4)
+        return rgb(104, 70, 36); /* the stalk */
+    if ((y == 2 && x >= 9 && x <= 11) || (y == 3 && x >= 10 && x <= 12))
+        return rgb(74 + d, 150 + d, 52); /* the leaf */
+    return CLEAR;
+}
+
 uint32_t blocktex_tree_texel(int tile, int x, int y)
 {
     if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_ACACIA_LOG_TOP) {
@@ -220,6 +239,7 @@ uint32_t blocktex_tree_texel(int tile, int x, int y)
     case TILE_OXEYE_DAISY:    return flower(x, y, 4, 6, 4, rgb(244, 244, 238), rgb(246, 196, 40));
     case TILE_BLUE_ORCHID:    return flower(x, y, 4, 5, 4, rgb(70, 170, 232), rgb(190, 226, 250));
     case TILE_DEAD_BUSH:      return dead_bush(x, y);
+    case TILE_APPLE:          return apple(x, y);
     default:                  return rgb(255, 0, 255);
     }
 }

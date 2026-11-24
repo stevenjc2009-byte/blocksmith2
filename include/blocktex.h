@@ -71,6 +71,9 @@ enum {
     TILE_OXEYE_DAISY,
     TILE_BLUE_ORCHID,
     TILE_DEAD_BUSH,
+    /* Row 5-04: an item's icon (item.h), never on a block: see-through
+     * round it like a plant (alpha 0 or 0xFF). */
+    TILE_APPLE,
     TILE_COUNT
 };
 

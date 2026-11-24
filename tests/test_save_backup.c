@@ -1,21 +1,10 @@
-#include <dirent.h>
 #include <stdio.h>
 #include <string.h>
-
-#ifdef _WIN32
-#include <direct.h>
-#define MAKE_DIR(p) _mkdir(p)
-#define RM_DIR(p) _rmdir(p)
-#else
-#include <sys/stat.h>
-#include <unistd.h>
-#define MAKE_DIR(p) mkdir((p), 0777)
-#define RM_DIR(p) rmdir(p)
-#endif
 
 #include "block.h"
 #include "save.h"
 #include "test.h"
+#include "test_backup_files.h"
 #include "worldname.h"
 
 /* Row 2-07: world backups, one per world in backups/<id>: making one,
@@ -39,60 +28,6 @@ static void put32(uint8_t *p, uint32_t v)
     p[3] = (uint8_t)(v >> 24);
 }
 
-static int is_dir(const char *path)
-{
-    DIR *d = opendir(path);
-
-    if (d == NULL)
-        return 0;
-    closedir(d);
-    return 1;
-}
-
-static void wipe(const char *path)
-{
-    DIR *d = opendir(path);
-    struct dirent *e;
-    char sub[1024];
-
-    if (d == NULL) {
-        remove(path);
-        return;
-    }
-    while ((e = readdir(d)) != NULL) {
-        if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
-            continue;
-        snprintf(sub, sizeof sub, "%s/%s", path, e->d_name);
-        wipe(sub);
-    }
-    closedir(d);
-    RM_DIR(path);
-}
-
-static int file_write(const char *path, const uint8_t *buf, size_t n)
-{
-    FILE *f = fopen(path, "wb");
-    int ok;
-
-    if (f == NULL)
-        return 0;
-    ok = fwrite(buf, 1, n, f) == n;
-    return fclose(f) == 0 && ok;
-}
-
-/* path's bytes into buf (at most cap): how many, or -1. */
-static long file_read(const char *path, uint8_t *buf, size_t cap)
-{
-    FILE *f = fopen(path, "rb");
-    size_t n;
-
-    if (f == NULL)
-        return -1;
-    n = fread(buf, 1, cap, f);
-    fclose(f);
-    return (long)n;
-}
-
 static int file_exists(const char *path)
 {
     return file_read(path, s_b, 0) >= 0;
@@ -104,22 +39,6 @@ static int same(const char *a, const char *b)
     long na = file_read(a, s_a, sizeof s_a), nb = file_read(b, s_b, sizeof s_b);
 
     return na >= 0 && na == nb && memcmp(s_a, s_b, (size_t)na) == 0;
-}
-
-/* How many names in dir (not "." or ".."). */
-static int names_in(const char *dir)
-{
-    DIR *d = opendir(dir);
-    struct dirent *e;
-    int n = 0;
-
-    if (d == NULL)
-        return -1;
-    while ((e = readdir(d)) != NULL)
-        if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0)
-            n++;
-    closedir(d);
-    return n;
 }
 
 static void sample_info(SaveInfo *info, uint32_t seed)
@@ -139,6 +58,9 @@ static void sample_info(SaveInfo *info, uint32_t seed)
     weather_init(&info->weather, info->seed);
     gamerules_new(&info->rules);
     memset(info->bag, BLOCK_AIR, sizeof info->bag); /* row 5-02 */
+    info->health = 20; /* row 5-04 */
+    info->food = 20;
+    info->hunger = 0.0f;
 }
 
 /* World 1's world.dat with seed seed. */

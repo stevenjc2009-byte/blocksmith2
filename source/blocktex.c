@@ -282,7 +282,7 @@ static uint32_t tile_texel(int tile, int x, int y)
     case TILE_COBBLE:     return blocktex_cobble_texel(x, y);
     case TILE_MOSSY_COBBLE: return blocktex_mossy_cobble_texel(x, y);
     default:
-        if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_DEAD_BUSH)
+        if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_APPLE)
             return blocktex_tree_texel(tile, x, y);
         return missing_texel(x, y);
     }

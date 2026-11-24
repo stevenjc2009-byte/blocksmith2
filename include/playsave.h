@@ -9,6 +9,7 @@
 #include "hotbar.h"
 #include "player.h"
 #include "save.h"
+#include "survival.h"
 #include "weather.h"
 
 /* The game being played, the parts of it world.dat keeps, gathered into a
@@ -24,17 +25,19 @@ typedef struct {
     float *daytime; /* the time of day (sky.h) */
     Weather *weather;
     GameRules *rules;
+    Survival *survival; /* health and food (row 5-04) */
 } PlayParts;
 
 /* world.dat as the game stands: the world's seed, where the player stands
  * and looks, the hotbar, the time of day, the weather, the game mode and
- * death rule, and the bag. */
+ * death rule, the bag, and health, food and the hunger clock. */
 void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info);
 
 /* Put a world.dat read back into the parts: the player where it stood,
  * still (falling from there), the camera looking where it looked (kept in
  * range), the time of day, the weather and the bag (shut, nothing held,
- * water taken out). The hotbar of a world.dat of version 5 on comes back
+ * water taken out), health, food and the hunger clock (a fall counted
+ * from where it stands, survival.h). The hotbar of a world.dat of version 5 on comes back
  * as it was (hotbar_set()); an older one's gets a torch and sand
  * (hotbar_load()), as before the bag, where they could not have gone. The
  * game mode is left to the caller, which needs it before the world is

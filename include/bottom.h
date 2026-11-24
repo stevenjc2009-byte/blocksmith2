@@ -1,0 +1,55 @@
+#ifndef BOTTOM_H
+#define BOTTOM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bag.h"
+#include "gamemode.h"
+#include "hotbar.h"
+#include "picker.h"
+#include "saveui.h"
+#include "settings.h"
+#include "survival.h"
+
+/* The bottom screen while playing: what it shows and what a tap on it does
+ * (moved out of main.c, 400-line rule, row 5-04). Pure C, no 3DS calls,
+ * so the PC tests run it.
+ *
+ * With the settings screen open it shows that (settings.h). Else, once a
+ * survival player is dead, the death screen (deathui.h). Else grass green
+ * with the hotbar along its foot, the bag's tab (the block picker's in a
+ * creative world, picker.h) and the bag while open, the hearts and food in
+ * a survival world (hud.h), SAVE and the save message. The frame counter
+ * is in the top-left corner over all of them. */
+
+typedef struct {
+    Settings *settings;
+    const GameRules *rules;
+    Hotbar *hotbar;
+    Bag *bag;
+    Picker *picker;
+    const Survival *survival;
+    const uint32_t *atlas; /* the block tiles (blocktex.h), for the slots */
+} BottomParts;
+
+typedef enum {
+    BOTTOM_NONE,   /* nothing more for the caller to do */
+    BOTTOM_SAVE,   /* SAVE was tapped */
+    BOTTOM_RESPAWN /* RESPAWN was tapped on the death screen */
+} BottomTap;
+
+/* Is the player dead: a survival world, health 0 (survival.h)? */
+bool bottom_dead(const BottomParts *bp);
+
+/* A tap at (x, y), the settings screen shut: on the death screen, RESPAWN
+ * or nothing; else SAVE, or the picker or bag (whichever the world has),
+ * or a hotbar slot. */
+BottomTap bottom_touch(const BottomParts *bp, int x, int y);
+
+/* Draw the screen (w by h; main.c passes the framebuffer's sizes swapped),
+ * the save message msg, fps_shown frames a second in the corner. */
+void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, SaveUiMessage msg,
+                      int fps_shown);
+
+#endif

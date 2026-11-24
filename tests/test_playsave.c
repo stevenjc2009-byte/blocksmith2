@@ -9,6 +9,7 @@
 #include "player.h"
 #include "playsave.h"
 #include "save.h"
+#include "survival.h"
 #include "test.h"
 #include "weather.h"
 
@@ -24,6 +25,7 @@ typedef struct {
     float daytime;
     Weather weather;
     GameRules rules;
+    Survival survival;
     PlayParts pp;
 } Game;
 
@@ -37,6 +39,7 @@ static void game_new(Game *g)
     g->pp.daytime = &g->daytime;
     g->pp.weather = &g->weather;
     g->pp.rules = &g->rules;
+    g->pp.survival = &g->survival;
 }
 
 /* A game part way through: moved, turned, blocks moved about. */
@@ -65,6 +68,11 @@ static void game_played(Game *g)
     g->weather.clock = 0.0f;
     g->rules.mode = GAMEMODE_SURVIVAL;
     g->rules.death = DEATH_KEEP_ITEMS;
+    survival_init(&g->survival, 90.0f);
+    g->survival.health = 9; /* row 5-04 */
+    g->survival.food = 14;
+    g->survival.hunger = 21.5f;
+    g->survival.tick = 3.0f;
 }
 
 static int count(const Game *g, int block)
@@ -100,6 +108,7 @@ static void test_gather(void)
     CHECK_EQ_INT(info.weather.raining && info.weather.left == 77.0f && info.weather.rng == g.weather.rng,
                  1);
     CHECK_EQ_INT(info.rules.mode == GAMEMODE_SURVIVAL && info.rules.death == DEATH_KEEP_ITEMS, 1);
+    CHECK_EQ_INT(info.health == 9 && info.food == 14 && info.hunger == 21.5f, 1);
 }
 
 static void test_restore(void)
@@ -134,6 +143,10 @@ static void test_restore(void)
     CHECK_EQ_INT(g.bag.block[0] == BLOCK_LOG && g.bag.block[1] == BLOCK_AIR, 1);
     CHECK_EQ_INT(g.bag.block[4] == BLOCK_LOG && g.bag.block[26] == BLOCK_AIR, 1);
     CHECK_EQ_INT(g.rules.mode == GAMEMODE_CREATIVE && g.rules.death == DEATH_NORMAL, 1);
+    CHECK_EQ_INT(g.survival.health == 9 && g.survival.food == 14 && g.survival.hunger == 21.5f, 1);
+    /* A fall counts from where it stands now, not from y 90 where the
+     * game was set up; the heal clock starts again. */
+    CHECK_EQ_INT(g.survival.top == 71.0f && g.survival.tick == 0.0f, 1);
     for (k = 0; k < BAG_SLOTS; k++)
         if (k % 4 == 0)
             CHECK_EQ_INT(g.bag.block[k], BLOCK_LOG);

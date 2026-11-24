@@ -4,12 +4,12 @@
 #include "bag.h"
 #include "block.h"
 #include "blocktex.h"
+#include "bottom.h"
 #include "camera.h"
 #include "chunk.h"
 #include "controls.h"
 #include "fps.h"
 #include "frame.h"
-#include "framebuffer.h"
 #include "gpu.h"
 #include "hand.h"
 #include "hotbar.h"
@@ -27,6 +27,8 @@
 #include "sky.h"
 #include "skydraw.h"
 #include "start.h"
+#include "survival.h"
+#include "survive.h"
 #include "terrain.h"
 #include "walk.h"
 #include "water_flow.h"
@@ -89,7 +91,12 @@
  * the start screens' loop in start.c, frame pacing and the crosshair in
  * frame.c, the Circle Pad and look keys read in controls.c, the sky drawn
  * in skydraw.c. Water let out (a bank broken) runs downhill and spreads,
- * a cell every quarter second (row 4-04, water_flow.h). */
+ * a cell every quarter second (row 4-04, water_flow.h). A survival world
+ * has 10 hearts and 10 food on the bottom screen (row 5-04, survival.h):
+ * falls of more than 3 blocks hurt, food runs down and heals, L eats an
+ * apple (oak leaves R breaks may drop one), and at 0 health the death
+ * screen shows (deathui.h): RESPAWN at the spawn, or GAME OVER in a ONE
+ * CHANCE world (survive.c). */
 
 #define PI 3.14159265f
 
@@ -108,30 +115,17 @@ static WaterFlow s_flow;   /* flowing water (row 4-04, water_flow.h) */
 static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h) */
 static Bag s_bag;          /* the bag (row 5-02, bag.h) */
 static Picker s_picker;    /* creative's block picker, in the bag's place (row 5-03) */
+static Survival s_survival; /* health and food (row 5-04, survival.h) */
 
-/* The bottom screen: the settings screen while it is open, else grass green
- * with the hotbar along its foot, the BAG tab (and the bag while open),
- * the SAVE button and the save message
- * while it lasts; the frame counter in the top-left corner either way. Its
+/* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
  * calls it 240 wide and 320 tall), so the sizes are passed swapped. */
-static void draw_bottom(const Hotbar *hb, int fps_shown)
+static void draw_bottom(const BottomParts *bp, int fps_shown)
 {
     u16 fw = 0, fh = 0;
     u8 *fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
 
-    if (s_settings.open) {
-        settings_draw_bgr8(fb, fh, fw, &s_settings);
-    } else {
-        fb_fill_bgr8(fb, fw * fh, 80, 150, 60);
-        hotbar_draw_bgr8(fb, fh, fw, hb, s_atlas);
-        if (s_rules.mode == GAMEMODE_CREATIVE)
-            picker_draw_bgr8(fb, fh, fw, &s_picker, hb, s_atlas);
-        else
-            bag_draw_bgr8(fb, fh, fw, &s_bag, s_atlas);
-        saveui_draw_bgr8(fb, fh, fw, osGetTime() < s_msg_until ? s_msg : SAVEUI_NONE);
-    }
-    fps_draw_bgr8(fb, fh, fw, fps_shown);
+    bottom_draw_bgr8(fb, fh, fw, bp, osGetTime() < s_msg_until ? s_msg : SAVEUI_NONE, fps_shown);
 }
 
 /* Save the game: the world's changed chunks, then world.dat (playsave.h:
@@ -171,7 +165,9 @@ int main(void)
     Camera cam = { 0.0f, 0.0f, 0.0f, 0.0f, -10.0f * PI / 180.0f };
     Player player;
     Hotbar hotbar;
-    PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules };
+    PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules, &s_survival };
+    BottomParts bp = { &s_settings, &s_rules, &hotbar, &s_bag, &s_picker, &s_survival, s_atlas };
+    SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival };
     FpsCounter fps;
     Mat4 proj;
     SaveInfo info;
@@ -254,6 +250,7 @@ int main(void)
     } else {
         weather_init(&s_weather, s_world.seed);
         player_spawn(&player, &s_world, sx, sz);
+        survival_init(&s_survival, player.y);
         save_game(&live, false); /* so the new world can be carried on at once */
     }
     mat4_persp_tilt(&proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
@@ -306,6 +303,8 @@ int main(void)
                 settings_step(&s_settings, -1);
             if (hidKeysDown() & KEY_DRIGHT)
                 settings_step(&s_settings, 1);
+        } else if (bottom_dead(&bp)) {
+            player_step(&player, &s_world, 0.0f, 0.0f, dt); /* dead: still, but falls */
         } else {
             read_look(&in, stale);
             look_rates(&in, &yaw_rate, &pitch_rate);
@@ -321,25 +320,23 @@ int main(void)
                            block_to_chunk((int)floorf(player.z)), s_settings.view, 1))
             break; /* out of memory for a mesh */
         if (!s_settings.open) {
-            if ((hidKeysDown() & KEY_R) && !hand_break(&s_world, &cam))
+            if (!bottom_dead(&bp) && !survive_hands(&sp, hidKeysDown()))
                 break; /* out of memory for a mesh */
             if (hidKeysDown() & KEY_TOUCH) {
                 touchPosition touch;
+                BottomTap tap;
 
                 hidTouchRead(&touch);
-                if (saveui_hit(touch.px, touch.py)) {
+                tap = bottom_touch(&bp, touch.px, touch.py);
+                if (tap == BOTTOM_SAVE) {
                     wanted = true;
                     saved_at = osGetTime();
-                } else if (s_rules.mode == GAMEMODE_CREATIVE
-                               ? !picker_touch(&s_picker, &hotbar, touch.px, touch.py)
-                               : !bag_touch(&s_bag, &hotbar, touch.px, touch.py)) {
-                    hotbar_tap(&hotbar, touch.px, touch.py);
+                } else if (tap == BOTTOM_RESPAWN && !survive_respawn(&sp, s_settings.view)) {
+                    break; /* out of memory for a mesh */
                 }
             }
-            if ((hidKeysDown() & KEY_L) &&
-                !hand_place(&s_world, &cam, &player, hotbar_block(&hotbar)))
-                break;
         }
+        survive_step(&sp, dt); /* falls, food (settings open too) */
         water_flow_update(&s_flow, &s_world, dt); /* settings open too, like the sky */
         if (!meshes_water_changed(&s_world, s_flow.changed, s_flow.changed_n))
             break; /* out of memory for a mesh */
@@ -360,7 +357,7 @@ int main(void)
             show_saved(false);
         }
 
-        draw_bottom(&hotbar, fps.shown);
+        draw_bottom(&bp, fps.shown);
         gfxFlushBuffers();
 
         camera_view(&view, &cam);

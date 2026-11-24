@@ -44,13 +44,14 @@ static bool looked_at(const World *w, const Camera *cam, RayHit *hit)
     return raycast(w, cam->x, cam->y, cam->z, f[0], f[1], f[2], RAY_REACH, hit);
 }
 
-bool hand_break(World *w, const Camera *cam)
+bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 {
     RayHit hit;
     int b, above;
     float t;
 
     start();
+    broke->block = BLOCK_AIR;
     held_swing(&s_held);
     if (!looked_at(w, cam, &hit))
         return true;
@@ -58,6 +59,10 @@ bool hand_break(World *w, const Camera *cam)
     above = world_get(w, hit.x, hit.y + 1, hit.z);
     if (!world_break(w, hit.x, hit.y, hit.z))
         return true;
+    broke->block = b;
+    broke->x = hit.x;
+    broke->y = hit.y;
+    broke->z = hit.z;
     t = light_brightness(light_world_level(w, hit.x, hit.y, hit.z));
     particles_burst(&s_bits, hit.x, hit.y, hit.z, b, b == BLOCK_TORCH ? 1.0f : t);
     if ((above == BLOCK_TORCH || block_is_plant(above)) && world_get(w, hit.x, hit.y + 1, hit.z) != above)

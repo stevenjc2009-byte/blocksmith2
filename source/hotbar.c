@@ -3,6 +3,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "framebuffer.h"
+#include "item.h"
 
 #define FRAME_GREY 24 /* each slot's 1-pixel frame */
 #define EMPTY_GREY 60 /* inside an empty slot */
@@ -91,10 +92,11 @@ static void ring(unsigned char *buf, int w, int h, int x0, int y0, int n, int t,
 }
 
 /* The inside of a slot from (x0, y0): the block's side tile at twice the
- * size, or plain grey for an empty slot (or anything with no tile). */
+ * size (an item's own tile, row 5-04), or plain grey for an empty slot (or
+ * anything with no tile). */
 static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, const uint32_t *atlas)
 {
-    int tile = block_face_tile(block, FACE_POS_X);
+    int tile = item_is(block) ? item_tile(block) : block_face_tile(block, FACE_POS_X);
     int u, v;
 
     for (v = 0; v < HOTBAR_ICON; v++)

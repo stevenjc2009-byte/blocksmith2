@@ -18,6 +18,9 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->rules = *pp->rules;
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag[k] = (uint8_t)pp->bag->block[k];
+    info->health = (uint8_t)pp->survival->health;
+    info->food = (uint8_t)pp->survival->food;
+    info->hunger = pp->survival->hunger;
     info->version = 0; /* not packed */
 }
 
@@ -38,4 +41,8 @@ void playsave_restore(const PlayParts *pp, const SaveInfo *info)
     bag_load(pp->bag, info->bag);
     *pp->daytime = info->daytime;
     *pp->weather = info->weather;
+    survival_init(pp->survival, info->y);
+    pp->survival->health = info->health;
+    pp->survival->food = info->food;
+    pp->survival->hunger = info->hunger;
 }

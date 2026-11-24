@@ -44,6 +44,9 @@ static void sample_info(SaveInfo *info)
     info->rules.death = DEATH_KEEP_ITEMS; /* not a new world's, so a lost one shows */
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag[k] = (uint8_t)((k * 7 + 1) % BLOCK_COUNT);
+    info->health = 13; /* row 5-04: not a new world's either */
+    info->food = 7;
+    info->hunger = 21.5f;
 }
 
 /* The bag of a world.dat saved before row 5-02: empty. */
@@ -52,13 +55,23 @@ static void no_bag(SaveInfo *info)
     memset(info->bag, BLOCK_AIR, sizeof info->bag);
 }
 
+/* Health and food of a world.dat saved before row 5-04: full, the
+ * hunger clock at 0. */
+static void full_life(SaveInfo *info)
+{
+    info->health = 20;
+    info->food = 20;
+    info->hunger = 0.0f;
+}
+
 static int info_equal(const SaveInfo *a, const SaveInfo *b)
 {
     return a->seed == b->seed && a->x == b->x && a->y == b->y && a->z == b->z &&
            a->yaw == b->yaw && a->pitch == b->pitch &&
            memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
            a->daytime == b->daytime && a->rules.mode == b->rules.mode &&
-           a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0;
+           a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0 &&
+           a->health == b->health && a->food == b->food && a->hunger == b->hunger;
 }
 
 static void test_info(void)
@@ -88,7 +101,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 6; i += i == 4 ? 2 : 1) { /* versions 1 to 4 at version 5's size, and 6 */
+    for (i = 1; i <= 7; i += i == 5 ? 2 : 1) { /* versions 1 to 5 at version 6's size, and 7 */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -149,6 +162,7 @@ static void test_info_v1(void)
     in.daytime = SKY_NEW_WORLD;
     gamerules_new(&in.rules);
     no_bag(&in);
+    full_life(&in);
     CHECK_EQ_INT(info_equal(&in, &out), 1);
     old[4] = 2;
     reseal(old, sizeof old);
@@ -172,7 +186,7 @@ static void test_info_rules(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 5);
+    CHECK_EQ_INT(buf[4], 6);
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's
@@ -221,6 +235,7 @@ static void test_info_rules(void)
                  1);
     gamerules_new(&in.rules);
     no_bag(&in);
+    full_life(&in);
     CHECK_EQ_INT(info_equal(&in, &out), 1);
     /* Version 4 at version 3's size, and the sizes between: refused. */
     old[4] = 4;

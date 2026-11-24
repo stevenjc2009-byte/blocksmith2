@@ -1,0 +1,188 @@
+#include <stdint.h>
+#include <string.h>
+
+#include "blocktex.h"
+#include "bottom.h"
+#include "deathui.h"
+#include "fps.h"
+#include "framebuffer.h"
+#include "hud.h"
+#include "test.h"
+
+/* Row 5-04: the bottom screen while playing, moved out of main.c: what a
+ * tap does and what it shows, alive and dead, survival and creative. */
+
+#define BW 320
+#define BH 240
+#define P HOTBAR_PITCH
+
+static unsigned char s_pic[BW * BH * 3];
+static unsigned char s_ref[BW * BH * 3];
+static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+
+typedef struct {
+    Settings settings;
+    GameRules rules;
+    Hotbar hotbar;
+    Bag bag;
+    Picker picker;
+    Survival survival;
+    BottomParts bp;
+} Parts;
+
+static void parts_new(Parts *p, GameMode mode, DeathRule death)
+{
+    settings_init(&p->settings);
+    p->rules.mode = mode;
+    p->rules.death = death;
+    hotbar_init(&p->hotbar);
+    bag_init(&p->bag);
+    picker_init(&p->picker);
+    survival_init(&p->survival, 64.0f);
+    p->bp.settings = &p->settings;
+    p->bp.rules = &p->rules;
+    p->bp.hotbar = &p->hotbar;
+    p->bp.bag = &p->bag;
+    p->bp.picker = &p->picker;
+    p->bp.survival = &p->survival;
+    p->bp.atlas = s_atlas;
+}
+
+static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }
+static int hy(void) { return HOTBAR_Y0 + P / 2; }
+#define TAB_X (BAG_TAB_X + BAG_TAB_W / 2)
+#define TAB_Y (BAG_TAB_Y + BAG_TAB_H / 2)
+#define SAVE_X (SAVEUI_X + SAVEUI_WIDTH / 2)
+#define SAVE_Y (SAVEUI_Y + SAVEUI_HEIGHT / 2)
+#define RESPAWN_X (DEATHUI_BUTTON_X + DEATHUI_BUTTON_W / 2)
+#define RESPAWN_Y (DEATHUI_BUTTON_Y + DEATHUI_BUTTON_H / 2)
+
+static void test_dead(void)
+{
+    Parts p;
+
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    CHECK_EQ_INT(bottom_dead(&p.bp), 0);
+    p.survival.health = 1;
+    CHECK_EQ_INT(bottom_dead(&p.bp), 0);
+    p.survival.health = 0;
+    CHECK_EQ_INT(bottom_dead(&p.bp), 1);
+    /* Creative is never dead, whatever the number says. */
+    parts_new(&p, GAMEMODE_CREATIVE, DEATH_NORMAL);
+    p.survival.health = 0;
+    CHECK_EQ_INT(bottom_dead(&p.bp), 0);
+}
+
+static void test_touch(void)
+{
+    Parts p;
+
+    /* Alive, survival: SAVE, the bag's tab, a hotbar slot. */
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_SAVE);
+    CHECK_EQ_INT(bottom_touch(&p.bp, hx(3), hy()), BOTTOM_NONE);
+    CHECK_EQ_INT(p.hotbar.chosen, 3);
+    CHECK_EQ_INT(bottom_touch(&p.bp, TAB_X, TAB_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(p.bag.open, 1);
+    CHECK_EQ_INT(p.picker.open, 0);
+    /* The RESPAWN button's place does nothing while alive. */
+    CHECK_EQ_INT(bottom_touch(&p.bp, RESPAWN_X, RESPAWN_Y) == BOTTOM_RESPAWN, 0);
+    /* Creative: the tab is the picker's. */
+    parts_new(&p, GAMEMODE_CREATIVE, DEATH_NORMAL);
+    CHECK_EQ_INT(bottom_touch(&p.bp, TAB_X, TAB_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(p.picker.open, 1);
+    CHECK_EQ_INT(p.bag.open, 0);
+    CHECK_EQ_INT(bottom_touch(&p.bp, TAB_X, TAB_Y), BOTTOM_NONE); /* shut again */
+    CHECK_EQ_INT(bottom_touch(&p.bp, hx(2), hy()), BOTTOM_NONE);
+    CHECK_EQ_INT(p.hotbar.chosen, 2);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_SAVE);
+    /* Dead under NORMAL: RESPAWN; SAVE, the tab and the hotbar do nothing. */
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    p.survival.health = 0;
+    CHECK_EQ_INT(bottom_touch(&p.bp, RESPAWN_X, RESPAWN_Y), BOTTOM_RESPAWN);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(bottom_touch(&p.bp, TAB_X, TAB_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(p.bag.open, 0);
+    CHECK_EQ_INT(bottom_touch(&p.bp, hx(6), hy()), BOTTOM_NONE);
+    CHECK_EQ_INT(p.hotbar.chosen, 0);
+    /* KEEP ITEMS: RESPAWN too. ONE CHANCE: nothing at all. */
+    p.rules.death = DEATH_KEEP_ITEMS;
+    CHECK_EQ_INT(bottom_touch(&p.bp, RESPAWN_X, RESPAWN_Y), BOTTOM_RESPAWN);
+    p.rules.death = DEATH_ONE_CHANCE;
+    CHECK_EQ_INT(bottom_touch(&p.bp, RESPAWN_X, RESPAWN_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_NONE);
+}
+
+static int unlike(void)
+{
+    int i, n = 0;
+
+    for (i = 0; i < BW * BH; i++)
+        n += memcmp(s_pic + 3 * i, s_ref + 3 * i, 3) != 0;
+    return n;
+}
+
+static int is_rgb(int x, int y, int r, int g, int b)
+{
+    const unsigned char *p = &s_pic[(x * BH + (BH - 1 - y)) * 3];
+
+    return p[0] == b && p[1] == g && p[2] == r;
+}
+
+static void draw(const Parts *p, SaveUiMessage msg, int fps)
+{
+    memset(s_pic, 7, sizeof s_pic);
+    bottom_draw_bgr8(s_pic, BW, BH, &p->bp, msg, fps);
+}
+
+static void test_draw(void)
+{
+    Parts p;
+
+    blocktex_build(s_atlas);
+    /* Survival, alive: green, hotbar, hearts and food, bag, SAVE, frames. */
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    p.survival.health = 13;
+    p.survival.food = 6;
+    p.bag.open = true;
+    draw(&p, SAVEUI_SAVED, 29);
+    fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
+    hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
+    hud_draw_bgr8(s_ref, BW, BH, &p.survival);
+    bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
+    saveui_draw_bgr8(s_ref, BW, BH, SAVEUI_SAVED);
+    fps_draw_bgr8(s_ref, BW, BH, 29);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(is_rgb(hud_heart_x(0) + 2, HUD_Y + 4, 220, 30, 40), 1); /* a heart is there */
+    /* Creative: the picker in the bag's place, and no hearts or food. */
+    parts_new(&p, GAMEMODE_CREATIVE, DEATH_NORMAL);
+    p.picker.open = true;
+    draw(&p, SAVEUI_NONE, 30);
+    fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
+    hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
+    picker_draw_bgr8(s_ref, BW, BH, &p.picker, &p.hotbar, s_atlas);
+    saveui_draw_bgr8(s_ref, BW, BH, SAVEUI_NONE);
+    fps_draw_bgr8(s_ref, BW, BH, 30);
+    CHECK_EQ_INT(unlike(), 0);
+    CHECK_EQ_INT(is_rgb(hud_heart_x(0) + 2, HUD_Y + 4, 220, 30, 40), 0);
+    /* Dead: the death screen and the frames, nothing else. */
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS);
+    p.survival.health = 0;
+    draw(&p, SAVEUI_SAVED, 12);
+    deathui_draw_bgr8(s_ref, BW, BH, DEATH_KEEP_ITEMS);
+    fps_draw_bgr8(s_ref, BW, BH, 12);
+    CHECK_EQ_INT(unlike(), 0);
+    /* The settings screen beats everything, dead or not. */
+    p.settings.open = true;
+    draw(&p, SAVEUI_NONE, 12);
+    settings_draw_bgr8(s_ref, BW, BH, &p.settings);
+    fps_draw_bgr8(s_ref, BW, BH, 12);
+    CHECK_EQ_INT(unlike(), 0);
+}
+
+void test_bottom(void)
+{
+    test_dead();
+    test_touch();
+    test_draw();
+}

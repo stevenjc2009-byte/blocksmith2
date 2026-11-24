@@ -120,6 +120,9 @@ static void sample_info(SaveInfo *info)
     weather_init(&info->weather, info->seed);
     gamerules_new(&info->rules);
     memset(info->bag, BLOCK_AIR, sizeof info->bag); /* row 5-02 */
+    info->health = 20; /* row 5-04 */
+    info->food = 20;
+    info->hunger = 0.0f;
 }
 
 static int info_equal(const SaveInfo *a, const SaveInfo *b)

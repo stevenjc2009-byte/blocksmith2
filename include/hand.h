@@ -22,10 +22,17 @@
 
 #define HAND_LIGHT_REFRESH 0.5f /* seconds */
 
+/* What hand_break() broke (row 5-04: leaves may drop an apple, use.h). */
+typedef struct {
+    int block; /* BLOCK_AIR if nothing broke */
+    int x, y, z;
+} HandBroke;
+
 /* R: swing, break the block under the crosshair (if one is in reach), throw
  * its bits (and a torch's that stood on it) and rebuild the chunks it
- * changes. False only if a rebuild ran out of memory. */
-bool hand_break(World *w, const Camera *cam);
+ * changes; what broke, and where, in *broke. False only if a rebuild ran
+ * out of memory. */
+bool hand_break(World *w, const Camera *cam, HandBroke *broke);
 
 /* L: swing, put block b against the face under the crosshair (not inside
  * the player) and rebuild the chunks round the new block. False only if a

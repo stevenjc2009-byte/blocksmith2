@@ -1,0 +1,55 @@
+#ifndef ITEM_H
+#define ITEM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "bag.h"
+#include "hotbar.h"
+
+/* Things a slot holds that are not blocks (roadmap row 5-04). They share
+ * the slots' ids with the blocks (block.h), from ITEM_FIRST up, past every
+ * block, so a hotbar or bag byte in world.dat is one or the other. An item
+ * is never put in the world (place.c turns down every id that is not a
+ * block). Each slot holds one item: eating an apple empties its slot. Pure
+ * C, no 3DS calls, so the PC tests run it. */
+
+#define ITEM_FIRST 64 /* past BLOCK_COUNT (49), with room for blocks to come */
+
+enum {
+    ITEM_APPLE = ITEM_FIRST, /* food: oak and dark oak leaves drop it */
+    ITEM_END
+};
+
+#define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */
+#define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
+
+/* Is id an item (ITEM_FIRST up to ITEM_END)? */
+bool item_is(int id);
+
+/* May a hotbar or bag slot hold id, as world.dat keeps it: a block id
+ * (air for an empty slot) or an item. */
+bool item_slot_ok(int id);
+
+/* The food points eating id gives (ITEM_APPLE_FOOD for an apple); 0 for
+ * anything that is not food, blocks included. */
+int item_food(int id);
+
+/* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
+ * apple; -1 for anything that is not an item. */
+int item_tile(int id);
+
+/* Does breaking block (x, y, z) of the world with this seed drop an apple?
+ * Only oak and dark oak leaves do, one in ITEM_APPLE_CHANCE of them, as a
+ * hash of the seed and the place picks: the same every time. */
+bool item_apple_drops(uint32_t seed, int x, int y, int z, int block);
+
+/* Put id in the first empty hotbar slot, else the first empty bag slot.
+ * False, with nothing changed, if every slot is full. */
+bool item_give(Hotbar *hb, Bag *bag, int id);
+
+/* Empty every hotbar and bag slot, and shut the bag, letting go of any
+ * held slot: what dying does under the NORMAL death rule (gamemode.h). */
+void item_lose_all(Hotbar *hb, Bag *bag);
+
+#endif

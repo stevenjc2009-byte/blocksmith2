@@ -4,6 +4,7 @@
 #include "blocktex.h"
 #include "framebuffer.h"
 #include "hotbar.h"
+#include "item.h"
 #include "test.h"
 
 /* Row 1-10: the nine-slot hotbar on the bottom screen, chosen by a tap. */
@@ -88,7 +89,8 @@ static long want(const Hotbar *hb, int x, int y)
         if (hb->block[i] == BLOCK_AIR)
             return 0x3C3C3C;
         {
-            int t = block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
+            int t = item_is(hb->block[i]) ? item_tile(hb->block[i]) /* row 5-04 */
+                                          : block_face_tile(hb->block[i], FACE_NEG_Z); /* any side */
             int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x - x0 - 1) / 2;
             int ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y - Y0 - 1) / 2;
             uint32_t c = s_atlas[ty * BLOCKTEX_SIZE + tx];
@@ -117,6 +119,7 @@ static void test_draw(void)
     hotbar_init(&hb);
     hb.block[6] = BLOCK_STONE; /* a filled slot after an empty one */
     hb.block[7] = BLOCK_POPPY; /* row 5-03: a plant, see-through round it */
+    hb.block[8] = ITEM_APPLE;  /* row 5-04: an item, its own tile */
     for (c = 0; c < HOTBAR_SLOTS; c++) {
         int wrong = 0, white = 0, left = 0;
 
@@ -158,6 +161,13 @@ static void test_draw(void)
         /* Row 5-03: the poppy's slot is grey in its top-left corner, not
          * black (the plant is see-through there). */
         CHECK_EQ_INT(seen(X0 + 7 * P + 3, Y0 + 3), 0x3C3C3C);
+        /* Row 5-04: the apple shows red in its middle, grey round it. */
+        {
+            long a = seen(X0 + 8 * P + P / 2, Y0 + P / 2 + 2);
+
+            CHECK_EQ_INT((int)(a >> 16) > 150 && (int)(a >> 8 & 255) < 90, 1);
+            CHECK_EQ_INT(seen(X0 + 8 * P + 3, Y0 + P - 4), 0x3C3C3C);
+        }
     }
 }
 

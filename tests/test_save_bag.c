@@ -7,7 +7,8 @@
 #include "test.h"
 
 /* Row 5-02: world.dat version 5 keeps the bag; a version 4 file (saved
- * before it) reads with an empty bag, and says which version it was. */
+ * before it) reads with an empty bag, and says which version it was.
+ * Version 6 (row 5-04, test_save_life.c) keeps it the same way. */
 
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte in world.dat */
 
@@ -53,17 +54,17 @@ static void test_bag_kept(void)
     static const uint8_t wrong[3] = { BLOCK_COUNT, 200, 255 };
     int k, n, refused = 0;
 
-    CHECK_EQ_INT(SAVE_INFO_SIZE, 88);
-    CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE);
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);
+    CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE_V5);
     sample(&in);
-    in.version = 1; /* not packed: every file says 5 */
+    in.version = 1; /* not packed: every file says 6 */
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 5);
+    CHECK_EQ_INT(buf[4], 6);
     CHECK_EQ_INT(memcmp(buf + BAG_AT, in.bag, BAG_SLOTS), 0);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(memcmp(out.bag, in.bag, BAG_SLOTS), 0);
-    CHECK_EQ_INT(out.version, 5);
+    CHECK_EQ_INT(out.version, 6);
     CHECK_EQ_INT(out.rules.death, DEATH_ONE_CHANCE);
     CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS) == 0 && out.chosen == 3, 1);
     /* Water in a bag slot is a block like any other here: bag_load() takes
@@ -110,15 +111,15 @@ static void test_v4(void)
     CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_ONE_CHANCE, 1);
     CHECK_EQ_INT(out.seed == in.seed && out.chosen == 3 && out.daytime == 0.75f, 1);
     CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS), 0);
-    /* Version 5 at version 4's size, version 4 at version 5's, and the
-     * sizes between: refused. */
+    /* Version 5 at version 4's size, version 4 at version 6's, and the
+     * sizes between version 4's and 5's: refused. */
     old[4] = 5;
     reseal(old, sizeof old);
     CHECK_EQ_INT(save_info_unpack(old, sizeof old, &out), 0);
     buf[4] = 4;
     reseal(buf, sizeof buf);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 0);
-    for (n = SAVE_INFO_SIZE_V4 + 1; n < SAVE_INFO_SIZE; n++) {
+    for (n = SAVE_INFO_SIZE_V4 + 1; n < SAVE_INFO_SIZE_V5; n++) {
         buf[4] = 5;
         reseal(buf, n);
         CHECK_EQ_INT(save_info_unpack(buf, n, &out), 0);
