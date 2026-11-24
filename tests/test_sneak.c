@@ -92,6 +92,17 @@ static void test_eye_and_speed(void)
     p.x = 5.0f;
     once(&p, true, 0.25f, WALK, 0.0f, &vx, &vz);
     CHECK_NEAR(vx, 1.09, 1e-4);
+    /* The same off the -x side, and along z both ways. */
+    p.x = 0.0f;
+    once(&p, true, 0.25f, -WALK, 0.0f, &vx, &vz);
+    CHECK_NEAR(vx, -1.09, 1e-4);
+    p.x = 2.5f;
+    p.z = 0.0f;
+    once(&p, true, 0.25f, 0.0f, -WALK, &vx, &vz);
+    CHECK_NEAR(vz, -1.09, 1e-4);
+    p.z = 5.0f;
+    once(&p, true, 0.25f, 0.0f, WALK, &vx, &vz);
+    CHECK_NEAR(vz, 1.09, 1e-4);
     /* No time, or no number: only slower, and it comes back. */
     once(&p, true, 0.0f, WALK, 0.0f, &vx, &vz);
     CHECK_NEAR(vx, 1.29, 1e-5);
