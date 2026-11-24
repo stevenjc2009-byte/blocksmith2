@@ -52,7 +52,7 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 130    /* world.dat (version 7, row 5-05) */
+#define SAVE_INFO_SIZE 130    /* world.dat (version 8, row 5-09; version 7, row 5-05, the same) */
 #define SAVE_INFO_SIZE_V6 94  /* world.dat saved before row 5-05 */
 #define SAVE_INFO_SIZE_V5 88  /* world.dat saved before row 5-04 */
 #define SAVE_INFO_SIZE_V4 61  /* world.dat saved before row 5-02 */
@@ -120,7 +120,9 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 7 (SAVE_INFO_SIZE bytes), version 6
+/* Read world.dat's n bytes: version 8 (SAVE_INFO_SIZE bytes), version 7
+ * (the same size, saved before row 5-09 with the items from
+ * ITEM_FIRST_V7: they read as today's, item.h), version 6
  * (SAVE_INFO_SIZE_V6, saved before row 5-05 with no stack counts, which
  * read as STACK_MAX for every slot that holds something), version 5
  * (SAVE_INFO_SIZE_V5, saved before row 5-04 with no health or food,

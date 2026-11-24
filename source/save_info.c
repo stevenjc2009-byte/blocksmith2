@@ -13,10 +13,20 @@
  * looks, the hotbar, the time of day, the weather, the game mode and death
  * rule, the bag, health and food, the stack counts. Moved out of save.c whole (400-line rule, row 5-01). */
 
-#define INFO_VERSION 7u /* world.dat, with stack counts (row 5-05) */
+#define INFO_VERSION 8u /* world.dat, items from 128 (row 5-09) */
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte */
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
 #define COUNT_AT (LIFE_AT + 6) /* the hotbar's counts, then the bag's */
+
+/* A slot byte of a version-v file as this game numbers it: before
+ * version 8 the items were ITEM_FIRST_V7 up to ITEM_END_V7 (item.h), and
+ * nothing past them was a slot's (255: refused). */
+static uint8_t slot_id(uint8_t id, int v)
+{
+    if (v >= 8 || id < ITEM_FIRST_V7)
+        return id;
+    return id < ITEM_END_V7 ? (uint8_t)(id - ITEM_FIRST_V7 + ITEM_FIRST) : 255;
+}
 
 /* Every slot's count fits its block: 0 for an empty slot, 1 to
  * item_count_max() (STACK_MAX, or a tool's uses: row 5-08) for one that
@@ -72,6 +82,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     int k;
 
     if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
+        !(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", 7u)) &&
         !(n == SAVE_INFO_SIZE_V6 && sealed_as(in, n, "BS2W", 6u)) &&
         !(n == SAVE_INFO_SIZE_V5 && sealed_as(in, n, "BS2W", 5u)) &&
         !(n == SAVE_INFO_SIZE_V4 && sealed_as(in, n, "BS2W", 4u)) &&
@@ -86,7 +97,8 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     t.z = get_float(in + 20);
     t.yaw = get_float(in + 24);
     t.pitch = get_float(in + 28);
-    memcpy(t.hotbar, in + 32, HOTBAR_SLOTS);
+    for (k = 0; k < HOTBAR_SLOTS; k++)
+        t.hotbar[k] = slot_id(in[32 + k], t.version);
     t.chosen = in[32 + HOTBAR_SLOTS];
     t.daytime = n == SAVE_INFO_SIZE_V1 ? SKY_NEW_WORLD : get_float(in + 33 + HOTBAR_SLOTS);
     weather_init(&t.weather, t.seed);
@@ -114,7 +126,8 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     }
     memset(t.bag, BLOCK_AIR, sizeof t.bag); /* saved before row 5-02: empty */
     if (n == SAVE_INFO_SIZE || n == SAVE_INFO_SIZE_V6 || n == SAVE_INFO_SIZE_V5) {
-        memcpy(t.bag, in + BAG_AT, BAG_SLOTS);
+        for (k = 0; k < BAG_SLOTS; k++)
+            t.bag[k] = slot_id(in[BAG_AT + k], t.version);
         for (k = 0; k < BAG_SLOTS; k++)
             if (!item_slot_ok(t.bag[k]))
                 return false;

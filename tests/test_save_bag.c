@@ -62,14 +62,14 @@ static void test_bag_kept(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);
     CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE_V5);
     sample(&in);
-    in.version = 1; /* not packed: every file says 7 */
+    in.version = 1; /* not packed: every file says 8 */
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 7);
+    CHECK_EQ_INT(buf[4], 8);
     CHECK_EQ_INT(memcmp(buf + BAG_AT, in.bag, BAG_SLOTS), 0);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(memcmp(out.bag, in.bag, BAG_SLOTS), 0);
-    CHECK_EQ_INT(out.version, 7);
+    CHECK_EQ_INT(out.version, 8);
     CHECK_EQ_INT(out.rules.death, DEATH_ONE_CHANCE);
     CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS) == 0 && out.chosen == 3, 1);
     /* Water in a bag slot is a block like any other here: bag_load() takes

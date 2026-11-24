@@ -14,7 +14,12 @@
  * block). Items stack like blocks (row 5-05, hotbar.h): eating an apple
  * takes one. Pure C, no 3DS calls, so the PC tests run it. */
 
-#define ITEM_FIRST 64 /* past BLOCK_COUNT (49), with room for blocks to come */
+/* Past every block, which stay under 128 (chunk_mesh.c, water.c), with
+ * room for the blocks to come. 64 until row 5-09: world.dat version 7
+ * and older keep the items from 64 (save_info.c moves them). */
+#define ITEM_FIRST 128
+#define ITEM_FIRST_V7 64 /* where they were in world.dat version 7 and older */
+#define ITEM_END_V7 72
 
 enum {
     ITEM_APPLE = ITEM_FIRST, /* food: oak and dark oak leaves drop it */

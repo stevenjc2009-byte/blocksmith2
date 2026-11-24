@@ -80,7 +80,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 7);
+    CHECK_EQ_INT(buf[4], 8);
     for (k = 0; k < HOTBAR_SLOTS; k++)
         same += buf[COUNT_AT + k] == in.hotbar_count[k];
     for (k = 0; k < BAG_SLOTS; k++)
@@ -88,7 +88,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(same, HOTBAR_SLOTS + BAG_SLOTS);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 7);
+    CHECK_EQ_INT(out.version, 8);
     CHECK_EQ_INT(memcmp(out.hotbar_count, in.hotbar_count, HOTBAR_SLOTS), 0);
     CHECK_EQ_INT(memcmp(out.bag_count, in.bag_count, BAG_SLOTS), 0);
     CHECK_EQ_INT(out.health == 20 && out.food == 20 && out.bag[26] == BLOCK_COBBLESTONE, 1);
@@ -130,6 +130,7 @@ static void test_version_6(void)
      * something reads as a full stack, empty ones as none. */
     memcpy(v6, buf, COUNT_AT);
     v6[4] = 6;
+    v6[32 + 2] = ITEM_FIRST_V7 + (ITEM_APPLE - ITEM_FIRST); /* its id then */
     reseal(v6, SAVE_INFO_SIZE_V6);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(v6, SAVE_INFO_SIZE_V6, &out), 1);

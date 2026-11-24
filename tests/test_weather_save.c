@@ -57,7 +57,7 @@ static void test_kept(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 7); /* version 7 (row 5-05) */
+    CHECK_EQ_INT(buf[4], 8); /* version 8 (row 5-09) */
     CHECK_EQ_INT(buf[37 + HOTBAR_SLOTS], 1);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.weather.raining, 1);

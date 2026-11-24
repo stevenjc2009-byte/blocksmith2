@@ -155,6 +155,7 @@ void test_tool(void);        /* row 5-08: tools mine faster and wear out */
 void test_tool_craft(void);  /* row 5-08: making them, icons, wear bar */
 void test_craft_table(void); /* row 5-09: the crafting table */
 void test_tool_digits(void); /* row 5-08: no digits on a tool */
+void test_save_ids(void); /* row 5-09: items from 128 */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule
