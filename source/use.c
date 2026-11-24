@@ -37,6 +37,14 @@ void use_wore(Hotbar *hb, const GameRules *r, int block)
         hotbar_take(hb);
 }
 
+bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, int z)
+{
+    if (r->mode != GAMEMODE_SURVIVAL || block != BLOCK_CRAFTING_TABLE)
+        return false;
+    craft_open_table(c, bag, x, y, z);
+    return true;
+}
+
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 {
     int food = item_food(hotbar_block(hb));

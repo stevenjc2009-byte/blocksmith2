@@ -60,7 +60,8 @@ enum {
     BLOCK_ACACIA_LEAVES,
     BLOCK_CACTUS,
     /* Plants: two crossed quads with a cut-out texture, not solid (block_is_plant()).
-     * They must stay the LAST ids: block_solid() and the mesh count on that. */
+     * No block that is not solid may come before them (chunk_mesh.c's
+     * first_air_layer() counts on that); row 5-09's solid blocks follow. */
     BLOCK_SHORT_GRASS, /* tinted like grass */
     BLOCK_FERN,        /* tinted like grass */
     BLOCK_DANDELION,
@@ -68,6 +69,10 @@ enum {
     BLOCK_OXEYE_DAISY,
     BLOCK_BLUE_ORCHID,
     BLOCK_DEAD_BUSH,
+    /* Row 5-09 (the special blocks, kickoff P-5): solid cubes. Saved ids
+     * only ever go at the end, so these come after the plants, and
+     * block_is_plant() stops at the dead bush. */
+    BLOCK_CRAFTING_TABLE, /* L on it opens the 3 by 3 crafting grid (craft.h) */
     BLOCK_COUNT
 };
 
@@ -90,12 +95,13 @@ int block_face_tile(int block, int face);
  * crossed quads, gone when the block under it goes. */
 static inline bool block_is_plant(int block)
 {
-    return block >= BLOCK_SHORT_GRASS && block < BLOCK_COUNT;
+    return block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH;
 }
 
 /* Is the block a solid cube: something the player cannot walk through, that
  * hides the faces of the blocks beside it and stops light? Every block is
- * except air, a torch, water and the plants (and anything not a block). */
+ * except air, a torch, water and the plants (and anything not a block):
+ * row 5-09's crafting table is. */
 bool block_solid(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling

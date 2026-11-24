@@ -22,7 +22,13 @@
  * slot that holds something. CRAFT again shuts it, giving the grid's
  * items back; any that do not fit stay in the grid until there is room.
  * The grid is not saved: world.dat keeps its items as if given back
- * (craft_fold()). */
+ * (craft_fold()).
+ *
+ * Row 5-09: opened with CRAFT, only the grid's top-left 2 by 2 slots take
+ * items, and only recipes that fit in 2 by 2 are made or listed. L on a
+ * placed crafting table opens the whole 3 by 3 (craft_open_table()); it
+ * shuts when the table goes or the player walks more than
+ * CRAFT_TABLE_REACH blocks away (craft_table_gone()). */
 
 #define CRAFT_TAB_W 64
 #define CRAFT_TAB_H SAVEUI_HEIGHT
@@ -34,6 +40,7 @@
 #define CRAFT_OUT_Y (CRAFT_Y0 + HOTBAR_PITCH)                    /* 124: beside the middle row */
 #define CRAFT_PAD BAG_PAD /* the dark panel round it all */
 #define CRAFT_NONE (-1)
+#define CRAFT_TABLE_REACH 8.0f /* blocks from the player's middle to the table's */
 
 typedef struct {
     int cell[CRAFT_CELLS];  /* row by row from the top-left; BLOCK_AIR empty */
@@ -42,10 +49,32 @@ typedef struct {
     bool list;          /* the recipe list showing, not the grid (craft_list.h) */
     int drag;           /* the hotbar slot a press began on, or CRAFT_NONE */
     int drag_x, drag_y; /* where the finger was last */
+    bool table;         /* opened from a crafting table (row 5-09): the whole 3 by 3 */
+    int table_x, table_y, table_z; /* that table */
 } Craft;
 
 /* Shut, the grid empty and showing, nothing dragged. */
 void craft_init(Craft *c);
+
+/* How many slots across the grid works with: CRAFT_SIDE (3) opened from a
+ * crafting table, else 2 (row 5-09). */
+int craft_side(const Craft *c);
+
+/* Does grid slot i take items now: one of the top-left craft_side() by
+ * craft_side(), or one still holding something (left there when its items
+ * did not fit back, so it can be emptied)? */
+bool craft_cell_used(const Craft *c, int i);
+
+/* L on the crafting table at (x, y, z) in a survival world: the bag shuts
+ * and the grid opens whole (3 by 3), for that table. */
+void craft_open_table(Craft *c, Bag *bag, int x, int y, int z);
+
+/* With the grid open from a table: is that table gone, the block at its
+ * place now block_there, or is it more than CRAFT_TABLE_REACH from the
+ * player's middle (feet at (px, py, pz), one block up)? Then the grid
+ * should shut (craft_close()). False whenever the grid is not open from a
+ * table. */
+bool craft_table_gone(const Craft *c, float px, float py, float pz, int block_there);
 
 /* Is (x, y) on CRAFT? */
 bool craft_tab_hit(int x, int y);
@@ -56,7 +85,8 @@ int craft_cell_at(int x, int y);
 /* Is (x, y) on the slot showing what the grid makes? */
 bool craft_out_hit(int x, int y);
 
-/* What the grid makes now, or 0 (NULL) for nothing. */
+/* What the grid makes now, or 0 (NULL) for nothing (or for a recipe
+ * wider or taller than craft_side()). */
 const Recipe *craft_recipe(const Craft *c);
 
 /* A press at (x, y): CRAFT opens or shuts the grid (craft_close()); with
@@ -81,7 +111,7 @@ void craft_release(Craft *c, Hotbar *hb);
 bool craft_make(Craft *c, Hotbar *hb, Bag *bag);
 
 /* Shut the grid, giving its items back as far as they fit; the rest stays
- * in the grid. */
+ * in the grid. A table's grid becomes CRAFT's 2 by 2 again. */
 void craft_close(Craft *c, Hotbar *hb, Bag *bag);
 
 /* Give the grid's items into hb and bag (copies of the real ones, for

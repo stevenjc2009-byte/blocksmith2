@@ -53,12 +53,13 @@ bool craft_can_make(const Recipe *r, const Hotbar *hb, const Bag *bag)
     return take_all(r, &try_hb, &try_bag);
 }
 
-int craft_list(const Hotbar *hb, const Bag *bag, const Recipe *out[], int max)
+int craft_list(const Hotbar *hb, const Bag *bag, int side, const Recipe *out[], int max)
 {
     int i, n = 0;
 
     for (i = 0; i < recipe_count(); i++)
-        if (craft_can_make(recipe_at(i), hb, bag)) {
+        if (recipe_at(i)->w <= side && recipe_at(i)->h <= side &&
+            craft_can_make(recipe_at(i), hb, bag)) {
             if (n < max)
                 out[n] = recipe_at(i);
             n++;
@@ -102,7 +103,7 @@ void craft_list_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y)
     } else if ((k = hotbar_slot_at(x, y)) >= 0) {
         hb->chosen = k;
     } else if ((k = craft_list_at(x, y)) >= 0) {
-        n = craft_list(hb, bag, list, CRAFT_LIST_MAX);
+        n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_MAX);
         if (k < n && k < CRAFT_LIST_MAX)
             craft_list_make(list[k], hb, bag);
     }
@@ -130,7 +131,7 @@ void craft_list_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, cons
         return;
     bag_rect_bgr8(buf, w, h, CRAFT_X0 - CRAFT_PAD, CRAFT_Y0 - CRAFT_PAD, pw + 2 * CRAFT_PAD,
                   ph + 2 * CRAFT_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    n = craft_list(hb, bag, list, CRAFT_LIST_MAX);
+    n = craft_list(hb, bag, craft_side(c), list, CRAFT_LIST_MAX);
     if (n == 0) {
         label(buf, w, h, CRAFT_X0, CRAFT_Y0, pw, ph / 2, "NOTHING");
         label(buf, w, h, CRAFT_X0, CRAFT_Y0 + ph / 2, pw, ph / 2, "TO MAKE");

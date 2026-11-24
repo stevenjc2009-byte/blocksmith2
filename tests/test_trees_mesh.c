@@ -27,7 +27,7 @@ static void test_solidity(void)
 
     for (b = 0; b < BLOCK_COUNT; b++) {
         int is_new_solid = b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_SHORT_GRASS);
-        int is_plant = b >= BLOCK_SHORT_GRASS;
+        int is_plant = b >= BLOCK_SHORT_GRASS && b <= BLOCK_DEAD_BUSH; /* not row 5-09's */
 
         bad += block_is_plant(b) != is_plant;
         if (is_new_solid) {
@@ -74,12 +74,12 @@ static void test_alpha(void)
 
                 clear += a < ALPHA_TEST_REF;
                 solid += a >= ALPHA_TEST_REF;
-                if (t >= TILE_SHORT_GRASS)
+                if (t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL)
                     bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
             }
-        if (t >= TILE_SHORT_GRASS) { /* a plant: some picture, mostly see-through */
+        if (t >= TILE_SHORT_GRASS && t <= TILE_STONE_SHOVEL) { /* a plant: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
-        } else if (t != TILE_WATER) { /* the leaves and logs among them: every texel drawn */
+        } else if (t != TILE_WATER) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */
             bad += clear != 0;
         }
     }
@@ -272,7 +272,7 @@ static void test_buried_plant(void)
     s_c = full;
     base = chunk_mesh_count(&s_c, nb);
     CHECK_EQ_INT(base, CHUNK_SIZE * CHUNK_SIZE); /* only the tops */
-    for (b = BLOCK_SHORT_GRASS; b < BLOCK_COUNT; b++) {
+    for (b = BLOCK_SHORT_GRASS; b <= BLOCK_DEAD_BUSH; b++) {
         x = 4 + b % 4;
         chunk_set(&s_c, x, 20, 5, b);
         bad += chunk_mesh_count(&s_c, nb) != base + 6 + MESH_PLANT_FACES;

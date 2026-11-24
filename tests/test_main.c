@@ -41,6 +41,7 @@ int main(void)
     test_mine();
     test_tool();
     test_tool_craft();
+    test_craft_table();
     test_dropped();
     test_stacks();
     test_save_stacks();

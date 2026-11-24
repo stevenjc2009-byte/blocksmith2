@@ -161,12 +161,12 @@ static void check_torch(void)
     CHECK_EQ_INT(grey, 256 - 20);
     CHECK_EQ_INT(flame, 6);
     CHECK_EQ_INT(wood, 14);
-    CHECK_EQ_INT(TILE_TORCH, 6); /* column 6, row 0 of the 8 by 8 atlas: left at texel 96 */
+    CHECK_EQ_INT(TILE_TORCH, 6); /* column 6, row 0 of the 16 by 16 atlas: left at texel 96 */
     blocktex_sub_uv(TILE_TORCH, 7, 6, 9, 16, uv);
-    CHECK_NEAR(uv[0], 0.75f + 7 * t + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[2], 0.75f + 9 * t - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[0], 0.375f + 7 * t + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[2], 0.375f + 9 * t - BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[3], 1.0f - 6 * t - BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.875f + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.9375f + BLOCKTEX_INSET, TOL);
 }
 
 void test_blocktex(void)
@@ -180,9 +180,9 @@ void test_blocktex(void)
     CHECK_EQ_INT(memcmp(s_atlas, again, sizeof again), 0); /* same every time */
 
     for (i = 0; i < BLOCKTEX_SIZE * BLOCKTEX_SIZE; i++)
-        if (tile_of(i) != TILE_WATER && !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) < TILE_COUNT) &&
+        if (tile_of(i) != TILE_WATER && !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) <= TILE_STONE_SHOVEL) &&
             (s_atlas[i] & 0xFF) != 0xFF)
-            bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06) let the world show through */
+            bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);
     CHECK_EQ_INT(BLOCKTEX_WATER_ALPHA > 0x60 && BLOCKTEX_WATER_ALPHA < 0xE0, 1);
 
@@ -201,37 +201,38 @@ void test_blocktex(void)
         if (t != TILE_CLOUD) /* row 3-04: the clouds are flat white */
             CHECK_EQ_INT(colours_in(t) >= 8, 1);
     check_tile_all(TILE_CLOUD, is_white, "white");
-    blocktex_tile_uv(TILE_CLOUD, uv); /* tile 7: first row, right end */
-    CHECK_NEAR(uv[0], 0.875 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.875 + BLOCKTEX_INSET, TOL);
+    blocktex_tile_uv(TILE_CLOUD, uv); /* tile 7: first row, eighth column */
+    CHECK_NEAR(uv[0], 0.4375 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
 
     /* An unused tile is the magenta and black check. */
     CHECK_EQ_INT((int)texel(TILE_COUNT, 0, 0), (int)0xFF00FFFFu);
     CHECK_EQ_INT((int)texel(TILE_COUNT, 8, 0), (int)0x000000FFu);
 
-    /* Tile 0 is the top-left of the picture: u 0..0.125, v 0.875..1. */
+    /* Tile 0 is the top-left of the picture: u 0..0.0625, v 0.9375..1
+     * (row 5-09: 16 tiles a row). */
     blocktex_tile_uv(TILE_GRASS_TOP, uv);
     CHECK_NEAR(uv[0], 0.0 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.875 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[2], 0.125 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[2], 0.0625 - BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[3], 1.0 - BLOCKTEX_INSET, TOL);
     /* Tile 3 is the fourth column of the top row. */
     blocktex_tile_uv(TILE_STONE, uv);
-    CHECK_NEAR(uv[0], 0.375 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[2], 0.5 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[0], 0.1875 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[2], 0.25 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
+    /* Tile 17 is the second row, second column. */
+    blocktex_tile_uv(17, uv);
+    CHECK_NEAR(uv[0], 0.0625 + BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[1], 0.875 + BLOCKTEX_INSET, TOL);
-    /* Tile 9 is the second row, second column. */
-    blocktex_tile_uv(9, uv);
-    CHECK_NEAR(uv[0], 0.125 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.75 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[3], 0.875 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[3], 0.9375 - BLOCKTEX_INSET, TOL);
 
     /* Row 4-02: the picture grew to 128 pixels (8 by 8 tiles) for the new
      * blocks; each new tile is drawn (not the magenta check) and its own
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
-    CHECK_EQ_INT(BLOCKTEX_SIZE, 128);
-    CHECK_EQ_INT(BLOCKTEX_PER_ROW, 8);
-    CHECK_EQ_INT(TILE_COUNT, 60); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08) */
+    CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles */
+    CHECK_EQ_INT(BLOCKTEX_PER_ROW, 16);
+    CHECK_EQ_INT(TILE_COUNT, 63); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table (5-09) */
     for (t = TILE_SNOW; t < TILE_COUNT; t++) {
         int x, y, check = 0;
 

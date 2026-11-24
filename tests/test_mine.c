@@ -37,13 +37,14 @@ static void test_times(void)
     CHECK_NEAR(mine_time(BLOCK_FLOW_3), -1.0, 1e-9);
     CHECK_NEAR(mine_time(BLOCK_COUNT), -1.0, 1e-9);
     CHECK_NEAR(mine_time(-1), -1.0, 1e-9);
-    /* Every other block takes some time, none longer than a log. */
+    /* Every other block takes some time, none longer than the crafting
+     * table (row 5-09: hardness 2.5, 3.75 s). */
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++) {
         float t = mine_time(b);
 
         if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b))
             continue;
-        bad += !(t > 0.0f && t <= 3.0f);
+        bad += !(t > 0.0f && t <= 3.75f);
     }
     CHECK_EQ_INT(bad, 0);
 }

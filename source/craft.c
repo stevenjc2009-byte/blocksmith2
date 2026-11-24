@@ -22,6 +22,47 @@ void craft_init(Craft *c)
     c->drag = CRAFT_NONE;
     c->drag_x = 0;
     c->drag_y = 0;
+    c->table = false;
+    c->table_x = c->table_y = c->table_z = 0;
+}
+
+int craft_side(const Craft *c)
+{
+    return c->table ? CRAFT_SIDE : 2;
+}
+
+bool craft_cell_used(const Craft *c, int i)
+{
+    if (i < 0 || i >= CRAFT_CELLS)
+        return false;
+    return (i % CRAFT_SIDE < craft_side(c) && i / CRAFT_SIDE < craft_side(c)) ||
+           c->cell[i] != BLOCK_AIR;
+}
+
+void craft_open_table(Craft *c, Bag *bag, int x, int y, int z)
+{
+    bag->open = false; /* only one open at a time */
+    bag->held = BAG_NONE;
+    c->open = true;
+    c->table = true;
+    c->table_x = x;
+    c->table_y = y;
+    c->table_z = z;
+    c->drag = CRAFT_NONE;
+}
+
+bool craft_table_gone(const Craft *c, float px, float py, float pz, int block_there)
+{
+    float dx, dy, dz;
+
+    if (!c->open || !c->table)
+        return false;
+    if (block_there != BLOCK_CRAFTING_TABLE)
+        return true;
+    dx = (float)c->table_x + 0.5f - px;
+    dy = (float)c->table_y + 0.5f - (py + 1.0f);
+    dz = (float)c->table_z + 0.5f - pz;
+    return dx * dx + dy * dy + dz * dz > CRAFT_TABLE_REACH * CRAFT_TABLE_REACH;
 }
 
 bool craft_tab_hit(int x, int y)
@@ -46,7 +87,9 @@ bool craft_out_hit(int x, int y)
 
 const Recipe *craft_recipe(const Craft *c)
 {
-    return recipe_match(c->cell);
+    const Recipe *r = recipe_match(c->cell);
+
+    return r != NULL && r->w <= craft_side(c) && r->h <= craft_side(c) ? r : NULL;
 }
 
 /* Give grid slot i's stack into hb and bag as far as it fits. */
@@ -90,6 +133,7 @@ void craft_close(Craft *c, Hotbar *hb, Bag *bag)
     for (i = 0; i < CRAFT_CELLS; i++)
         give_back(&c->cell[i], &c->count[i], hb, bag);
     c->open = false;
+    c->table = false;
     c->drag = CRAFT_NONE;
 }
 
@@ -107,10 +151,12 @@ bool craft_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y)
     int k;
 
     if (craft_tab_hit(x, y)) {
-        if (c->open)
+        if (c->open) {
             craft_close(c, hb, bag);
-        else
+        } else {
             c->open = true;
+            c->table = false; /* CRAFT alone: the 2 by 2 */
+        }
         return true;
     }
     if (!c->open)
@@ -156,7 +202,7 @@ void craft_release(Craft *c, Hotbar *hb)
     c->drag = CRAFT_NONE;
     i = craft_cell_at(c->drag_x, c->drag_y);
     if (i >= 0) {
-        if (hb->block[k] == BLOCK_AIR || hb->count[k] <= 0 || tool_is(hb->block[k]) ||
+        if (!craft_cell_used(c, i) || hb->block[k] == BLOCK_AIR || hb->count[k] <= 0 || tool_is(hb->block[k]) ||
             (c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) || c->count[i] >= STACK_MAX)
             return;
         c->cell[i] = hb->block[k];
@@ -170,10 +216,11 @@ void craft_release(Craft *c, Hotbar *hb)
     }
 }
 
-/* The white arrow from the grid to the made slot, in the gap between. */
-static void arrow(unsigned char *buf, int w, int h)
+/* The white arrow from the grid (side slots across) to the made slot, in
+ * the gap between. */
+static void arrow(unsigned char *buf, int w, int h, int side)
 {
-    int x0 = CRAFT_X0 + CRAFT_SIDE * HOTBAR_PITCH + 6, mid = CRAFT_OUT_Y + HOTBAR_PITCH / 2;
+    int x0 = CRAFT_X0 + side * HOTBAR_PITCH + 6, mid = CRAFT_OUT_Y + HOTBAR_PITCH / 2;
     int head = CRAFT_OUT_X - 6 - 10, i;
 
     bag_rect_bgr8(buf, w, h, x0, mid - 2, head - x0, 5, 255, 255, 255);
@@ -202,16 +249,18 @@ void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hot
         return;
     bag_rect_bgr8(buf, w, h, CRAFT_X0 - CRAFT_PAD, CRAFT_Y0 - CRAFT_PAD,
                   CRAFT_OUT_X + HOTBAR_PITCH - CRAFT_X0 + 2 * CRAFT_PAD,
-                  CRAFT_SIDE * HOTBAR_PITCH + 2 * CRAFT_PAD, SETTINGS_BG_R, SETTINGS_BG_G,
+                  craft_side(c) * HOTBAR_PITCH + 2 * CRAFT_PAD, SETTINGS_BG_R, SETTINGS_BG_G,
                   SETTINGS_BG_B);
     for (i = 0; i < CRAFT_CELLS; i++) {
         int x0 = CRAFT_X0 + (i % CRAFT_SIDE) * HOTBAR_PITCH;
         int y0 = CRAFT_Y0 + (i / CRAFT_SIDE) * HOTBAR_PITCH;
 
+        if (!craft_cell_used(c, i))
+            continue; /* row 5-09: the 2 by 2 without a table */
         hotbar_slot_draw_bgr8(buf, w, h, x0, y0, c->cell[i], atlas);
         hotbar_count_draw_bgr8(buf, w, h, x0, y0, c->count[i]);
     }
-    arrow(buf, w, h);
+    arrow(buf, w, h, craft_side(c));
     r = craft_recipe(c);
     hotbar_slot_draw_bgr8(buf, w, h, CRAFT_OUT_X, CRAFT_OUT_Y, r ? r->out : BLOCK_AIR, atlas);
     hotbar_stack_draw_bgr8(buf, w, h, CRAFT_OUT_X, CRAFT_OUT_Y, r ? r->out : BLOCK_AIR,

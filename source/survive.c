@@ -68,7 +68,17 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     } else if ((down & KEY_R) && !hand_break(sp->world, sp->cam, &broke)) {
         return false; /* creative: at once, nothing drops */
     }
-    if ((down & KEY_L) && !use_food(sp->hotbar, sp->survival, sp->rules)) {
+    if (!(down & KEY_L))
+        return true;
+    { /* row 5-09: L on a crafting table opens it */
+        RayHit hit = { 0 };
+        int at = hand_looked_at(sp->world, sp->cam, &hit) ? world_get(sp->world, hit.x, hit.y, hit.z)
+                                                          : BLOCK_AIR;
+
+        if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z))
+            return true;
+    }
+    if (!use_food(sp->hotbar, sp->survival, sp->rules)) {
         if (!hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar), &placed))
             return false;
         if (placed)
@@ -81,7 +91,12 @@ void survive_step(const SurviveParts *sp, float dt)
 {
     bool wet = player_in_water(sp->world, sp->player, NULL);
 
+    const Craft *c = sp->craft;
+
     start();
+    if (craft_table_gone(c, sp->player->x, sp->player->y, sp->player->z,
+                         world_get(sp->world, c->table_x, c->table_y, c->table_z)))
+        craft_close(sp->craft, sp->hotbar, sp->bag); /* row 5-09: walked away, or it broke */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
     if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))

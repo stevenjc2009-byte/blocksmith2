@@ -132,7 +132,7 @@ static void test_table(void)
 {
     int i, j, k, g[CRAFT_CELLS];
 
-    CHECK_EQ_INT(recipe_count(), 9); /* 3, and 6 tools from row 5-08 */
+    CHECK_EQ_INT(recipe_count(), 10); /* 3, 6 tools from row 5-08, the crafting table (5-09) */
     CHECK_EQ_INT(recipe_at(-1) == 0, 1);
     CHECK_EQ_INT(recipe_at(recipe_count()) == 0, 1);
     grid_clear(g);

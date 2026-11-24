@@ -41,6 +41,8 @@ float mine_time(int block)
         return 1.875f; /* 1.25 */
     case BLOCK_STONE:
         return 2.25f; /* 1.5 */
+    case BLOCK_CRAFTING_TABLE:
+        return 3.75f; /* 2.5 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;
     }

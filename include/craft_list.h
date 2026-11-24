@@ -38,10 +38,11 @@
  * not BLOCK_AIR; RECIPE_ANY_LOG takes any log)? */
 bool craft_can_make(const Recipe *r, const Hotbar *hb, const Bag *bag);
 
-/* The recipes craft_can_make() says yes to, in recipe_at() order, into
- * out[0 .. max - 1]. Returns how many there are (more than max if some
- * did not fit). */
-int craft_list(const Hotbar *hb, const Bag *bag, const Recipe *out[], int max);
+/* The recipes craft_can_make() says yes to that fit in side by side slots
+ * (row 5-09: craft_side(), 2 without a crafting table), in recipe_at()
+ * order, into out[0 .. max - 1]. Returns how many there are (more than max
+ * if some did not fit). */
+int craft_list(const Hotbar *hb, const Bag *bag, int side, const Recipe *out[], int max);
 
 /* Make r once from the hotbar and bag, as above. True if it was made;
  * false leaves both as they were. */

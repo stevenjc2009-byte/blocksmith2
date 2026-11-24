@@ -102,6 +102,7 @@ static void test_open(void)
     hotbar_init(&hb);
     craft_init(&c);
     c.open = true;
+    c.table = true; /* row 5-09: the whole 3 by 3, from a crafting table */
     c.cell[4] = BLOCK_LOG;
     c.count[4] = 3;
     draw(&c, &hb);

@@ -203,7 +203,11 @@ bool chunk_face_visible(const Chunk *c, const Chunk *const nb[NB_COUNT],
 }
 
 _Static_assert(BLOCK_AIR == 0, "solid_top() compares layers against zero bytes");
-_Static_assert(BLOCK_DEAD_BUSH + 1 == BLOCK_COUNT, "first_air_layer() knows air, the torch, water of every kind and the plants (the last blocks) are the blocks that are not solid: a block added after the dead bush must be checked");
+/* first_air_layer() takes every id from BLOCK_SHORT_GRASS up for maybe not
+ * solid: the plants and, since row 5-09, the solid special blocks after them
+ * (a layer holding one just meshes from lower down). A block that is not
+ * solid must be air, the torch, water or have an id from the short grass up. */
+_Static_assert(BLOCK_SHORT_GRASS > BLOCK_CACTUS && BLOCK_DEAD_BUSH < BLOCK_COUNT, "first_air_layer(): the plants are the ids from the short grass to the dead bush, after every other block of row 4-03");
 _Static_assert(BLOCK_COUNT <= 128, "row_has_plant() reads four ids at a time and needs every id under 128");
 
 /* Does a layer (n bytes, n a multiple of 4) hold a plant (row 4-03: the

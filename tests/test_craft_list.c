@@ -107,20 +107,20 @@ static void test_list(void)
      * a second page before a recipe can go missing from it. */
     CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_MAX, 1);
     empty(&hb, &bag);
-    CHECK_EQ_INT(craft_list(&hb, &bag, out, CRAFT_LIST_MAX), 0);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 0);
     put(&bag.block[1], &bag.count[1], BLOCK_SAND, 4);
-    CHECK_EQ_INT(craft_list(&hb, &bag, out, CRAFT_LIST_MAX), 1);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 1);
     CHECK_EQ_INT(out[0] == R(2), 1);
     /* All three, in the table's order whatever the slots' order. */
     put(&hb.block[2], &hb.count[2], BLOCK_PLANKS, 2);
     put(&bag.block[9], &bag.count[9], BLOCK_JUNGLE_LOG, 1);
-    CHECK_EQ_INT(craft_list(&hb, &bag, out, CRAFT_LIST_MAX), 3);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 3);
     CHECK_EQ_INT(out[0] == R(0), 1);
     CHECK_EQ_INT(out[1] == R(1), 1);
     CHECK_EQ_INT(out[2] == R(2), 1);
     /* Room for fewer: the count still says all, only max are written. */
     out[1] = NULL;
-    CHECK_EQ_INT(craft_list(&hb, &bag, out, 1), 3);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, 1), 3);
     CHECK_EQ_INT(out[0] == R(0), 1);
     CHECK_EQ_INT(out[1] == NULL, 1);
 }

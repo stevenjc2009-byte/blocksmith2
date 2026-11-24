@@ -105,6 +105,7 @@ static void lay_pickaxe(Craft *c)
 
     craft_init(c);
     c->open = true;
+    c->table = true; /* row 5-09: a 3 by 3 recipe needs a crafting table */
     for (k = 0; k < 5; k++) {
         c->cell[at[k]] = k < 3 ? BLOCK_PLANKS : ITEM_STICK;
         c->count[at[k]] = 1;

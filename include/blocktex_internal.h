@@ -48,6 +48,8 @@ uint32_t blocktex_mossy_cobble_texel(int x, int y);
 uint32_t blocktex_tree_texel(int tile, int x, int y); /* TILE_BIRCH_LOG_SIDE .. TILE_APPLE */
 
 /* The items' icons from row 5-06 on, in source/blocktex_items.c. */
-uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_COUNT - 1 */
+uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_STONE_SHOVEL */
+/* Row 5-09's special blocks, in source/blocktex_boxes.c. */
+uint32_t blocktex_box_texel(int tile, int x, int y); /* TILE_TABLE_TOP .. TILE_COUNT - 1 */
 
 #endif

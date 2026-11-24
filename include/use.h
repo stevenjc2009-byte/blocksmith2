@@ -34,6 +34,13 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
  * Nothing in a creative world, or for anything that is not a tool. */
 void use_wore(Hotbar *hb, const GameRules *r, int block);
 
+/* L on block at (x, y, z) (BLOCK_AIR: L looked at nothing), before
+ * anything else L does (row 5-09): in a survival world a crafting table
+ * opens the 3 by 3 crafting grid (craft_open_table()) and L does nothing
+ * more. True if it opened; false in a creative world (L places against
+ * the table as against any block) or for any other block. */
+bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, int z);
+
 /* L, with the chosen slot holding food: eaten if the player is alive in a
  * survival world and not full, which takes one from the slot. True
  * whenever the slot holds food, eaten or not, so L puts nothing in the

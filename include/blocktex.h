@@ -6,10 +6,11 @@
 /* The block textures, the sun and moon (row 3-02), the clouds' white
  * (row 3-04), sand and water (row 4-01), the biome blocks (row 4-02) and
  * planks, logs and cobblestone (row 4-05),
- * drawn in code (kickoff F-4): one 128 x 128 picture (a power of two, for
- * the GPU) holding an 8 x 8 grid of 16 x 16 tiles. Tile i sits in column
- * i % 8 and row i / 8, counting rows from the top. */
-#define BLOCKTEX_SIZE 128
+ * drawn in code (kickoff F-4): one 256 x 256 picture (a power of two, for
+ * the GPU) holding a 16 x 16 grid of 16 x 16 tiles (row 5-09 grew it from
+ * 128 x 128, whose 64 tiles were nearly all used). Tile i sits in column
+ * i % 16 and row i / 16, counting rows from the top. */
+#define BLOCKTEX_SIZE 256 /* row 5-09: 16 x 16 tiles (was 128, 8 x 8: full) */
 #define BLOCKTEX_TILE 16
 #define BLOCKTEX_PER_ROW (BLOCKTEX_SIZE / BLOCKTEX_TILE)
 
@@ -92,6 +93,12 @@ enum {
     TILE_STONE_PICKAXE,
     TILE_STONE_AXE,
     TILE_STONE_SHOVEL,
+    /* Row 5-09: the crafting table (blocktex_boxes.c), planks under it all:
+     * its top with a grid scored in it, then the sides with a hammer and
+     * with a saw hung on them. */
+    TILE_TABLE_TOP,
+    TILE_TABLE_SIDE,
+    TILE_TABLE_FRONT,
     TILE_COUNT
 };
 
