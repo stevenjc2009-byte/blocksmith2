@@ -12,9 +12,10 @@
 #define STEP_MAX 0.2f  /* blocks one may move in one go, so none passes through a block */
 #define EPS 0.001f
 
-/* pig, cow (row 6-01f), sheep (6-01g), chicken (6-01h) */
-static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f };
-static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f };
+/* pig, cow (row 6-01f), sheep (6-01g), chicken (6-01h), ghoul and
+ * crawler (6-02: the ghoul fits a door, the crawler a one-block hole) */
+static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f };
+static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f };
 
 float creature_half(int kind)
 {

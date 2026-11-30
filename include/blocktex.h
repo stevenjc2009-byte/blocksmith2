@@ -169,6 +169,16 @@ enum {
     TILE_COOKED_MUTTON,
     TILE_RAW_CHICKEN, /* row 6-01h: a drumstick */
     TILE_COOKED_CHICKEN,
+    /* Row 6-02's monsters (blocktex_monsters.c), wholly solid: the ghoul's
+     * grey-green skin, its face (pale yellow eyes, a dark mouth with
+     * teeth), its torn dark tunic; the crawler's dark purple shell, its
+     * face (a cluster of red eyes), its leg (a lighter joint band). */
+    TILE_GHOUL_SKIN,
+    TILE_GHOUL_FACE,
+    TILE_GHOUL_CLOTH,
+    TILE_CRAWLER_SHELL,
+    TILE_CRAWLER_FACE,
+    TILE_CRAWLER_LEG,
     TILE_COUNT
 };
 

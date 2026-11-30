@@ -133,6 +133,10 @@ static void test_meat(void)
     CHECK_EQ_INT(creature_meat(CREATURE_SHEEP), ITEM_RAW_MUTTON); /* row 6-01g */
     CHECK_EQ_INT(creature_meat(CREATURE_CHICKEN), ITEM_RAW_CHICKEN); /* row 6-01h */
     CHECK_EQ_INT(creature_meat(99), BLOCK_AIR);
+    CHECK_EQ_INT(creature_meat(CREATURE_GHOUL), BLOCK_AIR); /* row 6-02: monsters drop nothing yet */
+    CHECK_EQ_INT(creature_meat(CREATURE_CRAWLER), BLOCK_AIR);
+    CHECK_EQ_INT(creature_health(CREATURE_GHOUL), CREATURE_GHOUL_HEALTH);
+    CHECK_EQ_INT(creature_health(CREATURE_CRAWLER), CREATURE_CRAWLER_HEALTH);
     for (r = 0; r < 3000; r++) {
         int n = creature_meat_count(r * 7919u);
 

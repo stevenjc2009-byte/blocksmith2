@@ -85,6 +85,39 @@ static const Part k_chicken[CREATURE_CHICKEN_PARTS] = {
     { { -0.06f, 0.00f, 0.04f }, { 0.00f, 0.25f, 0.10f }, ALL_BEAK },
 };
 
+#define GSKIN TILE_GHOUL_SKIN
+#define CLOTH TILE_GHOUL_CLOTH
+#define ALL_GSKIN { GSKIN, GSKIN, GSKIN, GSKIN, GSKIN, GSKIN }
+#define GHOUL_LEG_TILES { CLOTH, CLOTH, CLOTH, GSKIN, CLOTH, CLOTH }
+
+/* A ghoul (row 6-02): two legs and a body in its tunic, a head with its
+ * face in front, two arms held straight out in front at the shoulders. */
+static const Part k_ghoul[CREATURE_GHOUL_PARTS] = {
+    { { -0.10f, 0.00f, -0.22f }, { 0.10f, 0.85f, -0.03f }, GHOUL_LEG_TILES },
+    { { -0.10f, 0.00f, 0.03f }, { 0.10f, 0.85f, 0.22f }, GHOUL_LEG_TILES },
+    { { -0.13f, 0.85f, -0.26f }, { 0.13f, 1.48f, 0.26f }, { CLOTH, CLOTH, GSKIN, CLOTH, CLOTH, CLOTH } },
+    { { -0.15f, 1.48f, -0.16f }, { 0.15f, 1.86f, 0.16f }, { TILE_GHOUL_FACE, GSKIN, GSKIN, GSKIN, GSKIN, GSKIN } },
+    { { -0.06f, 1.28f, -0.38f }, { 0.50f, 1.42f, -0.26f }, ALL_GSKIN },
+    { { -0.06f, 1.28f, 0.26f }, { 0.50f, 1.42f, 0.38f }, ALL_GSKIN },
+};
+
+#define SHELL TILE_CRAWLER_SHELL
+#define CLEG TILE_CRAWLER_LEG
+#define ALL_CLEG { CLEG, CLEG, CLEG, CLEG, CLEG, CLEG }
+
+/* A crawler (row 6-02): a low shell body, a head with its face at the
+ * front, and three flat legs down each side from the body to the ground. */
+static const Part k_crawler[CREATURE_CRAWLER_PARTS] = {
+    { { -0.42f, 0.18f, -0.28f }, { 0.20f, 0.52f, 0.28f }, { SHELL, SHELL, SHELL, SHELL, SHELL, SHELL } },
+    { { 0.20f, 0.16f, -0.20f }, { 0.44f, 0.44f, 0.20f }, { TILE_CRAWLER_FACE, SHELL, SHELL, SHELL, SHELL, SHELL } },
+    { { -0.34f, 0.00f, -0.44f }, { -0.28f, 0.30f, -0.28f }, ALL_CLEG },
+    { { -0.34f, 0.00f, 0.28f }, { -0.28f, 0.30f, 0.44f }, ALL_CLEG },
+    { { -0.14f, 0.00f, -0.44f }, { -0.08f, 0.30f, -0.28f }, ALL_CLEG },
+    { { -0.14f, 0.00f, 0.28f }, { -0.08f, 0.30f, 0.44f }, ALL_CLEG },
+    { { 0.06f, 0.00f, -0.44f }, { 0.12f, 0.30f, -0.28f }, ALL_CLEG },
+    { { 0.06f, 0.00f, 0.28f }, { 0.12f, 0.30f, 0.44f }, ALL_CLEG },
+};
+
 /* Each kind's boxes, and how many. */
 static const struct {
     const Part *part;
@@ -94,6 +127,8 @@ static const struct {
     { k_cow, CREATURE_COW_PARTS },
     { k_sheep, CREATURE_SHEEP_PARTS },
     { k_chicken, CREATURE_CHICKEN_PARTS },
+    { k_ghoul, CREATURE_GHOUL_PARTS }, /* row 6-02 */
+    { k_crawler, CREATURE_CRAWLER_PARTS },
 };
 
 /* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and

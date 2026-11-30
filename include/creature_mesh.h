@@ -5,7 +5,7 @@
 #include "creature.h"
 #include "mesh.h"
 
-/* What an animal looks like (row 6-01): boxes, each face a whole tile of
+/* What an animal or monster looks like (row 6-01, 6-02): boxes, each face a whole tile of
  * its own (blocktex_animals.c), shaded by the way it faces in the animal's
  * own frame as a block's faces are, all with its cell's torch light.
  *
@@ -21,13 +21,21 @@
  *
  * A chicken (row 6-01h): a small body with a wing on each side, a head
  * with its face, a beak and a wattle in front, two thin legs.
- * CREATURE_CHICKEN_PARTS boxes. */
+ * CREATURE_CHICKEN_PARTS boxes.
+ *
+ * A ghoul (row 6-02): two legs in a torn tunic, a body, a head with its
+ * face, two arms held out in front. CREATURE_GHOUL_PARTS boxes.
+ *
+ * A crawler (row 6-02): a low shell body, a head with its face, three
+ * legs down each side. CREATURE_CRAWLER_PARTS boxes. */
 
 #define CREATURE_PIG_PARTS 7
 #define CREATURE_COW_PARTS 8
 #define CREATURE_SHEEP_PARTS 6
 #define CREATURE_CHICKEN_PARTS 8
-#define CREATURE_PARTS_MAX 8 /* the most boxes any animal has */
+#define CREATURE_GHOUL_PARTS 6
+#define CREATURE_CRAWLER_PARTS 8
+#define CREATURE_PARTS_MAX 8 /* the most boxes any animal or monster has */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
 /* Only the CREATURE_DRAWN_MAX nearest to the camera are drawn, within

@@ -51,7 +51,16 @@
  * CREATURE_WOOD_DAMAGE, a stone one CREATURE_STONE_DAMAGE. Its health is
  * not saved: one read back from creatures.dat is whole again. */
 
-enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, CREATURE_KINDS }; /* cow 6-01f, sheep 6-01g, chicken 6-01h */
+enum {
+    CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, /* cow 6-01f, sheep 6-01g, chicken 6-01h */
+    CREATURE_GHOUL, CREATURE_CRAWLER, /* row 6-02: the monsters */
+    CREATURE_KINDS
+};
+
+/* Row 6-02: the kinds before this are animals, made with the land
+ * (creature_group()) and saved (save_creatures.h); the rest are monsters,
+ * which come in the dark and are never saved. */
+#define CREATURE_ANIMALS CREATURE_GHOUL
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -83,6 +92,8 @@ enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, CREATURE_KI
 #define CREATURE_COW_HEALTH 10     /* row 6-01f */
 #define CREATURE_SHEEP_HEALTH 8    /* row 6-01g */
 #define CREATURE_CHICKEN_HEALTH 4  /* row 6-01h */
+#define CREATURE_GHOUL_HEALTH 12   /* row 6-02 */
+#define CREATURE_CRAWLER_HEALTH 8
 #define CREATURE_HAND_DAMAGE 2     /* a hit with a hand, a block or an item: 5 kill a pig */
 #define CREATURE_WOOD_DAMAGE 3     /* with a wood tool: 4 */
 #define CREATURE_STONE_DAMAGE 4    /* with a stone tool: 3 */

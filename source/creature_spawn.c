@@ -19,8 +19,8 @@ int creature_group(uint32_t seed, int cx, int cz, int *kind, int *mx, int *mz)
     if (h % CREATURE_GROUP_ONE_IN != 0)
         return 0;
     h = noise_hash(h, cx, cz); /* fresh numbers for the rest */
-    *kind = (int)(h % CREATURE_KINDS);
-    h /= CREATURE_KINDS;
+    *kind = (int)(h % CREATURE_ANIMALS); /* never a monster (row 6-02) */
+    h /= CREATURE_ANIMALS;
     *mx = cx * CHUNK_SIZE + 4 + (int)(h % 8);
     h /= 8;
     *mz = cz * CHUNK_SIZE + 4 + (int)(h % 8);

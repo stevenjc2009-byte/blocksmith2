@@ -134,6 +134,10 @@ static void test_pack(void)
     s_a.c[0].kind = -1; /* no such kind, either way */
     s_a.c[7].kind = CREATURE_KINDS;
     CHECK_EQ_INT((int)save_creatures_size(&s_a), SAVE_CREATURES_SIZE(1, 3));
+    three();
+    s_a.c[0].kind = CREATURE_GHOUL; /* row 6-02: monsters are never saved */
+    s_a.c[7].kind = CREATURE_CRAWLER;
+    CHECK_EQ_INT((int)save_creatures_size(&s_a), SAVE_CREATURES_SIZE(1, 3));
 }
 
 /* Animal k's bytes in a packed file. */

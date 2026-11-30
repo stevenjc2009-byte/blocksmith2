@@ -77,7 +77,7 @@ static void test_group_rule(void)
             groups++;
             sizes[n < 8 ? n : 7]++;
             bad += n < CREATURE_GROUP_MIN || n > CREATURE_GROUP_MAX;
-            bad += kind < 0 || kind >= CREATURE_KINDS;
+            bad += kind < 0 || kind >= CREATURE_ANIMALS; /* never a monster (row 6-02) */
             bad += mx - cx * CHUNK_SIZE < 4 || mx - cx * CHUNK_SIZE > 11;
             bad += mz - cz * CHUNK_SIZE < 4 || mz - cz * CHUNK_SIZE > 11;
             /* The same seed and chunk: the same group every time. */

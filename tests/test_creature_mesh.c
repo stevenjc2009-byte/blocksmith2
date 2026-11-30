@@ -332,6 +332,70 @@ static void test_chicken(void)
     CHECK_EQ_INT(red, BLOCKTEX_TILE * BLOCKTEX_TILE);
 }
 
+/* Row 6-02: a ghoul and a crawler, their boxes and their tiles. */
+static void test_monsters(void)
+{
+    Creature c = pig(-4.5f, 20.0f, 7.5f, 0.0f, 0.5f);
+    int n, i, kind, out, clear = 0, yellow = 0, red = 0, k, x, y;
+    float lo_y, hi_y, m[3];
+    static const int k_tiles[6] = { TILE_GHOUL_SKIN, TILE_GHOUL_FACE, TILE_GHOUL_CLOTH,
+                                    TILE_CRAWLER_SHELL, TILE_CRAWLER_FACE, TILE_CRAWLER_LEG };
+    static const int k_parts[2] = { CREATURE_GHOUL_PARTS, CREATURE_CRAWLER_PARTS };
+    static const int k_face[2] = { TILE_GHOUL_FACE, TILE_CRAWLER_FACE };
+
+    CHECK_EQ_INT(CREATURE_GHOUL_PARTS <= CREATURE_PARTS_MAX && CREATURE_CRAWLER_PARTS <= CREATURE_PARTS_MAX, 1);
+    for (kind = CREATURE_GHOUL; kind <= CREATURE_CRAWLER; kind++) {
+        c.kind = kind;
+        n = creature_mesh(s_v, &c);
+        CHECK_EQ_INT(n, k_parts[kind - CREATURE_GHOUL] * MESH_BLOCK_VERTS);
+        lo_y = 100.0f;
+        hi_y = -100.0f;
+        out = 0;
+        for (i = 0; i < n; i++) {
+            lo_y = s_v[i].y < lo_y ? s_v[i].y : lo_y;
+            hi_y = s_v[i].y > hi_y ? s_v[i].y : hi_y;
+            /* as wide as its body; only the ghoul's arms reach past it in front */
+            out += fabsf(s_v[i].z - c.z) > creature_half(kind) + 1e-5f || s_v[i].x - c.x < -creature_half(kind) - 0.15f ||
+                   s_v[i].x - c.x > 0.5f + 1e-5f;
+        }
+        CHECK_EQ_INT(out, 0);
+        CHECK_NEAR(lo_y, 20.0f, 1e-5);
+        CHECK_EQ_INT(hi_y > 20.0f + creature_height(kind) - 0.1f && hi_y <= 20.0f + creature_height(kind) + 1e-5f, 1);
+        CHECK_EQ_INT(tile_middle(s_v, n, k_face[kind - CREATURE_GHOUL], m), MESH_FACE_VERTS); /* one face, in front */
+        CHECK_EQ_INT(m[0] > c.x + 0.1f && fabsf(m[2] - c.z) < 1e-4f, 1);
+    }
+    CHECK_EQ_INT(creature_height(CREATURE_GHOUL) > creature_height(CREATURE_COW), 1); /* the tallest */
+    CHECK_EQ_INT(creature_height(CREATURE_CRAWLER) < 1.0f, 1); /* under a one-block gap */
+    CHECK_EQ_INT(creature_half(CREATURE_GHOUL) < 0.5f && creature_half(CREATURE_CRAWLER) < 0.5f, 1);
+    c.kind = CREATURE_CRAWLER;
+    creature_mesh(s_v, &c);
+    CHECK_EQ_INT(tile_middle(s_v, CREATURE_CRAWLER_PARTS * MESH_BLOCK_VERTS, TILE_CRAWLER_LEG, m),
+                 6 * MESH_BLOCK_VERTS); /* six legs */
+    CHECK_NEAR(m[2], c.z, 1e-4); /* three each side */
+
+    blocktex_build(s_atlas);
+    for (k = 0; k < 6; k++)
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            for (x = 0; x < BLOCKTEX_TILE; x++)
+                clear += chan(texel(k_tiles[k], x, y), 3) != 0xFF;
+    CHECK_EQ_INT(clear, 0);
+    for (y = 0; y < BLOCKTEX_TILE; y++)
+        for (x = 0; x < BLOCKTEX_TILE; x++) {
+            uint32_t g = texel(TILE_GHOUL_FACE, x, y), e = texel(TILE_CRAWLER_FACE, x, y);
+            uint32_t s = texel(TILE_GHOUL_SKIN, x, y), sh = texel(TILE_CRAWLER_SHELL, x, y);
+
+            yellow += chan(g, 0) > 200 && chan(g, 1) > 200 && chan(g, 2) < 200;
+            red += chan(e, 0) > chan(e, 1) + 120 && chan(e, 0) > chan(e, 2) + 120;
+            k = chan(s, 1) > chan(s, 0) && chan(s, 1) > chan(s, 2); /* the skin is green above all */
+            clear += !k;
+            clear += !(chan(sh, 2) > chan(sh, 1) && chan(sh, 0) > chan(sh, 1)); /* the shell purple */
+            clear += sum3(sh) > 330; /* and dark */
+        }
+    CHECK_EQ_INT(yellow, 12); /* two eyes of 3 by 2 */
+    CHECK_EQ_INT(red, 12);    /* two of 2 by 2 and four small ones */
+    CHECK_EQ_INT(clear, 0);
+}
+
 static void test_creature_build(void)
 {
     Camera cam;
@@ -369,5 +433,6 @@ void test_creature_mesh(void)
     test_cow();
     test_sheep();
     test_chicken();
+    test_monsters();
     test_creature_build();
 }

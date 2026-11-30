@@ -66,7 +66,7 @@ int main(int argc, char **argv)
         if (c->live)
             continue;
         c->live = true;
-        c->kind = added % CREATURE_KINDS;
+        c->kind = added % CREATURE_ANIMALS;
         c->x = (float)(added % 7) * 2.0f - 6.0f + 4.0f;
         c->z = (float)(added / 7) * 2.0f - 6.0f;
         c->y = ground((int)c->x, (int)c->z);

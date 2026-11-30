@@ -14,6 +14,8 @@ int creature_health(int kind)
     case CREATURE_COW: return CREATURE_COW_HEALTH; /* row 6-01f */
     case CREATURE_SHEEP: return CREATURE_SHEEP_HEALTH; /* row 6-01g */
     case CREATURE_CHICKEN: return CREATURE_CHICKEN_HEALTH; /* row 6-01h */
+    case CREATURE_GHOUL: return CREATURE_GHOUL_HEALTH; /* row 6-02 */
+    case CREATURE_CRAWLER: return CREATURE_CRAWLER_HEALTH;
     default:           return 0;
     }
 }
