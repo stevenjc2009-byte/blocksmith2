@@ -6,6 +6,7 @@
 #include "creature.h"
 #include "creature_mesh.h"
 #include "dropped.h"
+#include "farm.h"
 #include "furnace.h"
 #include "gpu.h"
 #include "hand.h"
@@ -130,6 +131,12 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
                            sp->rules, at, hit.x, hit.y, hit.z))
             return true;
+        if (at != BLOCK_AIR) { /* row 6-03b: a hoe tills, seeds plant */
+            int done = use_farm(sp->world, sp->hotbar, sp->rules, hit.x, hit.y, hit.z);
+
+            if (done != FARM_NONE)
+                return hand_farm(sp->world, hit.x, done == FARM_PLANTED ? hit.y + 1 : hit.y, hit.z);
+        }
     }
     if (!use_food(sp->hotbar, sp->survival, sp->rules)) {
         if (!hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar), &placed))

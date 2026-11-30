@@ -56,6 +56,10 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
  * rebuild ran out of memory. */
 bool hand_door(World *w, const Player *player, int x, int y, int z);
 
+/* Row 6-03b: L tilled or planted at (x, y, z) (use_farm()): swing and
+ * rebuild the chunks round it. False only if a rebuild ran out of memory. */
+bool hand_farm(const World *w, int x, int y, int z);
+
 /* Move the swing and the bits on by dt seconds. */
 void hand_step(const World *w, float dt);
 

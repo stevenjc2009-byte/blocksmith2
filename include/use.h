@@ -13,6 +13,7 @@
 #include "gamemode.h"
 #include "hotbar.h"
 #include "survival.h"
+#include "world.h"
 
 /* What the hand does with items in a survival world (roadmap rows 5-04 and
  * 5-05), and what dying and respawning take: the rules survive.c (3DS)
@@ -70,6 +71,11 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
  * whenever the slot holds food, eaten or not, so L puts nothing in the
  * world; false for a block or an empty slot, which L places as before. */
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r);
+
+/* Row 6-03b: L on block (x, y, z) with the chosen slot's hoe or seeds
+ * (farm_use()): tills or plants, and in a survival world wears the hoe
+ * one use or takes one seed. Returns what farm_use() did. */
+int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
 
 /* R hit animal i (row 6-01d) from the way (dx, dz) with the chosen slot's
  * id in the hand: creature_hit() with creature_damage() of it. In a

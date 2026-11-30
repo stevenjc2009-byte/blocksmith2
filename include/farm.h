@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "world.h"
+
 /* Row 6-03: farming, as in Minecraft. A hoe (tool.h) tills grass or dirt
  * into farmland (block.h); seeds planted on farmland grow into wheat in
  * four stages, BLOCK_WHEAT to BLOCK_WHEAT_RIPE; ripe wheat breaks into
@@ -18,5 +20,16 @@
  * anything else (unripe wheat gives back its seed by item_drop_of()). A
  * hash of the seed and the place picks, as item_apple_drops() does. */
 int farm_seeds(uint32_t seed, int x, int y, int z, int block);
+
+/* What farm_use() did (row 6-03b). */
+#define FARM_NONE 0    /* nothing: the hand does what it would anyway */
+#define FARM_TILLED 1  /* the block became farmland */
+#define FARM_PLANTED 2 /* wheat (stage 0) went in the cell over it */
+
+/* L on block (x, y, z) with held (the chosen slot's id) in the hand: a
+ * hoe on grass, snowy grass or dirt tills it to farmland; seeds on
+ * farmland plant wheat over it. Either only with air over the block, as
+ * in Minecraft. Changes the world and says which; FARM_NONE leaves it. */
+int farm_use(World *w, int held, int x, int y, int z);
 
 #endif

@@ -107,6 +107,15 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
     return true;
 }
 
+int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
+{
+    int done = farm_use(w, hotbar_block(hb), x, y, z);
+
+    if (done != FARM_NONE && r->mode == GAMEMODE_SURVIVAL)
+        hotbar_take(hb); /* a hoe's use, or the seed */
+    return done;
+}
+
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
 {
     int got = creature_hit(cs, i, creature_damage(hotbar_block(hb)), dx, dz);

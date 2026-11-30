@@ -117,6 +117,13 @@ bool hand_door(World *w, const Player *player, int x, int y, int z)
     return meshes_rebuild_around(w, x, y, z);
 }
 
+bool hand_farm(const World *w, int x, int y, int z)
+{
+    start();
+    held_swing(&s_held);
+    return meshes_rebuild_around(w, x, y, z);
+}
+
 void hand_step(const World *w, float dt)
 {
     start();
