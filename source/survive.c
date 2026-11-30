@@ -26,6 +26,7 @@
 #include "survive_sign.h"
 #include "terrain.h"
 #include "use.h"
+#include "water.h"
 
 static Dropped s_dropped;
 static Mine s_mine;
@@ -234,8 +235,12 @@ void survive_step(const SurviveParts *sp, float dt)
                                          (int)floorf(p->z)),
                                play);
 
-        for (i = 0; i < n; i++)
+        for (i = 0; i < n; i++) {
             sound_play(play[i].id, play[i].volume);
+            if (play[i].id == SFX_SPLASH) /* overnight 11-30: water: drops fly */
+                hand_splash(sp->world, p->x, floorf(p->y) + water_height(world_get(sp->world,
+                            (int)floorf(p->x), (int)floorf(p->y), (int)floorf(p->z))), p->z);
+        }
         if (sfxcue_growl(&s_cue, &s_creatures, p->x, p->y, p->z, dt, play))
             sound_play(play[0].id, play[0].volume);
     }

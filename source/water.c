@@ -166,3 +166,25 @@ uint32_t water_fog_color(float light)
     return c;
 }
 
+
+/* Overnight 11-30: water (water.h). */
+float water_eye_depth(const World *w, float x, float y, float z)
+{
+    int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z), top = by, b;
+
+    if (!water_eye_under(w, x, y, z))
+        return 0.0f;
+    while (top - by < WATER_DEPTH_MAX && block_is_water(world_get(w, bx, top + 1, bz)))
+        top++;
+    b = world_get(w, bx, top, bz);
+    if (top - by == WATER_DEPTH_MAX && block_is_water(world_get(w, bx, top + 1, bz)))
+        return (float)(top + 1) - y; /* deeper than is counted: as deep as is */
+    return (float)top + water_height(b) - y;
+}
+
+float water_under_dim(float depth)
+{
+    float dim = 1.0f - (depth > 0.0f ? depth : 0.0f) * WATER_DIM_PER_BLOCK;
+
+    return dim > WATER_DIM_MIN ? dim : WATER_DIM_MIN;
+}

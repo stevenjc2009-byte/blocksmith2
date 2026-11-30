@@ -39,6 +39,13 @@
  * tile's bottom rows, as many as the face is tall. A chunk with no flowing
  * or falling water in it or round it is drawn exactly as row 4-01 did.
  *
+ * Texture (overnight 11-30: water): a top whose corners are not all one
+ * height shows flowing water's tile (TILE_WATER_FLOW) turned so its
+ * streaks run downhill (water_look.h); the sides of flowing and falling
+ * water show it upright, its streaks pouring down; flat tops, bottoms and
+ * the sides of still water show TILE_WATER, as before. Both tiles move
+ * (water_anim.h) with no rebuild.
+ *
  * Light: every corner gets its face's brightness (mesh_face_shade(), no
  * corner shadows) and torch light t = light_brightness() of the water
  * cell's own level (light.h); day and night come from the shader, as for

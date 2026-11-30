@@ -195,6 +195,8 @@ void gpu_state_depth_write(bool on)
 
 void gpu_state_see_through(bool on)
 {
+    /* Overnight 11-30: water: both sides, so the surface shows from below. */
+    GPUCMD_AddWrite(GPUREG_FACECULLING_CONFIG, on ? GPU_CULL_NONE : GPU_CULL_BACK_CCW);
     GPUCMD_AddWrite(GPUREG_BLEND_FUNC, blend_word(on));
     GPUCMD_AddWrite(GPUREG_DEPTH_COLOR_MASK,
                     on ? 1 | (GPU_GREATER << 4) | (GPU_WRITE_COLOR << 8) : depth_word(true));

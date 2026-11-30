@@ -73,6 +73,31 @@ void particles_burst(Particles *ps, int x, int y, int z, int block, float t)
             }
 }
 
+void particles_splash(Particles *ps, float x, float y, float z, float t)
+{
+    int i, px, py;
+
+    for (i = 0; i < PARTICLES_SPLASH; i++) { /* overnight 11-30: water */
+        Particle *p = &ps->p[ps->next];
+        float a = 6.2831853f * ((float)i + rnd(ps) * 0.5f) / PARTICLES_SPLASH;
+        float out = PARTICLES_SPLASH_OUT * (0.5f + rnd(ps) * 0.5f);
+
+        p->x = x + 0.3f * cosf(a);
+        p->y = y + PARTICLES_SIZE * 0.5f;
+        p->z = z + 0.3f * sinf(a);
+        p->vx = out * cosf(a);
+        p->vy = PARTICLES_SPLASH_UP_MIN + rnd(ps) * (PARTICLES_SPLASH_UP_MAX - PARTICLES_SPLASH_UP_MIN);
+        p->vz = out * sinf(a);
+        px = (int)(rnd(ps) * (float)(BLOCKTEX_TILE - PARTICLES_TEXELS + 1));
+        py = (int)(rnd(ps) * (float)(BLOCKTEX_TILE - PARTICLES_TEXELS + 1));
+        blocktex_sub_uv(TILE_WATER, px, py, px + PARTICLES_TEXELS, py + PARTICLES_TEXELS, p->uv);
+        p->t = t;
+        p->life = PARTICLES_SPLASH_LIFE_MIN +
+                  rnd(ps) * (PARTICLES_SPLASH_LIFE_MAX - PARTICLES_SPLASH_LIFE_MIN);
+        ps->next = (ps->next + 1) % PARTICLES_MAX;
+    }
+}
+
 static int solid_at(const World *w, float x, float y, float z)
 {
     return block_solid(world_get(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));

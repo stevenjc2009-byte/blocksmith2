@@ -21,7 +21,10 @@
  * falling round the eye in `world`. With the eye under water (row 4-01,
  * water_eye_under()) the sky and the fog are water_fog_color() instead,
  * the fog runs from WATER_FOG_START to WATER_FOG_END, and the sun, moon,
- * clouds and rain are not drawn. */
+ * clouds and rain are not drawn. Overnight 11-30: water: under water the
+ * fog is measured every way (gpu_set_fog_under()), and the light is tinted
+ * blue-green (WATER_TINT_*) and dimmed with the eye's depth
+ * (water_under_dim()), the fog colour with it. */
 void skydraw(float t, const Weather *weather, const World *world, const Camera *cam,
              const Mat4 *proj, const Mat4 *mvp, int view);
 

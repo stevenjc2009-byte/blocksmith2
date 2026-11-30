@@ -60,6 +60,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/structure_templates.c source/structure.c source/village.c source/village_site.c \
 			source/village_apply.c source/village_cache.c source/village_ctx.c source/ruins.c source/worldgen.c \
 			source/water_flow.c source/water_rules.c \
+			source/blocktex_water.c source/water_anim.c source/water_look.c \
 			source/trees.c source/trees_shape.c source/trees_plants.c source/blocktex_trees.c \
 			source/item.c source/survival.c source/hud.c source/deathui.c source/bottom.c source/use.c source/mine.c source/dropped.c \
 			source/recipe.c source/craft.c source/craft_list.c source/blocktex_items.c source/tool.c \

@@ -67,6 +67,20 @@ void particles_init(Particles *ps);
  * each with torch light t. Nothing for air or a value that is no block. */
 void particles_burst(Particles *ps, int x, int y, int z, int block, float t);
 
+/* Overnight 11-30: water. A splash: something has just gone into the water
+ * at (x, y, z) (y the surface). PARTICLES_SPLASH bits of still water's
+ * tile fly up and out from round it, PARTICLES_SPLASH_UP_MIN to
+ * PARTICLES_SPLASH_UP_MAX blocks a second up and PARTICLES_SPLASH_OUT out,
+ * each with torch light t, and live PARTICLES_SPLASH_LIFE_MIN to
+ * PARTICLES_SPLASH_LIFE_MAX seconds: drops, falling back in. */
+#define PARTICLES_SPLASH 12
+#define PARTICLES_SPLASH_UP_MIN 3.0f
+#define PARTICLES_SPLASH_UP_MAX 5.0f
+#define PARTICLES_SPLASH_OUT 1.5f
+#define PARTICLES_SPLASH_LIFE_MIN 0.35f
+#define PARTICLES_SPLASH_LIFE_MAX 0.6f
+void particles_splash(Particles *ps, float x, float y, float z, float t);
+
 /* Move every bit on by dt seconds against the blocks of w, and end the ones
  * whose time is up. */
 void particles_step(Particles *ps, const World *w, float dt);

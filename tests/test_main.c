@@ -145,6 +145,8 @@ int main(void)
     test_flow_queue();
     test_flow_world();
     test_flow_mesh();
+    test_water_anim();
+    test_water_look();
     test_flow_swim();
     test_trees();
     test_trees_place();

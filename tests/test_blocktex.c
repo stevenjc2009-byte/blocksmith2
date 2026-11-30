@@ -201,7 +201,8 @@ void test_blocktex(void)
     CHECK_EQ_INT(memcmp(s_atlas, again, sizeof again), 0); /* same every time */
 
     for (i = 0; i < BLOCKTEX_SIZE * BLOCKTEX_SIZE; i++)
-        if (tile_of(i) != TILE_WATER && !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) <= TILE_STONE_SHOVEL) &&
+        if (tile_of(i) != TILE_WATER && tile_of(i) != TILE_WATER_FLOW && /* overnight 11-30: water */
+            !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) <= TILE_STONE_SHOVEL) &&
             tile_of(i) != TILE_CHARCOAL && tile_of(i) != TILE_GLASS && tile_of(i) != TILE_LADDER &&
             tile_of(i) != TILE_DOOR_TOP && tile_of(i) != TILE_DOOR_ICON && tile_of(i) != TILE_BED_SIDE &&
             tile_of(i) != TILE_BED_ICON && tile_of(i) != TILE_RAW_PORK &&
@@ -262,7 +263,7 @@ void test_blocktex(void)
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
     CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles */
     CHECK_EQ_INT(BLOCKTEX_PER_ROW, 16);
-    CHECK_EQ_INT(TILE_COUNT, 137); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d), cooked pork (6-01e), cow skin/face/leg/horn and raw/cooked beef (6-01f), sheep wool/face/leg and raw/cooked mutton (6-01g), chicken feather/face/beak/wattle and raw/cooked chicken (6-01h), ghoul skin/face/cloth and crawler shell/face/leg (6-02), farmland, wheat in 4 stages, seeds, wheat, bread and 2 hoes (6-03), rail, rail corner, boat, minecart and cart side (6-06), the sign's board and 10 of letters (7-10), 3 skin tiles (7-08) */
+    CHECK_EQ_INT(TILE_COUNT, 138); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d), cooked pork (6-01e), cow skin/face/leg/horn and raw/cooked beef (6-01f), sheep wool/face/leg and raw/cooked mutton (6-01g), chicken feather/face/beak/wattle and raw/cooked chicken (6-01h), ghoul skin/face/cloth and crawler shell/face/leg (6-02), farmland, wheat in 4 stages, seeds, wheat, bread and 2 hoes (6-03), rail, rail corner, boat, minecart and cart side (6-06), the sign's board and 10 of letters (7-10), 3 skin tiles (7-08), flowing water (overnight 11-30: water) */
     for (t = TILE_SNOW; t < TILE_COUNT; t++) {
         int x, y, check = 0;
 

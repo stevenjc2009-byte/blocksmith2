@@ -81,7 +81,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     survive_draw(&seen, &mvp);
     if (camview_figure(s->camera, dist))
         draw_figure(sp, &mvp, sneak);
-    meshes_draw_water(&mvp); /* see-through: after all it may show */
+    meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (camview_third(s->camera))
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
     else

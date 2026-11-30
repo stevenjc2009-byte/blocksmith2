@@ -29,7 +29,8 @@ enum {
                    15 (TORCH_* in mesh.h); the rest is the hotbar's empty-slot grey */
     TILE_CLOUD, /* row 3-04: plain white, for the clouds (cloud.h) */
     TILE_SAND,  /* row 4-01: pale sand with darker grains */
-    TILE_WATER, /* row 4-01: blue with soft ripples, every texel BLOCKTEX_WATER_ALPHA */
+    TILE_WATER, /* row 4-01: blue with soft ripples, every texel BLOCKTEX_WATER_ALPHA;
+                   overnight 11-30: they shimmer (water_anim.h) */
     TILE_SNOW,               /* row 4-02: white with pale blue shadows */
     TILE_SNOWY_GRASS_SIDE,   /* dirt under a ragged fringe of snow */
     TILE_ICE,                /* pale blue with lighter streaks */
@@ -218,10 +219,13 @@ enum {
     TILE_SKIN_HEAD,
     TILE_SKIN_BODY,
     TILE_SKIN_LIMBS,
+    /* Overnight 11-30: water. Flowing water's tile, pale streaks running
+     * down it; it and TILE_WATER move (water_anim.h). */
+    TILE_WATER_FLOW,
     TILE_COUNT
 };
 
-/* How solid the water tile is (0xFF would hide what is behind it). Every
+/* How solid the water tiles are (0xFF would hide what is behind it). Every
  * other tile is wholly solid, except the plant tiles (TILE_SHORT_GRASS up),
  * the items', glass, the ladder, the door and the bed's side and icon (row
  * 5-10), whose texels are 0xFF or 0

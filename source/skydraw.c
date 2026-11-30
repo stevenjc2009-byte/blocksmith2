@@ -26,12 +26,15 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
     Mat4 turned, sky;
     float start, end, grey;
     bool under = water_eye_under(world, cam->x, cam->y, cam->z); /* row 4-01 */
+    float dim = 1.0f; /* overnight 11-30: water: darker the deeper the eye */
     int n, i;
 
     sky_look(t, &look);
     weather_sky(&look, weather->strength);
-    if (under)
-        look.clear = water_fog_color(look.light);
+    if (under) {
+        dim = water_under_dim(water_eye_depth(world, cam->x, cam->y, cam->z));
+        look.clear = water_fog_color(look.light * dim);
+    }
     gpu_set_clear(look.clear);
     gpu_set_fog_color(look.clear);
     if (!s_quads)
@@ -44,7 +47,11 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         mat4_mul(&sky, proj, &turned);
         gpu_draw_sky(s_quads, n, &sky); /* no fog yet: gpu_frame_begin() */
     }
-    gpu_set_light(look.light);
+    if (under) /* overnight 11-30: water: blue-green, dimmed by the depth */
+        gpu_set_light_rgb(look.light * dim * WATER_TINT_R, look.light * dim * WATER_TINT_G,
+                          look.light * dim * WATER_TINT_B);
+    else
+        gpu_set_light(look.light);
     if (!s_clouds)
         s_clouds = linearAlloc(CLOUD_VERTS_MAX * sizeof *s_clouds);
     if (s_clouds && !under) {
@@ -75,11 +82,10 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         }
     }
     sky_fog(view, &start, &end);
-    if (under) {
-        start = WATER_FOG_START;
-        end = WATER_FOG_END;
-    }
-    gpu_set_fog(cam->x, cam->z, start, end);
+    if (under) /* overnight 11-30: water: measured up and down too */
+        gpu_set_fog_under(cam->x, cam->y, cam->z, WATER_FOG_START, WATER_FOG_END);
+    else
+        gpu_set_fog(cam->x, cam->z, start, end);
     if (!s_drops)
         s_drops = linearAlloc(WEATHER_VERTS_MAX * sizeof *s_drops);
     if (s_drops && !under) { /* the rain stops at the water: none to see */

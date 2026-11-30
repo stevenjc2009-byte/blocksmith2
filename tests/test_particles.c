@@ -341,8 +341,37 @@ static void test_build(void)
     CHECK_EQ_INT(particles_build(&s_ps, &cam, s_out), 0);
 }
 
+/* Overnight 11-30: water: a splash's drops fly up and out of still water's
+ * tile, then are gone. */
+static void test_splash(void)
+{
+    float tile[4], one[4];
+    int k, bad = 0;
+
+    test_world_cleared(&s_w);
+    particles_init(&s_ps);
+    particles_splash(&s_ps, 0.5f, 60.875f, 0.5f, 0.25f);
+    CHECK_EQ_INT(particles_live(&s_ps), PARTICLES_SPLASH);
+    blocktex_tile_uv(TILE_WATER, tile);
+    blocktex_sub_uv(TILE_WATER, 0, 0, PARTICLES_TEXELS, PARTICLES_TEXELS, one);
+    for (k = 0; k < PARTICLES_SPLASH; k++) {
+        const Particle *p = &s_ps.p[k];
+        float dx = p->x - 0.5f, dz = p->z - 0.5f;
+
+        bad += p->vy < PARTICLES_SPLASH_UP_MIN || p->vy > PARTICLES_SPLASH_UP_MAX;
+        bad += p->vx * dx + p->vz * dz <= 0.0f || dx * dx + dz * dz > 0.1f; /* out */
+        bad += p->y < 60.875f || p->life > PARTICLES_SPLASH_LIFE_MAX || p->t != 0.25f;
+        bad += !piece_ok(p->uv, tile, one);
+    }
+    CHECK_EQ_INT(bad, 0);
+    for (k = 0; k < 20; k++) /* 0.667 s */
+        particles_step(&s_ps, &s_w, 1.0f / 30.0f);
+    CHECK_EQ_INT(particles_live(&s_ps), 0);
+}
+
 void test_particles(void)
 {
+    test_splash();
     test_burst();
     test_torch_burst();
     test_ring();

@@ -93,7 +93,7 @@ static void test_alpha(void)
             (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END)) { /* row 6-03; row 7-10 the letters */
             /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
-        } else if (t != TILE_WATER) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */
+        } else if (t != TILE_WATER && t != TILE_WATER_FLOW) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */
             bad += clear != 0;
         }
     }

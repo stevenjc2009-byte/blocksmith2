@@ -102,10 +102,11 @@ static void test_no_gap(void)
 }
 
 /* A lone level-7 cell: a ninth of a block high, its sides showing that
- * many of the tile's bottom rows. */
+ * many of the tile's bottom rows: flowing water's tile (overnight 11-30:
+ * water), its flat top still water's. */
 static void test_thin(void)
 {
-    float full[4], low[4], top_v;
+    float full[4], side[4], low[4], top_v;
     int i, tops = 0, bottoms = 0, bad = 0;
 
     floor_chunk();
@@ -113,9 +114,10 @@ static void test_thin(void)
     build();
     CHECK_EQ_INT(s_n, 5 * MESH_FACE_VERTS);
     blocktex_tile_uv(TILE_WATER, full);
-    blocktex_sub_uv(TILE_WATER, 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
+    blocktex_tile_uv(TILE_WATER_FLOW, side);
+    blocktex_sub_uv(TILE_WATER_FLOW, 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
                     BLOCKTEX_TILE, low);
-    top_v = full[3] - (1.0f - 1.0f / 9.0f) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
+    top_v = side[3] - (1.0f - 1.0f / 9.0f) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
     for (i = 0; i < s_n; i++) {
         const MeshVertex *v = &s_v[i];
 

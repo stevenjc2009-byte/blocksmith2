@@ -164,6 +164,8 @@ void test_flow(void);       /* row 4-04: flowing water */
 void test_flow_queue(void);
 void test_flow_world(void);
 void test_flow_mesh(void);
+void test_water_anim(void); /* overnight 11-30: water: the moving tiles */
+void test_water_look(void); /* overnight 11-30: water: turned tops, draw order, under water */
 void test_flow_swim(void);
 void test_mine(void);        /* row 5-05: mining takes time */
 void test_dropped(void);     /* row 5-05: drops to pick up */

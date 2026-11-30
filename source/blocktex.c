@@ -1,6 +1,7 @@
 #include "blocktex_internal.h"
 #include "skin.h"
 #include "mine.h"
+#include "water_anim.h"
 
 /* Grass round the colour (r, g, b), with lighter and darker blades. */
 static uint32_t grass_blades(int x, int y, int r, int g, int b)
@@ -141,20 +142,6 @@ static uint32_t sand_texel(int x, int y)
     if ((h >> 12) % 11 == 1)
         return rgb(236 + d, 228 + d, 192 + d); /* a bright one */
     return rgb(219 + d, 207 + d, 163 + d);
-}
-
-/* Water (row 4-01): blue, with soft lighter ripples running across in a
- * gentle zigzag; the rows and columns repeat every 8, so tiles side by side
- * join up. Every texel is BLOCKTEX_WATER_ALPHA solid. */
-static uint32_t water_texel(int x, int y)
-{
-    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 10), 5);
-    int zig = (x & 7) < 4 ? 4 - (x & 7) : (x & 7) - 4; /* 4 3 2 1 0 1 2 3 */
-    int phase = (y + zig / 2) & 7;
-    int up = phase == 0 ? 26 : phase == 1 ? 12 : 0;   /* the crest, then its edge */
-
-    return (rgb(46 + d + up * 3 / 4, 98 + d + up, 196 + d + up * 3 / 4) & ~0xFFu) |
-           BLOCKTEX_WATER_ALPHA;
 }
 
 /* Snow: white with pale blue-grey shading and the odd bluer speck. */
@@ -302,7 +289,8 @@ static uint32_t tile_texel(int tile, int x, int y)
     case TILE_TORCH:      return torch_texel(x, y);
     case TILE_CLOUD:      return cloud_texel(x, y);
     case TILE_SAND:       return sand_texel(x, y);
-    case TILE_WATER:      return water_texel(x, y);
+    case TILE_WATER:      return blocktex_water_still_texel(0, x, y); /* overnight 11-30: water */
+    case TILE_WATER_FLOW: return blocktex_water_flow_texel(0, x, y);
     case TILE_SNOW:       return snow_texel(x, y);
     case TILE_SNOWY_GRASS_SIDE: return snowy_side_texel(x, y);
     case TILE_ICE:        return ice_texel(x, y);

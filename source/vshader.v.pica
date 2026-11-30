@@ -8,15 +8,17 @@
 ; rest being the fog's colour (gpu_state.c's combiner stage 1): 1 out to
 ; fog.x blocks from the eye across the ground (height not counted), falling
 ; evenly to 0 at fog.x + 1 / fog.y. fog.y 0 is no fog.
+; Overnight 11-30: water. fogaxes picks which ways count: (1, 0, 1, 0)
+; across the ground, (1, 1, 1, 0) up and down too (under water).
 
 .fvec mvp[4]
 .fvec light
 .fvec eye
 .fvec fog
+.fvec fogaxes
 
 .constf ones(1.0, 1.0, 1.0, 1.0)
 .constf warm(1.0, 0.85, 0.6, 1.0)
-.constf flat(1.0, 0.0, 1.0, 0.0)
 .constf zeros(0.0, 0.0, 0.0, 0.0)
 .constf tiny(0.0001, 0.0001, 0.0001, 0.0001)
 
@@ -44,9 +46,9 @@
 	max r2, light, r2
 	mul r1.xyz, r2, inclr
 
-	; r4.x: the distance from the eye across the ground
+	; r4.x: the distance from the eye (across the ground, or all ways)
 	add r3, -eye, r0
-	mul r3, flat, r3
+	mul r3, fogaxes, r3
 	dp3 r4.x, r3, r3
 	add r4.x, tiny.xxxx, r4.xxxx
 	rsq r4.x, r4.xxxx

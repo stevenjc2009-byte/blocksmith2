@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "light.h"
 #include "water.h"
+#include "water_look.h"
 #include "water_mesh.h"
 
 /* What a cell is to a water face beside it (water_mesh.h): open, solid or
@@ -25,7 +26,11 @@ static float s_height_of[K_KINDS]; /* water_height() of each water kind */
 static float s_tint[BIOME_COUNT][3]; /* biome_water_rgb() of every biome (row 4-02) */
 static bool s_tables;
 static bool s_flowing; /* fill_kinds() met flowing or falling water */
-static float s_full[4], s_low[4]; /* the whole tile; a lowered side's rows */
+/* The whole tile and a lowered side's rows, of still water's tile (T_STILL)
+ * and of flowing water's (T_FLOW, overnight 11-30: water). */
+enum { T_STILL, T_FLOW, T_COUNT };
+static float s_full[T_COUNT][4], s_low[T_COUNT][4];
+static const int k_tiles[T_COUNT] = { TILE_WATER, TILE_WATER_FLOW };
 
 /* One step out of each face (FACE_* order) in s_kind. */
 static const int k_pad_step[FACE_COUNT] = { 1, -1, PAD * PAD, -PAD * PAD, PAD, -PAD };
@@ -137,11 +142,14 @@ static bool water_layers(const Chunk *c, int *lo, int *hi)
  * 2 * dz] high (dx, dz 0 or 1 across the cell). A lowered side (low: a
  * side of a cell with no water above) shows the tile's rows up to each top
  * corner's height, so the ripples are not squeezed. Its colours are the
- * face's shade times its column's biome water colour (rgb). */
+ * face's shade times its column's biome water colour (rgb).
+ * Overnight 11-30: water. Which tile (tex, T_*): a top running way dir
+ * (water_look.h) shows flowing water's turned that way; WATER_DIR_NONE
+ * shows the tile upright. */
 static void put_face(MeshVertex *out, float ox, float oz, int x, int y, int z, int f,
-                     const float h[4], bool low, float t, const float rgb[3])
+                     const float h[4], int tex, int dir, bool low, float t, const float rgb[3])
 {
-    const float *uv = low ? s_low : s_full;
+    const float *full = s_full[tex], *uv = low ? s_low[tex] : full;
     float shade = mesh_face_shade(f);
     int i;
 
@@ -160,7 +168,14 @@ static void put_face(MeshVertex *out, float ox, float oz, int x, int y, int z, i
         else if (!low || hc == WATER_TOP)
             v->v = uv[3];
         else
-            v->v = s_full[3] - (1.0f - hc) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
+            v->v = full[3] - (1.0f - hc) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
+        if (dir != WATER_DIR_NONE) {
+            float tv[2];
+
+            water_top_uv(dir, p[0], p[2], full, tv);
+            v->u = tv[0];
+            v->v = tv[1];
+        }
         v->r = shade * rgb[0];
         v->g = shade * rgb[1];
         v->b = shade * rgb[2];
@@ -180,6 +195,18 @@ static void cell_heights(int y, int x, int z, bool topped, float h[4])
         h[i] = topped ? 1.0f : !s_flowing ? WATER_TOP : corner_height(y, x + (i & 1), z + (i >> 1));
 }
 
+/* Overnight 11-30: water. Which tile face f of a water cell of kind k
+ * shows, its top running way dir: a top that runs, and the sides of
+ * flowing and falling water, flowing water's tile, its streaks running
+ * down the sides (falls pour) and downhill on the top; a flat top, every
+ * bottom and the sides of still water, still water's (as row 4-01). */
+static int face_tile(int f, int k, int dir)
+{
+    if (f == FACE_POS_Y)
+        return dir == WATER_DIR_NONE ? T_STILL : T_FLOW;
+    return f == FACE_NEG_Y || k == K_WATER ? T_STILL : T_FLOW;
+}
+
 /* Count the faces (out NULL) or write them; the vertex count, or -1 when
  * they would not fit in max_verts. */
 static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
@@ -192,9 +219,11 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
         return 0;
     fill_kinds(c, nb, lo - 1, hi);
     if (out) {
-        blocktex_tile_uv(TILE_WATER, s_full);
-        blocktex_sub_uv(TILE_WATER, 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
-                        BLOCKTEX_TILE, s_low); /* a lowered side: the tile's bottom rows */
+        for (f = 0; f < T_COUNT; f++) {
+            blocktex_tile_uv(k_tiles[f], s_full[f]);
+            blocktex_sub_uv(k_tiles[f], 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
+                            BLOCKTEX_TILE, s_low[f]); /* a lowered side: the tile's bottom rows */
+        }
         lit = light_build(c, nb, lo, hi - 1);
     }
     for (y = lo; y < hi; y++)
@@ -203,6 +232,7 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                 const uint8_t *p = &s_kind[y + 1][z + 1][x + 1];
                 bool topped, ready = false;
                 float t = 0.0f, h[4];
+                int dir = WATER_DIR_NONE;
 
                 if (*p < K_WATER)
                     continue;
@@ -218,9 +248,11 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                         if (!ready) { /* once a cell, at its first face */
                             cell_heights(y, x, z, topped, h);
                             t = lit ? light_brightness(light_level(x, y, z)) : 0.0f;
+                            dir = water_top_dir(h); /* overnight 11-30: water */
                             ready = true;
                         }
-                        put_face(out + n, ox, oz, x, y, z, f, h,
+                        put_face(out + n, ox, oz, x, y, z, f, h, face_tile(f, *p, dir),
+                                 f == FACE_POS_Y ? dir : WATER_DIR_NONE,
                                  !topped && f != FACE_POS_Y && f != FACE_NEG_Y, t,
                                  s_tint[c->biome[z][x] < BIOME_COUNT ? c->biome[z][x] : 0]);
                     }

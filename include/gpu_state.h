@@ -51,8 +51,9 @@ void gpu_state_uniform_vec4(int reg, float x, float y, float z, float w);
 void gpu_state_depth_write(bool on);
 
 /* Blending by the new colour's alpha, the depth test on and depth writes
- * off (row 4-01: water, drawn after the solid world), or back to the plain
- * copy and the depth test and writes on (as gpu_state_fragment_ops()). */
+ * off (row 4-01: water, drawn after the solid world) and no faces culled
+ * (overnight 11-30: water), or back to the plain copy, the depth test and
+ * writes on and back faces culled (as gpu_state_fragment_ops()). */
 void gpu_state_see_through(bool on);
 
 /* Draw `count` vertices as separate triangles. */

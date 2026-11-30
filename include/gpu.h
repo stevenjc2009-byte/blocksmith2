@@ -38,8 +38,10 @@ void gpu_draw_front(const MeshVertex *verts, int count, const Mat4 *mvp);
 /* See-through drawing (row 4-01: water) for the draws after it, on or off.
  * On: each pixel is mixed over what is there by its texture's alpha
  * (BLOCKTEX_WATER_ALPHA for water), depth tested but no depth written, so
- * what is behind still shows and is never hidden. Off: solid drawing
- * again. Leave it off at the end of a frame. */
+ * what is behind still shows and is never hidden, and (overnight 11-30:
+ * water) both sides of each face drawn, so the surface shows from under
+ * it too. Off: solid drawing again, back faces culled. Leave it off at the
+ * end of a frame. */
 void gpu_see_through(bool on);
 
 /* The colour gpu_frame_end() clears to, 0xRRGGBBAA: sky blue until it is
@@ -51,11 +53,26 @@ void gpu_set_clear(uint32_t rgba);
  * night, row 3-02). gpu_frame_begin() sets it back to 1. */
 void gpu_set_light(float light);
 
+/* The same, a light of its own colour (overnight 11-30: water: blue-green
+ * under water), each part 0 to 1. */
+void gpu_set_light_rgb(float r, float g, float b);
+
 /* Fog for the draws after it (row 3-04): none out to `start` blocks from
  * the eye at (ex, ez) across the ground (height not counted), all the fog's
  * colour from `end` on, an even mix between. `end` not past `start` is no
  * fog; gpu_frame_begin() turns it off. */
 void gpu_set_fog(float ex, float ez, float start, float end);
+
+/* The same, but measured from the eye at (ex, ey, ez) every way, up and
+ * down too (overnight 11-30: water: the fog under water). gpu_set_fog()
+ * goes back to across the ground. */
+void gpu_set_fog_under(float ex, float ey, float ez, float start, float end);
+
+/* Overnight 11-30: water. Bring the moving water tiles (water_anim.h) up to
+ * the pictures for `ms` milliseconds into the game, in the texture the
+ * frame draws with: between gpu_frame_begin() and gpu_frame_end() (the GPU
+ * reads it at gpu_frame_end(), after the last frame's draws are done). */
+void gpu_water_animate(uint64_t ms);
 
 /* The fog's colour, 0xRRGGBBAA (the alpha is not used): the sky's colour of
  * the moment (skydraw.h). */

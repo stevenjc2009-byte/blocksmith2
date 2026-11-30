@@ -44,8 +44,10 @@ void meshes_draw(const Mat4 *mvp);
 /* Every chunk's water, drawn with mvp see-through (gpu_see_through()): one
  * draw for each chunk that has any, after everything in the world it may
  * show (the chunks, the clouds, the rain and the bits), before the held
- * block. Leaves see-through off. */
-void meshes_draw_water(const Mat4 *mvp);
+ * block. Leaves see-through off. Overnight 11-30: water: the chunks farthest
+ * from the eye at (ex, ez) first (water_look.h), and the water tiles moved
+ * on to the time's pictures first (gpu_water_animate()). */
+void meshes_draw_water(const Mat4 *mvp, float ex, float ez);
 
 /* Free every mesh. */
 void meshes_free(void);

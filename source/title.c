@@ -68,7 +68,7 @@ void title_top(void)
     gpu_frame_begin();
     skydraw(TITLE_TIME, &s_clear, s_world, &cam, &s_proj, &mvp, TITLE_VIEW);
     meshes_draw(&mvp);
-    meshes_draw_water(&mvp);
+    meshes_draw_water(&mvp, cam.x, cam.z); /* overnight 11-30: water: far first */
     gpu_frame_end();
     name();
 }

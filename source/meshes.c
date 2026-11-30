@@ -7,6 +7,7 @@
 #include "mesh.h"
 #include "meshes.h"
 #include "stream.h"
+#include "water_look.h"
 #include "water_mesh.h"
 
 /* The world's chunk meshes (meshes.h), moved out of main.c. */
@@ -21,6 +22,9 @@ static bool s_meshed[WORLD_SLOTS][WORLD_SLOTS];
  * mesh; NULL when it has none. */
 static MeshVertex *s_water[WORLD_SLOTS][WORLD_SLOTS];
 static int s_water_verts[WORLD_SLOTS][WORLD_SLOTS];
+/* Overnight 11-30: water: the chunk (cx, cz) each slot's water is from,
+ * for drawing the farthest first. */
+static int s_water_at[WORLD_SLOTS][WORLD_SLOTS][2];
 /* w->torch_edits when meshes.c last relit round a change (row 3-03): a
  * change to a torch is told by it moving on. */
 static unsigned s_torch_edits;
@@ -89,6 +93,8 @@ static bool build_mesh(const World *w, int cx, int cz)
         return true;
     world_neighbours(w, cx, cz, nb);
     s_meshed[j][i] = true;
+    s_water_at[j][i][0] = cx; /* overnight 11-30: water */
+    s_water_at[j][i][1] = cz;
     if (!build_verts(&s_mesh[j][i], &s_verts[j][i], c, nb, cx, cz, chunk_mesh_count,
                      chunk_mesh_build) ||
         !build_verts(&s_water[j][i], &s_water_verts[j][i], c, nb, cx, cz, water_mesh_count,
@@ -165,6 +171,8 @@ static bool build_water(const World *w, int cx, int cz)
 
     free_verts(&s_water[j][i], &s_water_verts[j][i]);
     world_neighbours(w, cx, cz, nb);
+    s_water_at[j][i][0] = cx; /* overnight 11-30: water */
+    s_water_at[j][i][1] = cz;
     if (!build_verts(&s_water[j][i], &s_water_verts[j][i], world_chunk(w, cx, cz), nb, cx, cz,
                      water_mesh_count, water_mesh_build)) {
         free_mesh(i, j);
@@ -233,19 +241,30 @@ void meshes_draw(const Mat4 *mvp)
             gpu_draw(s_mesh[j][i], s_verts[j][i], mvp);
 }
 
-void meshes_draw_water(const Mat4 *mvp)
+void meshes_draw_water(const Mat4 *mvp, float ex, float ez)
 {
-    bool on = false;
-    int i, j;
+    /* Overnight 11-30: water: the chunks' water farthest first, so nearer
+     * water is mixed over farther, and its tiles moving. */
+    static float x[WORLD_SLOTS * WORLD_SLOTS], z[WORLD_SLOTS * WORLD_SLOTS];
+    static int slot[WORLD_SLOTS * WORLD_SLOTS], order[WORLD_SLOTS * WORLD_SLOTS];
+    int i, j, k, n = 0;
 
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
             if (s_water_verts[j][i] > 0) {
-                if (!on)
-                    gpu_see_through(true);
-                on = true;
-                gpu_draw(s_water[j][i], s_water_verts[j][i], mvp);
+                x[n] = ((float)s_water_at[j][i][0] + 0.5f) * (float)CHUNK_SIZE;
+                z[n] = ((float)s_water_at[j][i][1] + 0.5f) * (float)CHUNK_SIZE;
+                slot[n++] = j * WORLD_SLOTS + i;
             }
-    if (on)
-        gpu_see_through(false);
+    if (n == 0)
+        return;
+    gpu_water_animate(osGetTime());
+    water_order_far_first(x, z, n, ex, ez, order);
+    gpu_see_through(true);
+    for (k = 0; k < n; k++) {
+        j = slot[order[k]] / WORLD_SLOTS;
+        i = slot[order[k]] % WORLD_SLOTS;
+        gpu_draw(s_water[j][i], s_water_verts[j][i], mvp);
+    }
+    gpu_see_through(false);
 }

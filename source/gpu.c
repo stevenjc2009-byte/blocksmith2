@@ -7,6 +7,7 @@
 #include "gpu_state.h"
 #include "texswizzle.h"
 #include "vshader_shbin.h"
+#include "water_anim.h"
 
 /* 128 KB command buffer: a draw takes 94 words, and at view 5 (row 4-01)
  * 121 chunks can each have a mesh and a water mesh, 23 000 words with the
@@ -26,6 +27,7 @@ static s8 s_mvp_reg;
 static s8 s_light_reg;
 static s8 s_eye_reg; /* row 3-04: the fog's eye and its start and slope */
 static s8 s_fog_reg;
+static s8 s_axes_reg; /* overnight 11-30: water: which ways the fog counts */
 static u32 s_clear = CLEAR_RGBA; /* gpu_set_clear() */
 static u32 *s_color_buf; /* VRAM bank A, RGBA8, GPU_TOP_W x GPU_TOP_H */
 static u32 *s_depth_buf; /* VRAM bank B, depth 24 + stencil 8 */
@@ -41,6 +43,7 @@ static bool make_texture(void)
     blocktex_build(flat);
     tex_swizzle(flat, s_tex, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
     free(flat);
+    water_anim_reset(); /* overnight 11-30: water: picture 0 again */
     GSPGPU_FlushDataCache(s_tex, BLOCKTEX_SIZE * BLOCKTEX_SIZE * sizeof *s_tex);
     return true;
 }
@@ -68,7 +71,9 @@ bool gpu_init(void)
     s_light_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "light");
     s_eye_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "eye");
     s_fog_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fog");
-    return s_mvp_reg >= 0 && s_light_reg >= 0 && s_eye_reg >= 0 && s_fog_reg >= 0;
+    s_axes_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fogaxes");
+    return s_mvp_reg >= 0 && s_light_reg >= 0 && s_eye_reg >= 0 && s_fog_reg >= 0 &&
+           s_axes_reg >= 0;
 }
 
 void gpu_frame_begin(void)
@@ -120,12 +125,46 @@ void gpu_set_light(float light)
     gpu_state_uniform_vec4(s_light_reg, light, light, light, 1.0f);
 }
 
-void gpu_set_fog(float ex, float ez, float start, float end)
+void gpu_set_light_rgb(float r, float g, float b)
+{
+    gpu_state_uniform_vec4(s_light_reg, r, g, b, 1.0f);
+}
+
+/* The fog's eye, start and slope, and which ways count (up and down too,
+ * or across the ground only). */
+static void set_fog(float ex, float ey, float ez, float start, float end, bool all_ways)
 {
     float slope = end > start ? 1.0f / (end - start) : 0.0f;
 
-    gpu_state_uniform_vec4(s_eye_reg, ex, 0.0f, ez, 0.0f);
+    gpu_state_uniform_vec4(s_eye_reg, ex, ey, ez, 0.0f);
     gpu_state_uniform_vec4(s_fog_reg, start, slope, 0.0f, 0.0f);
+    gpu_state_uniform_vec4(s_axes_reg, 1.0f, all_ways ? 1.0f : 0.0f, 1.0f, 0.0f);
+}
+
+void gpu_set_fog(float ex, float ez, float start, float end)
+{
+    set_fog(ex, 0.0f, ez, start, end, false);
+}
+
+void gpu_set_fog_under(float ex, float ey, float ez, float start, float end)
+{
+    set_fog(ex, ey, ez, start, end, true);
+}
+
+void gpu_water_animate(uint64_t ms)
+{
+    int wrote, k, half;
+
+    if (!s_tex)
+        return;
+    wrote = water_anim_update(s_tex, ms);
+    /* Only the runs written go out of the CPU's cache; the frame's
+     * gpu_state_texture() clears the GPU's texture cache. */
+    for (k = 0; k < 2; k++)
+        if (wrote & (k ? WATER_ANIM_FLOW : WATER_ANIM_STILL))
+            for (half = 0; half < 2; half++)
+                GSPGPU_FlushDataCache(s_tex + water_anim_half_at(k ? TILE_WATER_FLOW : TILE_WATER, half),
+                                      WATER_ANIM_HALF * sizeof *s_tex);
 }
 
 void gpu_set_fog_color(uint32_t rgba)

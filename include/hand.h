@@ -35,6 +35,10 @@ typedef struct {
  * is digging). */
 bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit);
 
+/* Overnight 11-30: water. Something went into the water at (x, y, z) (y
+ * the surface): a splash of drops (particles_splash()). */
+void hand_splash(const World *w, float x, float y, float z);
+
 /* R held on a block being dug (row 5-05): swing again whenever the last
  * swing is over. */
 void hand_dig(void);

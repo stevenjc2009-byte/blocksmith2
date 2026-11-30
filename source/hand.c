@@ -87,6 +87,13 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     return meshes_rebuild_around(w, hit.x, hit.y, hit.z);
 }
 
+void hand_splash(const World *w, float x, float y, float z)
+{
+    int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z);
+
+    particles_splash(&s_bits, x, y, z, light_brightness(light_world_level(w, bx, by, bz)));
+}
+
 void hand_dig(void)
 {
     start();

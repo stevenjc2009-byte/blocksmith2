@@ -22,10 +22,24 @@
 #define WATER_TOP ((float)WATER_TOP_TEXELS / (float)BLOCKTEX_TILE)
 
 /* Under water the fog closes in: none out to WATER_FOG_START blocks from
- * the eye, all fog from WATER_FOG_END on (across the ground, like all fog,
- * gpu.h). */
+ * the eye, all fog from WATER_FOG_END on (overnight 11-30: water, measured
+ * up and down too, gpu_set_fog_under(), so the bottom of a deep sea and
+ * the surface far above fade as well). */
 #define WATER_FOG_START 1.0f
-#define WATER_FOG_END 12.0f
+#define WATER_FOG_END 14.0f
+
+/* Overnight 11-30: water. Deeper under water is darker: the light (and the
+ * fog's colour) times water_under_dim(), 1 at the surface, losing
+ * WATER_DIM_PER_BLOCK a block of water over the eye, down to WATER_DIM_MIN;
+ * and the light under water is tinted WATER_TINT_* (blue-green), so all
+ * that is seen through it takes its colour. WATER_DEPTH_MAX cells over the
+ * eye are counted at most. */
+#define WATER_DIM_PER_BLOCK 0.035f
+#define WATER_DIM_MIN 0.4f
+#define WATER_DEPTH_MAX 24
+#define WATER_TINT_R 0.68f
+#define WATER_TINT_G 0.86f
+#define WATER_TINT_B 1.0f
 
 /* Row 4-04: water's level, read from its id (block.h). A source
  * (BLOCK_WATER) is level 0; flowing water is level 1 (beside a source) to
@@ -77,5 +91,14 @@ void water_current(const World *w, int x, int y, int z, float *fx, float *fz);
 /* The colour of the fog and the sky under water, 0xRRGGBBAA: a deep blue
  * times the world's light (sky.h: 1 by day, less at night), alpha 0xFF. */
 uint32_t water_fog_color(float light);
+
+/* Overnight 11-30: water. How far under the water's surface the eye at
+ * (x, y, z) is, in blocks: 0 when it is not under water
+ * (water_eye_under()); else up the water cells over it to the top one's
+ * surface (water_height()), no more than WATER_DEPTH_MAX cells. */
+float water_eye_depth(const World *w, float x, float y, float z);
+
+/* How much of the light is left `depth` blocks under the surface (above). */
+float water_under_dim(float depth);
 
 #endif
