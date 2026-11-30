@@ -180,6 +180,7 @@ void test_creature(void);      /* row 6-01: animals made with the land, falling,
 void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are drawn */
 void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
+void test_creature_hit(void);  /* row 6-01d: R hits animals, they die and drop raw pork */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

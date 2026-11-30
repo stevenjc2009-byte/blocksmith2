@@ -8,6 +8,7 @@
 #include "box.h"
 #include "chest.h"
 #include "craft.h"
+#include "creature.h"
 #include "dropped.h"
 #include "gamemode.h"
 #include "hotbar.h"
@@ -69,6 +70,13 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
  * whenever the slot holds food, eaten or not, so L puts nothing in the
  * world; false for a block or an empty slot, which L places as before. */
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r);
+
+/* R hit animal i (row 6-01d) from the way (dx, dz) with the chosen slot's
+ * id in the hand: creature_hit() with creature_damage() of it. In a
+ * survival world a tool there loses one use for a hit that lands, and a
+ * kill drops 1 to CREATURE_MEAT_MAX of its meat from its middle; a
+ * creative world drops nothing. Returns creature_hit()'s answer. */
+int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz);
 
 /* L put the chosen slot's block in the world: in a survival world that
  * takes one from the slot (the last empties it). */

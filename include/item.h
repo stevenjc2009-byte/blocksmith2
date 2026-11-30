@@ -31,10 +31,12 @@ enum {
     ITEM_STONE_AXE,
     ITEM_STONE_SHOVEL,
     ITEM_CHARCOAL,           /* row 5-09: a furnace makes it from a log; it burns, and lights torches */
+    ITEM_RAW_PORK,           /* row 6-01d: a pig drops it; food */
     ITEM_END
 };
 
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */
+#define ITEM_RAW_PORK_FOOD 3 /* and raw pork (row 6-01d) */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */
@@ -44,13 +46,15 @@ bool item_is(int id);
  * (air for an empty slot) or an item. */
 bool item_slot_ok(int id);
 
-/* The food points eating id gives (ITEM_APPLE_FOOD for an apple); 0 for
+/* The food points eating id gives (ITEM_APPLE_FOOD for an apple,
+ * ITEM_RAW_PORK_FOOD for raw pork); 0 for
  * anything that is not food, blocks included. */
 int item_food(int id);
 
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
  * apple, TILE_STICK for a stick, TILE_WOOD_PICKAXE on for the tools in
- * their order, TILE_CHARCOAL for charcoal; -1 for anything that is not an
+ * their order, TILE_CHARCOAL for charcoal, TILE_RAW_PORK for raw pork; -1
+ * for anything that is not an
  * item. */
 int item_tile(int id);
 

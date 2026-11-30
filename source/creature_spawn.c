@@ -152,6 +152,8 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         c->think = 0.0f; /* chooses on its first step */
         c->aim = c->yaw;
         c->walking = false;
+        c->harm = 0; /* row 6-01d */
+        c->hurt = 0.0f;
         at[made][0] = x;
         at[made][1] = z;
         made++;

@@ -96,6 +96,22 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
     return true;
 }
 
+int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
+{
+    int got = creature_hit(cs, i, creature_damage(hotbar_block(hb)), dx, dz);
+    const Creature *c;
+
+    if (got == CREATURE_HIT_NONE || r->mode != GAMEMODE_SURVIVAL)
+        return got;
+    if (tool_is(hotbar_block(hb)))
+        hotbar_take(hb);
+    c = &cs->c[i];
+    if (got == CREATURE_HIT_KILLED)
+        dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
+                    creature_meat_count(c->rng));
+    return got;
+}
+
 void use_placed(Hotbar *hb, const GameRules *r)
 {
     if (r->mode == GAMEMODE_SURVIVAL)

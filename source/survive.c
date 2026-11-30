@@ -66,13 +66,37 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
     return true;
 }
 
+/* Row 6-01d: the animal under the crosshair, nearer than any block there:
+ * its index, or -1. *f is the way the camera faces. */
+static int animal_looked_at(const SurviveParts *sp, float f[3])
+{
+    RayHit hit = { 0 };
+    float dist, block = hand_looked_at(sp->world, sp->cam, &hit) ? hit.dist : (float)RAY_REACH;
+    int i;
+
+    camera_forward(sp->cam, f);
+    i = creature_ray(&s_creatures, sp->cam->x, sp->cam->y, sp->cam->z, f[0], f[1], f[2],
+                     (float)RAY_REACH, &dist);
+    return i >= 0 && dist <= block ? i : -1;
+}
+
 bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float dt)
 {
     HandBroke broke;
     bool placed;
+    float f[3];
+    int animal;
 
     start();
-    if (sp->rules->mode == GAMEMODE_SURVIVAL) {
+    animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
+    if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
+        if (down & KEY_R) {
+            hand_dig();
+            use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+        }
+        if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))
+            return false;
+    } else if (sp->rules->mode == GAMEMODE_SURVIVAL) {
         if (!dig(sp, (held & KEY_R) != 0, dt))
             return false;
     } else if (down & KEY_R) { /* creative: at once, nothing drops */

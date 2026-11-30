@@ -18,7 +18,7 @@ bool item_slot_ok(int id)
 
 int item_food(int id)
 {
-    return id == ITEM_APPLE ? ITEM_APPLE_FOOD : 0;
+    return id == ITEM_APPLE ? ITEM_APPLE_FOOD : id == ITEM_RAW_PORK ? ITEM_RAW_PORK_FOOD : 0;
 }
 
 int item_tile(int id)
@@ -26,7 +26,7 @@ int item_tile(int id)
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
     return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK
-           : id == ITEM_CHARCOAL ? TILE_CHARCOAL : -1;
+           : id == ITEM_CHARCOAL ? TILE_CHARCOAL : id == ITEM_RAW_PORK ? TILE_RAW_PORK : -1;
 }
 
 int item_count_max(int id)

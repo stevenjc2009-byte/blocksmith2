@@ -140,6 +140,9 @@ enum {
     TILE_PIG_FACE,
     TILE_PIG_SNOUT,
     TILE_PIG_LEG,
+    /* Row 6-01d's food (blocktex_food.c), an item's icon, see-through
+     * round it: raw pork, a pink cut with a pale rind and fat streaks. */
+    TILE_RAW_PORK,
     TILE_COUNT
 };
 

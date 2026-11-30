@@ -67,7 +67,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/furnace.c source/furnace_ui.c source/blocktex_house.c \
 			source/chunk_layers.c source/door.c source/bed.c source/sneak.c \
 			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
-			source/save_creatures.c
+			source/save_creatures.c source/creature_hit.c source/blocktex_food.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

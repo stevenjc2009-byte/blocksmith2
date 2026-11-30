@@ -332,6 +332,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_house_texel(tile, x, y);
         if (tile >= TILE_PIG_SKIN && tile <= TILE_PIG_LEG)
             return blocktex_animal_texel(tile, x, y);
+        if (tile >= TILE_RAW_PORK && tile < TILE_COUNT)
+            return blocktex_food_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

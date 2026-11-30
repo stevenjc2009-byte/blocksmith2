@@ -128,6 +128,7 @@ void creatures_step(Creatures *cs, const World *w, float dt)
 
         if (!c->live)
             continue;
+        c->hurt = c->hurt > dt ? c->hurt - dt : 0.0f; /* row 6-01d: the red flash wears off */
         if (!world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
             continue; /* its chunk is not loaded: it waits */
         c->lit_age += dt;

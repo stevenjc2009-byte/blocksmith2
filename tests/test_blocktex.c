@@ -204,9 +204,9 @@ void test_blocktex(void)
         if (tile_of(i) != TILE_WATER && !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) <= TILE_STONE_SHOVEL) &&
             tile_of(i) != TILE_CHARCOAL && tile_of(i) != TILE_GLASS && tile_of(i) != TILE_LADDER &&
             tile_of(i) != TILE_DOOR_TOP && tile_of(i) != TILE_DOOR_ICON && tile_of(i) != TILE_BED_SIDE &&
-            tile_of(i) != TILE_BED_ICON &&
+            tile_of(i) != TILE_BED_ICON && tile_of(i) != TILE_RAW_PORK &&
             (s_atlas[i] & 0xFF) != 0xFF)
-            bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10) let the world show through: not row 5-09's blocks */
+            bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);
     CHECK_EQ_INT(BLOCKTEX_WATER_ALPHA > 0x60 && BLOCKTEX_WATER_ALPHA < 0xE0, 1);
 
@@ -257,7 +257,7 @@ void test_blocktex(void)
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
     CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles */
     CHECK_EQ_INT(BLOCKTEX_PER_ROW, 16);
-    CHECK_EQ_INT(TILE_COUNT, 83); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01) */
+    CHECK_EQ_INT(TILE_COUNT, 84); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d) */
     for (t = TILE_SNOW; t < TILE_COUNT; t++) {
         int x, y, check = 0;
 

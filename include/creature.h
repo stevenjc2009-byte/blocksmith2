@@ -39,7 +39,14 @@
  * block in its way that has room above, and turns away from a higher one,
  * from a drop of more than CREATURE_DROP_MAX blocks, from water and from
  * land not loaded. In water it floats up to the top and swims, and hops
- * out onto the shore. */
+ * out onto the shore.
+ *
+ * Row 6-01d: R hits one (creature_ray(), creature_hit()): it flashes red
+ * for CREATURE_HURT_TIME, is knocked back away from the player, and takes
+ * no more hits till the flash is over. A pig takes CREATURE_PIG_HEALTH;
+ * a hand does CREATURE_HAND_DAMAGE a hit, a wood tool
+ * CREATURE_WOOD_DAMAGE, a stone one CREATURE_STONE_DAMAGE. Its health is
+ * not saved: one read back from creatures.dat is whole again. */
 
 enum { CREATURE_PIG, CREATURE_KINDS };
 
@@ -68,6 +75,15 @@ enum { CREATURE_PIG, CREATURE_KINDS };
 #define CREATURE_FLOAT_UP 40.0f    /* water's push up, blocks a second each second */
 #define CREATURE_FLOAT_RISE 2.0f   /* fastest it floats up */
 #define CREATURE_SINK_MAX 3.0f     /* fastest it sinks in water */
+#define CREATURE_PIG_HEALTH 10     /* row 6-01d: what it takes to kill one */
+#define CREATURE_HAND_DAMAGE 2     /* a hit with a hand, a block or an item: 5 kill a pig */
+#define CREATURE_WOOD_DAMAGE 3     /* with a wood tool: 4 */
+#define CREATURE_STONE_DAMAGE 4    /* with a stone tool: 3 */
+#define CREATURE_HURT_TIME 0.5f    /* seconds it flashes red and takes no hit */
+#define CREATURE_KNOCK_SPEED 5.0f  /* blocks a second it is knocked back */
+#define CREATURE_KNOCK_UP 4.0f     /* and up */
+#define CREATURE_HURT_TINT 0.4f    /* green and blue kept while it flashes red */
+#define CREATURE_MEAT_MAX 3        /* a pig drops 1 to this many raw pork */
 
 typedef struct {
     bool live;
@@ -83,6 +99,8 @@ typedef struct {
     float think;         /* seconds before it chooses again */
     float aim;           /* radians: the way it walks */
     bool walking;        /* else it stands */
+    int harm;            /* row 6-01d: damage taken so far */
+    float hurt;          /* seconds left of its red flash */
 } Creature;
 
 /* Which chunks of one square of CREATURE_REGION x CREATURE_REGION chunks
@@ -142,5 +160,33 @@ bool creature_hits(const Creature *c, const World *w, float x, float y, float z)
 
 /* How many animals there are now. */
 int creatures_live(const Creatures *cs);
+
+/* Row 6-01d (creature_hit.c). What it takes to kill one of kind (0 for a
+ * kind there is not). */
+int creature_health(int kind);
+
+/* The damage a hit does with id in the hand (a hotbar slot's id). */
+int creature_damage(int id);
+
+/* The nearest live animal whose body the ray from (ox, oy, oz) along
+ * (dx, dy, dz) (any length but zero) meets within reach blocks: its index
+ * in cs->c, *dist the blocks to where it met it; -1 if none. */
+int creature_ray(const Creatures *cs, float ox, float oy, float oz, float dx, float dy, float dz,
+                 float reach, float *dist);
+
+enum { CREATURE_HIT_NONE, CREATURE_HIT_HURT, CREATURE_HIT_KILLED };
+
+/* Hit animal i for damage, from the way (dx, dz) (the player's facing on
+ * the ground, any length): CREATURE_HIT_NONE if it is not live or still
+ * flashing from the last hit; else it flashes, is knocked back along
+ * (dx, dz) and CREATURE_HIT_HURT, or, its damage reaching its health,
+ * it is gone and CREATURE_HIT_KILLED. */
+int creature_hit(Creatures *cs, int i, int damage, float dx, float dz);
+
+/* What a dead one of kind drops (ITEM_RAW_PORK for a pig; BLOCK_AIR for
+ * a kind there is not), and how many: 1 to CREATURE_MEAT_MAX, from roll
+ * (any number: its random numbers). */
+int creature_meat(int kind);
+int creature_meat_count(uint32_t roll);
 
 #endif

@@ -1,0 +1,105 @@
+/* Row 6-01d: R hits an animal (creature.h). Pure C, no 3DS calls, so the
+ * PC tests run it. */
+#include <math.h>
+
+#include "block.h"
+#include "creature.h"
+#include "item.h"
+#include "tool.h"
+
+int creature_health(int kind)
+{
+    return kind == CREATURE_PIG ? CREATURE_PIG_HEALTH : 0;
+}
+
+int creature_damage(int id)
+{
+    if (!tool_is(id))
+        return CREATURE_HAND_DAMAGE;
+    return tool_speed(id) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE;
+}
+
+/* Where along the ray (o + d * s) it enters the slab lo..hi of one axis:
+ * narrows *in and *out; false once they cross. */
+static bool slab(float o, float d, float lo, float hi, float *in, float *out)
+{
+    float a, b;
+
+    if (fabsf(d) < 1e-6f)
+        return o >= lo && o <= hi;
+    a = (lo - o) / d;
+    b = (hi - o) / d;
+    if (a > b) {
+        float t = a;
+        a = b;
+        b = t;
+    }
+    *in = a > *in ? a : *in;
+    *out = b < *out ? b : *out;
+    return *in <= *out;
+}
+
+int creature_ray(const Creatures *cs, float ox, float oy, float oz, float dx, float dy, float dz,
+                 float reach, float *dist)
+{
+    float len = sqrtf(dx * dx + dy * dy + dz * dz), best = reach;
+    int i, found = -1;
+
+    if (len <= 0.0f)
+        return -1;
+    dx /= len;
+    dy /= len;
+    dz /= len;
+    for (i = 0; i < CREATURE_MAX; i++) {
+        const Creature *c = &cs->c[i];
+        float h, in = 0.0f, out = best;
+
+        if (!c->live)
+            continue;
+        h = creature_half(c->kind);
+        if (slab(ox, dx, c->x - h, c->x + h, &in, &out) &&
+            slab(oy, dy, c->y, c->y + creature_height(c->kind), &in, &out) &&
+            slab(oz, dz, c->z - h, c->z + h, &in, &out) && in <= best) {
+            best = in;
+            found = i;
+        }
+    }
+    if (found >= 0 && dist)
+        *dist = best;
+    return found;
+}
+
+int creature_hit(Creatures *cs, int i, int damage, float dx, float dz)
+{
+    Creature *c;
+    float len = sqrtf(dx * dx + dz * dz);
+
+    if (i < 0 || i >= CREATURE_MAX)
+        return CREATURE_HIT_NONE;
+    c = &cs->c[i];
+    if (!c->live || c->hurt > 0.0f)
+        return CREATURE_HIT_NONE;
+    c->harm += damage;
+    if (c->harm >= creature_health(c->kind)) {
+        c->live = false;
+        return CREATURE_HIT_KILLED;
+    }
+    c->hurt = CREATURE_HURT_TIME;
+    if (len > 0.0f) {
+        c->vx = dx / len * CREATURE_KNOCK_SPEED;
+        c->vz = dz / len * CREATURE_KNOCK_SPEED;
+    }
+    c->vy = CREATURE_KNOCK_UP;
+    return CREATURE_HIT_HURT;
+}
+
+int creature_meat(int kind)
+{
+    return kind == CREATURE_PIG ? ITEM_RAW_PORK : BLOCK_AIR;
+}
+
+int creature_meat_count(uint32_t roll)
+{
+    roll *= 2654435761u; /* spread the low bits */
+    return 1 + (int)((roll >> 16) % CREATURE_MEAT_MAX);
+}

@@ -34,9 +34,10 @@ static const Part k_pig[CREATURE_PIG_PARTS] = {
  * 0 2 3 (mesh.h's order: bottom-left, bottom-right, top-right, top-left). */
 static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
 
-/* Box p turned by (cs, sn) about the feet's middle at (x, y, z). Returns
- * MESH_BLOCK_VERTS. */
-static int box(MeshVertex *out, const Part *p, float x, float y, float z, float cs, float sn, float t)
+/* Box p turned by (cs, sn) about the feet's middle at (x, y, z), red when
+ * hurt (row 6-01d). Returns MESH_BLOCK_VERTS. */
+static int box(MeshVertex *out, const Part *p, float x, float y, float z, float cs, float sn, float t,
+               bool hurt)
 {
     int face, i, k;
 
@@ -58,6 +59,10 @@ static int box(MeshVertex *out, const Part *p, float x, float y, float z, float 
             v->u = (c == 1 || c == 2) ? uv[2] : uv[0];
             v->v = (c >= 2) ? uv[3] : uv[1];
             v->r = v->g = v->b = mesh_face_shade(face);
+            if (hurt) {
+                v->g *= CREATURE_HURT_TINT;
+                v->b *= CREATURE_HURT_TINT;
+            }
             v->t = t;
         }
     }
@@ -72,7 +77,7 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
     if (c->kind != CREATURE_PIG)
         return 0;
     for (k = 0; k < CREATURE_PIG_PARTS; k++)
-        n += box(out + n, &k_pig[k], c->x, c->y, c->z, cs, sn, t);
+        n += box(out + n, &k_pig[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
     return n;
 }
 

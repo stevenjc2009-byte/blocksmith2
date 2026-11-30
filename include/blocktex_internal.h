@@ -55,5 +55,6 @@ uint32_t blocktex_box_texel(int tile, int x, int y); /* TILE_TABLE_TOP .. TILE_F
 uint32_t blocktex_house_texel(int tile, int x, int y); /* TILE_GLASS .. TILE_BED_ICON */
 /* Row 6-01's animals, in source/blocktex_animals.c. */
 uint32_t blocktex_animal_texel(int tile, int x, int y); /* TILE_PIG_SKIN .. TILE_PIG_LEG */
+uint32_t blocktex_food_texel(int tile, int x, int y);   /* TILE_RAW_PORK .. (row 6-01) */
 
 #endif
