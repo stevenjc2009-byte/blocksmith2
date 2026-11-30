@@ -13,6 +13,16 @@ void survival_init(Survival *s, float y)
     s->bed_x = s->bed_y = s->bed_z = 0;
 }
 
+int survival_hurt(Survival *s, const GameRules *r, int halves)
+{
+    if (r->mode != GAMEMODE_SURVIVAL || survival_dead(s) || halves <= 0)
+        return 0;
+    if (halves > s->health)
+        halves = s->health;
+    s->health -= halves;
+    return halves;
+}
+
 /* The half hearts a fall from top to y takes. */
 static int fall_hurt(float top, float y)
 {

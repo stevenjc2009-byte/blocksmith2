@@ -119,6 +119,8 @@ typedef struct {
     bool walking;        /* else it stands */
     int harm;            /* row 6-01d: damage taken so far */
     float hurt;          /* seconds left of its red flash */
+    float speed;         /* row 6-02c: blocks a second it walks while it chases; 0 wanders */
+    float strike;        /* row 6-02c: seconds before a monster can hit again */
 } Creature;
 
 /* Which chunks of one square of CREATURE_REGION x CREATURE_REGION chunks

@@ -44,6 +44,26 @@
 #define MONSTER_FADE_ONE_IN 4
 #define MONSTER_GHOUL_IN_THREE 2
 
+/* Row 6-02c: a monster within MONSTER_CHASE blocks across the ground of a
+ * live player in a survival world, and MONSTER_CHASE_UP up or down, walks
+ * straight at them (creature_walk.c), a ghoul at MONSTER_GHOUL_SPEED, a
+ * crawler at MONSTER_CRAWLER_SPEED; at an edge or a wall too high it
+ * waits. Farther, it stops and wanders again. One whose body is within
+ * MONSTER_REACH of the player's (side to side, and overlapping up and
+ * down) stops and hits: a ghoul MONSTER_GHOUL_HIT half hearts, a crawler
+ * MONSTER_CRAWLER_HIT, then not again for MONSTER_HIT_EVERY seconds.
+ * survive.c takes them from health (survival_hurt()) and bumps the player
+ * up MONSTER_KNOCK_UP. */
+#define MONSTER_CHASE 16.0f
+#define MONSTER_CHASE_UP 6.0f
+#define MONSTER_GHOUL_SPEED 1.6f   /* blocks a second (an animal walks 1.2) */
+#define MONSTER_CRAWLER_SPEED 2.6f
+#define MONSTER_REACH 0.3f
+#define MONSTER_GHOUL_HIT 3
+#define MONSTER_CRAWLER_HIT 2
+#define MONSTER_HIT_EVERY 1.0f
+#define MONSTER_KNOCK_UP 5.0f
+
 typedef struct {
     float clock;  /* seconds since the last try */
     uint32_t rng; /* the tries' own random numbers */
@@ -72,5 +92,10 @@ bool monster_dark(const World *w, int x, int y, int z, float sky_light);
  * many were made (0 or 1). */
 int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r, float px, float py,
                   float pz, float sky_light, float dt);
+
+/* Row 6-02c: dt seconds of chasing and hitting, before creatures_think();
+ * the player's feet at (px, py, pz), alive or not. Returns the half hearts
+ * of the hits made (0 for none). */
+int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float py, float pz, float dt);
 
 #endif

@@ -4,6 +4,7 @@
 #include "block.h"
 #include "monster.h"
 #include "player.h"
+#include "survival.h"
 #include "test.h"
 
 /* Row 6-02b: monsters come in the dark and fade in the sun (monster.c):
@@ -220,6 +221,127 @@ static void test_monster_gone(void)
     CHECK_EQ_INT(creatures_live(&s_cs), CREATURE_MAX);
 }
 
+/* A creature of kind put at (x, y, z), facing +x, standing still. */
+static int put(int kind, float x, float y, float z)
+{
+    int k;
+
+    for (k = 0; k < CREATURE_MAX && s_cs.c[k].live; k++)
+        ;
+    memset(&s_cs.c[k], 0, sizeof s_cs.c[k]);
+    s_cs.c[k].live = true;
+    s_cs.c[k].kind = kind;
+    s_cs.c[k].x = x;
+    s_cs.c[k].y = y;
+    s_cs.c[k].z = z;
+    s_cs.c[k].t = -1.0f;
+    s_cs.c[k].rng = 99u + (unsigned)k;
+    s_cs.c[k].think = 5.0f;
+    return k;
+}
+
+#define FRAME (1.0f / 30.0f)
+
+/* The frame of the first hit by a monster of kind starting 10 blocks off
+ * along x, the player standing at (0.5, 11, 0.5); and *hits, how many hits
+ * in the 3.5 seconds after, *halves their half hearts. -1 if none in 15 s. */
+static int first_hit(int kind, int *hits, int *halves)
+{
+    int f, first = -1, d;
+
+    floor_world(BLOCK_STONE);
+    put(kind, 10.5f, 11.0f, 0.5f);
+    *hits = *halves = 0;
+    for (f = 0; f < 450 && (first < 0 || f < first + 105); f++) {
+        d = monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME);
+        creatures_think(&s_cs, &s_w, FRAME);
+        creatures_step(&s_cs, &s_w, FRAME);
+        if (d > 0 && first < 0)
+            first = f;
+        else if (d > 0) {
+            (*hits)++;
+            *halves += d;
+        }
+    }
+    return first;
+}
+
+/* Row 6-02c: near, they come at the player; touching, they hit, a ghoul
+ * harder, a crawler sooner (it is faster); once a second at most. */
+static void test_monster_hunt(void)
+{
+    int k, g, c, hits, halves;
+
+    floor_world(BLOCK_STONE);
+    k = put(CREATURE_GHOUL, 10.5f, 11.0f, 0.5f);
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME), 0);
+    CHECK_EQ_INT(s_cs.c[k].speed == MONSTER_GHOUL_SPEED && s_cs.c[k].walking, 1);
+    CHECK_EQ_INT(fabsf(fabsf(s_cs.c[k].aim) - 3.14159265f) < 1e-3f, 1); /* towards -x */
+
+    /* Too far, too far up, dead, creative: it gives up and stands. */
+    monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 30.5f, FRAME);
+    CHECK_EQ_INT(s_cs.c[k].speed == 0.0f && !s_cs.c[k].walking, 1);
+    monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME);
+    monsters_hunt(&s_cs, &s_r, true, 0.5f, 18.0f, 0.5f, FRAME);
+    CHECK_EQ_INT(s_cs.c[k].speed == 0.0f, 1);
+    monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME);
+    monsters_hunt(&s_cs, &s_r, false, 0.5f, 11.0f, 0.5f, FRAME);
+    CHECK_EQ_INT(s_cs.c[k].speed == 0.0f, 1);
+    s_r.mode = GAMEMODE_CREATIVE;
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME), 0);
+    CHECK_EQ_INT(s_cs.c[k].speed == 0.0f, 1);
+
+    /* An animal right beside the player does nothing. */
+    floor_world(BLOCK_STONE);
+    k = put(CREATURE_PIG, 1.0f, 11.0f, 0.5f);
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, FRAME), 0);
+    CHECK_EQ_INT(s_cs.c[k].speed == 0.0f, 1);
+
+    /* Touching side to side: a hit only while the bodies overlap up and down. */
+    floor_world(BLOCK_STONE);
+    k = put(CREATURE_GHOUL, 1.4f, 11.0f, 0.5f);
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 13.0f, 0.5f, FRAME), 0); /* above its head */
+    CHECK_EQ_INT(s_cs.c[k].walking, 0); /* close enough: stands */
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 12.8f, 0.5f, FRAME), MONSTER_GHOUL_HIT);
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 12.8f, 0.5f, FRAME), 0); /* not again yet */
+    s_cs.c[k].x = 1.6f; /* just out of reach: walks in */
+    CHECK_EQ_INT(monsters_hunt(&s_cs, &s_r, true, 0.5f, 11.0f, 0.5f, MONSTER_HIT_EVERY), 0);
+    CHECK_EQ_INT(s_cs.c[k].walking, 1);
+
+    /* Walking in from 10 blocks off. */
+    g = first_hit(CREATURE_GHOUL, &hits, &halves);
+    CHECK_EQ_INT(g > 0 && g < 300, 1);
+    CHECK_EQ_INT(hits, 3);
+    CHECK_EQ_INT(halves, 3 * MONSTER_GHOUL_HIT);
+    k = last_monster();
+    CHECK_EQ_INT(fabsf(s_cs.c[k].x - 0.5f) < 1.0f && fabsf(s_cs.c[k].z - 0.5f) < 1.0f, 1);
+    c = first_hit(CREATURE_CRAWLER, &hits, &halves);
+    CHECK_EQ_INT(c > 0 && c < g, 1);
+    CHECK_EQ_INT(hits, 3);
+    CHECK_EQ_INT(halves, 3 * MONSTER_CRAWLER_HIT);
+}
+
+/* Row 6-02c: survival_hurt() takes a hit from health, never below 0. */
+static void test_monster_hurt(void)
+{
+    Survival s;
+    GameRules r;
+
+    gamerules_new(&r);
+    r.mode = GAMEMODE_SURVIVAL;
+    survival_init(&s, 0.0f);
+    CHECK_EQ_INT(survival_hurt(&s, &r, 3), 3);
+    CHECK_EQ_INT(s.health, SURVIVAL_MAX - 3);
+    CHECK_EQ_INT(survival_hurt(&s, &r, 0), 0);
+    CHECK_EQ_INT(survival_hurt(&s, &r, 40), SURVIVAL_MAX - 3);
+    CHECK_EQ_INT(s.health == 0 && survival_dead(&s), 1);
+    CHECK_EQ_INT(survival_hurt(&s, &r, 2), 0);
+    survival_init(&s, 0.0f);
+    r.mode = GAMEMODE_CREATIVE;
+    CHECK_EQ_INT(survival_hurt(&s, &r, 3), 0);
+    CHECK_EQ_INT(s.health, SURVIVAL_MAX);
+}
+
 void test_monster(void)
 {
     test_monster_kinds();
@@ -227,4 +349,6 @@ void test_monster(void)
     test_monster_night();
     test_monster_day();
     test_monster_gone();
+    test_monster_hunt();
+    test_monster_hurt();
 }

@@ -143,6 +143,46 @@ static int try_make(Monsters *m, Creatures *cs, const World *w, float px, float 
     return 1;
 }
 
+/* Stops chasing: stands, and chooses what to do next on its next step. */
+static void give_up(Creature *c)
+{
+    if (c->speed > 0.0f) {
+        c->speed = 0.0f;
+        c->walking = false;
+        c->think = 0.0f;
+    }
+}
+
+int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float py, float pz, float dt)
+{
+    int k, dealt = 0;
+
+    for (k = 0; k < CREATURE_MAX; k++) {
+        Creature *c = &cs->c[k];
+        float dx = px - c->x, dy = py - c->y, dz = pz - c->z, touch;
+
+        if (!c->live || !monster_is(c->kind))
+            continue;
+        c->strike = c->strike > dt ? c->strike - dt : 0.0f;
+        if (!alive || r->mode != GAMEMODE_SURVIVAL || dx * dx + dz * dz > MONSTER_CHASE * MONSTER_CHASE ||
+            fabsf(dy) > MONSTER_CHASE_UP) {
+            give_up(c);
+            continue;
+        }
+        c->speed = c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_SPEED : MONSTER_CRAWLER_SPEED;
+        c->aim = atan2f(dz, dx);
+        c->think = 1.0f; /* keeps it from choosing to wander */
+        touch = creature_half(c->kind) + PLAYER_HALF + MONSTER_REACH;
+        c->walking = !(fabsf(dx) < touch && fabsf(dz) < touch);
+        if (c->walking || c->y >= py + PLAYER_HEIGHT || py >= c->y + creature_height(c->kind) ||
+            c->strike > 0.0f)
+            continue;
+        dealt += c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT : MONSTER_CRAWLER_HIT;
+        c->strike = MONSTER_HIT_EVERY;
+    }
+    return dealt;
+}
+
 int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r, float px, float py,
                   float pz, float sky_light, float dt)
 {

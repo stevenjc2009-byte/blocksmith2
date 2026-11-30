@@ -106,16 +106,17 @@ static void think_one(Creature *c, const World *w, float dt)
         if (fabsf(apart(c->aim, c->yaw)) >= CREATURE_WALK_TURNED) {
             /* still turning */
         } else if (edge_ahead(c, w, fx, fz, wet)) {
-            turn_away(c);
+            if (c->speed <= 0.0f)
+                turn_away(c); /* (one chasing, row 6-02c, waits at the edge) */
         } else {
-            float speed = wet ? CREATURE_SWIM_SPEED : CREATURE_WALK_SPEED;
+            float speed = wet ? CREATURE_SWIM_SPEED : c->speed > 0.0f ? c->speed : CREATURE_WALK_SPEED;
 
             want_x = fx * speed;
             want_z = fz * speed;
             if ((ground || wet) && creature_hits(c, w, c->x + fx * 0.1f, c->y, c->z + fz * 0.1f)) {
                 if (!creature_hits(c, w, c->x + fx * 0.1f, c->y + 1.05f, c->z + fz * 0.1f))
                     c->vy = CREATURE_HOP_SPEED; /* one block: up onto it */
-                else
+                else if (c->speed <= 0.0f)
                     turn_away(c);
             }
         }

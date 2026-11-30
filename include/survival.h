@@ -50,6 +50,10 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
  * is no food, the food bar is full or the player is dead. */
 bool survival_eat(Survival *s, int food);
 
+/* Row 6-02c: a monster's hit of `halves` half hearts. In a creative world
+ * or once dead nothing is taken. Returns the half hearts taken. */
+int survival_hurt(Survival *s, const GameRules *r, int halves);
+
 /* Is the player dead (health 0)? */
 bool survival_dead(const Survival *s);
 

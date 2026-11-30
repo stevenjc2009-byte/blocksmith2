@@ -164,6 +164,12 @@ void survive_step(const SurviveParts *sp, float dt)
         sky_look(*sp->daytime, &look);
         monsters_step(&s_monsters, &s_creatures, sp->world, sp->rules, sp->player->x, sp->player->y,
                       sp->player->z, look.light, dt);
+        /* Row 6-02c: they chase the player and hit; a hit bumps them up. */
+        if (survival_hurt(sp->survival, sp->rules,
+                          monsters_hunt(&s_creatures, sp->rules, !survival_dead(sp->survival),
+                                        sp->player->x, sp->player->y, sp->player->z, dt)) > 0 &&
+            sp->player->on_ground)
+            sp->player->vy = MONSTER_KNOCK_UP;
     }
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
