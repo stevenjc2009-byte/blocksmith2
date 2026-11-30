@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <math.h>
 
 #include "bed.h"
 #include "block.h"
@@ -14,6 +15,9 @@
 #include "meshes.h"
 #include "mine.h"
 #include "monster.h"
+#include "sfx.h"
+#include "sfxcue.h"
+#include "sound.h"
 #include "sky.h"
 #include "survive.h"
 #include "terrain.h"
@@ -23,6 +27,7 @@ static Dropped s_dropped;
 static Mine s_mine;
 static Creatures s_creatures; /* row 6-01: the animals */
 static Monsters s_monsters;   /* row 6-02b: their tries and random numbers */
+static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
 static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
@@ -42,6 +47,8 @@ static void start(void)
     mine_init(&s_mine);
     creatures_init(&s_creatures);
     monsters_init(&s_monsters, 0x6D0E5u);
+    sfxcue_init(&s_cue, 0x50D5u);
+    sound_init(); /* row 6-04b: false (no DSP firmware) leaves the game silent */
     s_started = true;
 }
 
@@ -62,6 +69,8 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         return true;
     if (!hand_break(sp->world, sp->cam, &broke))
         return false;
+    if (broke.block != BLOCK_AIR) /* row 6-04b */
+        sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
     use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
               broke.above, tool);
     use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
@@ -98,6 +107,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         if (down & KEY_R) {
             hand_dig();
             use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+            sound_play(SFX_HIT, 1.0f);
         }
         if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))
             return false;
@@ -107,6 +117,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     } else if (down & KEY_R) { /* creative: at once, nothing drops */
         if (!hand_break(sp->world, sp->cam, &broke))
             return false;
+        if (broke.block != BLOCK_AIR)
+            sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
         use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                         broke.block);
     }
@@ -125,8 +137,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             bed_use(sp->survival, sp->daytime, hit.x, hit.y, hit.z);
             return true;
         }
-        if (block_is_door(at)) /* row 5-10: L on a door opens or shuts it, in either mode */
+        if (block_is_door(at)) { /* row 5-10: L on a door opens or shuts it, in either mode */
+            sound_play(SFX_DOOR, 0.9f);
             return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
+        }
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
             use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
                            sp->rules, at, hit.x, hit.y, hit.z))
@@ -134,15 +148,21 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         if (at != BLOCK_AIR) { /* row 6-03b: a hoe tills, seeds plant */
             int done = use_farm(sp->world, sp->hotbar, sp->rules, hit.x, hit.y, hit.z);
 
-            if (done != FARM_NONE)
+            if (done != FARM_NONE) {
+                sound_play(SFX_STEP_SOFT, 1.0f);
                 return hand_farm(sp->world, hit.x, done == FARM_PLANTED ? hit.y + 1 : hit.y, hit.z);
+            }
         }
     }
-    if (!use_food(sp->hotbar, sp->survival, sp->rules)) {
+    if (use_food(sp->hotbar, sp->survival, sp->rules)) {
+        sound_play(SFX_EAT, 0.8f);
+    } else {
         if (!hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar), &placed))
             return false;
-        if (placed)
+        if (placed) {
             use_placed(sp->hotbar, sp->rules);
+            sound_play(SFX_PLACE, 0.8f);
+        }
     }
     return true;
 }
@@ -150,9 +170,11 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
 void survive_step(const SurviveParts *sp, float dt)
 {
     /* Row 5-10: a ladder breaks a fall as water does. */
-    bool wet = player_in_water(sp->world, sp->player, NULL) || player_on_ladder(sp->world, sp->player);
+    bool swim = player_in_water(sp->world, sp->player, NULL);
+    bool wet = swim || player_on_ladder(sp->world, sp->player);
 
     const Craft *c = sp->craft;
+    int health = sp->survival->health; /* row 6-04b: a drop is the hurt sound */
 
     start();
     if (craft_table_gone(c, sp->player->x, sp->player->y, sp->player->z,
@@ -180,9 +202,25 @@ void survive_step(const SurviveParts *sp, float dt)
     }
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
-    if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))
+    { /* row 6-04c: footsteps by what is underfoot, a splash into water, growls */
+        const Player *p = sp->player;
+        SfxPlay play[2];
+        int i, n = sfxcue_walk(&s_cue, p->x, p->z, p->on_ground, swim,
+                               world_get(sp->world, (int)floorf(p->x), (int)floorf(p->y - 0.05f),
+                                         (int)floorf(p->z)),
+                               play);
+
+        for (i = 0; i < n; i++)
+            sound_play(play[i].id, play[i].volume);
+        if (sfxcue_growl(&s_cue, &s_creatures, p->x, p->y, p->z, dt, play))
+            sound_play(play[0].id, play[0].volume);
+    }
+    if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival) &&
         dropped_pickup(&s_dropped, sp->hotbar, sp->bag, sp->player->x, sp->player->y,
-                       sp->player->z);
+                       sp->player->z) > 0)
+        sound_play(SFX_POP, 0.5f);
+    if (sp->survival->health < health)
+        sound_play(SFX_HURT, 1.0f);
 }
 
 bool survive_respawn(const SurviveParts *sp, int view)
@@ -253,6 +291,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
 
 void survive_exit(void)
 {
+    sound_exit();
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;
