@@ -52,7 +52,10 @@ static void test_tables(void)
     }
     CHECK_EQ_INT(logs, 6);
     CHECK_EQ_INT(fuels, 6 + 10); /* the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
-    CHECK_EQ_INT(cooks, 6 + 3); /* the logs, cobblestone, sand and red sand (row 5-10) */
+    CHECK_EQ_INT(cooks, 6 + 4); /* the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e) */
+    CHECK_EQ_INT(furnace_result(ITEM_RAW_PORK), ITEM_COOKED_PORK);
+    CHECK_EQ_INT(furnace_result(ITEM_COOKED_PORK), BLOCK_AIR); /* cooked once only */
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_RAW_PORK), 0);
     CHECK_EQ_INT(over, 0);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_PLANKS), 15000);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_CRAFTING_TABLE), 15000);

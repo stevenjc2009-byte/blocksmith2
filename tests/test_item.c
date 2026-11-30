@@ -24,16 +24,19 @@ static void test_ids(void)
         CHECK_EQ_INT(item_slot_ok(id), want_item || (id >= BLOCK_AIR && id < BLOCK_COUNT));
         CHECK_EQ_INT(item_food(id), id == ITEM_APPLE      ? ITEM_APPLE_FOOD
                                     : id == ITEM_RAW_PORK ? ITEM_RAW_PORK_FOOD /* row 6-01d */
+                                    : id == ITEM_COOKED_PORK ? ITEM_COOKED_PORK_FOOD /* row 6-01e */
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
                                     : id == ITEM_CHARCOAL ? TILE_CHARCOAL /* row 5-09 */
                                     : id == ITEM_RAW_PORK ? TILE_RAW_PORK /* row 6-01d */
+                                    : id == ITEM_COOKED_PORK ? TILE_COOKED_PORK /* row 6-01e */
                                     : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }
     CHECK_EQ_INT(ITEM_APPLE_FOOD, 4);
     CHECK_EQ_INT(ITEM_RAW_PORK_FOOD, 3);
+    CHECK_EQ_INT(ITEM_COOKED_PORK_FOOD > ITEM_APPLE_FOOD, 1); /* steve: cooked fills more than an apple */
     CHECK_EQ_INT(TILE_APPLE < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW, 1); /* in the picture */
 }
 

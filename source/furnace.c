@@ -39,6 +39,8 @@ int furnace_result(int id)
         return BLOCK_STONE;
     if (id == BLOCK_SAND || id == BLOCK_RED_SAND)
         return BLOCK_GLASS; /* row 5-10 */
+    if (id == ITEM_RAW_PORK)
+        return ITEM_COOKED_PORK; /* row 6-01e */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

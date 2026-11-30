@@ -143,6 +143,7 @@ enum {
     /* Row 6-01d's food (blocktex_food.c), an item's icon, see-through
      * round it: raw pork, a pink cut with a pale rind and fat streaks. */
     TILE_RAW_PORK,
+    TILE_COOKED_PORK, /* row 6-01e: the same cut, browned */
     TILE_COUNT
 };
 

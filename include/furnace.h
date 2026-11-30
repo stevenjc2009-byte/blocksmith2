@@ -31,7 +31,7 @@
 int furnace_fuel_ms(int id);
 
 /* What cooking one id makes: stone from cobblestone, charcoal from any
- * log; BLOCK_AIR for anything that does not cook. */
+ * log, glass from sand, cooked pork from raw pork (row 6-01e); BLOCK_AIR for anything that does not cook. */
 int furnace_result(int id);
 
 /* May the furnace's slot (FURNACE_IN ..) go from holding (was, was_n) to
