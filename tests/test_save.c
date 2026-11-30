@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "keymap.h"
 #include "save.h"
 #include "save_internal.h"
 #include "sky.h"
@@ -108,6 +109,12 @@ static void settings_fill(SaveSettings *s, int view, int last)
     s->look = SAVE_LOOK_MAX;
     s->fps = false;
     s->invert = true;
+    {
+        KeyMap m;
+
+        keymap_default(&m);
+        memcpy(s->keys, m.button, sizeof s->keys);
+    }
 }
 
 /* Pack in, spoil byte `at` to v (re-sealed, so only the range check can
@@ -119,7 +126,7 @@ static int settings_with(const SaveSettings *in, int at, int v)
 
     save_settings_pack(in, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 2u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out);
 }
 
@@ -129,6 +136,7 @@ static void test_settings_pack(void)
     uint8_t buf[SAVE_SETTINGS_SIZE];
     int v, k;
     static const int lasts[4] = { 0, 1, 77, SAVE_WORLDS_MAX };
+    static const uint8_t breaks[4] = { KEYMAP_DUP, KEYMAP_DLEFT, KEYMAP_DRIGHT, KEYMAP_R };
 
     for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++)
         for (k = 0; k < 4; k++) {
@@ -137,6 +145,7 @@ static void test_settings_pack(void)
             in.fps = k & 1;
             in.invert = (k & 2) != 0;
             in.look = SAVE_LOOK_MIN + k;
+            in.keys[KEYMAP_BREAK] = breaks[k]; /* free buttons, then its own */
             save_settings_pack(&in, buf);
             memset(&out, 0x55, sizeof out);
             CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 1);
@@ -145,6 +154,7 @@ static void test_settings_pack(void)
             CHECK_EQ_INT(out.music == k && out.sound == SAVE_VOLUME_MAX, 1);
             CHECK_EQ_INT(out.look, SAVE_LOOK_MIN + k);
             CHECK_EQ_INT(out.fps == (k & 1) && out.invert == ((k & 2) != 0), 1);
+            CHECK_EQ_INT(memcmp(out.keys, in.keys, sizeof in.keys), 0);
         }
     settings_fill(&in, STREAM_VIEW_MIN - 1, 1);
     save_settings_pack(&in, buf);
@@ -167,6 +177,11 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MAX + 1), 0);
     CHECK_EQ_INT(settings_with(&in, 16, 3), 1);
     CHECK_EQ_INT(settings_with(&in, 16, 4), 0);
+    /* Row 7-03: each button byte (17 ..) a button, no two the same. */
+    CHECK_EQ_INT(settings_with(&in, 17 + KEYMAP_SNEAK, KEYMAP_DRIGHT), 1);
+    CHECK_EQ_INT(settings_with(&in, 17 + KEYMAP_SNEAK, KEYMAP_BUTTONS), 0);
+    CHECK_EQ_INT(settings_with(&in, 17 + KEYMAP_SNEAK, KEYMAP_R), 0); /* break's */
+    CHECK_EQ_INT(settings_with(&in, 17, KEYMAP_BUTTONS), 0);
     /* A spoilt byte, mark, size or version. */
     save_settings_pack(&in, buf);
     buf[9] ^= 1;
@@ -180,8 +195,35 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 1u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 2u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 0);
+
+    /* A settings.dat from row 7-02 (version 2, 21 bytes): read whole, with
+     * the buttons as out of the box. */
+    {
+        KeyMap m;
+
+        keymap_default(&m);
+        settings_fill(&in, STREAM_VIEW_MAX, 5);
+        in.music = 2;
+        save_settings_pack(&in, buf);
+        seal_as(buf, SAVE_SETTINGS_SIZE_V2, "BS2S", 2u);
+        memset(&out, 0x55, sizeof out);
+        CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 1);
+        CHECK_EQ_INT(out.view == STREAM_VIEW_MAX && out.last == 5 && out.music == 2, 1);
+        CHECK_EQ_INT(out.look == SAVE_LOOK_MAX && !out.fps && out.invert, 1);
+        CHECK_EQ_INT(memcmp(out.keys, m.button, sizeof m.button), 0);
+        buf[16] = 4; /* its own ranges still checked */
+        seal_as(buf, SAVE_SETTINGS_SIZE_V2, "BS2S", 2u);
+        CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 0);
+        buf[16] = 0;
+        seal_as(buf, SAVE_SETTINGS_SIZE_V2, "BS2S", 3u); /* a 21-byte version 3 */
+        CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 0);
+    }
 
     /* A settings.dat from before row 7-02 (version 1, 17 bytes: view and
      * last): read, with full volumes, the default look speed, fps shown. */
@@ -196,6 +238,7 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(out.music == SAVE_VOLUME_MAX && out.sound == SAVE_VOLUME_MAX, 1);
     CHECK_EQ_INT(out.look, SAVE_LOOK_DEFAULT);
     CHECK_EQ_INT(out.fps == true && out.invert == false, 1);
+    CHECK_EQ_INT(out.keys[KEYMAP_BREAK] == KEYMAP_R && out.keys[KEYMAP_SNEAK] == KEYMAP_DDOWN, 1);
     {
         /* Byte 16 of a version 1 file is seal: fps and invert never read
          * from it, whichever bits it happens to have. */

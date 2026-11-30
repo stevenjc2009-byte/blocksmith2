@@ -6,7 +6,7 @@
 #include "settings.h"
 #include "test.h"
 
-/* Rows 2-02 and 7-02: the settings screen's picture and its controls page. */
+/* Rows 2-02, 7-02 and 7-03: the settings screen's picture and its controls page. */
 
 #define BW 320
 #define BH 240
@@ -169,37 +169,96 @@ static void test_draw_values(void)
     CHECK_EQ_INT(diff > 0 && diff < 100000, 1);
 }
 
+/* Does controls-page row r match its name at LABEL_X and button at
+ * KEY_BUTTON_X (gold on the chosen row's band, else grey and white) and
+ * nothing else, the whole width across? Counts the pixels that differ;
+ * *lit counts the text's own, so an empty row cannot pass. */
+static int key_row_wrong(int r, const char *name, const char *button, int chosen, int *lit)
+{
+    int y0 = SETTINGS_KEY_Y0 + r * SETTINGS_KEY_H;
+    int ty = y0 + (SETTINGS_KEY_H - TEXT_H) / 2;
+    int x, y, wrong = 0;
+    unsigned char nr = 200, nb = 200, ng = 200, br = 255, bg = 255, bb = 255;
+
+    fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
+    if (chosen) {
+        for (y = y0; y < y0 + SETTINGS_KEY_H; y++)
+            for (x = 0; x < BW; x++)
+                fb_put_bgr8(s_ref, BW, BH, x, y, SETTINGS_ROW_R, SETTINGS_ROW_G, SETTINGS_ROW_B);
+        nr = br = SETTINGS_GOLD_R;
+        ng = bg = SETTINGS_GOLD_G;
+        nb = bb = SETTINGS_GOLD_B;
+    }
+    font_draw_bgr8(s_ref, BW, BH, SETTINGS_LABEL_X, ty, name, 2, nr, ng, nb);
+    font_draw_bgr8(s_ref, BW, BH, SETTINGS_KEY_BUTTON_X, ty, button, 2, br, bg, bb);
+    *lit = 0;
+    for (y = y0; y < y0 + SETTINGS_KEY_H; y++)
+        for (x = 0; x < BW; x++) {
+            *lit += memcmp(at(s_ref, x, y), at(s_ref, 0, y), 3) != 0;
+            wrong += memcmp(at(s_pic, x, y), at(s_ref, x, y), 3) != 0;
+        }
+    return wrong;
+}
+
+/* Row 7-03: the controls page lists each action and its button. */
 static void test_draw_controls(void)
 {
+    static const char *const names[KEYMAP_ACTIONS] = {
+        "LOOK UP", "LOOK DOWN", "LOOK LEFT", "LOOK RIGHT", "BREAK OR HIT", "PLACE OR USE",
+        "SNEAK OR EXIT",
+    };
+    static const char *const buttons[KEYMAP_ACTIONS] = { "X", "B", "Y", "A", "R", "L",
+                                                         "D-PAD DOWN" };
     Settings s;
-    int lit;
+    int r, lit;
 
     settings_init(&s);
-    s.controls = true;
+    s.open = s.controls = true;
     draw(&s);
     CHECK_EQ_INT(guard_kept(), 1);
     CHECK_EQ_INT(line_wrong(SETTINGS_TITLE_Y, SETTINGS_TITLE_Y + TEXT_H, "CONTROLS", 2, 255, 255,
                             255, &lit), 0);
     CHECK_EQ_INT(lit > 0, 1);
-    CHECK_EQ_INT(line_wrong(SETTINGS_HINT_Y, SETTINGS_HINT_Y + TEXT_H, "B OR TOUCH TO GO BACK", 2,
-                            150, 150, 150, &lit), 0);
-    CHECK_EQ_INT(lit > 0, 1);
-    /* Button names in gold on the left, what they do in white on the right,
-     * on each of the nine lines; no arrow boxes. */
-    {
-        int i;
-
-        for (i = 0; i < 9; i++) {
-            int y = SETTINGS_KEY_Y0 + i * SETTINGS_KEY_H;
-
-            CHECK_EQ_INT(gold_in(SETTINGS_LABEL_X, y, SETTINGS_KEY_ACTION_X, y + TEXT_H) > 0, 1);
-            CHECK_EQ_INT(count_rgb(SETTINGS_KEY_ACTION_X, y, BW, y + TEXT_H, 255, 255, 255) > 0,
-                         1);
-            CHECK_EQ_INT(gold_in(SETTINGS_KEY_ACTION_X, y, BW, y + TEXT_H), 0);
-        }
-        CHECK_EQ_INT(SETTINGS_KEY_Y0 + 9 * SETTINGS_KEY_H <= SETTINGS_HINT_Y, 1);
+    for (r = 0; r < KEYMAP_ACTIONS; r++) {
+        CHECK_EQ_INT(key_row_wrong(r, names[r], buttons[r], r == 0, &lit), 0);
+        CHECK_EQ_INT(lit > 0, 1);
     }
-    CHECK_EQ_INT(count_rgb(0, SETTINGS_ROW_Y0, BW, SETTINGS_HINT_Y, 84, 84, 84), 0);
+    CHECK_EQ_INT(key_row_wrong(SETTINGS_KEY_RESET, "RESET ALL", "", 0, &lit), 0);
+    CHECK_EQ_INT(lit > 0, 1);
+    CHECK_EQ_INT(line_wrong(SETTINGS_FIXED_Y, SETTINGS_FIXED_Y + FONT_H,
+                            "PAD WALK  C STICK LOOK  START QUIT  SELECT MENU", 1, 150, 150, 150,
+                            &lit), 0);
+    CHECK_EQ_INT(lit > 0, 1);
+    CHECK_EQ_INT(line_wrong(SETTINGS_HINT_Y, SETTINGS_HINT_Y + TEXT_H, "A CHANGE  B BACK", 2, 150,
+                            150, 150, &lit), 0);
+    CHECK_EQ_INT(lit > 0, 1);
+    CHECK_EQ_INT(count_rgb(0, SETTINGS_ROW_Y0, BW, SETTINGS_HINT_Y, 84, 84, 84), 0); /* no boxes */
+    /* Everything fits: rows, then the fixed line, then the hint; the
+     * longest names end before the buttons, the longest button on screen. */
+    CHECK_EQ_INT(SETTINGS_KEY_Y0 + SETTINGS_KEY_ROWS * SETTINGS_KEY_H <= SETTINGS_FIXED_Y, 1);
+    CHECK_EQ_INT(SETTINGS_FIXED_Y + FONT_H <= SETTINGS_HINT_Y, 1);
+    CHECK_EQ_INT(SETTINGS_LABEL_X + font_text_width("SNEAK OR EXIT", 2) < SETTINGS_KEY_BUTTON_X,
+                 1);
+    CHECK_EQ_INT(SETTINGS_KEY_BUTTON_X + font_text_width("D-PAD RIGHT", 2) <= BW, 1);
+
+    /* Waiting: the chosen row asks for a button; the hint says how to stop. */
+    s.key_row = KEYMAP_BREAK;
+    s.waiting = true;
+    draw(&s);
+    CHECK_EQ_INT(key_row_wrong(KEYMAP_BREAK, "BREAK OR HIT", "PRESS ONE", 1, &lit), 0);
+    CHECK_EQ_INT(key_row_wrong(0, "LOOK UP", "X", 0, &lit), 0);
+    CHECK_EQ_INT(line_wrong(SETTINGS_HINT_Y, SETTINGS_HINT_Y + TEXT_H, "TOUCH TO STOP", 2, 150,
+                            150, 150, &lit), 0);
+    /* A changed button shows, both sides of the swap. */
+    s.waiting = false;
+    keymap_assign(&s.keys, KEYMAP_BREAK, KEYMAP_DRIGHT);
+    keymap_assign(&s.keys, KEYMAP_SNEAK, KEYMAP_A);
+    s.key_row = SETTINGS_KEY_RESET;
+    draw(&s);
+    CHECK_EQ_INT(key_row_wrong(KEYMAP_BREAK, "BREAK OR HIT", "D-PAD RIGHT", 0, &lit), 0);
+    CHECK_EQ_INT(key_row_wrong(KEYMAP_SNEAK, "SNEAK OR EXIT", "A", 0, &lit), 0);
+    CHECK_EQ_INT(key_row_wrong(KEYMAP_LOOK_RIGHT, "LOOK RIGHT", "D-PAD DOWN", 0, &lit), 0);
+    CHECK_EQ_INT(key_row_wrong(SETTINGS_KEY_RESET, "RESET ALL", "", 1, &lit), 0);
 }
 
 void test_settings_draw(void)

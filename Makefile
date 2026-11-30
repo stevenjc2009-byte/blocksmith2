@@ -52,7 +52,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/terrain.c source/terrain_ground.c source/terrain_fill.c source/biome.c \
 			source/terrain_noise.c source/terrain_spawn.c source/world.c \
 			source/walk.c source/player.c source/raycast.c source/place.c source/hotbar.c source/bag.c source/picker.c source/playsave.c \
-			source/font.c source/fps.c source/stream.c source/settings.c source/settings_draw.c \
+			source/font.c source/fps.c source/stream.c source/settings.c source/settings_draw.c source/settings_keys.c \
 			source/seed.c source/gamemode.c source/newworld.c source/save.c source/save_info.c source/save_files.c source/saveui.c \
 			source/worldname.c source/save_worlds.c source/worldlist.c source/lidsave.c \
 			source/save_backup.c source/sky.c source/light.c source/light_world.c source/cloud.c \
@@ -71,7 +71,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \
-			source/title_view.c
+			source/title_view.c source/keymap.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

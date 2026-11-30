@@ -4,6 +4,7 @@
 #include <3ds.h>
 
 #include "camera.h"
+#include "keymap.h"
 #include "look.h"
 #include "player.h"
 #include "settings.h"
@@ -12,6 +13,15 @@
 /* Reading the Circle Pad, the look keys and the C-stick while playing. 3DS
  * calls, so not in the PC tests; what they turn into is worked out in
  * walk.c and look.c, which are. */
+
+/* Row 7-03: the game's buttons are read through m (kept, not copied, so a
+ * change on the controls page counts at once): keys_down() and keys_held()
+ * are hidKeysDown() and hidKeysHeld() with each action's button where it
+ * is out of the box (keymap_apply()). START, SELECT and touch are as they
+ * are. Menus read the buttons themselves, as they are. */
+void controls_use(const KeyMap *m);
+u32 keys_down(void);
+u32 keys_held(void);
 
 /* Walking speed from the Circle Pad, by where the camera faces, for a
  * step of dt seconds by player p in w. D-pad Down turns *sneak on and off
@@ -23,7 +33,8 @@ void read_walk(const Camera *cam, const Player *p, const World *w, float dt, boo
 void read_look(LookInput *in, u32 ignore);
 
 /* Row 7-02: the settings screen's keys and touches (settings.h) while it
- * is open: a touch beginning, the D-pad, A and B; then the volumes go to
+ * is open: a touch beginning, the D-pad and A; on the controls page the
+ * buttons pressed go to settings_key() (row 7-03). Then the volumes go to
  * the sound (sound_volume()). */
 void read_settings(Settings *s);
 

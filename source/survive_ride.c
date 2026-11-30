@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include <math.h>
 
+#include "controls.h"
 #include "creature.h"
 #include "gpu.h"
 #include "hand.h"
@@ -51,7 +52,7 @@ bool survive_ride(const SurviveParts *sp, float dt)
     start();
     if (s_rides.riding < 0)
         return false;
-    if (hidKeysDown() & KEY_DDOWN) {
+    if (keys_down() & KEY_DDOWN) { /* sneak's button gets off (row 7-03: as remapped) */
         ride_get_off(&s_rides, sp->world, sp->player);
         return true;
     }

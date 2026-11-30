@@ -1,15 +1,41 @@
 #include "controls.h"
 
+#include "keymap.h"
 #include "sneak.h"
 #include "sound.h"
 #include "walk.h"
+
+/* keymap.h's own copy of the key bits must be libctru's. */
+_Static_assert(KEYMAP_BIT_A == KEY_A && KEYMAP_BIT_B == KEY_B && KEYMAP_BIT_X == KEY_X &&
+                   KEYMAP_BIT_Y == KEY_Y && KEYMAP_BIT_L == KEY_L && KEYMAP_BIT_R == KEY_R,
+               "keymap.h's face and shoulder bits");
+_Static_assert(KEYMAP_BIT_DUP == KEY_DUP && KEYMAP_BIT_DDOWN == KEY_DDOWN &&
+                   KEYMAP_BIT_DLEFT == KEY_DLEFT && KEYMAP_BIT_DRIGHT == KEY_DRIGHT,
+               "keymap.h's D-pad bits");
+
+static const KeyMap *s_map; /* the buttons the game reads through (row 7-03) */
+
+void controls_use(const KeyMap *m)
+{
+    s_map = m;
+}
+
+u32 keys_down(void)
+{
+    return s_map != NULL ? keymap_apply(s_map, hidKeysDown()) : hidKeysDown();
+}
+
+u32 keys_held(void)
+{
+    return s_map != NULL ? keymap_apply(s_map, hidKeysHeld()) : hidKeysHeld();
+}
 
 void read_walk(const Camera *cam, const Player *p, const World *w, float dt, bool *sneak,
                float *vx, float *vz)
 {
     circlePosition pad = { 0, 0 };
 
-    if (hidKeysDown() & KEY_DDOWN) /* row 5-11 */
+    if (keys_down() & KEY_DDOWN) /* row 5-11 */
         *sneak = !*sneak;
     hidCircleRead(&pad);
     walk_velocity(pad.dx, pad.dy, cam->yaw, vx, vz);
@@ -18,7 +44,7 @@ void read_walk(const Camera *cam, const Player *p, const World *w, float dt, boo
 
 void read_look(LookInput *in, u32 ignore)
 {
-    u32 held = hidKeysHeld() & ~ignore;
+    u32 held = keys_held() & ~ignore;
     circlePosition cs = { 0, 0 };
 
     hidCstickRead(&cs);
@@ -40,6 +66,10 @@ void read_settings(Settings *s)
         hidTouchRead(&touch);
         settings_touch(s, touch.px, touch.py);
     }
+    if (s->controls) { /* row 7-03: the page where the buttons change */
+        settings_key(s, down);
+        return;
+    }
     if (down & KEY_DUP)
         settings_move(s, -1);
     if (down & KEY_DDOWN)
@@ -50,7 +80,5 @@ void read_settings(Settings *s)
         settings_step(s, 1);
     if (down & KEY_A)
         settings_press(s);
-    if (down & KEY_B)
-        s->controls = false;
     sound_volume(settings_music_gain(s), settings_sound_gain(s));
 }

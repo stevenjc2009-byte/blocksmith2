@@ -2,7 +2,9 @@
 #define SETTINGS_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
+#include "keymap.h"
 #include "save.h"
 #include "stream.h"
 
@@ -18,7 +20,8 @@
  *   SHOW FPS       the frame counter in the bottom screen's corner
  *   LOOK SPEED     how fast the camera turns, 1 .. 10 (settings_look_deg())
  *   INVERT LOOK    looking up and down the other way round
- *   CONTROLS       opens a page of what each button does
+ *   CONTROLS       opens a page of what each button does, where the
+ *                  buttons can be changed (row 7-03, below)
  *
  * Each row's value has an arrow box either side: the left one takes a
  * step down, the right one a step up (an ON/OFF row flips). A tap on a row
@@ -57,11 +60,16 @@ enum {
 #define SETTINGS_VALUE_X 246 /* the value's middle column, between the boxes */
 #define SETTINGS_HINT_Y 218  /* "SELECT TO CLOSE" */
 
-/* The controls page: one line a button, its name at LABEL_X, what it does
- * at KEY_ACTION_X. */
-#define SETTINGS_KEY_Y0 34
+/* The controls page (row 7-03): a row for each action that can be given
+ * a button (keymap.h), its name at LABEL_X and its button at KEY_BUTTON_X,
+ * then RESET ALL; row i takes y KEY_Y0 + i * KEY_H .. that + KEY_H - 1.
+ * Under them a line of the buttons that never move, then the hint. */
+#define SETTINGS_KEY_ROWS (KEYMAP_ACTIONS + 1)
+#define SETTINGS_KEY_RESET KEYMAP_ACTIONS /* the RESET ALL row */
+#define SETTINGS_KEY_Y0 32
 #define SETTINGS_KEY_H 20
-#define SETTINGS_KEY_ACTION_X 150
+#define SETTINGS_KEY_BUTTON_X 186
+#define SETTINGS_FIXED_Y 200 /* "PAD WALK ...", the font's own size */
 
 #define SETTINGS_BG_R 36
 #define SETTINGS_BG_G 40
@@ -83,24 +91,28 @@ typedef struct {
     bool fps;       /* show the frame counter */
     int look;       /* SETTINGS_LOOK_MIN .. SETTINGS_LOOK_MAX */
     bool invert;    /* up looks down */
+    KeyMap keys;    /* each action's button (row 7-03) */
+    int key_row;    /* the controls page's chosen row, 0 .. SETTINGS_KEY_RESET */
+    bool waiting;   /* the chosen action waits for its new button */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
- * not inverted. */
+ * not inverted, the buttons as out of the box. */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */
 int settings_row_at(int y);
 
-/* A touch beginning at (x, y). With the controls page up it shuts it.
- * Otherwise a row's arrow box steps it (down on the left, up on the
+/* A touch beginning at (x, y). With the controls page up it is
+ * settings_key_touch()'s. Otherwise a row's arrow box steps it (down on the left, up on the
  * right), its value flips an ON/OFF row, and CONTROLS opens the page;
  * any of these chooses the row. True if a setting changed. */
 bool settings_touch(Settings *s, int x, int y);
 
 /* The chosen row one step down (by -1) or up (by 1), never past its ends;
- * an ON/OFF row flips. True if a setting changed. */
+ * an ON/OFF row flips. Nothing while the controls page is up. True if a
+ * setting changed. */
 bool settings_step(Settings *s, int by);
 
 /* Choose the row by rows further down the list (up for negative), never
@@ -113,6 +125,23 @@ bool settings_press(Settings *s);
 
 /* SELECT: open or close the screen; it always opens on the list. */
 void settings_toggle(Settings *s);
+
+/* Row 7-03, the controls page (settings_keys.c). The buttons pressed this
+ * frame (key bits, keymap.h) as they are. While an action waits, the first
+ * of the ten buttons pressed becomes its button (an action that had it
+ * takes the old one). Otherwise D-pad Up and Down choose a row, A starts
+ * the chosen action waiting or, on RESET ALL, puts every button back, and
+ * B shuts the page. True if a button changed. */
+bool settings_key(Settings *s, uint32_t down);
+
+/* A touch on the controls page: while an action waits it only stops the
+ * wait; on an action's row it chooses it and starts it waiting; on RESET
+ * ALL, every button back; anywhere else shuts the page. True if a button
+ * changed. */
+bool settings_key_touch(Settings *s, int x, int y);
+
+/* The controls page's row at screen row y, or -1 for none. */
+int settings_key_row_at(int y);
 
 /* What the settings mean for the game. */
 float settings_look_deg(const Settings *s); /* degrees a second at full turn */

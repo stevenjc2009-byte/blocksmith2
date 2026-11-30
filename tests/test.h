@@ -195,6 +195,7 @@ void test_cart(void);          /* row 6-06b: minecarts */
 void test_ride(void);          /* row 6-06c: putting down, riding, breaking */
 void test_upgrade(void);       /* row 6-07: tools upgraded twice at a table */
 void test_title(void);         /* row 7-01: the title screen's camera and name */
+void test_keymap(void);        /* row 7-03: which button does each action */
 void test_vehicle_mesh(void);  /* row 6-06c: what they look like */
 void test_save_vehicles(void); /* row 6-06c: vehicles.dat */
 

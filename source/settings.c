@@ -18,6 +18,9 @@ void settings_init(Settings *s)
     s->fps = true;
     s->look = SETTINGS_LOOK_DEFAULT;
     s->invert = false;
+    keymap_default(&s->keys);
+    s->key_row = 0;
+    s->waiting = false;
 }
 
 int settings_row_at(int y)
@@ -49,6 +52,8 @@ static bool flip(bool *v, int by)
 
 bool settings_step(Settings *s, int by)
 {
+    if (s->controls)
+        return false;
     switch (s->row) {
     case SETTINGS_VIEW:
         return nudge(&s->view, by, STREAM_VIEW_MIN, STREAM_VIEW_MAX);
@@ -79,6 +84,8 @@ bool settings_press(Settings *s)
         return false;
     if (s->row == SETTINGS_CONTROLS) {
         s->controls = true;
+        s->key_row = 0;
+        s->waiting = false;
         return false;
     }
     if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT)
@@ -90,10 +97,8 @@ bool settings_touch(Settings *s, int x, int y)
 {
     int r = settings_row_at(y);
 
-    if (s->controls) {
-        s->controls = false;
-        return false;
-    }
+    if (s->controls)
+        return settings_key_touch(s, x, y);
     if (r < 0)
         return false;
     s->row = r;
@@ -112,6 +117,7 @@ void settings_toggle(Settings *s)
 {
     s->open = !s->open;
     s->controls = false;
+    s->waiting = false;
 }
 
 float settings_look_deg(const Settings *s)
@@ -137,6 +143,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->fps = s->fps;
     kept->look = s->look;
     kept->invert = s->invert;
+    memcpy(kept->keys, s->keys.button, sizeof kept->keys);
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -147,6 +154,8 @@ void settings_take(Settings *s, const SaveSettings *kept)
     s->fps = kept->fps;
     s->look = kept->look;
     s->invert = kept->invert;
+    if (keymap_valid(kept->keys))
+        memcpy(s->keys.button, kept->keys, sizeof kept->keys);
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

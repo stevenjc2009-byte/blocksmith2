@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "keymap.h"
 #include "sky.h"
 #include "save_internal.h"
 #include "stream.h"
@@ -78,7 +79,7 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
-#define SETTINGS_VERSION 2u /* row 7-02; version 1 (VERSION) had only view and last */
+#define SETTINGS_VERSION 3u /* row 7-03; 2 (row 7-02) had no buttons, 1 only view and last */
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
 {
@@ -88,15 +89,20 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     out[14] = (uint8_t)s->sound;
     out[15] = (uint8_t)s->look;
     out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0));
+    memcpy(out + 17, s->keys, SAVE_KEY_ACTIONS);
     seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
 }
 
 bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
 {
     bool v1 = n == SAVE_SETTINGS_SIZE_V1 && sealed(in, n, "BS2S");
+    bool v2 = n == SAVE_SETTINGS_SIZE_V2 && sealed_as(in, n, "BS2S", 2u);
     uint32_t last;
+    KeyMap keys;
 
-    if (!v1 && !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
+    if (!v1 && !v2 && !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
+        return false;
+    if (!v1 && !v2 && !keymap_valid(in + 17))
         return false;
     last = get32(in + 9);
     if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
@@ -111,6 +117,8 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->look = v1 ? SAVE_LOOK_DEFAULT : in[15];
     s->fps = v1 || (in[16] & 1) != 0;
     s->invert = !v1 && (in[16] & 2) != 0;
+    keymap_default(&keys);
+    memcpy(s->keys, v1 || v2 ? keys.button : in + 17, SAVE_KEY_ACTIONS);
     return true;
 }
 

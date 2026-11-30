@@ -15,19 +15,8 @@ static const char *const NAMES[SETTINGS_ROWS] = {
     "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "CONTROLS",
 };
 
-/* The controls page: each button and what it does. */
-static const char *const KEYS[][2] = {
-    { "CIRCLE PAD", "WALK" },
-    { "X B Y A", "LOOK" },
-    { "C STICK", "LOOK" },
-    { "R", "BREAK OR HIT" },
-    { "L", "PLACE OR USE" },
-    { "D-PAD DOWN", "SNEAK OR EXIT" },
-    { "START", "SAVE AND QUIT" },
-    { "SELECT", "SETTINGS" },
-    { "TOUCH", "SCREEN BUTTONS" },
-};
-#define KEY_LINES ((int)(sizeof KEYS / sizeof KEYS[0]))
+/* The controls page's line of the buttons that never move (row 7-03). */
+#define FIXED_TEXT "PAD WALK  C STICK LOOK  START QUIT  SELECT MENU"
 
 static void rect(unsigned char *buf, int w, int h, int x0, int y0, int rw, int rh,
                  unsigned char r, unsigned char g, unsigned char b)
@@ -96,27 +85,45 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
             HINT_GREY);
 }
 
-static void controls(unsigned char *buf, int w, int h)
+/* Each action and its button, the chosen row in gold on its band. */
+static void controls(unsigned char *buf, int w, int h, const Settings *s)
 {
-    int i;
+    int r;
 
     centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "CONTROLS", 255, 255, 255);
-    for (i = 0; i < KEY_LINES; i++) {
-        int y = SETTINGS_KEY_Y0 + i * SETTINGS_KEY_H;
+    for (r = 0; r < SETTINGS_KEY_ROWS; r++) {
+        int y0 = SETTINGS_KEY_Y0 + r * SETTINGS_KEY_H;
+        int ty = y0 + (SETTINGS_KEY_H - FONT_H * TEXT_SCALE) / 2;
+        bool chosen = r == s->key_row;
+        bool reset = r == SETTINGS_KEY_RESET;
+        const char *name = reset ? "RESET ALL" : keymap_action_name(r);
+        const char *button = reset              ? ""
+                             : chosen && s->waiting ? "PRESS ONE"
+                                                    : keymap_button_name(s->keys.button[r]);
+        unsigned char nr = NAME_GREY, ng = NAME_GREY, nb = NAME_GREY;
+        unsigned char br = 255, bg = 255, bb = 255;
 
-        font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, y, KEYS[i][0], TEXT_SCALE, SETTINGS_GOLD_R,
-                       SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-        font_draw_bgr8(buf, w, h, SETTINGS_KEY_ACTION_X, y, KEYS[i][1], TEXT_SCALE, 255, 255, 255);
+        if (chosen) {
+            rect(buf, w, h, 0, y0, w, SETTINGS_KEY_H, SETTINGS_ROW_R, SETTINGS_ROW_G,
+                 SETTINGS_ROW_B);
+            nr = br = SETTINGS_GOLD_R;
+            ng = bg = SETTINGS_GOLD_G;
+            nb = bb = SETTINGS_GOLD_B;
+        }
+        font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, name, TEXT_SCALE, nr, ng, nb);
+        font_draw_bgr8(buf, w, h, SETTINGS_KEY_BUTTON_X, ty, button, TEXT_SCALE, br, bg, bb);
     }
-    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "B OR TOUCH TO GO BACK", HINT_GREY, HINT_GREY,
-            HINT_GREY);
+    font_draw_bgr8(buf, w, h, w / 2 - font_text_width(FIXED_TEXT, 1) / 2, SETTINGS_FIXED_Y,
+                   FIXED_TEXT, 1, HINT_GREY, HINT_GREY, HINT_GREY);
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, s->waiting ? "TOUCH TO STOP" : "A CHANGE  B BACK",
+            HINT_GREY, HINT_GREY, HINT_GREY);
 }
 
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
 {
     fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     if (s->controls)
-        controls(buf, w, h);
+        controls(buf, w, h, s);
     else
         list(buf, w, h, s);
 }

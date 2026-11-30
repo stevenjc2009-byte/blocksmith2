@@ -187,6 +187,7 @@ int main(void)
     chest_init(&s_chest);
     picker_init(&s_picker);
     settings_init(&s_settings);
+    controls_use(&s_settings.keys); /* row 7-03: the game reads its buttons through these */
     /* The kept settings and the world played last, from the SD card. */
     settings_keep(&s_settings, &s_kept); /* last: 0 */
     save_root_make(SAVE_ROOT);
@@ -267,7 +268,7 @@ int main(void)
     paced = svcGetSystemTick();
     fps_init(&fps, paced);
     hidScanInput();
-    stale = hidKeysHeld();
+    stale = keys_held();
     lidsave_init(&s_lid, save_live, &live);
     lidsave_hook_start(&s_lid);
     while (aptMainLoop()) {
@@ -277,7 +278,7 @@ int main(void)
         u64 now;
 
         hidScanInput();
-        stale &= hidKeysHeld(); /* a key let go is no longer left out */
+        stale &= keys_held(); /* a key let go is no longer left out */
         if (hidKeysDown() & KEY_START)
             break;
         if (hidKeysDown() & KEY_SELECT)
@@ -319,7 +320,7 @@ int main(void)
                            block_to_chunk((int)floorf(player.z)), s_settings.view, 1))
             break; /* out of memory for a mesh */
         if (!s_settings.open) {
-            if (!bottom_dead(&bp) && !survive_hands(&sp, hidKeysDown(), hidKeysHeld() & ~stale, dt))
+            if (!bottom_dead(&bp) && !survive_hands(&sp, keys_down(), keys_held() & ~stale, dt))
                 break; /* out of memory for a mesh */
             {
                 touchPosition touch;
