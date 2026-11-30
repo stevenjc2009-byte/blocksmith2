@@ -6,6 +6,7 @@
 #include "camera.h"
 #include "look.h"
 #include "player.h"
+#include "settings.h"
 #include "world.h"
 
 /* Reading the Circle Pad, the look keys and the C-stick while playing. 3DS
@@ -20,5 +21,10 @@ void read_walk(const Camera *cam, const Player *p, const World *w, float dt, boo
 
 /* The look keys held, leaving out those in ignore. */
 void read_look(LookInput *in, u32 ignore);
+
+/* Row 7-02: the settings screen's keys and touches (settings.h) while it
+ * is open: a touch beginning, the D-pad, A and B; then the volumes go to
+ * the sound (sound_volume()). */
+void read_settings(Settings *s);
 
 #endif

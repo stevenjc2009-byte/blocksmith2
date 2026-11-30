@@ -1,67 +1,12 @@
-#include <stdio.h>
 #include <string.h>
 
-#include "font.h"
-#include "framebuffer.h"
 #include "settings.h"
 #include "test.h"
 
-/* Row 2-02: the settings screen and its view-distance slider. */
+/* Rows 2-02 and 7-02: the settings screen's rows, keys and touches;
+ * test_settings_draw.c checks its picture. */
 
-#define BW 320
-#define BH 240
-#define GUARD 64
-
-static unsigned char s_pic[BW * BH * 3 + GUARD];
-static unsigned char s_ref[BW * BH * 3];
-
-/* Screen pixel (x, y) of a picture kept the way fb_put_bgr8() describes:
- * column by column, bottom row first, blue green red. */
-static const unsigned char *at(const unsigned char *buf, int x, int y)
-{
-    return &buf[(x * BH + (BH - 1 - y)) * 3];
-}
-
-static int is_rgb(const unsigned char *p, int r, int g, int b)
-{
-    return p[0] == b && p[1] == g && p[2] == r;
-}
-
-static int is_gold(const unsigned char *p)
-{
-    return is_rgb(p, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-}
-
-/* Pixels in the box x0..x1-1, y0..y1-1 whose colour is gold. */
-static int gold_in(int x0, int y0, int x1, int y1)
-{
-    int x, y, n = 0;
-
-    for (y = y0; y < y1; y++)
-        for (x = x0; x < x1; x++)
-            n += is_gold(at(s_pic, x, y));
-    return n;
-}
-
-/* Does the band of rows y0..y1-1 of the settings picture match text drawn
- * by the font alone, its middle column on the screen's (BW / 2), on the
- * background? Counts the pixels that differ, and the text's own pixels so
- * an empty line cannot pass. */
-static int line_wrong(int y0, int y1, const char *text, int scale, int r, int g, int b, int *lit)
-{
-    int x, y, wrong = 0;
-
-    fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width(text, scale) / 2, y0, text, scale,
-                   (unsigned char)r, (unsigned char)g, (unsigned char)b);
-    *lit = 0;
-    for (y = y0; y < y1; y++)
-        for (x = 0; x < BW; x++) {
-            *lit += is_rgb(at(s_ref, x, y), r, g, b);
-            wrong += memcmp(at(s_pic, x, y), at(s_ref, x, y), 3) != 0;
-        }
-    return wrong;
-}
+#define ROW_TOP(r) (SETTINGS_ROW_Y0 + (r) * SETTINGS_ROW_H)
 
 static void test_init(void)
 {
@@ -69,188 +14,222 @@ static void test_init(void)
 
     memset(&s, 0x5A, sizeof s);
     settings_init(&s);
-    CHECK_EQ_INT(s.open, 0);
-    CHECK_EQ_INT(s.view, 3);
-    CHECK_EQ_INT(STREAM_VIEW_DEFAULT, 3);
+    CHECK_EQ_INT(s.open || s.controls, 0);
+    CHECK_EQ_INT(s.row, SETTINGS_VIEW);
+    CHECK_EQ_INT(s.view, STREAM_VIEW_DEFAULT);
+    CHECK_EQ_INT(s.music, SETTINGS_VOLUME_MAX);
+    CHECK_EQ_INT(s.sound, SETTINGS_VOLUME_MAX);
+    CHECK_EQ_INT(s.fps, 1);
+    CHECK_EQ_INT(s.look, SETTINGS_LOOK_DEFAULT);
+    CHECK_EQ_INT(s.invert, 0);
+    /* The default look speed turns as fast as the game did before row 7-02. */
+    CHECK_NEAR(settings_look_deg(&s), 120.0, 1e-4);
 }
 
-static void test_stops(void)
+static void test_row_at(void)
 {
-    CHECK_EQ_INT(settings_stop_x(2), 40);
-    CHECK_EQ_INT(settings_stop_x(3), 120);
-    CHECK_EQ_INT(settings_stop_x(4), 200);
-    CHECK_EQ_INT(settings_stop_x(5), 280);
-    /* Nearest stop; half way goes right; past the ends stays on the end. */
-    CHECK_EQ_INT(settings_view_at(40), 2);
-    CHECK_EQ_INT(settings_view_at(79), 2);
-    CHECK_EQ_INT(settings_view_at(80), 3);
-    CHECK_EQ_INT(settings_view_at(120), 3);
-    CHECK_EQ_INT(settings_view_at(159), 3);
-    CHECK_EQ_INT(settings_view_at(160), 4);
-    CHECK_EQ_INT(settings_view_at(239), 4);
-    CHECK_EQ_INT(settings_view_at(240), 5);
-    CHECK_EQ_INT(settings_view_at(280), 5);
-    CHECK_EQ_INT(settings_view_at(0), 2);
-    CHECK_EQ_INT(settings_view_at(1), 2);
-    CHECK_EQ_INT(settings_view_at(319), 5);
-    CHECK_EQ_INT(settings_view_at(-1), 2);
-    CHECK_EQ_INT(settings_view_at(-100), 2);
-    CHECK_EQ_INT(settings_view_at(-1000), 2);
-    CHECK_EQ_INT(settings_view_at(5000), 5);
+    int r;
+
+    CHECK_EQ_INT(settings_row_at(SETTINGS_ROW_Y0 - 1), -1);
+    CHECK_EQ_INT(settings_row_at(0), -1);
+    for (r = 0; r < SETTINGS_ROWS; r++) {
+        CHECK_EQ_INT(settings_row_at(ROW_TOP(r)), r);
+        CHECK_EQ_INT(settings_row_at(ROW_TOP(r) + SETTINGS_ROW_H - 1), r);
+    }
+    CHECK_EQ_INT(settings_row_at(ROW_TOP(SETTINGS_ROWS)), -1);
+    CHECK_EQ_INT(settings_row_at(239), -1);
+    /* Every row fits above the hint line. */
+    CHECK_EQ_INT(ROW_TOP(SETTINGS_ROWS) <= SETTINGS_HINT_Y, 1);
 }
 
-static void test_touch_and_step(void)
+/* Step row r by `by`, `times` times: the value after, and in *changed how many
+ * steps changed it. */
+static int stepped(Settings *s, int r, int by, int times, int *changed)
+{
+    int i;
+
+    s->row = r;
+    *changed = 0;
+    for (i = 0; i < times; i++)
+        *changed += settings_step(s, by);
+    switch (r) {
+    case SETTINGS_VIEW: return s->view;
+    case SETTINGS_MUSIC: return s->music;
+    case SETTINGS_SOUND: return s->sound;
+    case SETTINGS_LOOK: return s->look;
+    case SETTINGS_FPS: return s->fps;
+    default: return s->invert;
+    }
+}
+
+static void test_step(void)
 {
     Settings s;
+    int n;
 
     settings_init(&s);
-    /* On the knob's rows and the numbers' rows, not above or below. */
-    CHECK_EQ_INT(settings_touch(&s, 280, SETTINGS_TOUCH_Y0 - 1), 0);
-    CHECK_EQ_INT(settings_touch(&s, 280, SETTINGS_TOUCH_Y1), 0);
-    CHECK_EQ_INT(settings_touch(&s, 280, 30), 0);
-    CHECK_EQ_INT(settings_touch(&s, 280, 220), 0);
-    CHECK_EQ_INT(s.view, 3);
-    CHECK_EQ_INT(settings_touch(&s, 275, SETTINGS_TOUCH_Y0), 1);
-    CHECK_EQ_INT(s.view, 5);
-    CHECK_EQ_INT(settings_touch(&s, 300, 115), 0); /* already there */
-    CHECK_EQ_INT(s.view, 5);
-    CHECK_EQ_INT(settings_touch(&s, 10, SETTINGS_TOUCH_Y1 - 1), 1);
-    CHECK_EQ_INT(s.view, 2);
-    CHECK_EQ_INT(settings_touch(&s, 190, 115), 1);
-    CHECK_EQ_INT(s.view, 4);
-    CHECK_EQ_INT(SETTINGS_TOUCH_Y0 <= SETTINGS_KNOB_Y, 1);
-    CHECK_EQ_INT(SETTINGS_KNOB_Y + SETTINGS_KNOB_H <= SETTINGS_TOUCH_Y1, 1);
-    CHECK_EQ_INT(SETTINGS_NUMBER_Y + FONT_H * 2 <= SETTINGS_TOUCH_Y1, 1);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_VIEW, 1, 20, &n), STREAM_VIEW_MAX);
+    CHECK_EQ_INT(n, STREAM_VIEW_MAX - STREAM_VIEW_DEFAULT);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_VIEW, -1, 20, &n), STREAM_VIEW_MIN);
+    CHECK_EQ_INT(n, STREAM_VIEW_MAX - STREAM_VIEW_MIN);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_MUSIC, -1, 3, &n), SETTINGS_VOLUME_MAX - 3);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_MUSIC, -1, 30, &n), 0);
+    CHECK_EQ_INT(n, SETTINGS_VOLUME_MAX - 3);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_MUSIC, 1, 30, &n), SETTINGS_VOLUME_MAX);
+    CHECK_EQ_INT(s.sound, SETTINGS_VOLUME_MAX); /* the music's row only */
+    CHECK_EQ_INT(stepped(&s, SETTINGS_SOUND, -1, 4, &n), SETTINGS_VOLUME_MAX - 4);
+    CHECK_EQ_INT(s.music, SETTINGS_VOLUME_MAX);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_LOOK, -1, 30, &n), SETTINGS_LOOK_MIN);
+    CHECK_EQ_INT(n, SETTINGS_LOOK_DEFAULT - SETTINGS_LOOK_MIN);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_LOOK, 1, 30, &n), SETTINGS_LOOK_MAX);
+    /* An ON/OFF row flips either way. */
+    CHECK_EQ_INT(stepped(&s, SETTINGS_FPS, 1, 1, &n), 0);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_FPS, -1, 1, &n), 1);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_FPS, 0, 1, &n), 1);
+    CHECK_EQ_INT(n, 0);
+    CHECK_EQ_INT(stepped(&s, SETTINGS_INVERT, 1, 3, &n), 1);
+    CHECK_EQ_INT(n, 3);
+    CHECK_EQ_INT(s.fps, 1);
+    /* CONTROLS has nothing to step. */
+    s.row = SETTINGS_CONTROLS;
+    CHECK_EQ_INT(settings_step(&s, 1) || settings_step(&s, -1) || s.controls, 0);
+}
 
-    /* The D-pad: one stop at a time, stopping at the ends. */
-    CHECK_EQ_INT(settings_step(&s, 1), 1);
-    CHECK_EQ_INT(s.view, 5);
-    CHECK_EQ_INT(settings_step(&s, 1), 0);
-    CHECK_EQ_INT(s.view, 5);
-    CHECK_EQ_INT(settings_step(&s, -1), 1);
-    CHECK_EQ_INT(settings_step(&s, -1), 1);
-    CHECK_EQ_INT(settings_step(&s, -1), 1);
-    CHECK_EQ_INT(s.view, 2);
-    CHECK_EQ_INT(settings_step(&s, -1), 0);
-    CHECK_EQ_INT(s.view, 2);
-    CHECK_EQ_INT(settings_step(&s, 1), 1);
-    CHECK_EQ_INT(s.view, 3);
-    /* Neither changes whether the screen is open. */
-    CHECK_EQ_INT(s.open, 0);
+static void test_move_press(void)
+{
+    Settings s;
+    int i;
+
+    settings_init(&s);
+    settings_move(&s, -1);
+    CHECK_EQ_INT(s.row, 0);
+    for (i = 1; i < SETTINGS_ROWS; i++) {
+        settings_move(&s, 1);
+        CHECK_EQ_INT(s.row, i);
+    }
+    settings_move(&s, 1);
+    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);
+    settings_move(&s, -2);
+    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS - 2);
+
+    s.row = SETTINGS_VIEW;
+    CHECK_EQ_INT(settings_press(&s), 0);
+    CHECK_EQ_INT(s.view, STREAM_VIEW_DEFAULT);
+    s.row = SETTINGS_FPS;
+    CHECK_EQ_INT(settings_press(&s), 1);
+    CHECK_EQ_INT(s.fps, 0);
+    s.row = SETTINGS_INVERT;
+    CHECK_EQ_INT(settings_press(&s), 1);
+    CHECK_EQ_INT(s.invert, 1);
+    s.row = SETTINGS_CONTROLS;
+    CHECK_EQ_INT(settings_press(&s), 0);
+    CHECK_EQ_INT(s.controls, 1);
+    /* With the controls page up the list neither moves nor presses. */
+    settings_move(&s, -1);
+    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);
+    CHECK_EQ_INT(settings_press(&s) || !s.controls, 0);
+
+    /* SELECT shuts the screen and the page; it opens on the list. */
     s.open = true;
-    settings_step(&s, 1);
-    settings_touch(&s, 40, 115);
-    CHECK_EQ_INT(s.open, 1);
+    settings_toggle(&s);
+    CHECK_EQ_INT(s.open || s.controls, 0);
+    s.controls = true;
+    settings_toggle(&s);
+    CHECK_EQ_INT(s.open && !s.controls, 1);
 }
 
-/* One view distance drawn: the words, the knob over its stop only, its
- * number gold and the others grey, and nothing outside the picture. */
-static void check_drawn(int view)
+static void test_touch(void)
 {
     Settings s;
-    char value[16];
-    int v, n, lit, guard_ok = 1, bg_corners;
+    int mid = SETTINGS_LESS_X + SETTINGS_ARROW_W + 4; /* the value, between the boxes */
 
     settings_init(&s);
-    s.view = view;
-    memset(s_pic, 0x77, sizeof s_pic);
-    memset(s_pic + BW * BH * 3, 0xA5, GUARD);
-    settings_draw_bgr8(s_pic, BW, BH, &s);
-    for (n = 0; n < GUARD; n++)
-        guard_ok &= s_pic[BW * BH * 3 + n] == 0xA5;
-    CHECK_EQ_INT(guard_ok, 1);
-
-    /* The background reaches every corner and the empty bands. */
-    bg_corners = is_rgb(at(s_pic, 0, 0), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) +
-                 is_rgb(at(s_pic, BW - 1, 0), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) +
-                 is_rgb(at(s_pic, 0, BH - 1), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) +
-                 is_rgb(at(s_pic, BW - 1, BH - 1), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) +
-                 is_rgb(at(s_pic, 160, 190), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) +
-                 is_rgb(at(s_pic, 160, 20), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    CHECK_EQ_INT(bg_corners, 6);
-
-    /* The lines of words, each exactly the font's letters, centred. */
-    CHECK_EQ_INT(line_wrong(SETTINGS_TITLE_Y, SETTINGS_TITLE_Y + FONT_H * 3, "SETTINGS", 3, 255, 255, 255, &lit), 0);
-    CHECK_EQ_INT(lit > 100, 1);
-    CHECK_EQ_INT(line_wrong(SETTINGS_LABEL_Y, SETTINGS_LABEL_Y + FONT_H * 2, "VIEW DISTANCE", 2, 200, 200, 200, &lit), 0);
-    CHECK_EQ_INT(lit > 100, 1);
-    snprintf(value, sizeof value, "%d CHUNKS", view);
-    CHECK_EQ_INT(line_wrong(SETTINGS_VALUE_Y, SETTINGS_VALUE_Y + FONT_H * 2, value, 2, 255, 255, 255, &lit), 0);
-    CHECK_EQ_INT(lit > 100, 1);
-    CHECK_EQ_INT(line_wrong(SETTINGS_HINT_Y, SETTINGS_HINT_Y + FONT_H * 2, "SELECT TO CLOSE", 2, 150, 150, 150, &lit), 0);
-    CHECK_EQ_INT(lit > 100, 1);
-
-    /* The knob: solid gold, 16 x 28, its middle column (the ninth) on the
-     * chosen stop; no gold over any other stop's knob place. */
-    for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++) {
-        int x = settings_stop_x(v);
-
-        n = gold_in(x - 8, SETTINGS_KNOB_Y, x + 8, SETTINGS_KNOB_Y + SETTINGS_KNOB_H);
-        CHECK_EQ_INT(n, v == view ? 16 * 28 : 0);
-    }
-    CHECK_EQ_INT(gold_in(settings_stop_x(view) - 9, SETTINGS_KNOB_Y, settings_stop_x(view) - 8,
-                         SETTINGS_KNOB_Y + SETTINGS_KNOB_H), 0);
-    CHECK_EQ_INT(gold_in(settings_stop_x(view) + 8, SETTINGS_KNOB_Y, settings_stop_x(view) + 9,
-                         SETTINGS_KNOB_Y + SETTINGS_KNOB_H), 0);
-    CHECK_EQ_INT(gold_in(0, SETTINGS_KNOB_Y - 1, BW, SETTINGS_KNOB_Y), 0);
-    CHECK_EQ_INT(gold_in(0, SETTINGS_KNOB_Y + SETTINGS_KNOB_H, BW, SETTINGS_NUMBER_Y), 0);
-
-    /* The track joins the stops beside the knob; a mark stands at each
-     * stop the knob is not on. */
-    for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++) {
-        int x = settings_stop_x(v);
-
-        if (v == view)
-            continue;
-        CHECK_EQ_INT(is_rgb(at(s_pic, x, SETTINGS_TRACK_Y - 6), 120, 120, 120), 1);
-        CHECK_EQ_INT(is_rgb(at(s_pic, x - 1, SETTINGS_TRACK_Y + 9), 120, 120, 120), 1);
-        CHECK_EQ_INT(is_rgb(at(s_pic, x, SETTINGS_TRACK_Y - 7), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
-        CHECK_EQ_INT(is_rgb(at(s_pic, x + 1, SETTINGS_TRACK_Y - 6), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
-    }
-    CHECK_EQ_INT(is_rgb(at(s_pic, 60, SETTINGS_TRACK_Y), 120, 120, 120), 1);
-    CHECK_EQ_INT(is_rgb(at(s_pic, 260, SETTINGS_TRACK_Y + 3), 120, 120, 120), 1);
-    CHECK_EQ_INT(is_rgb(at(s_pic, 160, SETTINGS_TRACK_Y + 4), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
-    /* Nothing left of the first stop's mark (columns 39 and 40) or right
-     * of the last one's (279 and 280), unless the knob is there. */
-    CHECK_EQ_INT(is_rgb(at(s_pic, 37, SETTINGS_TRACK_Y + 1), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) ||
-                 view == STREAM_VIEW_MIN, 1);
-    CHECK_EQ_INT(is_rgb(at(s_pic, 290, SETTINGS_TRACK_Y + 1), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
-    CHECK_EQ_INT(is_rgb(at(s_pic, 281, SETTINGS_TRACK_Y + 1), SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B) ||
-                 view == STREAM_VIEW_MAX, 1);
-
-    /* Each stop's number under it: gold for the chosen one, grey for the
-     * rest; the font's letters, centred on the stop. */
-    for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++) {
-        int x = settings_stop_x(v), px, py, wrong = 0, want_lit = 0;
-        char digit[2] = { (char)('0' + v), 0 };
-        int r = v == view ? SETTINGS_GOLD_R : 160, g = v == view ? SETTINGS_GOLD_G : 160,
-            b = v == view ? SETTINGS_GOLD_B : 160;
-
-        fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-        font_draw_bgr8(s_ref, BW, BH, x - font_text_width(digit, 2) / 2, SETTINGS_NUMBER_Y, digit, 2,
-                       (unsigned char)r, (unsigned char)g, (unsigned char)b);
-        for (py = SETTINGS_NUMBER_Y; py < SETTINGS_NUMBER_Y + FONT_H * 2; py++)
-            for (px = x - 20; px < x + 20; px++) {
-                want_lit += is_rgb(at(s_ref, px, py), r, g, b);
-                wrong += memcmp(at(s_pic, px, py), at(s_ref, px, py), 3) != 0;
-            }
-        CHECK_EQ_INT(wrong, 0);
-        CHECK_EQ_INT(want_lit >= 20, 1);
-    }
+    /* A name only chooses its row. */
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LABEL_X, ROW_TOP(SETTINGS_SOUND) + 3), 0);
+    CHECK_EQ_INT(s.row, SETTINGS_SOUND);
+    CHECK_EQ_INT(s.sound, SETTINGS_VOLUME_MAX);
+    /* The left box steps down, the right one up, on the row touched. */
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LESS_X, ROW_TOP(SETTINGS_MUSIC)), 1);
+    CHECK_EQ_INT(s.row == SETTINGS_MUSIC && s.music == SETTINGS_VOLUME_MAX - 1, 1);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LESS_X + SETTINGS_ARROW_W - 1,
+                                ROW_TOP(SETTINGS_MUSIC) + SETTINGS_ROW_H - 1), 1);
+    CHECK_EQ_INT(s.music, SETTINGS_VOLUME_MAX - 2);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_MORE_X, ROW_TOP(SETTINGS_LOOK) + 5), 1);
+    CHECK_EQ_INT(s.row == SETTINGS_LOOK && s.look == SETTINGS_LOOK_DEFAULT + 1, 1);
+    CHECK_EQ_INT(settings_touch(&s, 319, ROW_TOP(SETTINGS_VIEW) + 5), 1);
+    CHECK_EQ_INT(s.view, STREAM_VIEW_DEFAULT + 1);
+    /* The value of a number row does nothing; of an ON/OFF row, flips it. */
+    CHECK_EQ_INT(settings_touch(&s, mid, ROW_TOP(SETTINGS_VIEW) + 5), 0);
+    CHECK_EQ_INT(s.view, STREAM_VIEW_DEFAULT + 1);
+    CHECK_EQ_INT(settings_touch(&s, mid, ROW_TOP(SETTINGS_FPS) + 5), 1);
+    CHECK_EQ_INT(s.fps, 0);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_MORE_X - 1, ROW_TOP(SETTINGS_INVERT) + 5), 1);
+    CHECK_EQ_INT(s.invert, 1);
+    /* Outside the rows: nothing, the row stays. */
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_MORE_X, 5), 0);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LESS_X, 230), 0);
+    CHECK_EQ_INT(s.row, SETTINGS_INVERT);
+    /* CONTROLS anywhere on its row opens the page; any touch shuts it. */
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LABEL_X, ROW_TOP(SETTINGS_CONTROLS) + 2), 0);
+    CHECK_EQ_INT(s.controls && s.row == SETTINGS_CONTROLS, 1);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LESS_X, ROW_TOP(SETTINGS_MUSIC)), 0);
+    CHECK_EQ_INT(s.controls, 0);
+    CHECK_EQ_INT(s.music == SETTINGS_VOLUME_MAX - 2 && s.row == SETTINGS_CONTROLS, 1);
 }
 
-static void test_draw(void)
+static void test_meaning(void)
 {
-    int v;
+    Settings s, t;
+    SaveSettings kept;
+    char text[8];
 
-    for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++)
-        check_drawn(v);
+    settings_init(&s);
+    s.look = SETTINGS_LOOK_MIN;
+    CHECK_NEAR(settings_look_deg(&s), 56.0, 1e-4);
+    s.look = SETTINGS_LOOK_MAX;
+    CHECK_NEAR(settings_look_deg(&s), 200.0, 1e-4);
+    s.music = 0;
+    s.sound = 3;
+    CHECK_NEAR(settings_music_gain(&s), 0.0, 1e-6);
+    CHECK_NEAR(settings_sound_gain(&s), 0.3, 1e-6);
+    s.music = SETTINGS_VOLUME_MAX;
+    CHECK_NEAR(settings_music_gain(&s), 1.0, 1e-6);
+
+    /* Kept and taken back whole; the world played last is left alone. */
+    s.view = STREAM_VIEW_MIN;
+    s.fps = false;
+    s.invert = true;
+    kept.last = 42;
+    settings_keep(&s, &kept);
+    CHECK_EQ_INT(kept.last, 42);
+    settings_init(&t);
+    settings_take(&t, &kept);
+    CHECK_EQ_INT(t.view == s.view && t.music == s.music && t.sound == s.sound, 1);
+    CHECK_EQ_INT(t.fps == s.fps && t.look == s.look && t.invert == s.invert, 1);
+
+    settings_value_text(&s, SETTINGS_VIEW, text);
+    CHECK_EQ_INT(text[0] == '0' + STREAM_VIEW_MIN && text[1] == '\0', 1);
+    settings_value_text(&s, SETTINGS_MUSIC, text);
+    CHECK_EQ_INT(strcmp(text, "10"), 0);
+    settings_value_text(&s, SETTINGS_SOUND, text);
+    CHECK_EQ_INT(strcmp(text, "3"), 0);
+    settings_value_text(&s, SETTINGS_FPS, text);
+    CHECK_EQ_INT(strcmp(text, "OFF"), 0);
+    settings_value_text(&s, SETTINGS_INVERT, text);
+    CHECK_EQ_INT(strcmp(text, "ON"), 0);
+    settings_value_text(&s, SETTINGS_CONTROLS, text);
+    CHECK_EQ_INT(strcmp(text, "OPEN"), 0);
+    s.music = 0;
+    settings_value_text(&s, SETTINGS_MUSIC, text);
+    CHECK_EQ_INT(strcmp(text, "0"), 0);
 }
 
 void test_settings(void)
 {
     test_init();
-    test_stops();
-    test_touch_and_step();
-    test_draw();
+    test_row_at();
+    test_step();
+    test_move_press();
+    test_touch();
+    test_meaning();
 }

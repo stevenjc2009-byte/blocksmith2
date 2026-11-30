@@ -6,6 +6,7 @@
 
 #include "block.h"
 #include "save.h"
+#include "save_internal.h"
 #include "sky.h"
 #include "stream.h"
 #include "terrain.h"
@@ -98,6 +99,30 @@ static void test_rle(void)
     CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), 0);
 }
 
+static void settings_fill(SaveSettings *s, int view, int last)
+{
+    s->view = view;
+    s->last = last;
+    s->music = 4;
+    s->sound = SAVE_VOLUME_MAX;
+    s->look = SAVE_LOOK_MAX;
+    s->fps = false;
+    s->invert = true;
+}
+
+/* Pack in, spoil byte `at` to v (re-sealed, so only the range check can
+ * say no) and unpack: 1 if it is read. */
+static int settings_with(const SaveSettings *in, int at, int v)
+{
+    uint8_t buf[SAVE_SETTINGS_SIZE];
+    SaveSettings out;
+
+    save_settings_pack(in, buf);
+    buf[at] = (uint8_t)v;
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 2u);
+    return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out);
+}
+
 static void test_settings_pack(void)
 {
     SaveSettings in, out;
@@ -107,34 +132,91 @@ static void test_settings_pack(void)
 
     for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++)
         for (k = 0; k < 4; k++) {
-            in.view = v;
-            in.last = lasts[k];
+            settings_fill(&in, v, lasts[k]);
+            in.music = k;
+            in.fps = k & 1;
+            in.invert = (k & 2) != 0;
+            in.look = SAVE_LOOK_MIN + k;
             save_settings_pack(&in, buf);
-            out.view = out.last = -1;
-            CHECK_EQ_INT(save_settings_unpack(buf, &out), 1);
+            memset(&out, 0x55, sizeof out);
+            CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 1);
             CHECK_EQ_INT(out.view, v);
             CHECK_EQ_INT(out.last, lasts[k]);
+            CHECK_EQ_INT(out.music == k && out.sound == SAVE_VOLUME_MAX, 1);
+            CHECK_EQ_INT(out.look, SAVE_LOOK_MIN + k);
+            CHECK_EQ_INT(out.fps == (k & 1) && out.invert == ((k & 2) != 0), 1);
         }
-    in.view = STREAM_VIEW_MIN - 1;
-    in.last = 1;
+    settings_fill(&in, STREAM_VIEW_MIN - 1, 1);
     save_settings_pack(&in, buf);
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     in.view = STREAM_VIEW_MAX + 1;
     save_settings_pack(&in, buf);
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     in.view = STREAM_VIEW_MIN;
     in.last = SAVE_WORLDS_MAX + 1;
     save_settings_pack(&in, buf);
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    /* Each new byte's range (13 music, 14 sounds, 15 look speed, 16 flags). */
     in.last = 3;
+    CHECK_EQ_INT(settings_with(&in, 13, SAVE_VOLUME_MAX), 1);
+    CHECK_EQ_INT(settings_with(&in, 13, SAVE_VOLUME_MAX + 1), 0);
+    CHECK_EQ_INT(settings_with(&in, 14, 0), 1);
+    CHECK_EQ_INT(settings_with(&in, 14, SAVE_VOLUME_MAX + 1), 0);
+    CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MIN), 1);
+    CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MIN - 1), 0);
+    CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MAX + 1), 0);
+    CHECK_EQ_INT(settings_with(&in, 16, 3), 1);
+    CHECK_EQ_INT(settings_with(&in, 16, 4), 0);
+    /* A spoilt byte, mark, size or version. */
     save_settings_pack(&in, buf);
     buf[9] ^= 1;
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     buf[9] ^= 1;
     buf[0] = 'X';
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     buf[0] = 'B';
-    CHECK_EQ_INT(save_settings_unpack(buf, &out), 1);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 1);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE - 1, &out), 0);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 1u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+
+    /* A settings.dat from before row 7-02 (version 1, 17 bytes: view and
+     * last): read, with full volumes, the default look speed, fps shown. */
+    memset(buf, 0xEE, sizeof buf);
+    buf[8] = STREAM_VIEW_MAX;
+    buf[9] = 7;
+    buf[10] = buf[11] = buf[12] = 0;
+    seal_as(buf, SAVE_SETTINGS_SIZE_V1, "BS2S", 1u);
+    memset(&out, 0x55, sizeof out);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 1);
+    CHECK_EQ_INT(out.view == STREAM_VIEW_MAX && out.last == 7, 1);
+    CHECK_EQ_INT(out.music == SAVE_VOLUME_MAX && out.sound == SAVE_VOLUME_MAX, 1);
+    CHECK_EQ_INT(out.look, SAVE_LOOK_DEFAULT);
+    CHECK_EQ_INT(out.fps == true && out.invert == false, 1);
+    {
+        /* Byte 16 of a version 1 file is seal: fps and invert never read
+         * from it, whichever bits it happens to have. */
+        int last, seen = 0;
+
+        for (last = 0; last < 16; last++) {
+            buf[9] = (uint8_t)last;
+            seal_as(buf, SAVE_SETTINGS_SIZE_V1, "BS2S", 1u);
+            seen |= 1 << (buf[16] & 3);
+            CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 1);
+            CHECK_EQ_INT(out.fps == true && out.invert == false, 1);
+        }
+        CHECK_EQ_INT(seen, 15); /* all four low-bit pairs came up */
+        buf[9] = 7;
+    }
+    buf[8] = STREAM_VIEW_MAX + 1; /* its own ranges still checked */
+    seal_as(buf, SAVE_SETTINGS_SIZE_V1, "BS2S", 1u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 0);
+    buf[8] = STREAM_VIEW_MIN;
+    seal_as(buf, SAVE_SETTINGS_SIZE_V1, "BS2S", 2u); /* a 17-byte version 2 */
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 0);
 }
 
 static void name_round_trip(int cx, int cz)

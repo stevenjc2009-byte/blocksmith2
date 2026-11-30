@@ -21,6 +21,10 @@ bool sound_init(void);
  * one started longest ago gives way. */
 void sound_play(int id, float volume);
 
+/* Row 7-02: the music's and the sound effects' volumes, 0 .. 1 (the
+ * settings screen's). Kept from before sound_init() too. */
+void sound_volume(float music, float sfx);
+
 /* Row 6-05: keep the music (music.h) going: make the next part of it for
  * each queued piece the DSP has finished. Once a frame. */
 void sound_music(void);

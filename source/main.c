@@ -28,6 +28,7 @@
 #include "sky.h"
 #include "skydraw.h"
 #include "sneak.h"
+#include "sound.h"
 #include "start.h"
 #include "survival.h"
 #include "survive_ride.h"
@@ -47,14 +48,14 @@
  * world's seed, random at first: X (or its button) rolls a new random seed, Y (or its button)
  * opens the 3DS keyboard to type one (a whole number is that seed, words become one, seed.h), A
  * (or PLAY) makes a new world from that seed, in the next free folder on the SD card (save.h), and
- * B (or BACK) goes back to the list. The view distance and the world played last are kept too. A
+ * B (or BACK) goes back to the list. The settings and the world played last are kept too. A
  * new player starts in chunk (0, 0) of the seed's gentle hills, facing north. The ground is made
  * as the player walks (stream.h): the chunks out to the view distance round the player's chunk are
  * drawn (3 at start: 7 x 7), one mesh each, and one more ring round them is kept; one chunk or
  * mesh is made each frame, nearest first, and chunks further away are put away, changed ones saved
  * to the SD card as they go (and loaded from it when they come back). SELECT opens and closes the
- * settings screen on the bottom screen (settings.h): a slider for the view distance, 2 to 5, moved
- * by touch or the D-pad left and right; while it is open the player stands still and R, L, SAVE
+ * settings screen on the bottom screen (settings.h, row 7-02): view distance, music and sound
+ * volumes, the frame counter, look speed, invert look and a page of the controls; while it is open the player stands still and R, L, SAVE
  * and the hotbar do nothing, but the world goes on being made and drawn, so a new view distance
  * shows at once. The Circle Pad walks, by where the camera faces; gravity holds the player on the
  * ground, blocks stop them, and walking into a one-block step hops up it (no jump button). A B X Y
@@ -73,7 +74,7 @@
  * autosave every 3 minutes, closing the lid and HOME (lidsave.h); a message says how it went,
  * after the lid or HOME once the game is back. The game shows a new picture every second screen
  * refresh, 30 a second, and a counter in the bottom screen's top-left corner shows the frames a
- * second (its settings switch comes in roadmap 0.7). START saves and quits; on the start screens
+ * second (SHOW FPS in the settings turns it off). START saves and quits; on the start screens
  * it just quits. A day and night takes 20 minutes (sky.h): the sun rises in the east and sets in
  * the west, the sky glows orange round both, the moon crosses the night sky and the world grows
  * dim; the time of day is saved with the world. Every 10 to 25 minutes it rains for 3 to 6
@@ -133,7 +134,7 @@ static bool save_game(const PlayParts *pp, bool bg)
     SaveWorld *sw = s_saving ? &s_save : NULL;
 
     playsave_gather(pp, s_world.seed, &info);
-    s_kept.view = s_settings.view;
+    settings_keep(&s_settings, &s_kept);
     return bg ? savebg_start(&s_world, survive_animals(), sw, &info, &s_kept)
               : savebg_now(&s_world, survive_animals(), sw, &info, &s_kept);
 }
@@ -187,11 +188,11 @@ int main(void)
     picker_init(&s_picker);
     settings_init(&s_settings);
     /* The kept settings and the world played last, from the SD card. */
-    s_kept.view = s_settings.view;
-    s_kept.last = 0;
+    settings_keep(&s_settings, &s_kept); /* last: 0 */
     save_root_make(SAVE_ROOT);
     if (save_settings_read(SAVE_ROOT, &s_kept))
-        s_settings.view = s_kept.view;
+        settings_take(&s_settings, &s_kept);
+    sound_volume(settings_music_gain(&s_settings), settings_sound_gain(&s_settings));
     if (!gpu_init()) {
         gpu_exit();
         gfxExit();
@@ -280,7 +281,7 @@ int main(void)
         if (hidKeysDown() & KEY_START)
             break;
         if (hidKeysDown() & KEY_SELECT)
-            s_settings.open = !s_settings.open;
+            settings_toggle(&s_settings);
 
         /* Turn and walk by time passed, so the speed is the same at any
          * frame rate. A long pause (the Home Menu) counts as at most a tenth
@@ -294,24 +295,16 @@ int main(void)
         weather_step(&s_weather, dt);
         hand_step(&s_world, dt);
         if (s_settings.open) {
-            /* The settings screen: the player stands still; a touch or the
-             * D-pad moves the slider. A drag into the crafting grid ends. */
+            /* The settings screen: the player stands still; a drag into
+             * the crafting grid ends. */
             s_craft.drag = CRAFT_NONE;
-            if (hidKeysHeld() & KEY_TOUCH) {
-                touchPosition touch;
-
-                hidTouchRead(&touch);
-                settings_touch(&s_settings, touch.px, touch.py);
-            }
-            if (hidKeysDown() & KEY_DLEFT)
-                settings_step(&s_settings, -1);
-            if (hidKeysDown() & KEY_DRIGHT)
-                settings_step(&s_settings, 1);
+            read_settings(&s_settings);
         } else if (bottom_dead(&bp)) {
             player_step(&player, &s_world, 0.0f, 0.0f, dt); /* dead: still, but falls */
         } else {
             read_look(&in, stale);
-            look_rates(&in, &yaw_rate, &pitch_rate);
+            look_rates(&in, settings_look_deg(&s_settings), s_settings.invert, &yaw_rate,
+                       &pitch_rate);
             camera_turn(&cam, yaw_rate * dt, pitch_rate * dt);
             if (!survive_ride(&sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(&cam, &player, &s_world, dt, &sneak, &vx, &vz);

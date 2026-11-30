@@ -92,6 +92,7 @@ int main(void)
     test_font();
     test_fps();
     test_settings();
+    test_settings_draw();
     test_seed();
     test_gamemode();
     test_newworld();

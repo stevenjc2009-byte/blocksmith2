@@ -328,7 +328,8 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
         } else {
             newworld_draw_bgr8(fb, fh, fw, *seed, rules, list.count > 0);
         }
-        fps_draw_bgr8(fb, fh, fw, fps->shown);
+        if (kept->fps) /* row 7-02: SHOW FPS */
+            fps_draw_bgr8(fb, fh, fw, fps->shown);
         gfxFlushBuffers();
         title_top(); /* row 7-01: the world turning behind, the name over it */
         frame_end(fps, paced);

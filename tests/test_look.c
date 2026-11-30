@@ -8,7 +8,7 @@ static void rates(LookInput in, float want_yaw, float want_pitch)
 {
     float yaw = 99.0f, pitch = 99.0f;
 
-    look_rates(&in, &yaw, &pitch);
+    look_rates(&in, LOOK_DEG_PER_S, false, &yaw, &pitch);
     CHECK_NEAR(yaw, want_yaw, TOL);
     CHECK_NEAR(pitch, want_pitch, TOL);
 }
@@ -46,11 +46,29 @@ void test_look(void)
     rates(in, FULL * (float)(in.cx - LOOK_STICK_DEAD) / (LOOK_STICK_FULL - LOOK_STICK_DEAD), 0.0f);
     {
         float yaw, pitch;
-        look_rates(&in, &yaw, &pitch);
+        look_rates(&in, LOOK_DEG_PER_S, false, &yaw, &pitch);
         CHECK_NEAR(yaw / FULL, 0.5, 0.01);
     }
     /* Stick and button together never go past full speed. */
     in = none; in.right = true; in.cx = LOOK_STICK_FULL; rates(in, FULL, 0.0f);
     /* ... and pushing against each other cancels. */
     in = none; in.left = true; in.cx = LOOK_STICK_FULL; rates(in, 0.0f, 0.0f);
+
+    /* Row 7-02: the look speed sets full speed; invert swaps up and down
+     * (never left and right). */
+    {
+        float yaw, pitch;
+
+        in = none; in.right = in.up = true;
+        look_rates(&in, 60.0f, false, &yaw, &pitch);
+        CHECK_NEAR(yaw, FULL / 2, TOL);
+        CHECK_NEAR(pitch, FULL / 2, TOL);
+        look_rates(&in, 200.0f, true, &yaw, &pitch);
+        CHECK_NEAR(yaw, FULL * 200.0f / LOOK_DEG_PER_S, TOL);
+        CHECK_NEAR(pitch, -FULL * 200.0f / LOOK_DEG_PER_S, TOL);
+        in = none; in.cy = -LOOK_STICK_FULL;
+        look_rates(&in, LOOK_DEG_PER_S, true, &yaw, &pitch);
+        CHECK_NEAR(pitch, FULL, TOL);
+        CHECK_NEAR(yaw, 0.0f, TOL);
+    }
 }

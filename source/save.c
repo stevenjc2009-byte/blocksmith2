@@ -78,25 +78,39 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
+#define SETTINGS_VERSION 2u /* row 7-02; version 1 (VERSION) had only view and last */
+
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
 {
     out[8] = (uint8_t)s->view;
     put32(out + 9, (uint32_t)s->last);
-    seal(out, SAVE_SETTINGS_SIZE, "BS2S");
+    out[13] = (uint8_t)s->music;
+    out[14] = (uint8_t)s->sound;
+    out[15] = (uint8_t)s->look;
+    out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0));
+    seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
 }
 
-bool save_settings_unpack(const uint8_t in[SAVE_SETTINGS_SIZE], SaveSettings *s)
+bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
 {
+    bool v1 = n == SAVE_SETTINGS_SIZE_V1 && sealed(in, n, "BS2S");
     uint32_t last;
 
-    if (!sealed(in, SAVE_SETTINGS_SIZE, "BS2S") || in[8] < STREAM_VIEW_MIN ||
-        in[8] > STREAM_VIEW_MAX)
+    if (!v1 && !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
         return false;
     last = get32(in + 9);
-    if (last > SAVE_WORLDS_MAX)
+    if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
+        return false;
+    if (!v1 && (in[13] > SAVE_VOLUME_MAX || in[14] > SAVE_VOLUME_MAX ||
+                in[15] < SAVE_LOOK_MIN || in[15] > SAVE_LOOK_MAX || in[16] > 3))
         return false;
     s->view = in[8];
     s->last = (int)last;
+    s->music = v1 ? SAVE_VOLUME_MAX : in[13];
+    s->sound = v1 ? SAVE_VOLUME_MAX : in[14];
+    s->look = v1 ? SAVE_LOOK_DEFAULT : in[15];
+    s->fps = v1 || (in[16] & 1) != 0;
+    s->invert = !v1 && (in[16] & 2) != 0;
     return true;
 }
 

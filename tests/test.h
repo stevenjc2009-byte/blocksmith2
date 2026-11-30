@@ -93,6 +93,7 @@ void test_playsave(void);
 void test_font(void);
 void test_fps(void);
 void test_settings(void);
+void test_settings_draw(void);
 void test_seed(void);
 void test_gamemode(void);
 void test_newworld(void);

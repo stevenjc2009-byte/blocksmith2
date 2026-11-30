@@ -60,7 +60,8 @@
 #define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
 #define SAVE_INFO_SIZE_V2 50  /* world.dat saved before row 3-06 */
 #define SAVE_INFO_SIZE_V1 46  /* world.dat saved before row 3-02 */
-#define SAVE_SETTINGS_SIZE 17 /* settings.dat */
+#define SAVE_SETTINGS_SIZE 21 /* settings.dat */
+#define SAVE_SETTINGS_SIZE_V1 17 /* settings.dat saved before row 7-02 */
 #define SAVE_NAME_SIZE 28     /* name.dat */
 #define SAVE_CHUNK_HEAD 20    /* a chunk file before its runs */
 #define SAVE_CHUNK_FILE_MAX (SAVE_CHUNK_HEAD + SAVE_RLE_MAX + 4) /* the biggest */
@@ -85,10 +86,17 @@ typedef struct {
     uint8_t version;              /* the version read; save_info_pack() ignores it */
 } SaveInfo;
 
-/* What settings.dat holds. */
+/* What settings.dat holds (row 7-02: the settings screen's rows, settings.h). */
+#define SAVE_VOLUME_MAX 10
+#define SAVE_LOOK_MIN 1
+#define SAVE_LOOK_MAX 10
+#define SAVE_LOOK_DEFAULT 5
 typedef struct {
-    int view; /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
-    int last; /* the world played last, 0 for none */
+    int view;          /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
+    int last;          /* the world played last, 0 for none */
+    int music, sound;  /* volumes, 0 .. SAVE_VOLUME_MAX */
+    int look;          /* look speed, SAVE_LOOK_MIN .. SAVE_LOOK_MAX */
+    bool fps, invert;  /* the frame counter shown; up and down looking swapped */
 } SaveSettings;
 
 /* A set of chunk positions: which chunks of a world have a file. */
@@ -153,10 +161,15 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * version was read. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
+/* settings.dat: mark, version 2, view, last world, music, sounds, look
+ * speed, a byte of flags (1: show fps, 2: invert look), CRC. */
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
-/* False if the mark, version or CRC is wrong, the view distance is out of
- * range or the world number is past SAVE_WORLDS_MAX. */
-bool save_settings_unpack(const uint8_t in[SAVE_SETTINGS_SIZE], SaveSettings *s);
+/* in is n bytes: SAVE_SETTINGS_SIZE, or SAVE_SETTINGS_SIZE_V1 for a file
+ * from before row 7-02, whose volumes are then full, look speed
+ * SAVE_LOOK_DEFAULT, fps shown, not inverted. False if the size, mark,
+ * version or CRC is wrong, or a value is out of range (the world number
+ * past SAVE_WORLDS_MAX, a flag past 3). */
+bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s);
 
 /* name.dat: mark, version, the name in WORLDNAME_MAX bytes (the rest
  * '\0'), CRC. */

@@ -17,6 +17,7 @@ static u32 s_plays;
 static Music s_music;                     /* row 6-05 */
 static int16_t *s_tune;                    /* SOUND_MUSIC_BUFS pieces, linear memory */
 static ndspWaveBuf s_tune_buf[SOUND_MUSIC_BUFS];
+static float s_music_gain = 1.0f, s_sfx_gain = 1.0f; /* row 7-02: sound_volume() */
 static int s_tune_next;                    /* the next piece to finish */
 
 /* Make piece i of the music and queue it. */
@@ -73,7 +74,7 @@ bool sound_init(void)
     ndspChnSetRate(MUSIC_CH, (float)SFX_RATE);
     ndspChnSetFormat(MUSIC_CH, NDSP_FORMAT_MONO_PCM16);
     {
-        float mix[12] = { 1.0f, 1.0f }; /* front left and right */
+        float mix[12] = { s_music_gain, s_music_gain }; /* front left and right */
 
         ndspChnSetMix(MUSIC_CH, mix);
     }
@@ -90,6 +91,7 @@ void sound_play(int id, float volume)
     float mix[12];
     int ch, pick = -1;
 
+    volume *= s_sfx_gain;
     if (!s_on || id < 0 || id >= SFX_COUNT || volume <= 0.0f)
         return;
     for (ch = 0; ch < SOUND_CHANNELS && pick < 0; ch++) /* a free channel */
@@ -110,6 +112,19 @@ void sound_play(int id, float volume)
     s_buf[pick].nsamples = (u32)sfx_length(id);
     s_started[pick] = ++s_plays;
     ndspChnWaveBufAdd(pick, &s_buf[pick]);
+}
+
+void sound_volume(float music, float sfx)
+{
+    s_sfx_gain = sfx;
+    if (music == s_music_gain)
+        return;
+    s_music_gain = music;
+    if (s_on) {
+        float mix[12] = { music, music }; /* front left and right */
+
+        ndspChnSetMix(MUSIC_CH, mix);
+    }
 }
 
 void sound_music(void)

@@ -323,10 +323,17 @@ static void test_files(void)
     CHECK_EQ_INT(save_settings_read(ROOT, &st2), 0);
     st.view = 2;
     st.last = 4;
+    st.music = 3;
+    st.sound = 0;
+    st.look = 9;
+    st.fps = false;
+    st.invert = true;
     CHECK_EQ_INT(save_settings_write(ROOT, &st), 1);
     st2.view = st2.last = -1;
     CHECK_EQ_INT(save_settings_read(ROOT, &st2), 1);
     CHECK_EQ_INT(st2.view == 2 && st2.last == 4, 1);
+    CHECK_EQ_INT(st2.music == 3 && st2.sound == 0 && st2.look == 9, 1);
+    CHECK_EQ_INT(!st2.fps && st2.invert, 1);
     st.view = 5;
     CHECK_EQ_INT(save_settings_write(ROOT, &st), 1);
     CHECK_EQ_INT(save_settings_read(ROOT, &st2) && st2.view == 5, 1);

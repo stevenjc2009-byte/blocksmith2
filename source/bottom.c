@@ -72,5 +72,6 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         }
         saveui_draw_bgr8(buf, w, h, msg);
     }
-    fps_draw_bgr8(buf, w, h, fps_shown);
+    if (bp->settings->fps) /* row 7-02: SHOW FPS */
+        fps_draw_bgr8(buf, w, h, fps_shown);
 }

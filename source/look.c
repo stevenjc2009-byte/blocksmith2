@@ -21,12 +21,13 @@ static float clamp1(float v)
     return v > 1.0f ? 1.0f : v < -1.0f ? -1.0f : v;
 }
 
-void look_rates(const LookInput *in, float *yaw_rate, float *pitch_rate)
+void look_rates(const LookInput *in, float deg_per_s, bool invert, float *yaw_rate,
+                float *pitch_rate)
 {
-    const float full = LOOK_DEG_PER_S * PI / 180.0f;
+    const float full = deg_per_s * PI / 180.0f;
     float yaw = (float)in->right - (float)in->left + stick_axis(in->cx);
     float pitch = (float)in->up - (float)in->down + stick_axis(in->cy);
 
     *yaw_rate = clamp1(yaw) * full;
-    *pitch_rate = clamp1(pitch) * full;
+    *pitch_rate = clamp1(pitch) * (invert ? -full : full);
 }

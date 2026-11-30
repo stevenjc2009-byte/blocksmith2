@@ -192,7 +192,7 @@ static void test_job_matches_save(void)
 {
     static SaveJob j;
     SaveInfo info;
-    SaveSettings set = { 3, 1 };
+    SaveSettings set = { .view = 3, .last = 1, .look = SAVE_LOOK_DEFAULT };
     char da[SAVE_PATH_MAX], db[SAVE_PATH_MAX];
     int i;
 
@@ -268,7 +268,7 @@ static void test_job_write_fails(void)
 {
     static SaveJob j;
     SaveInfo info;
-    SaveSettings set = { 3, 1 };
+    SaveSettings set = { .view = 3, .last = 1, .look = SAVE_LOOK_DEFAULT };
     int i, chunks = 0;
 
     make_info(&info);
@@ -305,7 +305,7 @@ static void test_job_no_folder(void)
 {
     static SaveJob j;
     SaveInfo info;
-    SaveSettings set = { 4, 0 };
+    SaveSettings set = { .view = 4, .last = 0, .look = SAVE_LOOK_DEFAULT };
     char longroot[SAVE_PATH_MAX + 8];
 
     make_info(&info);
@@ -401,7 +401,7 @@ static void test_job_no_animals(void)
 {
     static SaveJob j;
     SaveInfo info;
-    SaveSettings set = { 3, 1 };
+    SaveSettings set = { .view = 3, .last = 1, .look = SAVE_LOOK_DEFAULT };
     char path[SAVE_PATH_MAX];
     int i;
 
@@ -424,7 +424,7 @@ static void test_job_full(void)
     static SaveJob j;
     static Rides r; /* row 6-06c: vehicles.dat too */
     SaveInfo info;
-    SaveSettings set = { 3, 1 };
+    SaveSettings set = { .view = 3, .last = 1, .look = SAVE_LOOK_DEFAULT };
     int cx, cz;
 
     make_info(&info);

@@ -2,118 +2,185 @@
 
 #include <string.h>
 
-#include "font.h"
-#include "framebuffer.h"
+/* The settings screen's choices (settings.h); settings_draw.c draws it. */
 
-#define TEXT_SCALE 2
-#define TITLE_SCALE 3
-#define MARK_GREY 120 /* the track and the stop marks */
-#define NUMBER_GREY 160
-#define HINT_GREY 150
-
-/* The view distances are written as one digit (snprintf() would pull about
- * 50 KB of the C library's printf into the game for this). */
-#if STREAM_VIEW_MIN < 0 || STREAM_VIEW_MAX > 9
-#error "settings.c writes a view distance as one digit"
-#endif
+#define LOOK_DEG_BASE 40.0f /* look speed 0 would be this many degrees a second... */
+#define LOOK_DEG_STEP 16.0f /* ...and each step adds this: 5 is 120, as before row 7-02 */
 
 void settings_init(Settings *s)
 {
     s->open = false;
+    s->controls = false;
+    s->row = SETTINGS_VIEW;
     s->view = STREAM_VIEW_DEFAULT;
+    s->music = SETTINGS_VOLUME_MAX;
+    s->sound = SETTINGS_VOLUME_MAX;
+    s->fps = true;
+    s->look = SETTINGS_LOOK_DEFAULT;
+    s->invert = false;
 }
 
-int settings_stop_x(int v)
+int settings_row_at(int y)
 {
-    return SETTINGS_STOP_X0 + (v - STREAM_VIEW_MIN) * SETTINGS_STOP_STEP;
+    if (y < SETTINGS_ROW_Y0 || y >= SETTINGS_ROW_Y0 + SETTINGS_ROWS * SETTINGS_ROW_H)
+        return -1;
+    return (y - SETTINGS_ROW_Y0) / SETTINGS_ROW_H;
 }
 
-int settings_view_at(int x)
+/* v moved by `by`, kept within lo .. hi; true (and *v set) if it changed. */
+static bool nudge(int *v, int by, int lo, int hi)
 {
-    int from = x - SETTINGS_STOP_X0 + SETTINGS_STOP_STEP / 2; /* half a step on: rounds to nearest */
+    int to = *v + by;
 
-    if (from < 0)
-        return STREAM_VIEW_MIN;
-    return stream_view(STREAM_VIEW_MIN + from / SETTINGS_STOP_STEP);
-}
-
-static bool set_view(Settings *s, int v)
-{
-    v = stream_view(v);
-    if (v == s->view)
+    to = to < lo ? lo : to > hi ? hi : to;
+    if (to == *v)
         return false;
-    s->view = v;
+    *v = to;
     return true;
 }
 
-bool settings_touch(Settings *s, int x, int y)
+static bool flip(bool *v, int by)
 {
-    if (y < SETTINGS_TOUCH_Y0 || y >= SETTINGS_TOUCH_Y1)
+    if (by == 0)
         return false;
-    return set_view(s, settings_view_at(x));
+    *v = !*v;
+    return true;
 }
 
 bool settings_step(Settings *s, int by)
 {
-    return set_view(s, s->view + by);
-}
-
-static void rect(unsigned char *buf, int w, int h, int x0, int y0, int rw, int rh,
-                 unsigned char r, unsigned char g, unsigned char b)
-{
-    int x, y;
-
-    for (y = y0; y < y0 + rh; y++)
-        for (x = x0; x < x0 + rw; x++)
-            fb_put_bgr8(buf, w, h, x, y, r, g, b);
-}
-
-/* View distance v (0..9) as its digit, then the words after ("" for none),
- * into text, which holds 16 characters. */
-static void view_text(char *text, int v, const char *after)
-{
-    text[0] = (char)('0' + v);
-    text[1] = '\0';
-    strncat(text, after, 14);
-}
-
-/* text with its middle column at x (whole screen width: x = w / 2). */
-static void centred(unsigned char *buf, int w, int h, int x, int y, const char *text, int scale,
-                    unsigned char r, unsigned char g, unsigned char b)
-{
-    font_draw_bgr8(buf, w, h, x - font_text_width(text, scale) / 2, y, text, scale, r, g, b);
-}
-
-void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
-{
-    char text[16];
-    int v;
-
-    fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "SETTINGS", TITLE_SCALE, 255, 255, 255);
-    centred(buf, w, h, w / 2, SETTINGS_LABEL_Y, "VIEW DISTANCE", TEXT_SCALE, 200, 200, 200);
-
-    /* The track from the first stop to the last, a mark 2 wide and 16 tall
-     * at each stop, then the knob over the chosen one. */
-    rect(buf, w, h, settings_stop_x(STREAM_VIEW_MIN), SETTINGS_TRACK_Y,
-         settings_stop_x(STREAM_VIEW_MAX) - settings_stop_x(STREAM_VIEW_MIN) + 1, 4,
-         MARK_GREY, MARK_GREY, MARK_GREY);
-    for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++) {
-        rect(buf, w, h, settings_stop_x(v) - 1, SETTINGS_TRACK_Y - 6, 2, 16,
-             MARK_GREY, MARK_GREY, MARK_GREY);
-        view_text(text, v, "");
-        if (v == s->view)
-            centred(buf, w, h, settings_stop_x(v), SETTINGS_NUMBER_Y, text, TEXT_SCALE,
-                    SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
-        else
-            centred(buf, w, h, settings_stop_x(v), SETTINGS_NUMBER_Y, text, TEXT_SCALE,
-                    NUMBER_GREY, NUMBER_GREY, NUMBER_GREY);
+    switch (s->row) {
+    case SETTINGS_VIEW:
+        return nudge(&s->view, by, STREAM_VIEW_MIN, STREAM_VIEW_MAX);
+    case SETTINGS_MUSIC:
+        return nudge(&s->music, by, 0, SETTINGS_VOLUME_MAX);
+    case SETTINGS_SOUND:
+        return nudge(&s->sound, by, 0, SETTINGS_VOLUME_MAX);
+    case SETTINGS_FPS:
+        return flip(&s->fps, by);
+    case SETTINGS_LOOK:
+        return nudge(&s->look, by, SETTINGS_LOOK_MIN, SETTINGS_LOOK_MAX);
+    case SETTINGS_INVERT:
+        return flip(&s->invert, by);
+    default:
+        return false;
     }
-    rect(buf, w, h, settings_stop_x(s->view) - SETTINGS_KNOB_W / 2, SETTINGS_KNOB_Y,
-         SETTINGS_KNOB_W, SETTINGS_KNOB_H, SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+}
 
-    view_text(text, s->view, " CHUNKS");
-    centred(buf, w, h, w / 2, SETTINGS_VALUE_Y, text, TEXT_SCALE, 255, 255, 255);
-    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "SELECT TO CLOSE", TEXT_SCALE,
-            HINT_GREY, HINT_GREY, HINT_GREY);
+void settings_move(Settings *s, int by)
+{
+    if (!s->controls)
+        nudge(&s->row, by, 0, SETTINGS_ROWS - 1);
+}
+
+bool settings_press(Settings *s)
+{
+    if (s->controls)
+        return false;
+    if (s->row == SETTINGS_CONTROLS) {
+        s->controls = true;
+        return false;
+    }
+    if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT)
+        return settings_step(s, 1);
+    return false;
+}
+
+bool settings_touch(Settings *s, int x, int y)
+{
+    int r = settings_row_at(y);
+
+    if (s->controls) {
+        s->controls = false;
+        return false;
+    }
+    if (r < 0)
+        return false;
+    s->row = r;
+    if (r == SETTINGS_CONTROLS)
+        return settings_press(s);
+    if (x < SETTINGS_LESS_X) /* its name: only chosen */
+        return false;
+    if (x < SETTINGS_LESS_X + SETTINGS_ARROW_W)
+        return settings_step(s, -1);
+    if (x >= SETTINGS_MORE_X)
+        return settings_step(s, 1);
+    return settings_press(s); /* the value: flips an ON/OFF row */
+}
+
+void settings_toggle(Settings *s)
+{
+    s->open = !s->open;
+    s->controls = false;
+}
+
+float settings_look_deg(const Settings *s)
+{
+    return LOOK_DEG_BASE + LOOK_DEG_STEP * (float)s->look;
+}
+
+float settings_music_gain(const Settings *s)
+{
+    return (float)s->music / SETTINGS_VOLUME_MAX;
+}
+
+float settings_sound_gain(const Settings *s)
+{
+    return (float)s->sound / SETTINGS_VOLUME_MAX;
+}
+
+void settings_keep(const Settings *s, SaveSettings *kept)
+{
+    kept->view = s->view;
+    kept->music = s->music;
+    kept->sound = s->sound;
+    kept->fps = s->fps;
+    kept->look = s->look;
+    kept->invert = s->invert;
+}
+
+void settings_take(Settings *s, const SaveSettings *kept)
+{
+    s->view = kept->view;
+    s->music = kept->music;
+    s->sound = kept->sound;
+    s->fps = kept->fps;
+    s->look = kept->look;
+    s->invert = kept->invert;
+}
+
+/* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */
+static void number(char *text, int n)
+{
+    if (n >= 10)
+        *text++ = (char)('0' + n / 10);
+    text[0] = (char)('0' + n % 10);
+    text[1] = '\0';
+}
+
+void settings_value_text(const Settings *s, int r, char *text)
+{
+    switch (r) {
+    case SETTINGS_VIEW:
+        number(text, s->view);
+        break;
+    case SETTINGS_MUSIC:
+        number(text, s->music);
+        break;
+    case SETTINGS_SOUND:
+        number(text, s->sound);
+        break;
+    case SETTINGS_FPS:
+        strcpy(text, s->fps ? "ON" : "OFF");
+        break;
+    case SETTINGS_LOOK:
+        number(text, s->look);
+        break;
+    case SETTINGS_INVERT:
+        strcpy(text, s->invert ? "ON" : "OFF");
+        break;
+    default:
+        strcpy(text, "OPEN");
+        break;
+    }
 }

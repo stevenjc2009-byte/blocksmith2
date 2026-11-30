@@ -12,13 +12,16 @@ typedef struct {
     int cx, cy;                 /* C-stick, right and up positive; 0 on Old 3DS */
 } LookInput;
 
-#define LOOK_DEG_PER_S 120.0f /* full turning speed; a look-speed setting comes later (SC-5) */
+#define LOOK_DEG_PER_S 120.0f /* full turning speed at the first look speed (settings.h) */
 #define LOOK_STICK_DEAD 15    /* C-stick pushes this small or smaller are ignored */
 #define LOOK_STICK_FULL 140   /* C-stick push that gives full speed */
 
 /* Turning speeds in radians a second: yaw positive turns right, pitch
- * positive looks up. Buttons give full speed, the C-stick up to full speed
- * by how far it is pushed; together they never go past full speed. */
-void look_rates(const LookInput *in, float *yaw_rate, float *pitch_rate);
+ * positive looks up (down when invert, row 7-02). Full speed is deg_per_s
+ * degrees a second (settings_look_deg()). Buttons give full speed, the
+ * C-stick up to full speed by how far it is pushed; together they never
+ * go past full speed. */
+void look_rates(const LookInput *in, float deg_per_s, bool invert, float *yaw_rate,
+                float *pitch_rate);
 
 #endif

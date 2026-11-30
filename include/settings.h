@@ -3,78 +3,134 @@
 
 #include <stdbool.h>
 
+#include "save.h"
 #include "stream.h"
 
-/* The settings screen (roadmap row 2-02), for now with one slider: the
- * view distance (kickoff W-3, SC-5), how many chunks out from the player's
- * chunk are drawn. SELECT opens and closes it on the bottom screen; while
- * it is open the player stands still but the world keeps being made and
- * drawn, so a change shows on the top screen at once. The choice is kept
- * on the SD card with the game's saves (settings.dat, save.h). Pure C, no
- * 3DS calls, so the PC tests can run it.
+/* The settings screen (roadmap rows 2-02 and 7-02). SELECT opens and
+ * closes it on the bottom screen; while it is open the player stands still
+ * but the world keeps being made and drawn, so a change shows on the top
+ * screen at once. It is a list of rows, one setting each:
+ *
+ *   VIEW DISTANCE  chunks drawn out from the player's (STREAM_VIEW_MIN ..
+ *                  STREAM_VIEW_MAX, stream.h)
+ *   MUSIC          the music's volume, 0 (off) .. SETTINGS_VOLUME_MAX
+ *   SOUNDS         the sound effects' volume, the same
+ *   SHOW FPS       the frame counter in the bottom screen's corner
+ *   LOOK SPEED     how fast the camera turns, 1 .. 10 (settings_look_deg())
+ *   INVERT LOOK    looking up and down the other way round
+ *   CONTROLS       opens a page of what each button does
+ *
+ * Each row's value has an arrow box either side: the left one takes a
+ * step down, the right one a step up (an ON/OFF row flips). A tap on a row
+ * chooses it; the D-pad's up and down choose too, its left and right step
+ * the chosen row, A flips an ON/OFF row or opens CONTROLS, B shuts the
+ * controls page. The choices are kept on the SD card with the game's saves
+ * (settings.dat, save.h). Pure C, no 3DS calls, so the PC tests run it.
  *
  * Bottom-screen points are as the touch screen reports them: x 0..319 from
- * the left, y 0..239 from the top. The view distances run from
- * STREAM_VIEW_MIN to STREAM_VIEW_MAX (stream.h). */
+ * the left, y 0..239 from the top. */
 
-/* The slider: one stop for each view distance, left to right, on a track
- * across the middle of the screen. */
-#define SETTINGS_STOP_X0 40   /* the first stop's middle (view STREAM_VIEW_MIN) */
-#define SETTINGS_STOP_STEP 80 /* from one stop to the next */
-#define SETTINGS_TRACK_Y 112  /* the track's top row; it is 4 rows tall */
-/* A touch anywhere in these rows moves the knob to the stop nearest it:
- * the knob's rows and the numbers under the stops. */
-#define SETTINGS_TOUCH_Y0 92
-#define SETTINGS_TOUCH_Y1 148 /* the first row below */
+enum {
+    SETTINGS_VIEW,
+    SETTINGS_MUSIC,
+    SETTINGS_SOUND,
+    SETTINGS_FPS,
+    SETTINGS_LOOK,
+    SETTINGS_INVERT,
+    SETTINGS_CONTROLS,
+    SETTINGS_ROWS
+};
 
-/* The knob: KNOB_W x KNOB_H, its middle column on the chosen stop. */
-#define SETTINGS_KNOB_W 16
-#define SETTINGS_KNOB_H 28
-#define SETTINGS_KNOB_Y 100
+#define SETTINGS_VOLUME_MAX SAVE_VOLUME_MAX
+#define SETTINGS_LOOK_MIN SAVE_LOOK_MIN
+#define SETTINGS_LOOK_MAX SAVE_LOOK_MAX
+#define SETTINGS_LOOK_DEFAULT SAVE_LOOK_DEFAULT /* 120 degrees a second, as before row 7-02 */
 
-/* Where the words go (each line centred), and the colours. */
-#define SETTINGS_TITLE_Y 36   /* "SETTINGS", 3 times the font's size */
-#define SETTINGS_LABEL_Y 76   /* "VIEW DISTANCE", twice the size, like the rest */
-#define SETTINGS_NUMBER_Y 134 /* the view distance under each stop */
-#define SETTINGS_VALUE_Y 160  /* "3 CHUNKS" */
-#define SETTINGS_HINT_Y 212   /* "SELECT TO CLOSE" */
+/* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
+#define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
+#define SETTINGS_ROW_Y0 30
+#define SETTINGS_ROW_H 26
+#define SETTINGS_LABEL_X 10 /* each row's name */
+#define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
+#define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
+#define SETTINGS_ARROW_W 32
+#define SETTINGS_VALUE_X 246 /* the value's middle column, between the boxes */
+#define SETTINGS_HINT_Y 218  /* "SELECT TO CLOSE" */
+
+/* The controls page: one line a button, its name at LABEL_X, what it does
+ * at KEY_ACTION_X. */
+#define SETTINGS_KEY_Y0 34
+#define SETTINGS_KEY_H 20
+#define SETTINGS_KEY_ACTION_X 150
+
 #define SETTINGS_BG_R 36
 #define SETTINGS_BG_G 40
 #define SETTINGS_BG_B 52
-#define SETTINGS_GOLD_R 240 /* the knob and the chosen stop's number */
+#define SETTINGS_ROW_R 56 /* the chosen row's background */
+#define SETTINGS_ROW_G 62
+#define SETTINGS_ROW_B 80
+#define SETTINGS_GOLD_R 240 /* the chosen row's name and value */
 #define SETTINGS_GOLD_G 200
 #define SETTINGS_GOLD_B 60
 
 typedef struct {
-    bool open; /* the settings screen is up */
-    int view;  /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
+    bool open;      /* the settings screen is up */
+    bool controls;  /* the controls page is up over it */
+    int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_CONTROLS */
+    int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
+    int music;      /* 0 .. SETTINGS_VOLUME_MAX */
+    int sound;      /* 0 .. SETTINGS_VOLUME_MAX */
+    bool fps;       /* show the frame counter */
+    int look;       /* SETTINGS_LOOK_MIN .. SETTINGS_LOOK_MAX */
+    bool invert;    /* up looks down */
 } Settings;
 
-/* Closed, view distance STREAM_VIEW_DEFAULT. */
+/* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
+ * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
+ * not inverted. */
 void settings_init(Settings *s);
 
-/* The middle column of view distance v's stop. */
-int settings_stop_x(int v);
+/* The row at screen row y, or -1 for none. */
+int settings_row_at(int y);
 
-/* The view distance whose stop is nearest column x (half way between two
- * stops goes to the right one); anything left of the first stop or right
- * of the last is that stop. */
-int settings_view_at(int x);
-
-/* A touch at (x, y): in rows SETTINGS_TOUCH_Y0 .. SETTINGS_TOUCH_Y1 - 1 it
- * chooses the stop nearest x. True if the view distance changed. */
+/* A touch beginning at (x, y). With the controls page up it shuts it.
+ * Otherwise a row's arrow box steps it (down on the left, up on the
+ * right), its value flips an ON/OFF row, and CONTROLS opens the page;
+ * any of these chooses the row. True if a setting changed. */
 bool settings_touch(Settings *s, int x, int y);
 
-/* The D-pad: one stop left (by -1) or right (by 1), never past the ends.
- * True if the view distance changed. */
+/* The chosen row one step down (by -1) or up (by 1), never past its ends;
+ * an ON/OFF row flips. True if a setting changed. */
 bool settings_step(Settings *s, int by);
 
-/* Draw the settings screen over the whole of the bottom screen's picture:
- * BGR8, w x h seen (320 x 240), kept the way fb_put_bgr8() describes. A
- * dark blue-grey background; "SETTINGS"; "VIEW DISTANCE"; the slider's
- * track with a mark at each stop and the gold knob on the chosen one; each
- * stop's number under it (the chosen one gold, the rest grey); the choice
- * in words ("3 CHUNKS"); and "SELECT TO CLOSE". */
+/* Choose the row by rows further down the list (up for negative), never
+ * past the first or last. Nothing while the controls page is up. */
+void settings_move(Settings *s, int by);
+
+/* A: flips an ON/OFF row, opens the controls page on CONTROLS. True if a
+ * setting changed. */
+bool settings_press(Settings *s);
+
+/* SELECT: open or close the screen; it always opens on the list. */
+void settings_toggle(Settings *s);
+
+/* What the settings mean for the game. */
+float settings_look_deg(const Settings *s); /* degrees a second at full turn */
+float settings_music_gain(const Settings *s); /* 0 .. 1 */
+float settings_sound_gain(const Settings *s); /* 0 .. 1 */
+
+/* Copy the settings into what settings.dat keeps (its last stays), and
+ * back from it. */
+void settings_keep(const Settings *s, SaveSettings *kept);
+void settings_take(Settings *s, const SaveSettings *kept);
+
+/* The value row r shows, in words ("3", "ON", "OPEN"), into text, which
+ * holds 8 characters. */
+void settings_value_text(const Settings *s, int r, char *text);
+
+/* Draw the settings screen (or the controls page) over the whole of the
+ * bottom screen's picture: BGR8, w x h seen (320 x 240), kept the way
+ * fb_put_bgr8() describes (settings_draw.c). */
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
 
 #endif

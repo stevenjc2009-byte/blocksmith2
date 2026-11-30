@@ -279,7 +279,7 @@ bool save_chunk_write(SaveWorld *sw, const Chunk *c, int cx, int cz)
 
 static bool settings_ok(const uint8_t *buf, long n, void *arg)
 {
-    return n == SAVE_SETTINGS_SIZE && save_settings_unpack(buf, arg);
+    return n >= 0 && save_settings_unpack(buf, (size_t)n, arg);
 }
 
 bool save_settings_read(const char *root, SaveSettings *s)
