@@ -179,6 +179,21 @@ enum {
     TILE_CRAWLER_SHELL,
     TILE_CRAWLER_FACE,
     TILE_CRAWLER_LEG,
+    /* Row 6-03's farming (blocktex_farm.c): farmland's top, ridges and
+     * furrows of damp earth; wheat in its four stages, plants cut out round
+     * their stalks, short green shoots up to tall gold ears; the icons of
+     * seeds, wheat (a bound sheaf) and bread (a loaf), see-through round. */
+    TILE_FARMLAND,
+    TILE_WHEAT_0,
+    TILE_WHEAT_1,
+    TILE_WHEAT_2,
+    TILE_WHEAT_3,
+    TILE_SEEDS,
+    TILE_WHEAT,
+    TILE_BREAD,
+    /* The hoes (blocktex_items.c), drawn like the other tools. */
+    TILE_WOOD_HOE,
+    TILE_STONE_HOE,
     TILE_COUNT
 };
 

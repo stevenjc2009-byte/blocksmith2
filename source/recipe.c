@@ -13,6 +13,7 @@
 #define CH ITEM_CHARCOAL
 #define NO BLOCK_AIR
 #define AF RECIPE_ANY_FLOWER
+#define WH ITEM_WHEAT
 
 /* Row 5-06: the first recipes, as in Minecraft; row 5-08 the tools, whose
  * n is a new tool's uses (tool.h: a tool's count is its uses left). The
@@ -41,6 +42,11 @@ static const Recipe RECIPES[] = {
     /* Three flowers (for Minecraft's wool: this world has no sheep) on
      * three planks: a bed. */
     { 3, 2, { AF, AF, AF, PL, PL, PL }, BLOCK_BED, 1 },
+    /* Row 6-03: a hoe, two across the top and two sticks under one end
+     * (either way round); bread, three wheat in a row. */
+    { 2, 3, { PL, PL, NO, ST, NO, ST }, ITEM_WOOD_HOE, TOOL_WOOD_USES },
+    { 2, 3, { CO, CO, NO, ST, NO, ST }, ITEM_STONE_HOE, TOOL_STONE_USES },
+    { 3, 1, { WH, WH, WH }, ITEM_BREAD, 1 },
 };
 
 #undef PL
@@ -50,6 +56,7 @@ static const Recipe RECIPES[] = {
 #undef CH
 #undef NO
 #undef AF
+#undef WH
 
 int recipe_count(void)
 {

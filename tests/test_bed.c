@@ -40,7 +40,7 @@ static void bed_ids(void)
 
     CHECK_EQ_INT(BLOCK_BED, BLOCK_DOOR_END + 1); /* saved ids: only ever at the end */
     CHECK_EQ_INT(BLOCK_BED_END, BLOCK_BED + 7);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_BED_END + 1);
+    CHECK_EQ_INT(BLOCK_FARMLAND, BLOCK_BED_END + 1); /* row 6-03 after it */
     for (b = -2; b < BLOCK_COUNT + 3; b++) {
         int bed = b >= BLOCK_BED && b <= BLOCK_BED_END, k = b - BLOCK_BED;
 
@@ -267,7 +267,7 @@ static void bed_recipe(void)
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_BED && r->n == 1, 1);
     }
-    CHECK_EQ_INT(recipe_at(recipe_count() - 1) == r, 1); /* the last: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 4) == r, 1); /* row 6-03's hoes and bread after it: no index moves */
     for (b = 0; b < 4; b++) { /* each flower on its own */
         for (i = 0; i < CRAFT_CELLS; i++)
             g[i] = i < 3 ? k_flowers[b] : i < 6 ? BLOCK_PLANKS : BLOCK_AIR;

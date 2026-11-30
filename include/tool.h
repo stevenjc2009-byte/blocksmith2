@@ -9,13 +9,15 @@
  * block with a mining time it breaks wears it by one use; the last use
  * breaks it. Stone, cobblestone, sandstone and terracotta drop nothing
  * unless a pickaxe breaks them, and take much longer without one, as in
- * Minecraft. Pure C, no 3DS calls, so the PC tests run it.
+ * Minecraft. Row 6-03 adds the hoe, wood and stone, which tills grass or
+ * dirt into farmland (farm.h) and digs nothing faster. Pure C, no 3DS
+ * calls, so the PC tests run it.
  *
  * A tool never stacks: its slot's count (hotbar.h) is how many uses it has
  * left, 1 .. tool_uses(), so world.dat keeps the wear with no change to
  * its packing. A drop of a tool (dropped.h) carries the same count. */
 
-enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL };
+enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 
 #define TOOL_WOOD_USES 59   /* as in Minecraft */
 #define TOOL_STONE_USES 131
@@ -25,7 +27,7 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL };
 /* Is id one of the tools (item.h)? */
 bool tool_is(int id);
 
-/* What kind of tool id is: TOOL_PICKAXE, TOOL_AXE or TOOL_SHOVEL;
+/* What kind of tool id is: TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL or TOOL_HOE;
  * TOOL_NONE for anything that is not a tool (a block, an apple, air). */
 int tool_kind(int id);
 

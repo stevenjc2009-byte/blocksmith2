@@ -28,12 +28,15 @@ int item_food(int id)
     case ITEM_COOKED_MUTTON: return ITEM_COOKED_MUTTON_FOOD;
     case ITEM_RAW_CHICKEN:    return ITEM_RAW_CHICKEN_FOOD; /* row 6-01h */
     case ITEM_COOKED_CHICKEN: return ITEM_COOKED_CHICKEN_FOOD;
+    case ITEM_BREAD:       return ITEM_BREAD_FOOD; /* row 6-03 */
     default:               return 0;
     }
 }
 
 int item_tile(int id)
 {
+    if (id == ITEM_WOOD_HOE || id == ITEM_STONE_HOE) /* row 6-03 */
+        return id == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
     switch (id) {
@@ -48,6 +51,9 @@ int item_tile(int id)
     case ITEM_COOKED_MUTTON: return TILE_COOKED_MUTTON;
     case ITEM_RAW_CHICKEN:    return TILE_RAW_CHICKEN; /* row 6-01h */
     case ITEM_COOKED_CHICKEN: return TILE_COOKED_CHICKEN;
+    case ITEM_SEEDS:       return TILE_SEEDS; /* row 6-03 */
+    case ITEM_WHEAT:       return TILE_WHEAT;
+    case ITEM_BREAD:       return TILE_BREAD;
     default:               return -1;
     }
 }
@@ -93,7 +99,13 @@ int item_drop_of(int block)
     case BLOCK_ICE:
     case BLOCK_GLASS: /* row 5-10: it breaks to nothing, as Minecraft's does */
         return BLOCK_AIR;
+    case BLOCK_FARMLAND: /* row 6-03 */
+        return BLOCK_DIRT;
+    case BLOCK_WHEAT_RIPE:
+        return ITEM_WHEAT;
     default:
+        if (block_is_crop(block)) /* not yet ripe: its seed back */
+            return ITEM_SEEDS;
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
             return BLOCK_AIR;
         return block_unturned(block); /* row 5-09: a chest or furnace, however it faced */

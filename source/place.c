@@ -34,6 +34,13 @@ bool place_hits_player(const Player *p, int x, int y, int z)
            covers(p->z - PLAYER_HALF, p->z + PLAYER_HALF, z);
 }
 
+/* Does a block put down take b's place: a plant, but not a crop (row
+ * 6-03: a block aimed at wheat goes beside it, as in Minecraft)? */
+static bool soft(int b)
+{
+    return block_is_plant(b) && !block_is_crop(b);
+}
+
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
@@ -43,7 +50,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in
      * Minecraft), not the cell beside it. */
-    if (block_is_plant(world_get(w, hit->x, hit->y, hit->z))) {
+    if (soft(world_get(w, hit->x, hit->y, hit->z))) {
         *x = hit->x;
         *y = hit->y;
         *z = hit->z;
@@ -64,7 +71,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     /* Row 4-01: a block takes water's place; a torch does not go under water.
      * Row 4-03: anything takes a plant's place. Row 5-03: nor does a plant
      * (the creative picker hands them out). */
-    if (here != BLOCK_AIR && !block_is_plant(here) && (!block_is_water(here) || stands))
+    if (here != BLOCK_AIR && !soft(here) && (!block_is_water(here) || stands))
         return false;
     /* A torch stands on a solid block and does not get in the way, so it
      * may go where the player is (row 3-03); a plant too (row 5-03). */
@@ -76,7 +83,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     } else if (door) { /* row 5-10: two cells high, on solid ground, both clear of the player */
         int up = *y + 1 < WORLD_HEIGHT ? world_get(w, *x, *y + 1, *z) : BLOCK_STONE;
 
-        if (block_is_water(here) || (up != BLOCK_AIR && !block_is_plant(up)) ||
+        if (block_is_water(here) || (up != BLOCK_AIR && !soft(up)) ||
             !block_solid(world_get(w, *x, *y - 1, *z)) || place_hits_player(p, *x, *y, *z) ||
             place_hits_player(p, *x, *y + 1, *z))
             return false;
@@ -86,7 +93,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         int head = world_get(w, hx, *y, hz);
 
         if (block_is_water(here) || world_chunk(w, block_to_chunk(hx), block_to_chunk(hz)) == NULL ||
-            (head != BLOCK_AIR && !block_is_plant(head)) || !block_solid(world_get(w, *x, *y - 1, *z)) ||
+            (head != BLOCK_AIR && !soft(head)) || !block_solid(world_get(w, *x, *y - 1, *z)) ||
             !block_solid(world_get(w, hx, *y - 1, hz)) || place_hits_player(p, *x, *y, *z) ||
             place_hits_player(p, hx, *y, hz))
             return false;

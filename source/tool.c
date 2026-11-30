@@ -5,7 +5,8 @@
 
 bool tool_is(int id)
 {
-    return id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL;
+    return (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
+           id == ITEM_STONE_HOE; /* row 6-03 */
 }
 
 int tool_kind(int id)
@@ -20,6 +21,9 @@ int tool_kind(int id)
     case ITEM_WOOD_SHOVEL:
     case ITEM_STONE_SHOVEL:
         return TOOL_SHOVEL;
+    case ITEM_WOOD_HOE: /* row 6-03 */
+    case ITEM_STONE_HOE:
+        return TOOL_HOE;
     default:
         return TOOL_NONE;
     }
@@ -28,7 +32,7 @@ int tool_kind(int id)
 /* Is id one of the stone tools (else a wooden one, if a tool)? */
 static bool stone(int id)
 {
-    return id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL;
+    return (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
 }
 
 int tool_speed(int id)

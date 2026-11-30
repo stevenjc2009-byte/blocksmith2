@@ -222,7 +222,7 @@ static void test_two_by_two(void)
     c.table = true;
     CHECK_EQ_INT(craft_recipe(&c) != NULL && craft_recipe(&c)->out == ITEM_WOOD_SHOVEL, 1);
     /* The list: three planks and two sticks make only sticks in 2 by 2;
-     * with a table the pickaxe, axe and shovel too. */
+     * with a table the pickaxe, axe, shovel and hoe (row 6-03) too. */
     empty(&hb, &bag);
     hb.block[0] = BLOCK_PLANKS;
     hb.count[0] = 3;
@@ -230,7 +230,7 @@ static void test_two_by_two(void)
     hb.count[1] = 2;
     CHECK_EQ_INT(craft_list(&hb, &bag, 2, out, CRAFT_LIST_MAX), 1);
     CHECK_EQ_INT(out[0]->out, ITEM_STICK);
-    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 4);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 5);
     craft_init(&c); /* a tap on the list's second place: nothing there in 2 by 2 */
     c.open = true;
     c.list = true;

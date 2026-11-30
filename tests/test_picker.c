@@ -45,30 +45,31 @@ static void test_list(void)
     }
     CHECK_EQ_INT(waters, WATERS);
     CHECK_EQ_INT(turned, TURNED);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED);
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4); /* row 6-03: no wheat stage */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 2, 1);
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
-    CHECK_EQ_INT(picker_block(picker_count() - 5), BLOCK_FURNACE); /* its turned ids after it */
-    CHECK_EQ_INT(picker_block(picker_count() - 4), BLOCK_GLASS);   /* row 5-10 */
-    CHECK_EQ_INT(picker_block(picker_count() - 3), BLOCK_LADDER);  /* the one facing +x only */
-    CHECK_EQ_INT(picker_block(picker_count() - 2), BLOCK_DOOR);    /* the shut lower half only */
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_BED);     /* the foot facing +x only */
+    CHECK_EQ_INT(picker_block(picker_count() - 6), BLOCK_FURNACE); /* its turned ids after it */
+    CHECK_EQ_INT(picker_block(picker_count() - 5), BLOCK_GLASS);   /* row 5-10 */
+    CHECK_EQ_INT(picker_block(picker_count() - 4), BLOCK_LADDER);  /* the one facing +x only */
+    CHECK_EQ_INT(picker_block(picker_count() - 3), BLOCK_DOOR);    /* the shut lower half only */
+    CHECK_EQ_INT(picker_block(picker_count() - 2), BLOCK_BED);     /* the foot facing +x only */
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_FARMLAND); /* row 6-03 */
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);
     /* Every block that can be held, once each, in block.h's order. */
     for (i = 0; i < picker_count(); i++) {
         b = picker_block(i);
-        ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b) && block_unturned(b) == b;
+        ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b) && block_unturned(b) == b && !block_is_crop(b);
         ok &= i == 0 || b > picker_block(i - 1);
         if (b > BLOCK_AIR && b < BLOCK_COUNT)
             seen[b]++;
     }
     CHECK_EQ_INT(ok, 1);
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        CHECK_EQ_INT(seen[b], block_is_water(b) || block_unturned(b) != b ? 0 : 1);
+        CHECK_EQ_INT(seen[b], block_is_water(b) || block_unturned(b) != b || block_is_crop(b) ? 0 : 1);
 }
 
 static void test_layout(void)

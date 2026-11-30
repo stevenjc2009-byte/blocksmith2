@@ -27,8 +27,9 @@ static void test_table(void)
     int id, b, wants[4] = { 0, 0, 0, 0 }, needed = 0;
 
     for (id = -1; id < 256; id++) {
-        int is = id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL;
-        int stone = id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL;
+        int is = (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
+                 id == ITEM_STONE_HOE; /* row 6-03: the hoes */
+        int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
 
         CHECK_EQ_INT(tool_is(id), is);
         CHECK_EQ_INT(tool_uses(id), !is ? 0 : stone ? 131 : 59);

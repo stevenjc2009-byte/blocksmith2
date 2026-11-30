@@ -31,6 +31,7 @@ static void test_ids(void)
                                     : id == ITEM_COOKED_MUTTON ? ITEM_COOKED_MUTTON_FOOD
                                     : id == ITEM_RAW_CHICKEN ? ITEM_RAW_CHICKEN_FOOD /* row 6-01h */
                                     : id == ITEM_COOKED_CHICKEN ? ITEM_COOKED_CHICKEN_FOOD
+                                    : id == ITEM_BREAD ? ITEM_BREAD_FOOD /* row 6-03 */
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
@@ -43,6 +44,11 @@ static void test_ids(void)
                                     : id == ITEM_COOKED_MUTTON ? TILE_COOKED_MUTTON
                                     : id == ITEM_RAW_CHICKEN ? TILE_RAW_CHICKEN /* row 6-01h */
                                     : id == ITEM_COOKED_CHICKEN ? TILE_COOKED_CHICKEN
+                                    : id == ITEM_SEEDS ? TILE_SEEDS /* row 6-03 */
+                                    : id == ITEM_WHEAT ? TILE_WHEAT
+                                    : id == ITEM_BREAD ? TILE_BREAD
+                                    : id == ITEM_WOOD_HOE ? TILE_WOOD_HOE
+                                    : id == ITEM_STONE_HOE ? TILE_STONE_HOE
                                     : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

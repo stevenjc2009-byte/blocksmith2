@@ -1,6 +1,7 @@
 #include "use.h"
 
 #include "block.h"
+#include "farm.h"
 #include "item.h"
 #include "mine.h"
 #include "tool.h"
@@ -16,6 +17,14 @@ static int pop(Dropped *d, int x, int y, int z, int id, int n)
     return 1;
 }
 
+/* Row 6-03: the seeds block at (x, y, z) drops besides (farm.h). */
+static int seeds(Dropped *d, uint32_t seed, int x, int y, int z, int block)
+{
+    int n = farm_seeds(seed, x, y, z, block);
+
+    return n > 0 ? pop(d, x, y, z, ITEM_SEEDS, n) : 0;
+}
+
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool)
 {
@@ -28,6 +37,8 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
     if (item_apple_drops(seed, x, y, z, block))
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     made += pop(d, x, y + 1, z, item_drop_of(above), 1);
+    made += seeds(d, seed, x, y, z, block);
+    made += seeds(d, seed, x, y + 1, z, above);
     return made;
 }
 

@@ -48,7 +48,7 @@ uint32_t blocktex_mossy_cobble_texel(int x, int y);
 uint32_t blocktex_tree_texel(int tile, int x, int y); /* TILE_BIRCH_LOG_SIDE .. TILE_APPLE */
 
 /* The items' icons from row 5-06 on, in source/blocktex_items.c. */
-uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_STONE_SHOVEL, TILE_CHARCOAL */
+uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_STONE_SHOVEL, TILE_CHARCOAL, the hoes */
 /* Row 5-09's special blocks, in source/blocktex_boxes.c. */
 uint32_t blocktex_box_texel(int tile, int x, int y); /* TILE_TABLE_TOP .. TILE_FURNACE_FRONT */
 /* Row 5-10's blocks, in source/blocktex_house.c. */
@@ -56,6 +56,7 @@ uint32_t blocktex_house_texel(int tile, int x, int y); /* TILE_GLASS .. TILE_BED
 /* Row 6-01's animals, in source/blocktex_animals.c. */
 uint32_t blocktex_animal_texel(int tile, int x, int y); /* TILE_PIG_SKIN .. before TILE_RAW_PORK */
 uint32_t blocktex_food_texel(int tile, int x, int y);   /* TILE_RAW_PORK .. TILE_COOKED_CHICKEN (row 6-01) */
-uint32_t blocktex_monster_texel(int tile, int x, int y); /* TILE_GHOUL_SKIN .. (row 6-02) */
+uint32_t blocktex_monster_texel(int tile, int x, int y); /* TILE_GHOUL_SKIN .. TILE_CRAWLER_LEG (row 6-02) */
+uint32_t blocktex_farm_texel(int tile, int x, int y);    /* TILE_FARMLAND .. TILE_BREAD (row 6-03) */
 
 #endif

@@ -28,7 +28,7 @@ static uint32_t stick(int x, int y)
 
 /* The tools (row 5-08): which part of a tool's picture texel (x, y) is. */
 enum { PART_NONE, PART_HANDLE, PART_HEAD };
-enum { PICKAXE, AXE, SHOVEL };
+enum { PICKAXE, AXE, SHOVEL, HOE };
 
 static int part(int kind, int x, int y)
 {
@@ -54,6 +54,11 @@ static int part(int kind, int x, int y)
         if (v >= 0.6f && v <= 1.8f && u >= 3.2f && u <= 4.8f)
             return PART_HEAD;
         top = 8;
+        break;
+    case HOE: /* row 6-03: a flat blade at the handle's end, out to the upper left only */
+        if (u >= 4.0f && u <= 5.5f && v >= -4.8f && v <= 0.6f)
+            return PART_HEAD;
+        top = 6;
         break;
     default: /* a rounded blade on the handle's end */
         d = (u - 4.7f) / 2.5f;
@@ -121,6 +126,8 @@ uint32_t blocktex_item_texel(int tile, int x, int y)
     case TILE_STONE_AXE:     return tool(AXE, true, x, y);
     case TILE_STONE_SHOVEL:  return tool(SHOVEL, true, x, y);
     case TILE_CHARCOAL:      return charcoal(x, y);
+    case TILE_WOOD_HOE:      return tool(HOE, false, x, y); /* row 6-03 */
+    case TILE_STONE_HOE:     return tool(HOE, true, x, y);
     default:                 return rgb(255, 0, 255);
     }
 }

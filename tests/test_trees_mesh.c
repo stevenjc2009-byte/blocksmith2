@@ -29,7 +29,7 @@ static void test_solidity(void)
         int is_new_solid = b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_SHORT_GRASS);
         int is_plant = b >= BLOCK_SHORT_GRASS && b <= BLOCK_DEAD_BUSH; /* not row 5-09's */
 
-        bad += block_is_plant(b) != is_plant;
+        bad += block_is_plant(b) != (is_plant || block_is_crop(b)); /* row 6-03: wheat too */
         if (is_new_solid) {
             bad += !block_solid(b);
             solid_new++;
@@ -79,7 +79,7 @@ static void test_alpha(void)
                     t == TILE_BED_SIDE || t == TILE_BED_ICON || t == TILE_RAW_PORK ||
                     t == TILE_COOKED_PORK || t == TILE_RAW_BEEF || t == TILE_COOKED_BEEF ||
                     t == TILE_RAW_MUTTON || t == TILE_COOKED_MUTTON || t == TILE_RAW_CHICKEN ||
-                    t == TILE_COOKED_CHICKEN)
+                    t == TILE_COOKED_CHICKEN || (t >= TILE_WHEAT_0 && t <= TILE_STONE_HOE))
                     bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
             }
         if (t == TILE_DOOR_TOP) { /* row 5-10: the door's two windows, 4 by 5 texels each */
@@ -88,7 +88,7 @@ static void test_alpha(void)
             t == TILE_GLASS || t == TILE_LADDER || t == TILE_DOOR_ICON || t == TILE_BED_SIDE || t == TILE_BED_ICON ||
             t == TILE_RAW_PORK || t == TILE_COOKED_PORK || t == TILE_RAW_BEEF || t == TILE_COOKED_BEEF ||
             t == TILE_RAW_MUTTON || t == TILE_COOKED_MUTTON || t == TILE_RAW_CHICKEN ||
-            t == TILE_COOKED_CHICKEN) {
+            t == TILE_COOKED_CHICKEN || (t >= TILE_WHEAT_0 && t <= TILE_STONE_HOE)) { /* row 6-03 */
             /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */

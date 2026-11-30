@@ -12,6 +12,7 @@
 #include "recipe.h"
 #include "saveui.h"
 #include "test.h"
+#include "tool.h"
 
 /* Row 5-10: the recipe list's second page. The bed made sixteen recipes,
  * one past a page (CRAFT_LIST_MAX); while more than a page can be made, a
@@ -85,9 +86,10 @@ static void page_list(void)
     stock(&hb, &bag);
     open_list(&c, &bag);
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
-    CHECK_EQ_INT(n, recipe_count());
+    CHECK_EQ_INT(n, recipe_count() - 1); /* row 6-03: no wheat, no bread */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
-    CHECK_EQ_INT(list[n - 1]->out, BLOCK_BED);
+    CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_BED);
+    CHECK_EQ_INT(list[n - 1]->out, ITEM_STONE_HOE);
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -119,10 +121,10 @@ static void page_press(void)
     CHECK_EQ_INT(c.page, 1);
     CHECK_EQ_INT(c.list, 1);
     CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 1);
-    /* An empty slot on page 2 makes nothing. */
+    /* An empty slot on page 2 makes nothing (the bed and the hoes before it). */
     hb0 = hb;
     bag0 = bag;
-    craft_list_press(&c, &hb, &bag, lx(1), ly(1));
+    craft_list_press(&c, &hb, &bag, lx(3), ly(3));
     CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
     /* Its first slot: the bed, from the three flowers and three planks. */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
@@ -130,11 +132,13 @@ static void page_press(void)
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_POPPY) + count_of(&hb, &bag, BLOCK_DANDELION) +
                  count_of(&hb, &bag, BLOCK_BLUE_ORCHID), 0);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 61);
+    bag.block[3] = BLOCK_AIR; /* row 6-03: and no cobblestone, so no stone hoe either */
+    bag.count[3] = 0;
     /* No flowers left: one page again, the first showing; the button does
      * nothing, and the first slot is the first recipe's (planks). */
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 1), 0);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 7), 0); /* row 6-03: no bread, bed, furnace or stone tools */
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 1), 0);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 7), 0);
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_LOG), 0);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 65);
@@ -229,11 +233,14 @@ static void page_draw(void)
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("BACK"), 1);
     CHECK_EQ_INT(slot_is(0, BLOCK_BED, 1), 1);
-    CHECK_EQ_INT(slot_is(1, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(1, ITEM_WOOD_HOE, TOOL_WOOD_USES), 1); /* row 6-03 */
+    CHECK_EQ_INT(slot_is(3, BLOCK_AIR, 0), 1);
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_AIR, 0), 1);
     /* One page: no button, page 1 or not. */
     bag.count[7] = 0;
     bag.block[7] = BLOCK_AIR;
+    bag.count[3] = 0; /* row 6-03: and the cobblestone */
+    bag.block[3] = BLOCK_AIR;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is(NULL), 1);
     CHECK_EQ_INT(slot_is(0, recipe_at(0)->out, recipe_at(0)->n), 1);

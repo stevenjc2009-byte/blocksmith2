@@ -115,7 +115,11 @@ int block_face_tile(int block, int face)
     case BLOCK_LADDER_WEST:
     case BLOCK_LADDER_NORTH:
         return TILE_LADDER;
+    case BLOCK_FARMLAND: /* row 6-03: furrows on top, dirt round them */
+        return face == FACE_POS_Y ? TILE_FARMLAND : TILE_DIRT;
     default:
+        if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
+            return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
         if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
             return block_door_upper(block) ? TILE_DOOR_TOP : TILE_DOOR_LOW;
         if (block_is_bed(block)) { /* row 5-10: blanket (and pillow) on top, planks under */
@@ -135,7 +139,8 @@ bool block_solid(int block)
            block == BLOCK_SAND || (block >= BLOCK_SNOWY_GRASS && block <= BLOCK_MOSSY_COBBLESTONE) ||
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
            (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH) || /* row 5-09 */
-           block == BLOCK_GLASS; /* row 5-10 */
+           block == BLOCK_GLASS || /* row 5-10 */
+           block == BLOCK_FARMLAND; /* row 6-03 */
 }
 
 bool block_opaque(int block)

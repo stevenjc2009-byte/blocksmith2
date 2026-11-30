@@ -39,6 +39,11 @@ enum {
     ITEM_COOKED_MUTTON,      /* and a furnace cooks it */
     ITEM_RAW_CHICKEN,        /* row 6-01h: a chicken drops it */
     ITEM_COOKED_CHICKEN,     /* and a furnace cooks it */
+    ITEM_SEEDS,              /* row 6-03 (farm.h): short grass and wheat drop them; planted on farmland */
+    ITEM_WHEAT,              /* ripe wheat drops it; three make bread */
+    ITEM_BREAD,              /* food */
+    ITEM_WOOD_HOE,           /* tools (tool.h) that till grass or dirt into farmland */
+    ITEM_STONE_HOE,
     ITEM_END
 };
 
@@ -51,6 +56,7 @@ enum {
 #define ITEM_COOKED_MUTTON_FOOD 6 /* cooked mutton */
 #define ITEM_RAW_CHICKEN_FOOD 2    /* raw chicken (row 6-01h) */
 #define ITEM_COOKED_CHICKEN_FOOD 6 /* cooked chicken */
+#define ITEM_BREAD_FOOD 5          /* bread (row 6-03) */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */
@@ -62,7 +68,7 @@ bool item_slot_ok(int id);
 
 /* The food points eating id gives (ITEM_APPLE_FOOD for an apple,
  * ITEM_RAW_PORK_FOOD for raw pork, ITEM_COOKED_PORK_FOOD cooked, and the
- * same for beef); 0 for
+ * same for beef, mutton and chicken; ITEM_BREAD_FOOD for bread); 0 for
  * anything that is not food, blocks included. */
 int item_food(int id);
 
@@ -71,7 +77,8 @@ int item_food(int id);
  * their order, TILE_CHARCOAL for charcoal, TILE_RAW_PORK for raw pork,
  * TILE_COOKED_PORK cooked, TILE_RAW_BEEF and TILE_COOKED_BEEF,
  * TILE_RAW_MUTTON and TILE_COOKED_MUTTON, TILE_RAW_CHICKEN and
- * TILE_COOKED_CHICKEN; -1
+ * TILE_COOKED_CHICKEN; row 6-03's TILE_SEEDS, TILE_WHEAT, TILE_BREAD,
+ * TILE_WOOD_HOE and TILE_STONE_HOE; -1
  * for anything that is not an
  * item. */
 int item_tile(int id);
@@ -89,8 +96,10 @@ bool item_apple_drops(uint32_t seed, int x, int y, int z, int block);
 /* What breaking block in a survival world drops (row 5-05), as in
  * Minecraft by hand: grass (and snowy grass) dirt, stone cobblestone;
  * leaves, short grass, ferns, dead bushes and ice nothing (BLOCK_AIR);
+ * row 6-03's farmland dirt, unripe wheat its seed, ripe wheat wheat;
  * air and water nothing; anything else itself. (Apples from leaves come
- * by item_apple_drops().) */
+ * by item_apple_drops(), seeds from short grass and ripe wheat by
+ * farm_seeds().) */
 int item_drop_of(int block);
 
 /* Give n of id (row 5-05): onto stacks of id that are not full, the

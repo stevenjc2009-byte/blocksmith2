@@ -117,6 +117,15 @@ enum {
      * cannot walk into one all the same (player_solid()). */
     BLOCK_BED,
     BLOCK_BED_END = BLOCK_BED + 7,
+    /* Row 6-03 (farm.h): farmland, grass or dirt a hoe has tilled. Solid,
+     * its top furrowed, dirt round it; breaking it drops dirt. */
+    BLOCK_FARMLAND,
+    /* Wheat, planted from seeds on farmland, growing in four stages, each
+     * its own id: BLOCK_WHEAT just planted up to BLOCK_WHEAT_RIPE. A plant
+     * (block_is_plant()), and a crop (block_is_crop()): a block put down
+     * aimed at it does not take its place, and the picker leaves it out. */
+    BLOCK_WHEAT,
+    BLOCK_WHEAT_RIPE = BLOCK_WHEAT + 3,
     BLOCK_COUNT
 };
 
@@ -147,11 +156,19 @@ static inline int block_face_dz(int face)
  * value out of range. */
 int block_face_tile(int block, int face);
 
-/* A plant (row 4-03): short grass up to the dead bush. Not solid, drawn as
- * crossed quads, gone when the block under it goes. */
+/* A plant (row 4-03): short grass up to the dead bush, and row 6-03's
+ * wheat at any stage. Not solid, drawn as crossed quads, gone when the
+ * block under it goes. */
 static inline bool block_is_plant(int block)
 {
-    return block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH;
+    return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
+           (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE);
+}
+
+/* Row 6-03: wheat, at any stage of its growth. */
+static inline bool block_is_crop(int block)
+{
+    return block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE;
 }
 
 /* Is the block a solid cube: something the player cannot walk through?

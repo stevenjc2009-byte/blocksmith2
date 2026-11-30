@@ -324,7 +324,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return crack_texel(tile - TILE_CRACK_0, x, y);
         if (tile >= TILE_BIRCH_LOG_SIDE && tile <= TILE_APPLE)
             return blocktex_tree_texel(tile, x, y);
-        if ((tile >= TILE_STICK && tile <= TILE_STONE_SHOVEL) || tile == TILE_CHARCOAL)
+        if ((tile >= TILE_STICK && tile <= TILE_STONE_SHOVEL) || tile == TILE_CHARCOAL ||
+            tile == TILE_WOOD_HOE || tile == TILE_STONE_HOE) /* the hoes: row 6-03 */
             return blocktex_item_texel(tile, x, y);
         if (tile >= TILE_TABLE_TOP && tile <= TILE_FURNACE_FRONT)
             return blocktex_box_texel(tile, x, y);
@@ -334,8 +335,10 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_animal_texel(tile, x, y);
         if (tile >= TILE_RAW_PORK && tile <= TILE_COOKED_CHICKEN)
             return blocktex_food_texel(tile, x, y);
-        if (tile >= TILE_GHOUL_SKIN && tile < TILE_COUNT) /* row 6-02 */
+        if (tile >= TILE_GHOUL_SKIN && tile <= TILE_CRAWLER_LEG) /* row 6-02 */
             return blocktex_monster_texel(tile, x, y);
+        if (tile >= TILE_FARMLAND && tile <= TILE_BREAD) /* row 6-03 */
+            return blocktex_farm_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }
