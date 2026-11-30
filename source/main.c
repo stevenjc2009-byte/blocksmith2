@@ -11,6 +11,7 @@
 #include "fps.h"
 #include "frame.h"
 #include "gpu.h"
+#include "farm.h"
 #include "hand.h"
 #include "hotbar.h"
 #include "lidsave.h"
@@ -118,6 +119,7 @@ static Picker s_picker;    /* creative's block picker, in the bag's place (row 5
 static Survival s_survival; /* health and food (row 5-04, survival.h) */
 static Craft s_craft;       /* the crafting grid (row 5-06, craft.h) */
 static Chest s_chest;       /* the chest open (row 5-09, chest.h) */
+static FarmClock s_farm;    /* wheat growing (row 6-03c, farm.h) */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -175,6 +177,7 @@ int main(void)
     SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft,
                         &s_chest, &s_daytime };
     FpsCounter fps;
+    int grown[3]; /* the crop farm_grow() grew */
     Mat4 proj;
     SaveInfo info;
     u64 last, paced, saved_at;
@@ -236,6 +239,7 @@ int main(void)
             s_kept.last = id;
     }
     world_init(&s_world, seed);
+    farm_clock_init(&s_farm, seed);
     water_flow_init(&s_flow);
     water_flow_attach(&s_flow, &s_world); /* before any chunk loads */
     if (s_saving)
@@ -349,6 +353,10 @@ int main(void)
             }
         }
         survive_step(&sp, dt); /* falls, food (settings open too) */
+        if (farm_grow(&s_farm, &s_world, block_to_chunk((int)floorf(player.x)),
+                      block_to_chunk((int)floorf(player.z)), dt, grown) &&
+            !meshes_rebuild_around(&s_world, grown[0], grown[1], grown[2]))
+            break; /* out of memory for a mesh */
         water_flow_update(&s_flow, &s_world, dt); /* settings open too, like the sky */
         if (!meshes_water_changed(&s_world, s_flow.changed, s_flow.changed_n))
             break; /* out of memory for a mesh */

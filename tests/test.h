@@ -184,6 +184,7 @@ void test_creature_hit(void);  /* row 6-01d: R hits animals, they die and drop r
 void test_monster(void);       /* row 6-02b/c: monsters come in the dark, fade in the sun, chase and hit */
 void test_farm(void);          /* row 6-03: farmland, wheat, seeds, bread and hoes */
 void test_farm_use(void);      /* row 6-03b: a hoe tills, seeds plant */
+void test_farm_grow(void);     /* row 6-03c: wheat grows */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

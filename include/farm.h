@@ -32,4 +32,25 @@ int farm_seeds(uint32_t seed, int x, int y, int z, int block);
  * in Minecraft. Changes the world and says which; FARM_NONE leaves it. */
 int farm_use(World *w, int held, int x, int y, int z);
 
+/* Row 6-03c: wheat grows. As in Minecraft's random ticks, cells of the
+ * chunks round the player are picked at random; wheat picked with
+ * farmland under it grows one stage. Each cell is picked about once every
+ * FARM_STAGE_SECONDS, so a crop takes about that long a stage, ripe in
+ * three. Crops in chunks out of reach wait till the player comes back. */
+#define FARM_STAGE_SECONDS 90
+#define FARM_REACH 2           /* chunks round the player's: 5 x 5 */
+#define FARM_SAMPLES_MAX 4096  /* cells a chunk a call at most (a long frame) */
+
+typedef struct {
+    uint32_t rng; /* picks the cells */
+    float carry;  /* the part of a pick owed from the last call */
+} FarmClock;
+
+void farm_clock_init(FarmClock *f, uint32_t seed);
+
+/* dt seconds of growth, the player in chunk (pcx, pcz). Grows one crop at
+ * most: true and its block in at[0..2] (x, y, z) for its chunk to be
+ * rebuilt; false if none grew. */
+bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3]);
+
 #endif

@@ -70,6 +70,7 @@ int main(void)
     test_monster();
     test_farm();
     test_farm_use();
+    test_farm_grow();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

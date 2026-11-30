@@ -45,3 +45,69 @@ int farm_use(World *w, int held, int x, int y, int z)
     }
     return FARM_NONE;
 }
+
+#define FARM_LAYER (CHUNK_SIZE * CHUNK_SIZE)
+#define FARM_CELLS (WORLD_HEIGHT * FARM_LAYER) /* a power of two: picked by a mask */
+#define FARM_SIDE (2 * FARM_REACH + 1)
+
+typedef char farm_cells_pow2[(FARM_CELLS & (FARM_CELLS - 1)) == 0 ? 1 : -1];
+
+static uint32_t next(uint32_t *r) /* xorshift32 */
+{
+    uint32_t x = *r;
+
+    x ^= x << 13;
+    x ^= x >> 17;
+    x ^= x << 5;
+    return *r = x;
+}
+
+void farm_clock_init(FarmClock *f, uint32_t seed)
+{
+    f->rng = seed * 2654435761u ^ 0x6d2b79f5u;
+    if (f->rng == 0)
+        f->rng = 1; /* xorshift's one stuck state */
+    f->carry = 0.0f;
+}
+
+bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
+{
+    float due = f->carry + dt * ((float)FARM_CELLS / FARM_STAGE_SECONDS);
+    int n, k, s, start;
+
+    if (!(due >= 1.0f)) {
+        f->carry = due > 0.0f ? due : 0.0f;
+        return false;
+    }
+    if (due > FARM_SAMPLES_MAX) {
+        n = FARM_SAMPLES_MAX;
+        f->carry = 0.0f;
+    } else {
+        n = (int)due;
+        f->carry = due - (float)n;
+    }
+    start = (int)(next(&f->rng) % (FARM_SIDE * FARM_SIDE)); /* no chunk first always */
+    for (k = 0; k < FARM_SIDE * FARM_SIDE; k++) {
+        int c = (start + k) % (FARM_SIDE * FARM_SIDE);
+        int cx = pcx - FARM_REACH + c % FARM_SIDE, cz = pcz - FARM_REACH + c / FARM_SIDE;
+        const Chunk *ch = world_chunk(w, cx, cz);
+        const uint8_t *b;
+
+        if (!ch)
+            continue;
+        b = &ch->blocks[0][0][0]; /* [y][z][x] */
+        for (s = 0; s < n; s++) {
+            int i = (int)(next(&f->rng) & (FARM_CELLS - 1));
+
+            if (b[i] >= BLOCK_WHEAT && b[i] < BLOCK_WHEAT_RIPE && i >= FARM_LAYER &&
+                b[i - FARM_LAYER] == BLOCK_FARMLAND) {
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                world_set(w, at[0], at[1], at[2], b[i] + 1);
+                return true;
+            }
+        }
+    }
+    return false;
+}
