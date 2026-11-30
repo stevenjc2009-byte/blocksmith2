@@ -20,7 +20,8 @@
  * made stay where they are. One in a chunk that is not loaded waits,
  * frozen, until it is.
  *
- * Each falls at CREATURE_GRAVITY, stops against the side or bottom of a
+ * Each falls at CREATURE_GRAVITY (no faster than creature_fall_max(): a
+ * chicken flaps, row 6-01h, so falls slowly), stops against the side or bottom of a
  * block that stops the player (player_solid()), lands on top of one, and
  * is pushed up out of a block put where it stands. Its torch light is
  * worked out as a drop's is (dropped.h).
@@ -44,12 +45,13 @@
  * Row 6-01d: R hits one (creature_ray(), creature_hit()): it flashes red
  * for CREATURE_HURT_TIME, is knocked back away from the player, and takes
  * no more hits till the flash is over. A pig takes CREATURE_PIG_HEALTH,
- * a cow CREATURE_COW_HEALTH, a sheep CREATURE_SHEEP_HEALTH;
+ * a cow CREATURE_COW_HEALTH, a sheep CREATURE_SHEEP_HEALTH, a chicken
+ * CREATURE_CHICKEN_HEALTH;
  * a hand does CREATURE_HAND_DAMAGE a hit, a wood tool
  * CREATURE_WOOD_DAMAGE, a stone one CREATURE_STONE_DAMAGE. Its health is
  * not saved: one read back from creatures.dat is whole again. */
 
-enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_KINDS }; /* the cow: row 6-01f; sheep 6-01g */
+enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, CREATURE_KINDS }; /* cow 6-01f, sheep 6-01g, chicken 6-01h */
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -58,6 +60,7 @@ enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_KINDS }; /* the cow:
 #define CREATURE_GROUP_SPREAD 3    /* blocks either way from the group's column */
 #define CREATURE_GRAVITY 28.0f     /* blocks a second, each second, as the player */
 #define CREATURE_FALL_MAX 40.0f    /* fastest fall, blocks a second */
+#define CREATURE_CHICKEN_FALL_MAX 2.0f /* row 6-01h: a chicken flaps down slowly */
 #define CREATURE_LIGHT_REFRESH 2.0f /* seconds before its torch light is worked out again */
 #define CREATURE_LIGHTS_A_STEP 4   /* torch lights worked out at most in one step */
 #define CREATURE_REGION 32         /* chunks along a side of a remembered square */
@@ -79,6 +82,7 @@ enum { CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_KINDS }; /* the cow:
 #define CREATURE_PIG_HEALTH 10     /* row 6-01d: what it takes to kill one */
 #define CREATURE_COW_HEALTH 10     /* row 6-01f */
 #define CREATURE_SHEEP_HEALTH 8    /* row 6-01g */
+#define CREATURE_CHICKEN_HEALTH 4  /* row 6-01h */
 #define CREATURE_HAND_DAMAGE 2     /* a hit with a hand, a block or an item: 5 kill a pig */
 #define CREATURE_WOOD_DAMAGE 3     /* with a wood tool: 4 */
 #define CREATURE_STONE_DAMAGE 4    /* with a stone tool: 3 */
@@ -128,6 +132,10 @@ typedef struct {
 /* Half the width and depth of kind's body, and its height, blocks. */
 float creature_half(int kind);
 float creature_height(int kind);
+
+/* The fastest kind falls, blocks a second: CREATURE_FALL_MAX, a chicken
+ * CREATURE_CHICKEN_FALL_MAX (row 6-01h). */
+float creature_fall_max(int kind);
 
 /* No animals; no chunk has made any. */
 void creatures_init(Creatures *cs);
@@ -187,7 +195,8 @@ enum { CREATURE_HIT_NONE, CREATURE_HIT_HURT, CREATURE_HIT_KILLED };
 int creature_hit(Creatures *cs, int i, int damage, float dx, float dz);
 
 /* What a dead one of kind drops (ITEM_RAW_PORK for a pig, ITEM_RAW_BEEF
- * for a cow, ITEM_RAW_MUTTON for a sheep; BLOCK_AIR for
+ * for a cow, ITEM_RAW_MUTTON for a sheep, ITEM_RAW_CHICKEN for a chicken;
+ * BLOCK_AIR for
  * a kind there is not), and how many: 1 to CREATURE_MEAT_MAX, from roll
  * (any number: its random numbers). */
 int creature_meat(int kind);

@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdbool.h>
 
 #include "blocktex_internal.h"
@@ -5,7 +6,7 @@
 /* Row 6-01's food icons (item.h), drawn in code like the tiles: never on a
  * block, see-through round them (alpha 0) like the apple and the items.
  * Raw pork (row 6-01d), cooked pork (6-01e), raw and cooked beef (6-01f),
- * raw and cooked mutton (6-01g). */
+ * raw and cooked mutton (6-01g), raw and cooked chicken (6-01h). */
 
 #define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
 
@@ -78,6 +79,42 @@ static uint32_t mutton(int x, int y, bool cooked)
     return CLEAR;
 }
 
+/* How far (px, py) is from the segment a..b, and where along it (0 at a,
+ * 1 at b) the nearest point is. */
+static float seg_dist(float px, float py, float ax, float ay, float bx, float by, float *t)
+{
+    float ux = bx - ax, uy = by - ay, s = ((px - ax) * ux + (py - ay) * uy) / (ux * ux + uy * uy);
+    float dx, dy;
+
+    s = s < 0.0f ? 0.0f : s > 1.0f ? 1.0f : s;
+    dx = px - (ax + ux * s);
+    dy = py - (ay + uy * s);
+    *t = s;
+    return sqrtf(dx * dx + dy * dy);
+}
+
+/* Chicken (row 6-01h): a drumstick, its round meaty end at the upper
+ * right narrowing down to a cream bone at the lower left with two knobs
+ * on its end; pale pink raw, golden brown cooked, a darker edge. */
+static uint32_t drumstick(int x, int y, bool cooked)
+{
+    float px = (float)x + 0.5f, py = (float)y + 0.5f, t, k1, k2;
+    float dm = seg_dist(px, py, 10.5f, 5.5f, 6.0f, 10.0f, &t), r = 4.8f - 2.8f * t;
+    float db = seg_dist(px, py, 6.0f, 10.0f, 3.4f, 12.6f, &t);
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 627), 8);
+
+    k1 = (px - 2.2f) * (px - 2.2f) + (py - 12.2f) * (py - 12.2f);
+    k2 = (px - 3.8f) * (px - 3.8f) + (py - 13.8f) * (py - 13.8f);
+    if (dm <= r) {
+        if (dm > r - 1.0f)
+            return cooked ? rgb(148 + d, 84 + d, 34 + d) : rgb(218 + d / 2, 148 + d, 134 + d);
+        return cooked ? rgb(204 + d, 136 + d, 62 + d) : rgb(240 + d / 2, 180 + d, 164 + d);
+    }
+    if (db <= 1.0f || k1 <= 1.7f || k2 <= 1.7f)
+        return rgb(234 + d / 2, 226 + d / 2, 198 + d);
+    return CLEAR;
+}
+
 uint32_t blocktex_food_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -93,6 +130,10 @@ uint32_t blocktex_food_texel(int tile, int x, int y)
         return mutton(x, y, false);
     case TILE_COOKED_MUTTON:
         return mutton(x, y, true);
+    case TILE_RAW_CHICKEN: /* row 6-01h */
+        return drumstick(x, y, false);
+    case TILE_COOKED_CHICKEN:
+        return drumstick(x, y, true);
     default:
         return CLEAR;
     }

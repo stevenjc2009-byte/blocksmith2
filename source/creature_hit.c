@@ -13,6 +13,7 @@ int creature_health(int kind)
     case CREATURE_PIG: return CREATURE_PIG_HEALTH;
     case CREATURE_COW: return CREATURE_COW_HEALTH; /* row 6-01f */
     case CREATURE_SHEEP: return CREATURE_SHEEP_HEALTH; /* row 6-01g */
+    case CREATURE_CHICKEN: return CREATURE_CHICKEN_HEALTH; /* row 6-01h */
     default:           return 0;
     }
 }
@@ -104,6 +105,7 @@ int creature_meat(int kind)
     case CREATURE_PIG: return ITEM_RAW_PORK;
     case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
     case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: no wool (steve) */
+    case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h: no feathers (steve) */
     default:           return BLOCK_AIR;
     }
 }

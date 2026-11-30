@@ -323,6 +323,28 @@ static void test_creature_light(void)
     CHECK_EQ_INT(lit, 10);
 }
 
+/* Row 6-01h: a chicken flaps down no faster than CREATURE_CHICKEN_FALL_MAX
+ * and still lands; the others fall at the full speed. */
+static void test_chicken_fall(void)
+{
+    Creature *c;
+
+    CHECK_NEAR(creature_fall_max(CREATURE_CHICKEN), CREATURE_CHICKEN_FALL_MAX, 1e-6);
+    CHECK_NEAR(creature_fall_max(CREATURE_PIG), CREATURE_FALL_MAX, 1e-6);
+    CHECK_NEAR(creature_fall_max(CREATURE_SHEEP), CREATURE_FALL_MAX, 1e-6);
+    floor_world(0u, BLOCK_STONE);
+    c = pig_at(0.5f, 21.0f, 0.5f);
+    c->kind = CREATURE_CHICKEN;
+    run(1.0f);
+    CHECK_EQ_INT(c->y < 20.0f && c->y > 21.0f - CREATURE_CHICKEN_FALL_MAX - 0.05f, 1); /* slowly */
+    CHECK_EQ_INT(c->vy >= -CREATURE_CHICKEN_FALL_MAX - 1e-5f, 1);
+    run(5.0f);
+    CHECK_NEAR(c->y, 11.0f, 1e-5); /* landed */
+    c = pig_at(0.5f, 21.0f, 0.5f); /* a pig the same second falls far */
+    run(1.0f);
+    CHECK_NEAR(c->y, 11.0f, 1e-5);
+}
+
 void test_creature(void)
 {
     test_group_rule();
@@ -330,5 +352,6 @@ void test_creature(void)
     test_made_once();
     test_room();
     test_fall();
+    test_chicken_fall();
     test_creature_light();
 }

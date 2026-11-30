@@ -79,6 +79,7 @@ static void test_damage(void)
     CHECK_EQ_INT(creature_health(CREATURE_PIG), 10);
     CHECK_EQ_INT(creature_health(CREATURE_COW), 10); /* row 6-01f */
     CHECK_EQ_INT(creature_health(CREATURE_SHEEP), 8); /* row 6-01g */
+    CHECK_EQ_INT(creature_health(CREATURE_CHICKEN), 4); /* row 6-01h */
     CHECK_EQ_INT(creature_health(99), 0);
     CHECK_EQ_INT(creature_damage(BLOCK_AIR), CREATURE_HAND_DAMAGE);
     CHECK_EQ_INT(creature_damage(BLOCK_DIRT), CREATURE_HAND_DAMAGE);
@@ -130,6 +131,7 @@ static void test_meat(void)
     CHECK_EQ_INT(creature_meat(CREATURE_PIG), ITEM_RAW_PORK);
     CHECK_EQ_INT(creature_meat(CREATURE_COW), ITEM_RAW_BEEF); /* row 6-01f */
     CHECK_EQ_INT(creature_meat(CREATURE_SHEEP), ITEM_RAW_MUTTON); /* row 6-01g */
+    CHECK_EQ_INT(creature_meat(CREATURE_CHICKEN), ITEM_RAW_CHICKEN); /* row 6-01h */
     CHECK_EQ_INT(creature_meat(99), BLOCK_AIR);
     for (r = 0; r < 3000; r++) {
         int n = creature_meat_count(r * 7919u);

@@ -17,11 +17,16 @@
  * front with its face, two horns on the head. CREATURE_COW_PARTS boxes.
  *
  * A sheep (row 6-01g): a thick woolly body on four thin legs, a head in
- * front with its face. CREATURE_SHEEP_PARTS boxes. */
+ * front with its face. CREATURE_SHEEP_PARTS boxes.
+ *
+ * A chicken (row 6-01h): a small body with a wing on each side, a head
+ * with its face, a beak and a wattle in front, two thin legs.
+ * CREATURE_CHICKEN_PARTS boxes. */
 
 #define CREATURE_PIG_PARTS 7
 #define CREATURE_COW_PARTS 8
 #define CREATURE_SHEEP_PARTS 6
+#define CREATURE_CHICKEN_PARTS 8
 #define CREATURE_PARTS_MAX 8 /* the most boxes any animal has */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 

@@ -207,6 +207,7 @@ void test_blocktex(void)
             tile_of(i) != TILE_BED_ICON && tile_of(i) != TILE_RAW_PORK &&
             tile_of(i) != TILE_COOKED_PORK && tile_of(i) != TILE_RAW_BEEF && tile_of(i) != TILE_COOKED_BEEF &&
             tile_of(i) != TILE_RAW_MUTTON && tile_of(i) != TILE_COOKED_MUTTON &&
+            tile_of(i) != TILE_RAW_CHICKEN && tile_of(i) != TILE_COOKED_CHICKEN &&
             (s_atlas[i] & 0xFF) != 0xFF)
             bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) and cooked (6-01e), beef (6-01f) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);
@@ -259,7 +260,7 @@ void test_blocktex(void)
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
     CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles */
     CHECK_EQ_INT(BLOCKTEX_PER_ROW, 16);
-    CHECK_EQ_INT(TILE_COUNT, 96); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d), cooked pork (6-01e), cow skin/face/leg/horn and raw/cooked beef (6-01f), sheep wool/face/leg and raw/cooked mutton (6-01g) */
+    CHECK_EQ_INT(TILE_COUNT, 102); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d), cooked pork (6-01e), cow skin/face/leg/horn and raw/cooked beef (6-01f), sheep wool/face/leg and raw/cooked mutton (6-01g), chicken feather/face/beak/wattle and raw/cooked chicken (6-01h) */
     for (t = TILE_SNOW; t < TILE_COUNT; t++) {
         int x, y, check = 0;
 

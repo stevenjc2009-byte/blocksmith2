@@ -281,6 +281,57 @@ static void test_sheep(void)
     CHECK_EQ_INT(bottom, BLOCKTEX_TILE); /* a dark hoof */
 }
 
+/* Row 6-01h: a chicken is its own eight boxes, small, its beak the
+ * frontmost part; its tiles are solid, the feathers white, the beak
+ * yellow-orange and the wattle red. */
+static void test_chicken(void)
+{
+    Creature c = pig(2.5f, 15.0f, -3.5f, 0.0f, 0.5f);
+    int n, i, out = 0, clear = 0, white = 0, yellow = 0, red = 0, k, x, y;
+    float lo_y = 100.0f, hi_y = -100.0f, m[3], beak[3];
+    static const int k_tiles[4] = { TILE_CHICKEN_FEATHER, TILE_CHICKEN_FACE, TILE_CHICKEN_BEAK,
+                                    TILE_CHICKEN_WATTLE };
+
+    c.kind = CREATURE_CHICKEN;
+    n = creature_mesh(s_v, &c);
+    CHECK_EQ_INT(n, CREATURE_CHICKEN_PARTS * MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(CREATURE_CHICKEN_PARTS <= CREATURE_PARTS_MAX, 1);
+    for (i = 0; i < n; i++) {
+        lo_y = s_v[i].y < lo_y ? s_v[i].y : lo_y;
+        hi_y = s_v[i].y > hi_y ? s_v[i].y : hi_y;
+        out += fabsf(s_v[i].x - c.x) > 0.4f || fabsf(s_v[i].z - c.z) > creature_half(CREATURE_CHICKEN);
+    }
+    CHECK_EQ_INT(out, 0);
+    CHECK_NEAR(lo_y, 15.0f, 1e-5);
+    CHECK_EQ_INT(hi_y > 15.5f && hi_y <= 15.0f + creature_height(CREATURE_CHICKEN) + 1e-5f, 1);
+    CHECK_EQ_INT(creature_height(CREATURE_CHICKEN) < creature_height(CREATURE_PIG), 1); /* the smallest */
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_CHICKEN_FACE, m), MESH_FACE_VERTS);
+    CHECK_EQ_INT(m[0] > c.x + 0.25f && fabsf(m[2] - c.z) < 1e-4f, 1);
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_CHICKEN_WATTLE, m), MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_CHICKEN_BEAK, beak), 3 * MESH_BLOCK_VERTS); /* the beak and two legs */
+    for (i = 0, x = 0; i < n; i++)
+        x += s_v[i].x > c.x + 0.375f; /* only the beak reaches the front */
+    CHECK_EQ_INT(x > 0, 1);
+
+    blocktex_build(s_atlas);
+    for (k = 0; k < 4; k++)
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            for (x = 0; x < BLOCKTEX_TILE; x++)
+                clear += chan(texel(k_tiles[k], x, y), 3) != 0xFF;
+    CHECK_EQ_INT(clear, 0);
+    for (y = 0; y < BLOCKTEX_TILE; y++)
+        for (x = 0; x < BLOCKTEX_TILE; x++) {
+            uint32_t b = texel(TILE_CHICKEN_BEAK, x, y), w = texel(TILE_CHICKEN_WATTLE, x, y);
+
+            white += sum3(texel(TILE_CHICKEN_FEATHER, x, y)) > 600;
+            yellow += chan(b, 0) > 190 && chan(b, 1) > 110 && chan(b, 2) < 90;
+            red += chan(w, 0) > chan(w, 1) + 120 && chan(w, 0) > chan(w, 2) + 120;
+        }
+    CHECK_EQ_INT(white > 200, 1);
+    CHECK_EQ_INT(yellow, BLOCKTEX_TILE * BLOCKTEX_TILE);
+    CHECK_EQ_INT(red, BLOCKTEX_TILE * BLOCKTEX_TILE);
+}
+
 static void test_creature_build(void)
 {
     Camera cam;
@@ -317,5 +368,6 @@ void test_creature_mesh(void)
     test_pig_tiles();
     test_cow();
     test_sheep();
+    test_chicken();
     test_creature_build();
 }

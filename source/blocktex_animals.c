@@ -154,6 +154,49 @@ static uint32_t sheep_leg(int x, int y)
     return rgb(196 + d, 176 + d, 150 + d);
 }
 
+/* Row 6-01h's chicken. Feathers: white, faint grey feather edges in rows
+ * offset like scales. */
+static uint32_t chicken_feather(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 631), 5);
+
+    if (y % 4 == 3 && (x + (y / 4) * 2) % 4 != 0)
+        return rgb(206 + d, 204 + d, 198 + d);
+    return rgb(242 + d / 2, 240 + d / 2, 234 + d / 2);
+}
+
+/* The face: white, a red comb in the top two rows' middle, eyes. */
+static uint32_t chicken_face(int x, int y)
+{
+    if (y < 2 && x >= 5 && x <= 10)
+        return rgb(206, 36, 32);
+    if (y == 6 || y == 7) {
+        if (x == 4 || x == 11)
+            return rgb(24, 20, 22);
+        if (x == 3 || x == 12)
+            return rgb(200, 196, 190);
+    }
+    return chicken_feather(x, y);
+}
+
+/* The beak (and legs): yellow-orange, darker in the bottom rows. */
+static uint32_t chicken_beak(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 632), 6);
+
+    if (y >= 12)
+        return rgb(204 + d, 134 + d, 30 + d);
+    return rgb(240 + d / 2, 178 + d, 46 + d);
+}
+
+/* The wattle: red. */
+static uint32_t chicken_wattle(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 633), 8);
+
+    return rgb(196 + d, 30 + d, 30 + d);
+}
+
 uint32_t blocktex_animal_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -164,6 +207,10 @@ uint32_t blocktex_animal_texel(int tile, int x, int y)
     case TILE_SHEEP_WOOL: return sheep_wool(x, y); /* row 6-01g */
     case TILE_SHEEP_FACE: return sheep_face(x, y);
     case TILE_SHEEP_LEG:  return sheep_leg(x, y);
+    case TILE_CHICKEN_FEATHER: return chicken_feather(x, y); /* row 6-01h */
+    case TILE_CHICKEN_FACE:    return chicken_face(x, y);
+    case TILE_CHICKEN_BEAK:    return chicken_beak(x, y);
+    case TILE_CHICKEN_WATTLE:  return chicken_wattle(x, y);
     case TILE_PIG_FACE:  return pig_face(x, y);
     case TILE_PIG_SNOUT: return pig_snout(x, y);
     case TILE_PIG_LEG:   return pig_leg(x, y);

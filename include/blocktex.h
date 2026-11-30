@@ -152,6 +152,13 @@ enum {
     TILE_SHEEP_WOOL,
     TILE_SHEEP_FACE,
     TILE_SHEEP_LEG,
+    /* Row 6-01h's chicken: white feathers, its face (white, eyes, a red
+     * comb on top), its beak (yellow-orange, its legs too) and its red
+     * wattle. */
+    TILE_CHICKEN_FEATHER,
+    TILE_CHICKEN_FACE,
+    TILE_CHICKEN_BEAK,
+    TILE_CHICKEN_WATTLE,
     /* Row 6-01d's food (blocktex_food.c), an item's icon, see-through
      * round it: raw pork, a pink cut with a pale rind and fat streaks. */
     TILE_RAW_PORK,
@@ -160,6 +167,8 @@ enum {
     TILE_COOKED_BEEF,
     TILE_RAW_MUTTON,  /* row 6-01g: a chop with a bone */
     TILE_COOKED_MUTTON,
+    TILE_RAW_CHICKEN, /* row 6-01h: a drumstick */
+    TILE_COOKED_CHICKEN,
     TILE_COUNT
 };
 

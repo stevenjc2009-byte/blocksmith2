@@ -12,8 +12,9 @@
 #define STEP_MAX 0.2f  /* blocks one may move in one go, so none passes through a block */
 #define EPS 0.001f
 
-static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f }; /* pig, cow (row 6-01f), sheep (6-01g) */
-static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f };
+/* pig, cow (row 6-01f), sheep (6-01g), chicken (6-01h) */
+static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f };
+static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f };
 
 float creature_half(int kind)
 {
@@ -23,6 +24,11 @@ float creature_half(int kind)
 float creature_height(int kind)
 {
     return kind >= 0 && kind < CREATURE_KINDS ? k_height[kind] : 1.0f;
+}
+
+float creature_fall_max(int kind)
+{
+    return kind == CREATURE_CHICKEN ? CREATURE_CHICKEN_FALL_MAX : CREATURE_FALL_MAX;
 }
 
 void creatures_init(Creatures *cs)
@@ -65,7 +71,7 @@ static void move(Creature *c, const World *w, float dt)
     float nx, nz, ny;
 
     c->vy -= CREATURE_GRAVITY * dt;
-    c->vy = c->vy < -CREATURE_FALL_MAX ? -CREATURE_FALL_MAX : c->vy;
+    c->vy = c->vy < -creature_fall_max(c->kind) ? -creature_fall_max(c->kind) : c->vy;
     nx = c->x + c->vx * dt;
     if (creature_hits(c, w, nx, c->y, c->z))
         c->vx = 0.0f;

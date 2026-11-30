@@ -64,6 +64,27 @@ static const Part k_sheep[CREATURE_SHEEP_PARTS] = {
     { { 0.08f, 0.00f, 0.10f }, { 0.26f, 0.45f, 0.28f }, SHEEP_LEG_TILES },
 };
 
+#define FEATHER TILE_CHICKEN_FEATHER
+#define BEAK TILE_CHICKEN_BEAK
+#define ALL_FEATHER { FEATHER, FEATHER, FEATHER, FEATHER, FEATHER, FEATHER }
+#define ALL_BEAK { BEAK, BEAK, BEAK, BEAK, BEAK, BEAK }
+
+/* A chicken (row 6-01h): a small body on two thin legs, a wing on each
+ * side, a head at its front with a beak and a red wattle under it. */
+static const Part k_chicken[CREATURE_CHICKEN_PARTS] = {
+    { { -0.22f, 0.25f, -0.17f }, { 0.12f, 0.55f, 0.17f }, ALL_FEATHER },
+    { { 0.08f, 0.45f, -0.11f }, { 0.30f, 0.70f, 0.11f },
+      { TILE_CHICKEN_FACE, FEATHER, FEATHER, FEATHER, FEATHER, FEATHER } },
+    { { 0.30f, 0.56f, -0.06f }, { 0.38f, 0.62f, 0.06f }, ALL_BEAK },
+    { { 0.30f, 0.47f, -0.03f }, { 0.34f, 0.56f, 0.03f },
+      { TILE_CHICKEN_WATTLE, TILE_CHICKEN_WATTLE, TILE_CHICKEN_WATTLE, TILE_CHICKEN_WATTLE,
+        TILE_CHICKEN_WATTLE, TILE_CHICKEN_WATTLE } },
+    { { -0.18f, 0.30f, -0.23f }, { 0.08f, 0.50f, -0.17f }, ALL_FEATHER },
+    { { -0.18f, 0.30f, 0.17f }, { 0.08f, 0.50f, 0.23f }, ALL_FEATHER },
+    { { -0.06f, 0.00f, -0.10f }, { 0.00f, 0.25f, -0.04f }, ALL_BEAK },
+    { { -0.06f, 0.00f, 0.04f }, { 0.00f, 0.25f, 0.10f }, ALL_BEAK },
+};
+
 /* Each kind's boxes, and how many. */
 static const struct {
     const Part *part;
@@ -72,6 +93,7 @@ static const struct {
     { k_pig, CREATURE_PIG_PARTS },
     { k_cow, CREATURE_COW_PARTS },
     { k_sheep, CREATURE_SHEEP_PARTS },
+    { k_chicken, CREATURE_CHICKEN_PARTS },
 };
 
 /* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and
