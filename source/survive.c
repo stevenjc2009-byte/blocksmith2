@@ -3,6 +3,8 @@
 #include "bed.h"
 #include "block.h"
 #include "chunk.h"
+#include "creature.h"
+#include "creature_mesh.h"
 #include "dropped.h"
 #include "furnace.h"
 #include "gpu.h"
@@ -16,6 +18,8 @@
 
 static Dropped s_dropped;
 static Mine s_mine;
+static Creatures s_creatures; /* row 6-01: the animals */
+static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
  * on first use (as hand.c's bits): with no memory nothing is drawn, but
@@ -32,6 +36,7 @@ static void start(void)
         return;
     dropped_init(&s_dropped);
     mine_init(&s_mine);
+    creatures_init(&s_creatures);
     s_started = true;
 }
 
@@ -124,6 +129,9 @@ void survive_step(const SurviveParts *sp, float dt)
     furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
+    creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
+    creatures_think(&s_creatures, sp->world, dt);
+    creatures_step(&s_creatures, sp->world, dt);
     if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))
         dropped_pickup(&s_dropped, sp->hotbar, sp->bag, sp->player->x, sp->player->y,
                        sp->player->z);
@@ -173,6 +181,15 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     int n;
 
     start();
+    if (!s_animal_verts)
+        s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
+    if (s_animal_verts) {
+        n = creatures_build(&s_creatures, sp->cam, s_animal_verts);
+        if (n > 0) {
+            GSPGPU_FlushDataCache(s_animal_verts, n * sizeof *s_animal_verts);
+            gpu_draw(s_animal_verts, n, mvp);
+        }
+    }
     if (!s_verts)
         s_verts = linearAlloc((DROPPED_VERTS_MAX + MESH_BLOCK_VERTS) * sizeof *s_verts);
     if (!s_verts)
@@ -191,4 +208,13 @@ void survive_exit(void)
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;
+    if (s_animal_verts)
+        linearFree(s_animal_verts);
+    s_animal_verts = NULL;
+}
+
+Creatures *survive_animals(void)
+{
+    start(); /* so a world's animals read in are not cleared after */
+    return &s_creatures;
 }

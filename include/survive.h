@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "chest.h"
 #include "craft.h"
+#include "creature.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "mat4.h"
@@ -66,5 +67,9 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp);
 
 /* Free the drops' and cracks' vertex memory. */
 void survive_exit(void);
+
+/* The world's animals (row 6-01), for loading and saving them
+ * (savebg.h): read into before play starts, packed at each save. */
+Creatures *survive_animals(void);
 
 #endif

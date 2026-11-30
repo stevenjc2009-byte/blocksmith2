@@ -14,6 +14,7 @@
 #include "block.h"
 #include "save.h"
 #include "save_boxes.h"
+#include "save_creatures.h"
 #include "save_io.h"
 #include "save_job.h"
 #include "test.h"
@@ -29,6 +30,7 @@
 #define FILE_CAP (SAVE_CHUNK_FILE_MAX + 64)
 
 static World s_w;
+static Creatures s_cs; /* row 6-01: its animals */
 static SaveWorld s_sw;
 static Chunk s_before;
 static unsigned char s_fa[FILE_CAP], s_fb[FILE_CAP];
@@ -144,6 +146,25 @@ static void make_world(const char *root)
         b->block[2] = BLOCK_STONE;
         b->count[2] = 12;
     }
+    creatures_init(&s_cs); /* row 6-01: a pig, and chunk (1, 0) made */
+    s_cs.c[0].live = true;
+    s_cs.c[0].x = 20.5f;
+    s_cs.c[0].y = 9.0f;
+    s_cs.c[0].z = 3.5f;
+    s_cs.c[0].think = 1.5f;
+    s_cs.c[0].rng = 4242u;
+    s_cs.regions = 1;
+    s_cs.region[0].made[0] = 2;
+}
+
+/* creatures.dat as a save writes it (row 6-01), for the save on the spot. */
+static int creatures_write(void)
+{
+    static uint8_t buf[SAVE_CREATURES_MAX];
+    char path[SAVE_PATH_MAX];
+    size_t n = save_creatures_pack(&s_cs, buf);
+
+    return save_join(path, s_sw.dir, "creatures.dat") && save_write_file(path, buf, n);
 }
 
 /* boxes.dat as a save writes it (row 5-09), for the save on the spot. */
@@ -164,7 +185,7 @@ static bool ends_with(const char *s, const char *end)
 }
 
 /* A job writes the same files a save on the spot does, in the order chunks,
- * boxes.dat (row 5-09), world.dat, settings.dat; a chunk changed after the
+ * boxes.dat (row 5-09), creatures.dat (row 6-01), world.dat, settings.dat; a chunk changed after the
  * take stays changed and
  * its file holds it as it was at the take. */
 static void test_job_matches_save(void)
@@ -180,17 +201,19 @@ static void test_job_matches_save(void)
     CHECK_EQ_INT(world_save_changed(&s_w), 0);
     CHECK_EQ_INT(save_world_write(&s_sw, &info), 1);
     CHECK_EQ_INT(boxes_write(), 1);
+    CHECK_EQ_INT(creatures_write(), 1);
     CHECK_EQ_INT(save_settings_write(ROOT_A, &set), 1);
     snprintf(da, sizeof da, "%s", s_sw.dir);
     save_world_close(&s_sw);
 
     make_world(ROOT_B);
-    save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
-    CHECK_EQ_INT(j.n, 6);
+    save_job_take(&j, &s_w, &s_cs, &s_sw, &info, ROOT_B, &set);
+    CHECK_EQ_INT(j.n, 7);
     CHECK_EQ_INT(j.failed, 0);
-    for (i = 0; i < j.n - 3; i++)
+    for (i = 0; i < j.n - 4; i++)
         CHECK_EQ_INT(j.file[i].chunk, 1);
-    CHECK_EQ_INT(ends_with(j.file[j.n - 3].path, "/boxes.dat"), 1);
+    CHECK_EQ_INT(ends_with(j.file[j.n - 4].path, "/boxes.dat"), 1);
+    CHECK_EQ_INT(ends_with(j.file[j.n - 3].path, "/creatures.dat"), 1);
     CHECK_EQ_INT(ends_with(j.file[j.n - 2].path, "/world.dat"), 1);
     CHECK_EQ_INT(ends_with(j.file[j.n - 1].path, "/settings.dat"), 1);
     CHECK_EQ_INT(save_set_has(&s_sw.saved, 2, 1), 1); /* noted at the take */
@@ -207,7 +230,14 @@ static void test_job_matches_save(void)
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 2, 1), 0);
     snprintf(db, sizeof db, "%s", s_sw.dir);
-    CHECK_EQ_INT(same_files(da, db), 5); /* 3 chunks, boxes.dat and world.dat */
+    CHECK_EQ_INT(same_files(da, db), 6); /* 3 chunks, boxes.dat, creatures.dat and world.dat */
+    {
+        static Creatures got;
+
+        CHECK_EQ_INT(save_creatures_read(&s_sw, &got), 1);
+        CHECK_EQ_INT(creatures_live(&got) == 1 && got.c[0].x == 20.5f && got.c[0].rng == 4242u, 1);
+        CHECK_EQ_INT(creatures_made(&got, 1, 0) && !creatures_made(&got, 0, 0), 1);
+    }
     {
         static Boxes got;
         Box *b;
@@ -243,8 +273,8 @@ static void test_job_write_fails(void)
 
     make_info(&info);
     make_world(ROOT_B);
-    save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
-    CHECK_EQ_INT(j.n, 6);
+    save_job_take(&j, &s_w, &s_cs, &s_sw, &info, ROOT_B, &set);
+    CHECK_EQ_INT(j.n, 7);
     for (i = 0; i < j.n; i++)
         if (j.file[i].chunk) {
             snprintf(j.file[i].path, sizeof j.file[i].path, "%s/gone/x%dz%d.chk", ROOT_B,
@@ -258,7 +288,8 @@ static void test_job_write_fails(void)
     world_load(&s_w, 2 + WORLD_SLOTS, 1);
     CHECK_EQ_INT(save_job_run(&j), 0);
     CHECK_EQ_INT(j.failed, 3);
-    CHECK_EQ_INT(j.file[3].written && j.file[4].written && j.file[5].written, 1); /* boxes.dat, world.dat, settings.dat */
+    CHECK_EQ_INT(j.file[3].written && j.file[4].written && j.file[5].written && j.file[6].written,
+                 1); /* boxes.dat, creatures.dat, world.dat, settings.dat */
     CHECK_EQ_INT(save_job_end(&j, &s_w), 0);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 1, 0), 1);
@@ -282,7 +313,7 @@ static void test_job_no_folder(void)
     save_world_close(&s_sw);
     world_set_store(&s_w, NULL);
     remove(ROOT_B "/settings.dat");
-    save_job_take(&j, &s_w, NULL, &info, ROOT_B, &set);
+    save_job_take(&j, &s_w, &s_cs, NULL, &info, ROOT_B, &set);
     CHECK_EQ_INT(j.n, 1);
     CHECK_EQ_INT(j.failed, 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
@@ -293,7 +324,7 @@ static void test_job_no_folder(void)
 
     memset(longroot, 'a', sizeof longroot - 1);
     longroot[sizeof longroot - 1] = '\0';
-    save_job_take(&j, &s_w, NULL, &info, longroot, &set);
+    save_job_take(&j, &s_w, &s_cs, NULL, &info, longroot, &set);
     CHECK_EQ_INT(j.n, 0);
     CHECK_EQ_INT(j.failed, 2);
     CHECK_EQ_INT(save_job_run(&j), 0);
@@ -365,7 +396,28 @@ static void test_job_store(void)
     save_set_free(&set);
 }
 
-/* Every chunk slot changed at once: the job holds them all and the three
+/* No animals given (cs NULL): no creatures.dat, the rest as before. */
+static void test_job_no_animals(void)
+{
+    static SaveJob j;
+    SaveInfo info;
+    SaveSettings set = { 3, 1 };
+    char path[SAVE_PATH_MAX];
+    int i;
+
+    make_info(&info);
+    make_world(ROOT_B);
+    save_job_take(&j, &s_w, NULL, &s_sw, &info, ROOT_B, &set);
+    CHECK_EQ_INT(j.n == 6 && j.failed == 0, 1);
+    for (i = 0; i < j.n; i++)
+        CHECK_EQ_INT(ends_with(j.file[i].path, "/creatures.dat"), 0);
+    CHECK_EQ_INT(save_job_run(&j), 1);
+    CHECK_EQ_INT(save_job_end(&j, &s_w), 1);
+    CHECK_EQ_INT(save_join(path, s_sw.dir, "creatures.dat") && read_all(path, s_fa) == -1, 1);
+    save_world_close(&s_sw);
+}
+
+/* Every chunk slot changed at once: the job holds them all and the four
  * files after them, nothing dropped (SAVE_JOB_FILES). */
 static void test_job_full(void)
 {
@@ -381,8 +433,8 @@ static void test_job_full(void)
             world_load(&s_w, cx, cz);
             world_set(&s_w, cx * CHUNK_SIZE + 1, WORLD_HEIGHT - 1, cz * CHUNK_SIZE + 1, BLOCK_STONE);
         }
-    save_job_take(&j, &s_w, &s_sw, &info, ROOT_B, &set);
-    CHECK_EQ_INT(j.n == WORLD_SLOTS * WORLD_SLOTS + 3 && j.failed == 0, 1);
+    save_job_take(&j, &s_w, &s_cs, &s_sw, &info, ROOT_B, &set);
+    CHECK_EQ_INT(j.n == WORLD_SLOTS * WORLD_SLOTS + 4 && j.failed == 0, 1);
     CHECK_EQ_INT(ends_with(j.file[j.n - 1].path, "/settings.dat"), 1);
     save_job_end(&j, &s_w);
     save_world_close(&s_sw);
@@ -393,6 +445,7 @@ void test_save_job(void)
     test_job_matches_save();
     test_job_write_fails();
     test_job_no_folder();
+    test_job_no_animals();
     test_job_store();
     test_job_full();
     wipe(ROOT_A);

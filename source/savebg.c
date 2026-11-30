@@ -1,5 +1,6 @@
 #include "bgjob.h"
 #include "save_boxes.h"
+#include "save_creatures.h"
 #include "save_job.h"
 #include "savebg.h"
 
@@ -14,18 +15,20 @@ static int run_job(void *arg)
     return save_job_run(arg);
 }
 
-void savebg_init(World *w, SaveWorld *sw)
+void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
 {
     save_job_store_init(&s_hz, &sw->store, &sw->saved, bgjob_wait);
     world_set_store(w, &s_hz.store);
     save_boxes_read(sw, &w->boxes); /* row 5-09: none in a new world, or one saved before */
+    save_creatures_read(sw, cs);    /* row 6-01: likewise */
 }
 
-bool savebg_start(World *w, SaveWorld *sw, const SaveInfo *info, const SaveSettings *s)
+bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
+                  const SaveSettings *s)
 {
     if (bgjob_started())
         return false;
-    save_job_take(&s_job, w, sw, info, SAVE_ROOT, s);
+    save_job_take(&s_job, w, cs, sw, info, SAVE_ROOT, s);
     s_mine = bgjob_start(run_job, &s_job);
     return s_mine;
 }
@@ -41,7 +44,8 @@ bool savebg_poll(World *w, bool *ok)
     return true;
 }
 
-bool savebg_now(World *w, SaveWorld *sw, const SaveInfo *info, const SaveSettings *s)
+bool savebg_now(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
+                const SaveSettings *s)
 {
     bool ok;
 
@@ -49,7 +53,7 @@ bool savebg_now(World *w, SaveWorld *sw, const SaveInfo *info, const SaveSetting
         bgjob_wait();
         savebg_poll(w, &ok); /* this save writes what that one could not */
     }
-    save_job_take(&s_job, w, sw, info, SAVE_ROOT, s);
+    save_job_take(&s_job, w, cs, sw, info, SAVE_ROOT, s);
     save_job_run(&s_job);
     return save_job_end(&s_job, w);
 }

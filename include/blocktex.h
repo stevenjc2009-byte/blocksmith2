@@ -133,6 +133,13 @@ enum {
     TILE_BED_TOP_HEAD,
     TILE_BED_SIDE,
     TILE_BED_ICON,
+    /* Row 6-01's animals (blocktex_animals.c), wholly solid: the pig's pink
+     * skin, its face (two eyes), its snout (two nostrils), and a leg with a
+     * dark hoof along the tile's bottom rows. */
+    TILE_PIG_SKIN,
+    TILE_PIG_FACE,
+    TILE_PIG_SNOUT,
+    TILE_PIG_LEG,
     TILE_COUNT
 };
 

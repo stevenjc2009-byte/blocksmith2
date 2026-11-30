@@ -34,6 +34,11 @@ static uint32_t door_texel(int tile, int x, int y)
     return s_atlas[(row + y) * BLOCKTEX_SIZE + col + x];
 }
 
+static int door_red(int tile, int x, int y)
+{
+    return (int)(door_texel(tile, x, y) >> 24);
+}
+
 static void door_ids(void)
 {
     int b, n = 0, i;
@@ -103,6 +108,21 @@ static void door_tile(void)
     CHECK_EQ_INT(door_texel(TILE_DOOR_ICON, 13, 4) & 0xFF, 0);
     CHECK_EQ_INT(door_texel(TILE_DOOR_ICON, 9, 8), door_texel(TILE_DOOR_LOW, 10, 0)); /* half size */
     CHECK_EQ_INT(door_texel(TILE_DOOR_ICON, 6, 3) & 0xFF, 0); /* a window */
+    /* Red alone tells them apart: a plain board is 178-190, a line where
+     * two meet 164-176, the frame 156-168. */
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 7, 8) >= 178, 1);   /* a plain board */
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 5, 8) <= 176, 1);   /* the lines */
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 10, 8) <= 176, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 5, 10) <= 176, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 10, 10) <= 176, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 0, 8) <= 168, 1);   /* the frame: sides */
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 15, 8) <= 168, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 7, 15) <= 168, 1);  /* the low one's bottom */
+    CHECK_EQ_INT(door_red(TILE_DOOR_LOW, 7, 0) >= 178, 1);   /* but not its top */
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 0, 10) <= 168, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 15, 10) <= 168, 1);
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 7, 0) <= 168, 1);   /* the top one's top */
+    CHECK_EQ_INT(door_red(TILE_DOOR_TOP, 7, 15) >= 178, 1);  /* but not its bottom */
 }
 
 /* Which way one triangle of a face looks: the sign of its normal on axis. */

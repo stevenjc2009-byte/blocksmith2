@@ -62,6 +62,10 @@ int main(void)
     test_bed_sleep();
     test_sneak();
     test_craft_page();
+    test_creature();
+    test_creature_mesh();
+    test_creature_walk();
+    test_save_creatures();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

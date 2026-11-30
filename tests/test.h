@@ -176,6 +176,10 @@ void test_bed_use(void);       /* row 5-10: placing, breaking and walking onto a
 void test_bed_sleep(void);     /* row 5-10: sleeping, the bed spawn, world.dat version 9 */
 void test_sneak(void);         /* row 5-11: sneaking: slow, the eye lower, never off an edge */
 void test_craft_page(void);    /* row 5-10: the recipe list's second page */
+void test_creature(void);      /* row 6-01: animals made with the land, falling, light */
+void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are drawn */
+void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
+void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

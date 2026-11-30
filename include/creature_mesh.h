@@ -1,0 +1,36 @@
+#ifndef CREATURE_MESH_H
+#define CREATURE_MESH_H
+
+#include "camera.h"
+#include "creature.h"
+#include "mesh.h"
+
+/* What an animal looks like (row 6-01): boxes, each face a whole tile of
+ * its own (blocktex_animals.c), shaded by the way it faces in the animal's
+ * own frame as a block's faces are, all with its cell's torch light.
+ *
+ * A pig, front along +x before it is turned by its yaw, its feet's middle
+ * at the origin: a body, a head in front with the face tile on its front,
+ * a snout on that, and four legs. CREATURE_PIG_PARTS boxes. */
+
+#define CREATURE_PIG_PARTS 7
+#define CREATURE_VERTS_MAX (CREATURE_PIG_PARTS * MESH_BLOCK_VERTS) /* the most one animal needs */
+
+/* Only the CREATURE_DRAWN_MAX nearest to the camera are drawn, within
+ * CREATURE_DRAW_RANGE blocks of it and not more than CREATURE_DRAW_BEHIND
+ * blocks behind it. */
+#define CREATURE_DRAWN_MAX 24
+#define CREATURE_DRAW_RANGE 40.0f
+#define CREATURE_DRAW_BEHIND 2.0f
+#define CREATURES_VERTS_MAX (CREATURE_DRAWN_MAX * CREATURE_VERTS_MAX)
+
+/* One animal's boxes, turned by its yaw, at its place. Returns the number
+ * of vertices written (CREATURE_PIG_PARTS * MESH_BLOCK_VERTS for a pig),
+ * 0 for a kind with no look. */
+int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
+
+/* The animals to draw (see above), nearest first. Returns the number of
+ * vertices written. */
+int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREATURES_VERTS_MAX]);
+
+#endif

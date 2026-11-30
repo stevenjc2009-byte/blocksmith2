@@ -143,7 +143,8 @@ static bool save_game(const PlayParts *pp, bool bg)
 
     playsave_gather(pp, s_world.seed, &info);
     s_kept.view = s_settings.view;
-    return bg ? savebg_start(&s_world, sw, &info, &s_kept) : savebg_now(&s_world, sw, &info, &s_kept);
+    return bg ? savebg_start(&s_world, survive_animals(), sw, &info, &s_kept)
+              : savebg_now(&s_world, survive_animals(), sw, &info, &s_kept);
 }
 
 /* Show how a save went, for SAVEUI_MSG_MS. */
@@ -238,7 +239,7 @@ int main(void)
     water_flow_init(&s_flow);
     water_flow_attach(&s_flow, &s_world); /* before any chunk loads */
     if (s_saving)
-        savebg_init(&s_world, &s_save);
+        savebg_init(&s_world, survive_animals(), &s_save);
     if (cont) {
         pcx = block_to_chunk((int)floorf(info.x));
         pcz = block_to_chunk((int)floorf(info.z));

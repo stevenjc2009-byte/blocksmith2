@@ -1,0 +1,107 @@
+#include <math.h>
+
+#include "block.h"
+#include "blocktex.h"
+#include "creature_mesh.h"
+
+/* What an animal looks like (row 6-01, creature_mesh.h). */
+
+/* One box of an animal, in blocks, front along +x, its feet's middle at
+ * the origin: low and high corners, and the tile on each face (FACE_*). */
+typedef struct {
+    float lo[3], hi[3];
+    unsigned char tile[FACE_COUNT];
+} Part;
+
+#define SKIN TILE_PIG_SKIN
+#define LEG TILE_PIG_LEG
+#define LEG_TILES { LEG, LEG, SKIN, LEG, LEG, LEG }
+
+/* A pig: a long body on four short legs, a square head at its front, a
+ * snout on the head. Its middle (between -0.69 and +0.69 along x) is over
+ * its feet. */
+static const Part k_pig[CREATURE_PIG_PARTS] = {
+    { { -0.69f, 0.30f, -0.30f }, { 0.17f, 0.80f, 0.30f }, { SKIN, SKIN, SKIN, SKIN, SKIN, SKIN } },
+    { { 0.17f, 0.40f, -0.25f }, { 0.62f, 0.85f, 0.25f }, { TILE_PIG_FACE, SKIN, SKIN, SKIN, SKIN, SKIN } },
+    { { 0.62f, 0.48f, -0.12f }, { 0.69f, 0.64f, 0.12f }, { TILE_PIG_SNOUT, SKIN, SKIN, SKIN, SKIN, SKIN } },
+    { { -0.64f, 0.00f, -0.27f }, { -0.44f, 0.30f, -0.07f }, LEG_TILES },
+    { { -0.64f, 0.00f, 0.07f }, { -0.44f, 0.30f, 0.27f }, LEG_TILES },
+    { { -0.08f, 0.00f, -0.27f }, { 0.12f, 0.30f, -0.07f }, LEG_TILES },
+    { { -0.08f, 0.00f, 0.07f }, { 0.12f, 0.30f, 0.27f }, LEG_TILES },
+};
+
+/* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and
+ * 0 2 3 (mesh.h's order: bottom-left, bottom-right, top-right, top-left). */
+static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
+
+/* Box p turned by (cs, sn) about the feet's middle at (x, y, z). Returns
+ * MESH_BLOCK_VERTS. */
+static int box(MeshVertex *out, const Part *p, float x, float y, float z, float cs, float sn, float t)
+{
+    int face, i, k;
+
+    for (face = 0; face < FACE_COUNT; face++) {
+        float uv[4];
+
+        blocktex_tile_uv(p->tile[face], uv);
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            int c = k_order[i];
+            const signed char *o = mesh_face_corner(face, c);
+            MeshVertex *v = &out[face * MESH_FACE_VERTS + i];
+            float q[3];
+
+            for (k = 0; k < 3; k++)
+                q[k] = o[k] ? p->hi[k] : p->lo[k];
+            v->x = x + q[0] * cs - q[2] * sn;
+            v->y = y + q[1];
+            v->z = z + q[0] * sn + q[2] * cs;
+            v->u = (c == 1 || c == 2) ? uv[2] : uv[0];
+            v->v = (c >= 2) ? uv[3] : uv[1];
+            v->r = v->g = v->b = mesh_face_shade(face);
+            v->t = t;
+        }
+    }
+    return MESH_BLOCK_VERTS;
+}
+
+int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
+{
+    float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t;
+    int k, n = 0;
+
+    if (c->kind != CREATURE_PIG)
+        return 0;
+    for (k = 0; k < CREATURE_PIG_PARTS; k++)
+        n += box(out + n, &k_pig[k], c->x, c->y, c->z, cs, sn, t);
+    return n;
+}
+
+int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREATURES_VERTS_MAX])
+{
+    int pick[CREATURE_DRAWN_MAX], picked = 0, k, j, n = 0;
+    float dist[CREATURE_DRAWN_MAX], f[3];
+
+    camera_forward(cam, f);
+    for (k = 0; k < CREATURE_MAX; k++) {
+        const Creature *c = &cs->c[k];
+        float dx = c->x - cam->x, dy = c->y - cam->y, dz = c->z - cam->z;
+        float d = dx * dx + dy * dy + dz * dz;
+
+        if (!c->live || d > CREATURE_DRAW_RANGE * CREATURE_DRAW_RANGE ||
+            dx * f[0] + dy * f[1] + dz * f[2] < -CREATURE_DRAW_BEHIND)
+            continue;
+        if (picked == CREATURE_DRAWN_MAX && d >= dist[picked - 1])
+            continue;
+        /* Into the nearest-first list, the farthest falling off a full one. */
+        j = picked < CREATURE_DRAWN_MAX ? picked++ : picked - 1;
+        for (; j > 0 && dist[j - 1] > d; j--) {
+            dist[j] = dist[j - 1];
+            pick[j] = pick[j - 1];
+        }
+        dist[j] = d;
+        pick[j] = k;
+    }
+    for (k = 0; k < picked; k++)
+        n += creature_mesh(out + n, &cs->c[pick[k]]);
+    return n;
+}

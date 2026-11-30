@@ -1,5 +1,6 @@
 #include "save.h"
 #include "save_boxes.h"
+#include "save_creatures.h"
 #include "save_io.h"
 
 #include <dirent.h>
@@ -12,6 +13,8 @@
 /* Every file copied goes through here, one at a time (a chunk file is the
  * biggest there is). */
 static uint8_t s_copy[SAVE_CHUNK_FILE_MAX];
+_Static_assert(SAVE_BOXES_MAX <= SAVE_CHUNK_FILE_MAX && SAVE_CREATURES_MAX <= SAVE_CHUNK_FILE_MAX,
+               "every file fits s_copy");
 
 static uint32_t get32(const uint8_t *p)
 {
@@ -43,6 +46,8 @@ static bool whole(const uint8_t *buf, long n, void *arg)
         return n == SAVE_NAME_SIZE && save_name_unpack(buf, word);
     if (strcmp(name, "boxes.dat") == 0) /* row 5-09 */
         return save_boxes_ok(buf, n);
+    if (strcmp(name, "creatures.dat") == 0) /* row 6-01 */
+        return save_creatures_ok(buf, n);
     return save_chunk_name_parse(name, &cx, &cz) && n >= SAVE_CHUNK_HEAD + 4 &&
            sealed(buf, n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
            (int32_t)get32(buf + 12) == cz && get32(buf + 16) == (uint32_t)(n - SAVE_CHUNK_HEAD - 4);
@@ -100,6 +105,7 @@ static bool copy_files(const char *from, const char *to)
         if (n > 4 && strcmp(name + n - 4, ".tmp") == 0)
             continue;
         if (strcmp(name, "name.dat") == 0 || strcmp(name, "boxes.dat") == 0 ||
+            strcmp(name, "creatures.dat") == 0 ||
             save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
     }
