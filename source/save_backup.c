@@ -1,23 +1,28 @@
 #include "save.h"
 #include "save_boxes.h"
 #include "save_creatures.h"
+#include "save_map.h"
 #include "save_signs.h"
+#include "save_stats.h"
 #include "save_vehicles.h"
 #include "save_io.h"
 
 #include <dirent.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* World backups (roadmap row 2-07, save.h): a world's files copied to its
  * backup folder, and back. */
 
 /* Every file copied goes through here, one at a time (a chunk file is the
- * biggest there is). */
+ * biggest there is, but for map.dat, which gets a buffer of its own while it
+ * is copied). */
 static uint8_t s_copy[SAVE_CHUNK_FILE_MAX];
 _Static_assert(SAVE_BOXES_MAX <= SAVE_CHUNK_FILE_MAX && SAVE_CREATURES_MAX <= SAVE_CHUNK_FILE_MAX &&
                    SAVE_SIGNS_MAX <= SAVE_CHUNK_FILE_MAX,
                "every file fits s_copy");
+_Static_assert(SAVE_STATS_SIZE <= SAVE_CHUNK_FILE_MAX, "stats.dat fits s_copy");
 
 static uint32_t get32(const uint8_t *p)
 {
@@ -55,6 +60,10 @@ static bool whole(const uint8_t *buf, long n, void *arg)
         return save_vehicles_ok(buf, n);
     if (strcmp(name, "signs.dat") == 0) /* row 7-10 */
         return save_signs_ok(buf, n);
+    if (strcmp(name, "map.dat") == 0) /* row 7-04 */
+        return save_map_ok(buf, n);
+    if (strcmp(name, "stats.dat") == 0) /* row 7-06 */
+        return save_stats_ok(buf, n);
     return save_chunk_name_parse(name, &cx, &cz) && n >= SAVE_CHUNK_HEAD + 4 &&
            sealed(buf, n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
            (int32_t)get32(buf + 12) == cz && get32(buf + 16) == (uint32_t)(n - SAVE_CHUNK_HEAD - 4);
@@ -75,12 +84,24 @@ static bool exists(const char *path)
 static bool copy_file(const char *from, const char *to, const char *name)
 {
     char src[SAVE_PATH_MAX], dst[SAVE_PATH_MAX];
+    uint8_t *buf = s_copy;
+    size_t cap = sizeof s_copy;
     long n;
+    bool ok;
 
     if (!save_join(src, from, name) || !save_join(dst, to, name))
         return false;
-    n = save_read_file(src, s_copy, sizeof s_copy, whole, (void *)name);
-    return n < 0 || save_write_file(dst, s_copy, (size_t)n);
+    if (strcmp(name, "map.dat") == 0) { /* row 7-04: up to SAVE_MAP_MAX, more than a chunk */
+        cap = SAVE_MAP_MAX;
+        buf = malloc(cap);
+        if (buf == NULL)
+            return false;
+    }
+    n = save_read_file(src, buf, cap, whole, (void *)name);
+    ok = n < 0 || save_write_file(dst, buf, (size_t)n);
+    if (buf != s_copy)
+        free(buf);
+    return ok;
 }
 
 /* Copy from's name.dat and chunk files to to (world.dat is the caller's,
@@ -113,7 +134,8 @@ static bool copy_files(const char *from, const char *to)
             continue;
         if (strcmp(name, "name.dat") == 0 || strcmp(name, "boxes.dat") == 0 ||
             strcmp(name, "creatures.dat") == 0 || strcmp(name, "vehicles.dat") == 0 ||
-            strcmp(name, "signs.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
+            strcmp(name, "signs.dat") == 0 || strcmp(name, "map.dat") == 0 ||
+            strcmp(name, "stats.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
     }
     closedir(d);

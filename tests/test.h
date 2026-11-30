@@ -123,6 +123,7 @@ void test_worldlist_draw(void); /* test_worldlist_draw.c, called by test_worldli
 void test_worldlist_ask(void); /* test_worldlist_ask.c, called by test_worldlist_draw() */
 void test_lidsave(void);
 void test_save_backup(void);
+void test_backup_more(void);
 void test_ao(void);
 void test_sky(void);
 void test_light(void);

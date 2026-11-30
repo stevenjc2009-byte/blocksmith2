@@ -118,6 +118,7 @@ int main(void)
     test_worldlist();
     test_lidsave();
     test_save_backup();
+    test_backup_more();
     test_ao();
     test_sky();
     test_light();
