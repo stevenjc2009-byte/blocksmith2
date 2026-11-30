@@ -15,8 +15,15 @@
  * Each frame: gpu_frame_begin(), any number of gpu_draw(), gpu_frame_end(). */
 
 /* Call after gfxInitDefault(). Returns false if memory or the shader
- * could not be set up; call gpu_exit() either way. */
+ * could not be set up; call gpu_exit() either way. The block texture is
+ * blank until gpu_upload_atlas(). */
 bool gpu_init(void);
+
+/* Row 7-12: the block picture (blocktex.h's layout, BLOCKTEX_SIZE square,
+ * 0xRRGGBBAA, row by row from the top) to the GPU, in place of the last
+ * (texpack_glue.h). Only between frames: after gpu_frame_end(), whose
+ * wait leaves the GPU idle. */
+void gpu_upload_atlas(const uint32_t *flat);
 
 /* Start a new frame's command list. */
 void gpu_frame_begin(void);

@@ -4,6 +4,7 @@
 #include "n3ds.h"
 #include "sneak.h"
 #include "sound.h"
+#include "texpack_glue.h"
 #include "walk.h"
 
 /* keymap.h's own copy of the key bits must be libctru's. */
@@ -68,8 +69,9 @@ void read_settings(Settings *s)
         hidTouchRead(&touch);
         settings_touch(s, touch.px, touch.py);
     }
-    if (s->controls || s->stats_page) { /* rows 7-03 and 7-06: a page up over the list */
+    if (s->controls || s->stats_page || s->pack_page) { /* rows 7-03, 7-06, 7-12: a page up */
         settings_key(s, down);
+        texpack_glue_poll(s); /* row 7-12: a pack used, or the template asked for */
         return;
     }
     if (down & KEY_DUP)

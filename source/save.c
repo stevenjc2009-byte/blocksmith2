@@ -7,6 +7,7 @@
 
 #include "block.h"
 #include "keymap.h"
+#include "texpack.h"
 #include "sky.h"
 #include "save_internal.h"
 #include "stream.h"
@@ -79,17 +80,27 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
-/* row 7-13; 4 (row 7-08) had 8 buttons and the camera, 3 (7-03) 7 buttons, 2 none, 1 view and last */
-#define SETTINGS_VERSION 5u
+/* row 7-12; 5 (row 7-13) had no texture pack, 4 (row 7-08) 8 buttons and
+ * the camera, 3 (7-03) 7 buttons, 2 none, 1 view and last */
+#define SETTINGS_VERSION 6u
 #define SETTINGS_CAMERA_AT 25 /* the camera view (row 7-08), where version 4 kept it too */
 #define SETTINGS_SPEED_AT 26  /* NEW 3DS SPEED (row 7-13) */
 #define SETTINGS_KEYS2_AT 27  /* the buttons of the actions past SAVE_KEY_ACTIONS_V4 */
+#define SETTINGS_PACK_AT 29   /* the texture pack's name, SAVE_PACK_MAX bytes (row 7-12) */
 _Static_assert(SETTINGS_CAMERA_AT == 17 + SAVE_KEY_ACTIONS_V4, "version 4's camera byte");
-_Static_assert(SETTINGS_KEYS2_AT + SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4 + 4 == SAVE_SETTINGS_SIZE,
+_Static_assert(SETTINGS_PACK_AT == SETTINGS_KEYS2_AT + SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4,
+               "the pack's name follows version 5's bytes");
+_Static_assert(SETTINGS_PACK_AT + 4 == SAVE_SETTINGS_SIZE_V5, "version 5 is version 6 without the pack");
+_Static_assert(SETTINGS_PACK_AT + SAVE_PACK_MAX + 4 == SAVE_SETTINGS_SIZE,
                "settings.dat ends with its CRC");
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
 {
+    /* A pack name that would not be read back (no end, or a character
+     * texpack_name_valid() turns down) is written as the game's own, so a
+     * SaveSettings whose pack was never set still makes a file that reads. */
+    bool named = memchr(s->pack, '\0', sizeof s->pack) != NULL && texpack_name_valid(s->pack);
+
     out[8] = (uint8_t)s->view;
     put32(out + 9, (uint32_t)s->last);
     out[13] = (uint8_t)s->music;
@@ -101,7 +112,24 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     out[SETTINGS_SPEED_AT] = s->speed ? 1 : 0;
     memcpy(out + SETTINGS_KEYS2_AT, s->keys + SAVE_KEY_ACTIONS_V4,
            SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4);
+    memset(out + SETTINGS_PACK_AT, 0, SAVE_PACK_MAX);
+    if (named)
+        memcpy(out + SETTINGS_PACK_AT, s->pack, strlen(s->pack));
     seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
+}
+
+/* Row 7-12: a version 6 file's pack name, then nothing but zeros, into
+ * pack; false for a name texpack_name_valid() turns down. */
+static bool unpack_pack(const uint8_t *in, char pack[SAVE_PACK_MAX + 1])
+{
+    size_t i;
+
+    memcpy(pack, in + SETTINGS_PACK_AT, SAVE_PACK_MAX);
+    pack[SAVE_PACK_MAX] = '\0';
+    for (i = strlen(pack); i < SAVE_PACK_MAX; i++)
+        if (in[SETTINGS_PACK_AT + i] != 0)
+            return false;
+    return pack[0] == '\0' || texpack_name_valid(pack);
 }
 
 bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
@@ -110,16 +138,21 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     bool v2 = n == SAVE_SETTINGS_SIZE_V2 && sealed_as(in, n, "BS2S", 2u);
     bool v3 = n == SAVE_SETTINGS_SIZE_V3 && sealed_as(in, n, "BS2S", 3u);
     bool v4 = n == SAVE_SETTINGS_SIZE_V4 && sealed_as(in, n, "BS2S", 4u);
-    bool v5 = n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION);
+    bool v5 = n == SAVE_SETTINGS_SIZE_V5 && sealed_as(in, n, "BS2S", 5u);
+    bool v6 = n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION);
+    bool v56 = v5 || v6; /* every action's button, the camera and the speed */
+    char pack[SAVE_PACK_MAX + 1] = ""; /* the game's own before version 6 */
     uint32_t last;
     KeyMap keys;
 
-    if (!v1 && !v2 && !v3 && !v4 && !v5)
+    if (!v1 && !v2 && !v3 && !v4 && !v56)
+        return false;
+    if (v6 && !unpack_pack(in, pack))
         return false;
     keymap_default(&keys); /* a version 1 or 2 file's buttons: as out of the box */
-    if (v3 || v4 || v5) {
+    if (v3 || v4 || v56) {
         memcpy(keys.button, in + 17, v3 ? SAVE_KEY_ACTIONS_V3 : SAVE_KEY_ACTIONS_V4);
-        if (v5)
+        if (v56)
             memcpy(keys.button + SAVE_KEY_ACTIONS_V4, in + SETTINGS_KEYS2_AT,
                    SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4);
         else { /* rows 7-08 and 7-13: the actions an older file did not know */
@@ -133,7 +166,7 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
         if (!keymap_valid(keys.button))
             return false;
     }
-    if (((v4 || v5) && in[SETTINGS_CAMERA_AT] >= SAVE_CAMERA_MODES) || (v5 && in[SETTINGS_SPEED_AT] > 1))
+    if (((v4 || v56) && in[SETTINGS_CAMERA_AT] >= SAVE_CAMERA_MODES) || (v56 && in[SETTINGS_SPEED_AT] > 1))
         return false;
     last = get32(in + 9);
     if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
@@ -149,8 +182,9 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->fps = v1 || (in[16] & 1) != 0;
     s->invert = !v1 && (in[16] & 2) != 0;
     memcpy(s->keys, keys.button, SAVE_KEY_ACTIONS);
-    s->camera = v4 || v5 ? in[SETTINGS_CAMERA_AT] : 0;
-    s->speed = !v5 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5 file says off */
+    s->camera = v4 || v56 ? in[SETTINGS_CAMERA_AT] : 0;
+    s->speed = !v56 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5 or 6 file says off */
+    memcpy(s->pack, pack, sizeof s->pack);
     return true;
 }
 

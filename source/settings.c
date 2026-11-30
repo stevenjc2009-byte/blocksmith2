@@ -29,6 +29,12 @@ void settings_init(Settings *s)
     s->waiting = false;
     s->stats = NULL;
     s->camera = 0; /* row 7-08: first person */
+    s->pack_page = false; /* row 7-12 */
+    s->pack[0] = '\0';
+    s->pack_status = TEXPACK_BUILTIN;
+    s->pack_ask = SETTINGS_PACK_NONE;
+    s->pack_row = 0;
+    s->pack_count = 0;
 }
 
 int settings_row_at(int y)
@@ -58,10 +64,10 @@ static bool flip(bool *v, int by)
     return true;
 }
 
-/* The controls or the stats page is up over the list. */
+/* The controls, stats or textures page is up over the list. */
 static bool paged(const Settings *s)
 {
-    return s->controls || s->stats_page;
+    return s->controls || s->stats_page || s->pack_page;
 }
 
 bool settings_step(Settings *s, int by)
@@ -98,6 +104,10 @@ bool settings_press(Settings *s)
 {
     if (paged(s))
         return false;
+    if (s->row == SETTINGS_TEXTURES) { /* row 7-12 */
+        settings_pack_open(s);
+        return false;
+    }
     if (s->row == SETTINGS_STATS) { /* row 7-06 */
         s->stats_page = true;
         s->goals = false; /* row 7-07: it opens on the stats */
@@ -120,6 +130,10 @@ bool settings_touch(Settings *s, int x, int y)
 
     if (s->controls)
         return settings_key_touch(s, x, y);
+    if (s->pack_page) { /* row 7-12 */
+        settings_pack_touch(s, x, y);
+        return false;
+    }
     if (s->stats_page) { /* row 7-06: a tap goes back; row 7-07: on the title, turns over */
         if (y < SETTINGS_STATS_Y0)
             s->goals = !s->goals;
@@ -130,7 +144,7 @@ bool settings_touch(Settings *s, int x, int y)
     if (r < 0)
         return false;
     s->row = r;
-    if (r == SETTINGS_CONTROLS || r == SETTINGS_STATS)
+    if (r >= SETTINGS_CONTROLS) /* CONTROLS, STATS and TEXTURES open a page */
         return settings_press(s);
     if (x < SETTINGS_LESS_X) /* its name: only chosen */
         return false;
@@ -147,6 +161,7 @@ void settings_toggle(Settings *s)
     s->controls = false;
     s->stats_page = false;
     s->goals = false;
+    s->pack_page = false;
     s->waiting = false;
 }
 
@@ -182,6 +197,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->speed = s->speed;
     memcpy(kept->keys, s->keys.button, sizeof kept->keys);
     kept->camera = s->camera; /* row 7-08 */
+    memcpy(kept->pack, s->pack, sizeof kept->pack);
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -197,6 +213,9 @@ void settings_take(Settings *s, const SaveSettings *kept)
         memcpy(s->keys.button, kept->keys, sizeof kept->keys);
     if (kept->camera >= 0 && kept->camera < SAVE_CAMERA_MODES) /* row 7-08 */
         s->camera = kept->camera;
+    if (memchr(kept->pack, '\0', sizeof kept->pack) != NULL &&
+        (kept->pack[0] == '\0' || texpack_name_valid(kept->pack)))
+        memcpy(s->pack, kept->pack, sizeof s->pack); /* row 7-12 */
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

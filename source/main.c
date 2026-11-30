@@ -35,6 +35,7 @@
 #include "use.h"
 #include "view.h"
 #include "terrain.h"
+#include "texpack_glue.h"
 #include "walk.h"
 #include "water_flow.h"
 #include "weather.h"
@@ -184,7 +185,6 @@ int main(void)
     int world = 0, pcx = 0, pcz = 0, sx = 0, sz = 0;
 
     gfxInitDefault();
-    blocktex_build(s_atlas);
     hotbar_init(&hotbar);
     bag_init(&s_bag);
     craft_init(&s_craft);
@@ -198,7 +198,7 @@ int main(void)
     if (save_settings_read(SAVE_ROOT, &s_kept))
         settings_take(&s_settings, &s_kept);
     settings_live(&s_settings); /* the volumes and NEW 3DS SPEED (row 7-13) */
-    if (!gpu_init()) {
+    if (!gpu_init() || !texpack_glue_start(s_atlas, &s_settings)) { /* row 7-12: s_atlas */
         gpu_exit();
         gfxExit();
         return 1;

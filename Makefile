@@ -77,7 +77,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/stats.c source/save_stats.c \
 			source/achieve.c source/save_achieve.c source/achieve_draw.c \
 			source/sign.c source/save_signs.c source/sign_mesh.c source/blocktex_sign.c \
-			source/camview.c source/figure.c source/skin.c
+			source/camview.c source/figure.c source/skin.c \
+			source/inflate.c source/png.c source/png_write.c source/texpack.c source/settings_pack.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

@@ -224,6 +224,11 @@ void test_camview(void);       /* row 7-08: the three camera views */
 void test_figure(void);        /* row 7-08: the player figure and its skin */
 void test_light_sky(void);    /* overnight 11-30: sky light */
 void test_moon(void);         /* overnight 11-30: the moon's phases and night light */
+void test_inflate(void);       /* row 7-12: unpacking zlib data */
+void test_png(void);           /* row 7-12: reading PNG pictures */
+void test_png_bad(void);       /* row 7-12: PNGs turned down, and the writer */
+void test_texpack(void);       /* row 7-12: texture packs from the SD card */
+void test_pack_page(void);     /* row 7-12: the textures page, settings.dat v4 */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

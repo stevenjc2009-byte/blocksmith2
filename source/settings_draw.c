@@ -4,7 +4,8 @@
 #include "font.h"
 #include "framebuffer.h"
 
-/* Drawing the settings screen and its controls page (settings.h). */
+/* Drawing the settings screen and its controls, stats and textures pages
+ * (settings.h). */
 
 #define TEXT_SCALE 2
 #define BOX_GREY 84 /* the arrow boxes */
@@ -15,7 +16,7 @@
 
 static const char *const NAMES[SETTINGS_ROWS] = {
     "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "NEW 3DS SPEED",
-    "CONTROLS", "STATS",
+    "CONTROLS", "STATS", "TEXTURES",
 };
 
 /* The controls page's line of the buttons that never move (row 7-03). */
@@ -82,7 +83,7 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
             font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, NAMES[r], TEXT_SCALE, NAME_GREY,
                            NAME_GREY, NAME_GREY);
         }
-        if (r < SETTINGS_CONTROLS) { /* CONTROLS and STATS open a page */
+        if (r < SETTINGS_CONTROLS) { /* CONTROLS, STATS and TEXTURES open a page */
             arrow(buf, w, h, SETTINGS_LESS_X, y0, -1);
             arrow(buf, w, h, SETTINGS_MORE_X, y0, 1);
         }
@@ -153,6 +154,37 @@ static void stats_page(unsigned char *buf, int w, int h, const Settings *s)
             HINT_GREY); /* row 7-07: R turns the page over */
 }
 
+/* Row 7-12: BUILT-IN, each pack, MAKE TEMPLATE, the chosen row gold on
+ * its band and ON by the pack in use; what the last try did under them. */
+static void pack_page(unsigned char *buf, int w, int h, const Settings *s)
+{
+    char text[TEXPACK_NAME_SIZE];
+    int r;
+
+    centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "TEXTURES", 255, 255, 255);
+    for (r = 0; r < settings_pack_rows(s); r++) {
+        int y0 = SETTINGS_PACK_Y0 + r * SETTINGS_PACK_H;
+        int ty = y0 + (SETTINGS_PACK_H - FONT_H * TEXT_SCALE) / 2;
+        unsigned char nr = NAME_GREY, ng = NAME_GREY, nb = NAME_GREY;
+
+        if (r == s->pack_row) {
+            rect(buf, w, h, 0, y0, w, SETTINGS_PACK_H, SETTINGS_ROW_R, SETTINGS_ROW_G,
+                 SETTINGS_ROW_B);
+            nr = SETTINGS_GOLD_R;
+            ng = SETTINGS_GOLD_G;
+            nb = SETTINGS_GOLD_B;
+        }
+        settings_pack_row_text(s, r, text);
+        font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, text, TEXT_SCALE, nr, ng, nb);
+        if (settings_pack_in_use(s, r))
+            font_draw_bgr8(buf, w, h, SETTINGS_PACK_ON_X - font_text_width("ON", TEXT_SCALE), ty,
+                           "ON", TEXT_SCALE, 255, 255, 255);
+    }
+    centred(buf, w, h, w / 2, SETTINGS_PACK_STATUS_Y, texpack_status_text(s->pack_status), 255,
+            255, 255);
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "A USE  B BACK", HINT_GREY, HINT_GREY, HINT_GREY);
+}
+
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
 {
     fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
@@ -162,6 +194,8 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
         achieve_page_draw_bgr8(buf, w, h, s->stats != NULL ? achieve_live() : NULL);
     else if (s->stats_page)
         stats_page(buf, w, h, s);
+    else if (s->pack_page)
+        pack_page(buf, w, h, s);
     else
         list(buf, w, h, s);
 }

@@ -86,6 +86,11 @@ int main(void)
     test_n3ds_save();
     test_vehicle_mesh();
     test_save_vehicles();
+    test_inflate();
+    test_png();
+    test_png_bad();
+    test_texpack();
+    test_pack_page();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

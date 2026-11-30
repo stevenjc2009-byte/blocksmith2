@@ -8,9 +8,10 @@
 #include "settings.h"
 #include "test.h"
 
-/* Row 7-13: settings.dat version 5 (version 4's bytes, row 7-08's camera
- * in 24 and 25, then NEW 3DS SPEED in byte 26, PREVIOUS SLOT and NEXT
- * SLOT's buttons in 27 and 28), older files still read, and the NEW 3DS
+/* Row 7-13: settings.dat's version 5 bytes (version 4's, row 7-08's
+ * camera in 24 and 25, then NEW 3DS SPEED in byte 26, PREVIOUS SLOT and
+ * NEXT SLOT's buttons in 27 and 28), kept as they are in version 6 (row
+ * 7-12's pack name after them); older files still read, and the NEW 3DS
  * SPEED row's picture on an old 3DS and a New one. */
 
 static void fill(SaveSettings *s)
@@ -36,7 +37,7 @@ static int with(const SaveSettings *in, int at, int v, SaveSettings *out)
 
     save_settings_pack(in, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 6u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, out);
 }
 
@@ -45,11 +46,12 @@ static void test_v5(void)
     SaveSettings in, out;
     uint8_t buf[SAVE_SETTINGS_SIZE];
 
-    CHECK_EQ_INT(SAVE_SETTINGS_SIZE, 33);
+    CHECK_EQ_INT(SAVE_SETTINGS_SIZE_V5, 33);
+    CHECK_EQ_INT(SAVE_SETTINGS_SIZE, 49);
     fill(&in);
     memset(buf, 0xEE, sizeof buf);
     save_settings_pack(&in, buf);
-    CHECK_EQ_INT(memcmp(buf, "BS2S", 4) == 0 && buf[4] == 5 && buf[5] == 0, 1);
+    CHECK_EQ_INT(memcmp(buf, "BS2S", 4) == 0 && buf[4] == 6 && buf[5] == 0, 1);
     CHECK_EQ_INT(buf[17 + KEYMAP_CAMERA] == KEYMAP_DUP && buf[25] == 0, 1); /* row 7-08's */
     CHECK_EQ_INT(buf[26], 1);
     CHECK_EQ_INT(buf[27] == KEYMAP_ZL && buf[28] == KEYMAP_ZR, 1);
@@ -111,8 +113,28 @@ static void test_v5(void)
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 6u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 7u); /* no version 7 yet */
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE_V5, "BS2S", 6u); /* a 33-byte version 6 */
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V5, &out), 0);
+    /* A version 5 file (row 7-13, 33 bytes): the same bytes, no pack name,
+     * so the game's own textures. */
+    in.keys[KEYMAP_SLOT_NEXT] = KEYMAP_DRIGHT;
+    in.speed = false;
+    in.camera = 1;
+    strcpy(in.pack, "mine");
+    save_settings_pack(&in, buf);
+    seal_as(buf, SAVE_SETTINGS_SIZE_V5, "BS2S", 5u);
+    memset(&out, 0x55, sizeof out);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V5, &out), 1);
+    CHECK_EQ_INT(out.pack[0], '\0');
+    CHECK_EQ_INT(!out.speed && out.camera == 1 && out.last == 2, 1);
+    CHECK_EQ_INT(memcmp(out.keys, in.keys, sizeof in.keys), 0);
+    buf[26] = 2; /* its own checks still made */
+    seal_as(buf, SAVE_SETTINGS_SIZE_V5, "BS2S", 5u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V5, &out), 0);
 }
 
 /* A version 4 file (row 7-08, 30 bytes): eight buttons and the camera
@@ -141,6 +163,7 @@ static void test_v4(void)
     CHECK_EQ_INT(out.music == 7 && out.sound == 8 && out.look == SAVE_LOOK_MAX, 1);
     CHECK_EQ_INT(out.fps && !out.invert && out.speed, 1);
     CHECK_EQ_INT(out.camera, 2);
+    CHECK_EQ_INT(out.pack[0], '\0'); /* row 7-12: the game's own textures */
     CHECK_EQ_INT(memcmp(out.keys, keys, sizeof keys), 0);
     CHECK_EQ_INT(out.keys[KEYMAP_CAMERA], KEYMAP_DLEFT);
     CHECK_EQ_INT(out.keys[KEYMAP_SLOT_PREV] == KEYMAP_ZL && out.keys[KEYMAP_SLOT_NEXT] == KEYMAP_ZR,

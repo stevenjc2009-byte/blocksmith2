@@ -8,6 +8,7 @@
 #include "save.h"
 #include "stats.h"
 #include "stream.h"
+#include "texpack.h"
 
 /* The settings screen (roadmap rows 2-02 and 7-02). SELECT opens and
  * closes it on the bottom screen; while it is open the player stands still
@@ -28,12 +29,14 @@
  *                  buttons can be changed (row 7-03, below)
  *   STATS          opens a page of the open world's stats (row 7-06,
  *                  stats.h, below)
+ *   TEXTURES       opens a page of the texture packs on the SD card
+ *                  (row 7-12, texpack.h, below)
  *
  * Each row's value has an arrow box either side: the left one takes a
  * step down, the right one a step up (an ON/OFF row flips). A tap on a row
  * chooses it; the D-pad's up and down choose too, its left and right step
- * the chosen row, A flips an ON/OFF row or opens CONTROLS or STATS, B
- * shuts either page. The choices are kept on the SD card with the game's saves
+ * the chosen row, A flips an ON/OFF row or opens CONTROLS, STATS or
+ * TEXTURES, B shuts the page. The choices are kept on the SD card with the game's saves
  * (settings.dat, save.h). Pure C, no 3DS calls, so the PC tests run it.
  *
  * Bottom-screen points are as the touch screen reports them: x 0..319 from
@@ -48,7 +51,8 @@ enum {
     SETTINGS_INVERT,
     SETTINGS_SPEED, /* row 7-13 */
     SETTINGS_CONTROLS,
-    SETTINGS_STATS, /* row 7-06 */
+    SETTINGS_STATS,    /* row 7-06 */
+    SETTINGS_TEXTURES, /* row 7-12 */
     SETTINGS_ROWS
 };
 
@@ -60,7 +64,7 @@ enum {
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
 #define SETTINGS_ROW_Y0 30
-#define SETTINGS_ROW_H 20 /* row 7-13: 9 rows end at 210, above the hint */
+#define SETTINGS_ROW_H 18 /* rows 7-12 and 7-13: 10 rows end at 210, above the hint */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
@@ -91,6 +95,28 @@ enum {
 #define SETTINGS_STATS_VALUE_X 310
 #define SETTINGS_STATS_NONE_Y 112
 
+/* The textures page (row 7-12, settings_pack.c): BUILT-IN, each pack
+ * found (texpack_list(), at most TEXPACK_MAX), then MAKE TEMPLATE; row i
+ * takes y PACK_Y0 + i * PACK_H .. that + PACK_H - 1, ON ending at
+ * PACK_ON_X on the pack in use. Under them what the last try did
+ * (texpack_status_text()) at PACK_STATUS_Y, then the hint. D-pad Up and
+ * Down or a tap choose a row; A or the tap uses it (MAKE TEMPLATE writes
+ * the template); B or a tap off the rows shuts the page. Using a pack
+ * changes the blocks' look at once. */
+#define SETTINGS_PACK_Y0 28
+#define SETTINGS_PACK_H 17 /* 10 rows end at 197 */
+#define SETTINGS_PACK_ON_X 310
+#define SETTINGS_PACK_STATUS_Y 201
+
+/* What the textures page asks the game to do (Settings.pack_ask), done by
+ * settings_pack_apply() on the next frame. */
+enum {
+    SETTINGS_PACK_NONE,
+    SETTINGS_PACK_SCAN,     /* the page opened: look for packs again */
+    SETTINGS_PACK_USE,      /* use Settings.pack */
+    SETTINGS_PACK_TEMPLATE, /* write the template, then look again */
+};
+
 #define SETTINGS_BG_R 36
 #define SETTINGS_BG_G 40
 #define SETTINGS_BG_B 52
@@ -106,7 +132,8 @@ typedef struct {
     bool controls;  /* the controls page is up over it */
     bool stats_page; /* the stats page is up over it (row 7-06) */
     bool goals;      /* ...turned over to the achievements (row 7-07) */
-    int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_STATS */
+    bool pack_page; /* the textures page is up over it (row 7-12) */
+    int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_TEXTURES */
     int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
     int music;      /* 0 .. SETTINGS_VOLUME_MAX */
     int sound;      /* 0 .. SETTINGS_VOLUME_MAX */
@@ -120,13 +147,20 @@ typedef struct {
     bool waiting;   /* the chosen action waits for its new button */
     const Stats *stats; /* the open world's stats (row 7-06); NULL: no world */
     int camera;     /* row 7-08: the camera view, CAMVIEW_FIRST .. (camview.h) */
+    /* Row 7-12, the textures page. */
+    char pack[TEXPACK_NAME_SIZE]; /* the pack chosen, "" the game's own; kept */
+    int pack_status; /* what the last try did (TEXPACK_BUILTIN ..) */
+    int pack_ask;    /* SETTINGS_PACK_NONE .. */
+    int pack_row;    /* the page's chosen row, 0 .. settings_pack_rows() - 1 */
+    int pack_count;  /* packs found */
+    char packs[TEXPACK_MAX][TEXPACK_NAME_SIZE];
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
  * not inverted, NEW 3DS SPEED on (an old 3DS until settings_hardware()
  * says), the buttons as out of the box, no world's stats, first person
- * (row 7-08). */
+ * (row 7-08), the game's own textures, no packs found yet (row 7-12). */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */
@@ -134,8 +168,9 @@ int settings_row_at(int y);
 
 /* A touch beginning at (x, y). With the controls page up it is
  * settings_key_touch()'s; with the stats page up a tap on its title
- * turns it over (row 7-07) and one below shuts it. Otherwise
- * a row's arrow box steps it (down on the left, up on the right), its value flips an ON/OFF row, and CONTROLS or STATS opens its
+ * turns it over (row 7-07) and one below shuts it; with the textures page
+ * up it is settings_pack_touch()'s (row 7-12). Otherwise
+ * a row's arrow box steps it (down on the left, up on the right), its value flips an ON/OFF row, and CONTROLS, STATS or TEXTURES opens its
  * page; any of these chooses the row. True if a setting changed. */
 bool settings_touch(Settings *s, int x, int y);
 
@@ -149,7 +184,8 @@ bool settings_step(Settings *s, int by);
 void settings_move(Settings *s, int by);
 
 /* A: flips an ON/OFF row, opens the controls page on CONTROLS, the stats
- * page on STATS. Nothing while a page is up. True if a setting changed. */
+ * page on STATS, the textures page on TEXTURES. Nothing while a page is
+ * up. True if a setting changed. */
 bool settings_press(Settings *s);
 
 /* SELECT: open or close the screen; it always opens on the list (both
@@ -163,7 +199,8 @@ void settings_toggle(Settings *s);
  * the chosen action waiting or, on RESET ALL, puts every button back, and
  * B shuts the page. With the stats page up (row 7-06) B shuts that, R
  * turns it over to the achievements and back (row 7-07), and nothing else
- * happens. True if a button changed. */
+ * happens; with the textures page up (row 7-12) the keys are
+ * settings_pack_key()'s. True if a button changed. */
 bool settings_key(Settings *s, uint32_t down);
 
 /* A touch on the controls page: while an action waits it only stops the
@@ -174,6 +211,27 @@ bool settings_key_touch(Settings *s, int x, int y);
 
 /* The controls page's row at screen row y, or -1 for none. */
 int settings_key_row_at(int y);
+
+/* Row 7-12, the textures page (settings_pack.c). Its rows: BUILT-IN,
+ * the packs found, MAKE TEMPLATE. */
+int settings_pack_rows(const Settings *s);
+int settings_pack_row_at(const Settings *s, int y); /* -1 for none */
+/* Open the page on the pack in use (asking for a look for packs first). */
+void settings_pack_open(Settings *s);
+/* The page's buttons (key bits, keymap.h) and touches, as above. */
+void settings_pack_key(Settings *s, uint32_t down);
+void settings_pack_touch(Settings *s, int x, int y);
+/* Row r's words, capital letters, into text (TEXPACK_NAME_SIZE). */
+void settings_pack_row_text(const Settings *s, int r, char *text);
+/* Row r is the pack in use. */
+bool settings_pack_in_use(const Settings *s, int r);
+/* The packs under root into packs and pack_count. */
+void settings_pack_scan(Settings *s, const char *root);
+/* Do what pack_ask asks, with the packs under root, then ask nothing:
+ * look for packs again, build atlas (BLOCKTEX_SIZE square) with the chosen
+ * pack (texpack_build()), or write the template. pack_status says how it
+ * went. True if atlas changed and must go to the GPU again. */
+bool settings_pack_apply(Settings *s, const char *root, uint32_t *atlas);
 
 /* What the settings mean for the game. */
 float settings_look_deg(const Settings *s); /* degrees a second at full turn */
@@ -187,7 +245,7 @@ float settings_sound_gain(const Settings *s); /* 0 .. 1 */
 bool settings_hardware(Settings *s);
 
 /* Copy the settings into what settings.dat keeps (its last stays), and
- * back from it. */
+ * back from it (a pack name texpack_name_valid() turns down is not taken). */
 void settings_keep(const Settings *s, SaveSettings *kept);
 void settings_take(Settings *s, const SaveSettings *kept);
 
@@ -195,7 +253,7 @@ void settings_take(Settings *s, const SaveSettings *kept);
  * into text, which holds SETTINGS_TEXT characters. */
 void settings_value_text(const Settings *s, int r, char *text);
 
-/* Draw the settings screen (or the controls or stats page) over the whole of the
+/* Draw the settings screen (or the controls, stats or textures page) over the whole of the
  * bottom screen's picture: BGR8, w x h seen (320 x 240), kept the way
  * fb_put_bgr8() describes (settings_draw.c). */
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);

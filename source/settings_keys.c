@@ -28,6 +28,10 @@ static bool choose(Settings *s)
 
 bool settings_key(Settings *s, uint32_t down)
 {
+    if (s->pack_page) { /* row 7-12: the textures page's own */
+        settings_pack_key(s, down);
+        return false;
+    }
     if (s->stats_page) { /* row 7-06: B goes back to the list */
         if (down & KEYMAP_BIT_B)
             s->stats_page = false;

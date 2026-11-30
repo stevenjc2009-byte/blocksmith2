@@ -33,8 +33,10 @@ void read_walk(const Camera *cam, const Player *p, const World *w, float dt, boo
 void read_look(LookInput *in, u32 ignore);
 
 /* Row 7-02: the settings screen's keys and touches (settings.h) while it
- * is open: a touch beginning, the D-pad and A; on the controls page the
- * buttons pressed go to settings_key() (row 7-03). Then settings_live(). */
+ * is open: a touch beginning, the D-pad and A; on the controls, stats or
+ * textures page the buttons pressed go to settings_key() (rows 7-03, 7-06,
+ * 7-12), then what the textures page asks for is done
+ * (texpack_glue_poll()); otherwise settings_live() after the list's keys. */
 void read_settings(Settings *s);
 
 /* What the settings do outside the game's own reads: the volumes to the

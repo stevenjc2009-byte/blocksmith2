@@ -1,4 +1,4 @@
-#include <stdlib.h>
+#include <string.h>
 
 #include <3ds.h>
 
@@ -34,18 +34,13 @@ static u32 *s_depth_buf; /* VRAM bank B, depth 24 + stencil 8 */
 static u32 *s_cmd_buf;   /* linear memory */
 static u32 *s_tex;       /* linear memory, tiled RGBA8 block textures */
 
-static bool make_texture(void)
+void gpu_upload_atlas(const uint32_t *flat)
 {
-    u32 *flat = malloc(BLOCKTEX_SIZE * BLOCKTEX_SIZE * sizeof *flat);
-
-    if (!flat)
-        return false;
-    blocktex_build(flat);
+    if (!s_tex)
+        return;
     tex_swizzle(flat, s_tex, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
-    free(flat);
     water_anim_reset(); /* overnight 11-30: water: picture 0 again */
     GSPGPU_FlushDataCache(s_tex, BLOCKTEX_SIZE * BLOCKTEX_SIZE * sizeof *s_tex);
-    return true;
 }
 
 bool gpu_init(void)
@@ -58,8 +53,7 @@ bool gpu_init(void)
     s_tex = linearAlloc(BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4);
     if (!s_color_buf || !s_depth_buf || !s_cmd_buf || !s_tex)
         return false;
-    if (!make_texture())
-        return false;
+    memset(s_tex, 0, BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4); /* until gpu_upload_atlas() */
 
     s_dvlb = DVLB_ParseFile((u32 *)vshader_shbin, vshader_shbin_size);
     if (!s_dvlb)

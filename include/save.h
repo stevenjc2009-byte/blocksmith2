@@ -61,7 +61,8 @@
 #define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
 #define SAVE_INFO_SIZE_V2 50  /* world.dat saved before row 3-06 */
 #define SAVE_INFO_SIZE_V1 46  /* world.dat saved before row 3-02 */
-#define SAVE_SETTINGS_SIZE 33 /* settings.dat (version 5, row 7-13) */
+#define SAVE_SETTINGS_SIZE 49 /* settings.dat (version 6, row 7-12) */
+#define SAVE_SETTINGS_SIZE_V5 33 /* settings.dat saved before row 7-12 (row 7-13) */
 #define SAVE_SETTINGS_SIZE_V4 30 /* settings.dat saved before row 7-13 (row 7-08) */
 #define SAVE_SETTINGS_SIZE_V3 28 /* settings.dat saved before row 7-08 */
 #define SAVE_SETTINGS_SIZE_V2 21 /* settings.dat saved before row 7-03 */
@@ -101,6 +102,7 @@ typedef struct {
 #define SAVE_KEY_BUTTONS 12 /* buttons they can be given (row 7-13: ZL and ZR too) */
 #define SAVE_KEY_BUTTONS_V4 10 /* ...before row 7-13 */
 #define SAVE_CAMERA_MODES 3 /* row 7-08: first person, behind, in front (camview.h) */
+#define SAVE_PACK_MAX 16    /* a texture pack's name's most characters (row 7-12, texpack.h) */
 typedef struct {
     int view;          /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
     int last;          /* the world played last, 0 for none */
@@ -110,6 +112,7 @@ typedef struct {
     bool speed;        /* NEW 3DS SPEED (row 7-13, n3ds.h) */
     uint8_t keys[SAVE_KEY_ACTIONS]; /* each action's button (row 7-03, keymap.h) */
     int camera;        /* row 7-08: the camera view, 0 .. SAVE_CAMERA_MODES - 1 */
+    char pack[SAVE_PACK_MAX + 1];   /* the texture pack in use, "" for the game's own (row 7-12) */
 } SaveSettings;
 
 /* A set of chunk positions: which chunks of a world have a file. */
@@ -181,14 +184,18 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * version was read. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
-/* settings.dat: mark, version 5, view (byte 8), last world (9), music
+/* settings.dat: mark, version 6, view (byte 8), last world (9), music
  * (13), sounds (14), look speed (15), a byte of flags (16; 1: show fps, 2:
  * invert look), the first SAVE_KEY_ACTIONS_V4 actions' buttons (17 .. 24),
  * the camera view (25, row 7-08), NEW 3DS SPEED (26: 0 or 1, row 7-13),
  * the last two actions' buttons (27, 28: PREVIOUS SLOT and NEXT SLOT, row
- * 7-13), CRC (29 .. 32). Bytes 0 .. 25 are laid out as in version 4. */
+ * 7-13), the texture pack's name (29 .. 44, SAVE_PACK_MAX bytes, the rest
+ * '\0'; row 7-12; all '\0', the game's own, for a name that would not read
+ * back), CRC (45 .. 48). Bytes 0 .. 28 are laid out as in version 5. */
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
-/* in is n bytes: SAVE_SETTINGS_SIZE; SAVE_SETTINGS_SIZE_V4 for a file
+/* in is n bytes: SAVE_SETTINGS_SIZE; SAVE_SETTINGS_SIZE_V5 for a file
+ * from before row 7-12, whose texture pack is then the game's own (as it
+ * is for every older version); SAVE_SETTINGS_SIZE_V4 for one
  * from before row 7-13, whose NEW 3DS SPEED is then on and whose last two
  * actions' buttons are settled by keymap_settle() (its own buttons must be
  * among the SAVE_KEY_BUTTONS_V4 it knew); SAVE_SETTINGS_SIZE_V3
@@ -201,7 +208,8 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
  * if the size, mark, version or CRC is wrong, or a value is out of range
  * (the world number past SAVE_WORLDS_MAX, a flag past 3, the speed past 1,
  * a button past the last or two actions on one, a camera view past the
- * last). */
+ * last, a pack name texpack_name_valid() turns down or anything after its
+ * end). */
 bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s);
 
 /* name.dat: mark, version, the name in WORLDNAME_MAX bytes (the rest
