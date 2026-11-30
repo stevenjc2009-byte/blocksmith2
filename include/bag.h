@@ -33,9 +33,9 @@
 
 /* The tab: the SAVE button's size and grey, just left of it, "BAG" in white
  * in its middle; lighter while the bag is open. */
-#define BAG_TAB_W SAVEUI_WIDTH
+#define BAG_TAB_W 76 /* row 7-04: SAVE got narrower, BAG and BLOCKS did not */
 #define BAG_TAB_H SAVEUI_HEIGHT
-#define BAG_TAB_X (SAVEUI_X - 6 - BAG_TAB_W) /* 156 */
+#define BAG_TAB_X (SAVEUI_X - 6 - BAG_TAB_W) /* 172 */
 #define BAG_TAB_Y SAVEUI_Y
 #define BAG_OPEN_R 110
 #define BAG_OPEN_G 124

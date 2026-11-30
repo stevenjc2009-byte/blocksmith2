@@ -14,9 +14,9 @@
 
 /* The button, in the top-right corner (the frame counter has the top-left,
  * the hotbar the foot). "SAVE" in white in its middle. */
-#define SAVEUI_X 238
+#define SAVEUI_X 254 /* row 7-04: narrower, so MAP fits in the row */
 #define SAVEUI_Y 6
-#define SAVEUI_WIDTH 76
+#define SAVEUI_WIDTH 60
 #define SAVEUI_HEIGHT 28
 #define SAVEUI_R 64 /* the new-world screen's grey buttons (newworld.h) */
 #define SAVEUI_G 72

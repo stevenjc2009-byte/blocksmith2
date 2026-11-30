@@ -16,6 +16,7 @@
 #include "hotbar.h"
 #include "lidsave.h"
 #include "look.h"
+#include "maptab.h"
 #include "mat4.h"
 #include "meshes.h"
 #include "picker.h"
@@ -70,7 +71,7 @@
  * 5-02): 27 more slots above the hotbar, and two taps swap any two slots' blocks. In a creative
  * world it reads BLOCKS and opens the block picker instead (picker.h, row 5-03): a tap puts a
  * block in the chosen slot. In a survival world CRAFT, left of BAG, opens a 3 by 3 crafting grid
- * (craft.h, row 5-06). SAVE in its top-right corner saves the world (saveui.h), and so does an
+ * (craft.h, row 5-06). MAP, left of CRAFT, opens the live map of where the player has been (maptab.h, row 7-04). SAVE in its top-right corner saves the world (saveui.h), and so does an
  * autosave every 3 minutes, closing the lid and HOME (lidsave.h); a message says how it went,
  * after the lid or HOME once the game is back. The game shows a new picture every second screen
  * refresh, 30 a second, and a counter in the bottom screen's top-left corner shows the frames a
@@ -110,6 +111,7 @@ static Survival s_survival; /* health and food (row 5-04, survival.h) */
 static Craft s_craft;       /* the crafting grid (row 5-06, craft.h) */
 static Chest s_chest;       /* the chest open (row 5-09, chest.h) */
 static FarmClock s_farm;    /* wheat growing (row 6-03c, farm.h) */
+static MapTab s_map;        /* the MAP tab and where the player has been (row 7-04) */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -163,7 +165,7 @@ int main(void)
     PlayParts live = { &player, &cam, &hotbar, &s_bag, &s_daytime, &s_weather, &s_rules, &s_survival,
                        &s_craft };
     BottomParts bp = { &s_settings, &s_rules, &hotbar,  &s_bag,   &s_picker,          &s_survival,
-                       s_atlas,     &s_craft, &s_chest, &s_world.boxes };
+                       s_atlas,     &s_craft, &s_chest, &s_world.boxes, &s_map };
     SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft,
                         &s_chest, &s_daytime };
     FpsCounter fps;
@@ -230,6 +232,7 @@ int main(void)
             s_kept.last = id;
     }
     world_init(&s_world, seed);
+    maptab_start(&s_map, &s_world); /* before any chunk loads */
     farm_clock_init(&s_farm, seed);
     water_flow_init(&s_flow);
     water_flow_attach(&s_flow, &s_world); /* before any chunk loads */
@@ -362,6 +365,7 @@ int main(void)
             show_saved(false);
         }
 
+        maptab_follow(&s_map, player.x, player.z, cam.yaw);
         draw_bottom(&bp, fps.shown);
         gfxFlushBuffers();
 

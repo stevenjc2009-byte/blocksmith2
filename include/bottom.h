@@ -10,6 +10,7 @@
 #include "craft.h"
 #include "gamemode.h"
 #include "hotbar.h"
+#include "maptab.h"
 #include "picker.h"
 #include "saveui.h"
 #include "settings.h"
@@ -27,7 +28,9 @@
  * survival world (craft.h, row 5-06; it and the bag are never open
  * together), a chest's screen while one is open (chest.h, row 5-09: it has
  * every tap but SAVE's and CRAFT's, which shuts it), SAVE and the save
- * message. The frame counter is in the
+ * message, and the MAP tab and the map while open (maptab.h, row 7-04: it shuts
+ * the bag, the grid, the picker and a chest, and they shut it). The frame
+ * counter is in the
  * top-left corner over all of them. */
 
 typedef struct {
@@ -41,6 +44,7 @@ typedef struct {
     Craft *craft;          /* the crafting grid (survival) */
     Chest *chest;          /* the chest open (survival, row 5-09); NULL: none */
     Boxes *boxes;          /* what the world's chests hold */
+    MapTab *map;           /* the MAP tab and the live map (row 7-04); NULL: none */
 } BottomParts;
 
 typedef enum {

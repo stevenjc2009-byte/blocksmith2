@@ -1,0 +1,80 @@
+#ifndef MAPTAB_H
+#define MAPTAB_H
+
+#include <stdbool.h>
+
+#include "bag.h"
+#include "mapstore.h"
+#include "saveui.h"
+#include "world.h"
+
+/* The MAP tab and the live map (roadmap row 7-04), on the bottom screen in
+ * both game modes. The tab sits between the frame counter and CRAFT; tapping
+ * it opens the map, tapping it again shuts it. Open, the map fills the
+ * space above the hotbar and below the hearts and food: the land round the
+ * player seen from above, 2 by 2 screen pixels to a block column, 152 by 64
+ * columns, the player's column in the middle. World -Z (north) is at the top
+ * and +X (east) to the right. The colour of a column is its top block's
+ * (mapcolor.h), a shade lighter where it is higher than the column on its
+ * -Z side and a shade darker where lower; columns never seen are near-black.
+ * The player is a small white arrow in the middle, pointing the way they
+ * face. The hotbar goes on working with the map open. What was seen is
+ * kept in the store (mapstore.h, saved as map.dat, save_map.h); the map
+ * redraws from it each frame it is open, so it changes as the player moves
+ * and as blocks change. Pure C, no 3DS calls, so the PC tests can run it.
+ *
+ * The bag, the crafting grid, the creative picker and a chest's screen
+ * never show together with the map: opening one shuts the others
+ * (bottom.c). */
+
+#define MAP_TAB_X 52
+#define MAP_TAB_W 44
+#define MAP_TAB_Y SAVEUI_Y
+#define MAP_TAB_H SAVEUI_HEIGHT
+
+#define MAP_PANEL_X 7 /* the dark frame: x 7..312, y 64..195 */
+#define MAP_PANEL_Y 64
+#define MAP_PANEL_W 306
+#define MAP_PANEL_H 132
+#define MAP_VIEW_X 8 /* the drawing area inside it, 304 by 128 */
+#define MAP_VIEW_Y 66
+#define MAP_PX 2     /* screen pixels to a block column, each way */
+#define MAP_COLS 152 /* block columns across and down the drawing area */
+#define MAP_ROWS 64
+#define MAP_ARROW_X (MAP_VIEW_X + MAP_COLS) /* the arrow's middle pixel: 160, 130 */
+#define MAP_ARROW_Y (MAP_VIEW_Y + MAP_ROWS)
+
+typedef struct {
+    bool open;
+    float x, z, yaw; /* where the player is and faces (maptab_follow()) */
+    MapStore store;  /* where they have been */
+} MapTab;
+
+/* Shut, nothing seen. */
+void maptab_init(MapTab *m);
+
+/* maptab_init(), and give world w the store to keep (world_set_map()):
+ * call it before any chunk loads. */
+void maptab_start(MapTab *m, World *w);
+
+/* Is (x, y) on the tab? */
+bool maptab_hit(int x, int y);
+
+/* The player stands at world (x, z) facing yaw (camera.h: 0 is north,
+ * more turns right). Call it each frame before drawing. */
+void maptab_follow(MapTab *m, float x, float z, float yaw);
+
+/* The colour of world column (x, z) as the map shows it, into rgb[3]: its
+ * top block's colour with the relief shade, or near-black if never seen. */
+void maptab_column_rgb(const MapStore *ms, int x, int z, int rgb[3]);
+
+/* Is the arrow's pixel at offset (u, v) from its middle (each -2..2) white
+ * when the player faces yaw? */
+bool maptab_arrow_pixel(int u, int v, float yaw);
+
+/* Draw the tab (lighter while open) and, open, the map, into the bottom
+ * screen's picture: BGR8, w x h seen (320 x 240), kept the way
+ * fb_put_bgr8() describes. */
+void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m);
+
+#endif

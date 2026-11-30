@@ -1,0 +1,110 @@
+#include <math.h>
+
+#include "block.h"
+#include "font.h"
+#include "framebuffer.h"
+#include "mapcolor.h"
+#include "maptab.h"
+#include "settings.h"
+#include "world_coords.h"
+
+/* The map's drawing (maptab.h, row 7-04). */
+
+#define GRID_X 12 /* the chunks the drawing area can touch: 152 columns... */
+#define GRID_Z 7  /* ...and 64 rows, one more row north for the shading */
+
+/* The colour of a column from what is known of it and of its -Z neighbour. */
+static void colour(bool seen, int top, int h, bool seen_n, int top_n, int h_n, int rgb[3])
+{
+    if (!seen || top == BLOCK_AIR) {
+        rgb[0] = MAP_UNSEEN_R;
+        rgb[1] = MAP_UNSEEN_G;
+        rgb[2] = MAP_UNSEEN_B;
+        return;
+    }
+    map_block_rgb(top, rgb);
+    if (seen_n && top_n != BLOCK_AIR)
+        map_shade(rgb, map_relief(h, h_n));
+}
+
+void maptab_column_rgb(const MapStore *ms, int x, int z, int rgb[3])
+{
+    int top = 0, h = 0, top_n = 0, h_n = 0;
+    bool seen = mapstore_column(ms, x, z, &top, &h);
+    bool seen_n = mapstore_column(ms, x, z - 1, &top_n, &h_n);
+
+    colour(seen, top, h, seen_n, top_n, h_n, rgb);
+}
+
+bool maptab_arrow_pixel(int u, int v, float yaw)
+{
+    float fx = sinf(yaw), fz = -cosf(yaw); /* the way it points, on the map */
+    float along = (float)u * fx + (float)v * fz;
+    float across = fabsf((float)u * fz - (float)v * fx);
+
+    return along >= -2.2f && across <= (2.5f - along) * 0.5f; /* a head widening to its base */
+}
+
+/* A column's top and height from the chunks in grid (gx0, gz0 the first
+ * one's chunk position), or false if its chunk was never seen. */
+static bool at(const MapChunk *grid[GRID_Z][GRID_X], int gx0, int gz0, int x, int z, int *top,
+               int *h)
+{
+    int gx = block_to_chunk(x) - gx0, gz = block_to_chunk(z) - gz0;
+    const MapChunk *m;
+    int k = block_to_local(z) * CHUNK_SIZE + block_to_local(x);
+
+    if (gx < 0 || gx >= GRID_X || gz < 0 || gz >= GRID_Z || (m = grid[gz][gx]) == NULL)
+        return false;
+    *top = m->top[k];
+    *h = m->height[k];
+    return true;
+}
+
+static void draw_tab(unsigned char *buf, int w, int h, const MapTab *m)
+{
+    if (m->open)
+        bag_rect_bgr8(buf, w, h, MAP_TAB_X, MAP_TAB_Y, MAP_TAB_W, MAP_TAB_H, BAG_OPEN_R, BAG_OPEN_G,
+                      BAG_OPEN_B);
+    else
+        bag_rect_bgr8(buf, w, h, MAP_TAB_X, MAP_TAB_Y, MAP_TAB_W, MAP_TAB_H, SAVEUI_R, SAVEUI_G,
+                      SAVEUI_B);
+    font_draw_bgr8(buf, w, h, MAP_TAB_X + (MAP_TAB_W - font_text_width("MAP", 2)) / 2,
+                   MAP_TAB_Y + (MAP_TAB_H - FONT_H * 2) / 2, "MAP", 2, 255, 255, 255);
+}
+
+void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
+{
+    const MapChunk *grid[GRID_Z][GRID_X];
+    int x0 = (int)floorf(m->x) - MAP_COLS / 2, z0 = (int)floorf(m->z) - MAP_ROWS / 2;
+    int gx0 = block_to_chunk(x0), gz0 = block_to_chunk(z0 - 1);
+    int gx1 = block_to_chunk(x0 + MAP_COLS - 1), gz1 = block_to_chunk(z0 + MAP_ROWS - 1);
+    int i, j, u, v;
+
+    draw_tab(buf, w, h, m);
+    if (!m->open)
+        return;
+    bag_rect_bgr8(buf, w, h, MAP_PANEL_X, MAP_PANEL_Y, MAP_PANEL_W, MAP_PANEL_H, SETTINGS_BG_R,
+                  SETTINGS_BG_G, SETTINGS_BG_B);
+    for (j = 0; j < GRID_Z; j++) /* each chunk looked up once, not each column */
+        for (i = 0; i < GRID_X; i++)
+            grid[j][i] = gx0 + i <= gx1 && gz0 + j <= gz1
+                             ? mapstore_find(&m->store, gx0 + i, gz0 + j)
+                             : NULL;
+    for (j = 0; j < MAP_ROWS; j++)
+        for (i = 0; i < MAP_COLS; i++) {
+            int rgb[3], top = 0, ht = 0, top_n = 0, h_n = 0;
+            bool seen = at(grid, gx0, gz0, x0 + i, z0 + j, &top, &ht);
+            bool seen_n = at(grid, gx0, gz0, x0 + i, z0 + j - 1, &top_n, &h_n);
+
+            colour(seen, top, ht, seen_n, top_n, h_n, rgb);
+            for (v = 0; v < MAP_PX; v++)
+                for (u = 0; u < MAP_PX; u++)
+                    fb_put_bgr8(buf, w, h, MAP_VIEW_X + i * MAP_PX + u, MAP_VIEW_Y + j * MAP_PX + v,
+                                (unsigned char)rgb[0], (unsigned char)rgb[1], (unsigned char)rgb[2]);
+        }
+    for (v = -2; v <= 2; v++)
+        for (u = -2; u <= 2; u++)
+            if (maptab_arrow_pixel(u, v, m->yaw))
+                fb_put_bgr8(buf, w, h, MAP_ARROW_X + u, MAP_ARROW_Y + v, 255, 255, 255);
+}

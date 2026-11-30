@@ -10,12 +10,52 @@ bool bottom_dead(const BottomParts *bp)
     return bp->rules->mode == GAMEMODE_SURVIVAL && survival_dead(bp->survival);
 }
 
+/* Row 7-04: the map and the bag, the crafting grid, the creative picker and
+ * a chest's screen never show together. Shut all but the map. */
+static void shut_for_map(const BottomParts *bp)
+{
+    if (bp->craft->open)
+        craft_close(bp->craft, bp->hotbar, bp->bag);
+    bp->bag->open = false;
+    bp->bag->held = BAG_NONE;
+    bp->picker->open = false;
+    if (bp->chest != NULL && bp->chest->open)
+        chest_close(bp->chest, bp->boxes);
+}
+
+/* Is anything open that the map must not show with? */
+static bool others_open(const BottomParts *bp)
+{
+    return bp->bag->open || bp->craft->open || bp->picker->open ||
+           (bp->chest != NULL && bp->chest->open);
+}
+
+/* A tap on the MAP tab opens or shuts the map (opening shuts the rest); a
+ * tap on a tab that opens one of the rest shuts the map. True if it was
+ * the MAP tab's. */
+static bool map_tap(const BottomParts *bp, int x, int y)
+{
+    if (bp->map == NULL)
+        return false;
+    if (maptab_hit(x, y)) {
+        bp->map->open = !bp->map->open;
+        if (bp->map->open)
+            shut_for_map(bp);
+        return true;
+    }
+    if (bag_tab_hit(x, y) || (bp->rules->mode == GAMEMODE_SURVIVAL && craft_tab_hit(x, y)))
+        bp->map->open = false;
+    return false;
+}
+
 BottomTap bottom_touch(const BottomParts *bp, int x, int y)
 {
     if (bottom_dead(bp))
         return deathui_hit(bp->rules->death, x, y) ? BOTTOM_RESPAWN : BOTTOM_NONE;
     if (saveui_hit(x, y))
         return BOTTOM_SAVE;
+    if (map_tap(bp, x, y))
+        return BOTTOM_NONE;
     if (bp->rules->mode == GAMEMODE_CREATIVE) {
         if (!picker_touch(bp->picker, bp->hotbar, x, y))
             hotbar_tap(bp->hotbar, x, y);
@@ -42,6 +82,8 @@ BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y
 {
     if (bottom_dead(bp))
         bp->craft->drag = CRAFT_NONE;
+    if (bp->map != NULL && bp->map->open && others_open(bp))
+        bp->map->open = false; /* a chest or table opened from the world shuts the map */
     if (down)
         return bottom_touch(bp, x, y);
     if (held)
@@ -70,6 +112,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             if (bp->chest != NULL)
                 chest_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->bag, bp->atlas);
         }
+        if (bp->map != NULL)
+            maptab_draw_bgr8(buf, w, h, bp->map);
         saveui_draw_bgr8(buf, w, h, msg);
     }
     if (bp->settings->fps) /* row 7-02: SHOW FPS */

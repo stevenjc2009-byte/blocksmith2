@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "craft.h"
 #include "hotbar.h"
 
 /* The creative block picker (roadmap row 5-03, kickoff I-3): in a creative
@@ -24,7 +25,7 @@
 #define PICKER_PER_PAGE BAG_SLOTS /* 27, laid out like the bag's slots */
 #define PICKER_PAGE_W 28          /* a page button: square, the tab's height */
 #define PICKER_PAGE_GAP 4
-#define PICKER_PAGE_X0 90         /* clear of the frame rate in the top-left */
+#define PICKER_PAGE_X0 CRAFT_TAB_X /* creative has no CRAFT tab: its place (row 7-04) */
 #define PICKER_PAGE_Y BAG_TAB_Y
 
 typedef struct {

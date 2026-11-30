@@ -38,8 +38,8 @@
 
 /* CLOSE, at the right in the gap between the hearts and the slots, under
  * SAVE; CHEST (or BAG) at the left. */
-#define CHEST_CLOSE_X SAVEUI_X
-#define CHEST_CLOSE_W SAVEUI_WIDTH
+#define CHEST_CLOSE_X 238 /* where SAVE was before row 7-04: this screen keeps its place */
+#define CHEST_CLOSE_W 76
 #define CHEST_CLOSE_Y 63
 #define CHEST_CLOSE_H 20
 #define CHEST_LABEL_X 10

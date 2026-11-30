@@ -176,18 +176,18 @@ static void test_text(void)
     CHECK_EQ_INT(strcmp(s, "99 FPS"), 0);
 }
 
-/* The counter on the bottom screen: a 78 x 22 dark grey box at (4, 4), the
- * words in white at (8, 8), twice the font's size; nothing else changes. */
+/* The counter on the bottom screen: a 43 x 15 dark grey box at (4, 4), the
+ * words in white at (8, 8), the same as the font's size; nothing else changes. */
 static void test_draw(void)
 {
     static const int values[] = { 30, 0, 7 };
     unsigned i;
     int x, y;
 
-    CHECK_EQ_INT(font_text_width("30 FPS", FPS_SCALE) + 2 * FPS_PAD, 78);
-    CHECK_EQ_INT(FONT_H * FPS_SCALE + 2 * FPS_PAD, 22);
+    CHECK_EQ_INT(font_text_width("30 FPS", FPS_SCALE) + 2 * FPS_PAD, 43);
+    CHECK_EQ_INT(FONT_H * FPS_SCALE + 2 * FPS_PAD, 15);
     /* Well clear of the hotbar. */
-    CHECK_EQ_INT(FPS_BOX_Y + 22 < HOTBAR_Y0 - 2, 1);
+    CHECK_EQ_INT(FPS_BOX_Y + 15 < HOTBAR_Y0 - 2, 1);
 
     for (i = 0; i < sizeof values / sizeof values[0]; i++) {
         char text[FPS_TEXT_LEN];
@@ -196,10 +196,10 @@ static void test_draw(void)
         fps_text(values[i], text);
         fb_fill_bgr8(s_got, BW * BH, 80, 150, 60);
         fb_fill_bgr8(s_want, BW * BH, 80, 150, 60);
-        for (x = 4; x < 4 + 78; x++)
-            for (y = 4; y < 4 + 22; y++)
+        for (x = 4; x < 4 + 43; x++)
+            for (y = 4; y < 4 + 15; y++)
                 fb_put_bgr8(s_want, BW, BH, x, y, 24, 24, 24);
-        font_draw_bgr8(s_want, BW, BH, 8, 8, text, 2, 255, 255, 255);
+        font_draw_bgr8(s_want, BW, BH, 8, 8, text, 1, 255, 255, 255);
 
         fps_draw_bgr8(s_got, BW, BH, values[i]);
         for (x = 0; x < BW * BH * 3; x++)
@@ -212,8 +212,8 @@ static void test_draw(void)
                 grey++;
         }
         CHECK_EQ_INT(wrong, 0);
-        CHECK_EQ_INT(white > 100, 1);
-        CHECK_EQ_INT(white + grey, 78 * 22);
+        CHECK_EQ_INT(white > 20, 1);
+        CHECK_EQ_INT(white + grey, 43 * 15);
     }
 }
 

@@ -63,6 +63,7 @@ static void parts_new(void)
     p->bp.craft = &p->craft;
     p->bp.chest = &p->chest;
     p->bp.boxes = &p->boxes;
+    p->bp.map = NULL; /* row 7-04: no map here */
 }
 
 static bool open_at(int block, int x, int y, int z)

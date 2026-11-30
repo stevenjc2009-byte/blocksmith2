@@ -92,6 +92,10 @@ int main(void)
     test_playsave();
     test_font();
     test_fps();
+    test_mapstore();
+    test_mapcolor();
+    test_maptab();
+    test_save_map();
     test_settings();
     test_settings_draw();
     test_seed();

@@ -56,6 +56,7 @@ static void parts_new(Parts *p, GameMode mode, DeathRule death)
     box_init(&p->boxes);
     p->bp.chest = &p->chest;
     p->bp.boxes = &p->boxes;
+    p->bp.map = NULL; /* row 7-04: no map here */
 }
 
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }

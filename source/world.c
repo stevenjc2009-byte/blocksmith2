@@ -15,6 +15,7 @@ void world_init(World *w, uint32_t seed)
     w->lost = 0;
     w->torch_edits = 0;
     w->watch = NULL;
+    w->map = NULL;
     box_init(&w->boxes);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {
@@ -26,6 +27,11 @@ void world_init(World *w, uint32_t seed)
 void world_set_store(World *w, const WorldStore *store)
 {
     w->store = store;
+}
+
+void world_set_map(World *w, MapStore *map)
+{
+    w->map = map;
 }
 
 void world_set_watch(World *w, const WorldWatch *watch)
@@ -78,6 +84,8 @@ void world_load(World *w, int cx, int cz)
     s->cx = cx;
     s->cz = cz;
     s->loaded = true;
+    if (w->map) /* row 7-04: once a load, never a frame */
+        mapstore_record_chunk(w->map, &s->chunk, cx, cz);
     if (w->watch && w->watch->load)
         w->watch->load(w->watch->ctx, w, cx, cz);
 }
@@ -134,6 +142,8 @@ void world_set(World *w, int x, int y, int z, int block)
     chunk_set(c, lx, y, lz, block);
     if (chunk_get(c, lx, y, lz) != before) {
         slot_of(w, cx, cz)->changed = true;
+        if (w->map) /* row 7-04: the one place every block change goes through */
+            mapstore_set_column(w->map, c, cx, cz, lx, y, lz);
         if (before == BLOCK_TORCH || block == BLOCK_TORCH)
             w->torch_edits++;
         if (w->watch && w->watch->set)

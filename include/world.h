@@ -7,6 +7,7 @@
 #include "box.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "mapstore.h"
 
 /* The endless world (roadmap row 2-01, kickoff answer W-1). Pure C, so the
  * PC tests can run it.
@@ -69,6 +70,7 @@ typedef struct World {
                              (row 3-03: meshes.c relights round them) */
     const WorldWatch *watch; /* NULL: nobody (row 4-04) */
     Boxes boxes; /* what its chests hold (row 5-09, box.h): none at first */
+    MapStore *map; /* where the player has been (row 7-04, mapstore.h); NULL: none kept */
 } World;
 
 /* An empty world: nothing loaded yet, no store. Its ground comes from the
@@ -82,6 +84,12 @@ void world_set_store(World *w, const WorldStore *store);
 /* Give the world a watcher (NULL: none, as world_init() leaves it), which
  * must stay valid while the world uses it (row 4-04). */
 void world_set_watch(World *w, const WorldWatch *watch);
+
+/* Give the world the map store (NULL: none, as world_init() leaves it) it
+ * keeps up to date (row 7-04): every chunk loaded is recorded in it, and
+ * the column of every block that changes. It must stay valid while the
+ * world uses it. Give it before loading any chunk. */
+void world_set_map(World *w, MapStore *map);
 
 /* The slot index (0 to WORLD_SLOTS - 1) for chunk position c, on x or z. */
 int world_slot(int c);

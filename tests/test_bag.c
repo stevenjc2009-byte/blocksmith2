@@ -35,7 +35,7 @@ static void test_layout(void)
 
     CHECK_EQ_INT(BAG_ROWS, 3);
     CHECK_EQ_INT(BAG_Y0, 90);
-    CHECK_EQ_INT(BAG_TAB_X, 156);
+    CHECK_EQ_INT(BAG_TAB_X, 172); /* row 7-04: MAP made room */
     /* The panel sits between the tab and the hotbar's chosen frame. */
     CHECK_EQ_INT(BAG_Y0 - BAG_PAD > BAG_TAB_Y + BAG_TAB_H, 1);
     CHECK_EQ_INT(BAG_Y0 + BAG_ROWS * P + BAG_PAD < HOTBAR_Y0 - 1, 1);

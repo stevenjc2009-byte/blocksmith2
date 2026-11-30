@@ -45,7 +45,7 @@ void fps_text(int shown, char out[FPS_TEXT_LEN]);
  * fb_put_bgr8() (the bottom screen is 320 wide, 240 tall). */
 #define FPS_BOX_X 4
 #define FPS_BOX_Y 4
-#define FPS_SCALE 2
+#define FPS_SCALE 1 /* row 7-04: small, so the MAP tab fits beside it */
 #define FPS_PAD 4
 #define FPS_BOX_GREY 24
 void fps_draw_bgr8(unsigned char *buf, int w, int h, int shown);

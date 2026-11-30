@@ -67,7 +67,7 @@ static void test_where(void)
 {
     int i, fps_right = FPS_BOX_X + font_text_width("30 FPS", FPS_SCALE) + 2 * FPS_PAD;
 
-    CHECK_EQ_INT(CRAFT_TAB_X, 86);
+    CHECK_EQ_INT(CRAFT_TAB_X, 102); /* row 7-04 */
     CHECK_EQ_INT(craft_tab_hit(TAB_X, TAB_Y), 1);
     CHECK_EQ_INT(craft_tab_hit(CRAFT_TAB_X, CRAFT_TAB_Y), 1);
     CHECK_EQ_INT(craft_tab_hit(CRAFT_TAB_X - 1, TAB_Y), 0);

@@ -62,6 +62,7 @@ static void parts_new(void)
     p->bp.craft = &p->craft;
     p->bp.chest = &p->chest;
     p->bp.boxes = &p->boxes;
+    p->bp.map = NULL; /* row 7-04: no map here */
 }
 
 /* Where to tap: panel slot s, hotbar slot k, the buttons. */

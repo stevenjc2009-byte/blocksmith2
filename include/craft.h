@@ -34,7 +34,7 @@
 
 #define CRAFT_TAB_W 64
 #define CRAFT_TAB_H SAVEUI_HEIGHT
-#define CRAFT_TAB_X (BAG_TAB_X - 6 - CRAFT_TAB_W) /* 86: clear of the frame counter */
+#define CRAFT_TAB_X (BAG_TAB_X - 6 - CRAFT_TAB_W) /* 102: right of the MAP tab */
 #define CRAFT_TAB_Y SAVEUI_Y
 #define CRAFT_X0 75     /* the grid's top-left slot */
 #define CRAFT_Y0 BAG_Y0 /* 90: where the bag's slots start */

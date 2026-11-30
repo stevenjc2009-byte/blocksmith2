@@ -104,6 +104,8 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
     StreamJob job;
     int i, j;
 
+    if (w->map) /* row 7-04: the map drops the farthest chunk first */
+        mapstore_center(w->map, pcx, pcz);
     stream_put_away(w, pcx, pcz, view);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
