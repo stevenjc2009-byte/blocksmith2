@@ -67,6 +67,7 @@ int main(void)
     test_creature_walk();
     test_save_creatures();
     test_creature_hit();
+    test_monster();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

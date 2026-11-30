@@ -12,6 +12,8 @@
 #include "light.h"
 #include "meshes.h"
 #include "mine.h"
+#include "monster.h"
+#include "sky.h"
 #include "survive.h"
 #include "terrain.h"
 #include "use.h"
@@ -19,6 +21,7 @@
 static Dropped s_dropped;
 static Mine s_mine;
 static Creatures s_creatures; /* row 6-01: the animals */
+static Monsters s_monsters;   /* row 6-02b: their tries and random numbers */
 static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
@@ -37,6 +40,7 @@ static void start(void)
     dropped_init(&s_dropped);
     mine_init(&s_mine);
     creatures_init(&s_creatures);
+    monsters_init(&s_monsters, 0x6D0E5u);
     s_started = true;
 }
 
@@ -154,6 +158,13 @@ void survive_step(const SurviveParts *sp, float dt)
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
     creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
+    { /* row 6-02b: monsters come in the dark and fade in the sun */
+        SkyLook look;
+
+        sky_look(*sp->daytime, &look);
+        monsters_step(&s_monsters, &s_creatures, sp->world, sp->rules, sp->player->x, sp->player->y,
+                      sp->player->z, look.light, dt);
+    }
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
     if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival))
