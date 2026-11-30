@@ -108,6 +108,8 @@ int main(void)
     test_achieve_hooks();
     test_save_achieve();
     test_achieve_page();
+    test_camview();
+    test_figure();
     test_settings();
     test_settings_draw();
     test_seed();

@@ -19,17 +19,18 @@ static void test_defaults(void)
     CHECK_EQ_INT(m.button[KEYMAP_BREAK], KEYMAP_R);
     CHECK_EQ_INT(m.button[KEYMAP_PLACE], KEYMAP_L);
     CHECK_EQ_INT(m.button[KEYMAP_SNEAK], KEYMAP_DDOWN);
+    CHECK_EQ_INT(m.button[KEYMAP_CAMERA], KEYMAP_DUP); /* row 7-08 */
     CHECK_EQ_INT(keymap_valid(m.button), 1);
     /* Out of the box nothing moves: every bit comes through as it is, but
-     * D-pad Up, Left and Right, which no action has (nothing in play reads
+     * D-pad Left and Right, which no action has (nothing in play reads
      * them; a remap can give them one). */
     for (b = 0; b < 32; b++) {
-        uint32_t free = KEYMAP_BIT_DUP | KEYMAP_BIT_DLEFT | KEYMAP_BIT_DRIGHT;
+        uint32_t free = KEYMAP_BIT_DLEFT | KEYMAP_BIT_DRIGHT;
 
         CHECK_EQ_INT(keymap_apply(&m, 1u << b) == ((1u << b) & ~free), 1);
     }
     CHECK_EQ_INT(keymap_apply(&m, 0xFFFFFFFFu) ==
-                     (0xFFFFFFFFu & ~(KEYMAP_BIT_DUP | KEYMAP_BIT_DLEFT | KEYMAP_BIT_DRIGHT)), 1);
+                     (0xFFFFFFFFu & ~(KEYMAP_BIT_DLEFT | KEYMAP_BIT_DRIGHT)), 1);
 }
 
 static void test_bits(void)
@@ -56,6 +57,7 @@ static void test_bits(void)
     CHECK_EQ_INT(strcmp(keymap_button_name(KEYMAP_Y), "Y"), 0);
     CHECK_EQ_INT(strcmp(keymap_button_name(KEYMAP_BUTTONS), ""), 0);
     CHECK_EQ_INT(strcmp(keymap_action_name(KEYMAP_SNEAK), "SNEAK OR EXIT"), 0);
+    CHECK_EQ_INT(strcmp(keymap_action_name(KEYMAP_CAMERA), "CAMERA VIEW"), 0);
     CHECK_EQ_INT(strcmp(keymap_action_name(KEYMAP_LOOK_UP), "LOOK UP"), 0);
     CHECK_EQ_INT(strcmp(keymap_action_name(-1), ""), 0);
 }
@@ -67,8 +69,9 @@ static void test_assign(void)
 
     keymap_default(&m);
     /* A free button: only that action moves. */
-    CHECK_EQ_INT(keymap_assign(&m, KEYMAP_BREAK, KEYMAP_DUP), 1);
-    CHECK_EQ_INT(m.button[KEYMAP_BREAK], KEYMAP_DUP);
+    CHECK_EQ_INT(keymap_assign(&m, KEYMAP_BREAK, KEYMAP_DLEFT), 1);
+    CHECK_EQ_INT(m.button[KEYMAP_BREAK], KEYMAP_DLEFT);
+    CHECK_EQ_INT(m.button[KEYMAP_CAMERA], KEYMAP_DUP);
     CHECK_EQ_INT(m.button[KEYMAP_PLACE], KEYMAP_L);
     /* A taken button: the two swap. */
     CHECK_EQ_INT(keymap_assign(&m, KEYMAP_PLACE, KEYMAP_A), 1);
@@ -98,14 +101,15 @@ static void test_apply(void)
 
     keymap_default(&m);
     keymap_assign(&m, KEYMAP_BREAK, KEYMAP_A);    /* look right takes R */
-    keymap_assign(&m, KEYMAP_SNEAK, KEYMAP_DUP);  /* D-pad Down now free */
+    keymap_assign(&m, KEYMAP_SNEAK, KEYMAP_DLEFT); /* D-pad Down now free */
     /* A breaks: it reads as R, the button break had. R looks right: as A. */
     CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_A) == KEYMAP_BIT_R, 1);
     CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_R) == KEYMAP_BIT_A, 1);
-    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DUP) == KEYMAP_BIT_DDOWN, 1);
+    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DLEFT) == KEYMAP_BIT_DDOWN, 1);
+    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DUP) == KEYMAP_BIT_DUP, 1); /* the camera view */
     /* A free button means nothing; others come through as they are. */
     CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DDOWN), 0);
-    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DLEFT), 0);
+    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_DRIGHT), 0);
     CHECK_EQ_INT(keymap_apply(&m, start | touch) == (start | touch), 1);
     CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_X | start) == (KEYMAP_BIT_X | start), 1);
     CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_A | KEYMAP_BIT_R | KEYMAP_BIT_DDOWN) ==
@@ -114,7 +118,7 @@ static void test_apply(void)
 
 static void test_valid(void)
 {
-    uint8_t k[KEYMAP_ACTIONS] = { 0, 1, 2, 3, 4, 5, 9 };
+    uint8_t k[KEYMAP_ACTIONS] = { 0, 1, 2, 3, 4, 5, 9, 8 };
 
     CHECK_EQ_INT(keymap_valid(k), 1);
     k[6] = KEYMAP_BUTTONS;
@@ -127,8 +131,38 @@ static void test_valid(void)
     CHECK_EQ_INT(keymap_valid(k), 1);
 }
 
+/* Row 7-08: a settings.dat from before the camera view knew 7 actions. */
+static void test_settle(void)
+{
+    KeyMap m;
+    uint8_t k[KEYMAP_ACTIONS];
+
+    keymap_default(&m);
+    memcpy(k, m.button, sizeof k);
+    k[KEYMAP_CAMERA] = 0xEE;
+    keymap_settle(k, KEYMAP_CAMERA); /* its own button, D-pad Up, free */
+    CHECK_EQ_INT(memcmp(k, m.button, sizeof k), 0);
+    k[KEYMAP_SNEAK] = KEYMAP_DUP; /* sneak was moved to D-pad Up */
+    k[KEYMAP_CAMERA] = 0xEE;
+    keymap_settle(k, KEYMAP_CAMERA); /* the first free: D-pad Down */
+    CHECK_EQ_INT(k[KEYMAP_CAMERA], KEYMAP_DDOWN);
+    CHECK_EQ_INT(keymap_valid(k), 1);
+    k[KEYMAP_LOOK_UP] = KEYMAP_DLEFT; /* X free now, D-pad Down still free */
+    k[KEYMAP_SNEAK] = KEYMAP_DDOWN;
+    k[KEYMAP_LOOK_RIGHT] = KEYMAP_DUP; /* A free, and first */
+    keymap_settle(k, KEYMAP_CAMERA);
+    CHECK_EQ_INT(k[KEYMAP_CAMERA], KEYMAP_A);
+    CHECK_EQ_INT(keymap_valid(k), 1);
+    k[KEYMAP_BREAK] = 200; /* a bad button stays bad */
+    keymap_settle(k, KEYMAP_CAMERA);
+    CHECK_EQ_INT(keymap_valid(k), 0);
+    keymap_settle(k, KEYMAP_ACTIONS); /* all known: nothing changes */
+    CHECK_EQ_INT(k[KEYMAP_CAMERA], KEYMAP_A);
+}
+
 void test_keymap(void)
 {
+    test_settle();
     test_defaults();
     test_bits();
     test_assign();

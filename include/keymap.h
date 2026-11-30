@@ -6,7 +6,7 @@
 
 #include "save.h"
 
-/* Row 7-03: which button does each action while playing. Seven actions
+/* Row 7-03: which button does each action while playing. Eight actions
  * share ten buttons (A B X Y L R and the D-pad's four); each action has
  * one, and a button has at most one action, so giving an action a button
  * another action had swaps the two: nothing is ever left without a button.
@@ -27,6 +27,7 @@ enum {
     KEYMAP_BREAK,
     KEYMAP_PLACE,
     KEYMAP_SNEAK,
+    KEYMAP_CAMERA, /* row 7-08: first person, behind, in front */
     KEYMAP_ACTIONS = SAVE_KEY_ACTIONS
 };
 
@@ -61,8 +62,15 @@ typedef struct {
     uint8_t button[KEYMAP_ACTIONS]; /* each action's button, KEYMAP_A .. */
 } KeyMap;
 
-/* Out of the box: look X B Y A, break R, place L, sneak D-pad Down. */
+/* Out of the box: look X B Y A, break R, place L, sneak D-pad Down,
+ * camera view D-pad Up. */
 void keymap_default(KeyMap *m);
+
+/* Row 7-08: an older settings.dat knew only the first `known` actions.
+ * Each action after those gets its own out-of-the-box button if no known
+ * action has it, else the first button still free. The known ones must
+ * already be valid buttons with no two the same. */
+void keymap_settle(uint8_t button[KEYMAP_ACTIONS], int known);
 
 /* The key bit of button b. */
 uint32_t keymap_bit(int b);

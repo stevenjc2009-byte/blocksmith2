@@ -60,7 +60,8 @@
 #define SAVE_INFO_SIZE_V3 59  /* world.dat saved before row 5-01 */
 #define SAVE_INFO_SIZE_V2 50  /* world.dat saved before row 3-06 */
 #define SAVE_INFO_SIZE_V1 46  /* world.dat saved before row 3-02 */
-#define SAVE_SETTINGS_SIZE 28 /* settings.dat (version 3, row 7-03) */
+#define SAVE_SETTINGS_SIZE 30 /* settings.dat (version 4, row 7-08) */
+#define SAVE_SETTINGS_SIZE_V3 28 /* settings.dat saved before row 7-08 */
 #define SAVE_SETTINGS_SIZE_V2 21 /* settings.dat saved before row 7-03 */
 #define SAVE_SETTINGS_SIZE_V1 17 /* settings.dat saved before row 7-02 */
 #define SAVE_NAME_SIZE 28     /* name.dat */
@@ -92,8 +93,10 @@ typedef struct {
 #define SAVE_LOOK_MIN 1
 #define SAVE_LOOK_MAX 10
 #define SAVE_LOOK_DEFAULT 5
-#define SAVE_KEY_ACTIONS 7  /* actions a button can be given (row 7-03, keymap.h) */
+#define SAVE_KEY_ACTIONS 8  /* actions a button can be given (row 7-03, keymap.h) */
+#define SAVE_KEY_ACTIONS_V3 7 /* before row 7-08 added the camera view */
 #define SAVE_KEY_BUTTONS 10 /* buttons they can be given */
+#define SAVE_CAMERA_MODES 3 /* row 7-08: first person, behind, in front (camview.h) */
 typedef struct {
     int view;          /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
     int last;          /* the world played last, 0 for none */
@@ -101,6 +104,7 @@ typedef struct {
     int look;          /* look speed, SAVE_LOOK_MIN .. SAVE_LOOK_MAX */
     bool fps, invert;  /* the frame counter shown; up and down looking swapped */
     uint8_t keys[SAVE_KEY_ACTIONS]; /* each action's button (row 7-03, keymap.h) */
+    int camera;        /* row 7-08: the camera view, 0 .. SAVE_CAMERA_MODES - 1 */
 } SaveSettings;
 
 /* A set of chunk positions: which chunks of a world have a file. */
@@ -165,17 +169,19 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
  * version was read. */
 bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
-/* settings.dat: mark, version 3, view, last world, music, sounds, look
+/* settings.dat: mark, version 4, view, last world, music, sounds, look
  * speed, a byte of flags (1: show fps, 2: invert look), each action's
- * button (SAVE_KEY_ACTIONS bytes), CRC. */
+ * button (SAVE_KEY_ACTIONS bytes), the camera view (row 7-08), CRC. */
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
-/* in is n bytes: SAVE_SETTINGS_SIZE; SAVE_SETTINGS_SIZE_V2 for a file
+/* in is n bytes: SAVE_SETTINGS_SIZE; SAVE_SETTINGS_SIZE_V3 for a file
+ * from before row 7-08, whose camera is first person and whose camera
+ * button is settled by keymap_settle(); SAVE_SETTINGS_SIZE_V2 for a file
  * from before row 7-03, whose buttons are then as out of the box; or
  * SAVE_SETTINGS_SIZE_V1 for one from before row 7-02, whose volumes are
  * also full, look speed SAVE_LOOK_DEFAULT, fps shown, not inverted. False
  * if the size, mark, version or CRC is wrong, or a value is out of range
  * (the world number past SAVE_WORLDS_MAX, a flag past 3, a button past
- * the last or two actions on one). */
+ * the last or two actions on one, a camera view past the last). */
 bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s);
 
 /* name.dat: mark, version, the name in WORLDNAME_MAX bytes (the rest

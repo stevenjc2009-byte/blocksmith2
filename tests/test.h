@@ -215,6 +215,8 @@ void test_title(void);         /* row 7-01: the title screen's camera and name *
 void test_keymap(void);        /* row 7-03: which button does each action */
 void test_vehicle_mesh(void);  /* row 6-06c: what they look like */
 void test_save_vehicles(void); /* row 6-06c: vehicles.dat */
+void test_camview(void);       /* row 7-08: the three camera views */
+void test_figure(void);        /* row 7-08: the player figure and its skin */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

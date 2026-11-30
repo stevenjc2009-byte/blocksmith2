@@ -115,6 +115,7 @@ static void settings_fill(SaveSettings *s, int view, int last)
         keymap_default(&m);
         memcpy(s->keys, m.button, sizeof s->keys);
     }
+    s->camera = 2; /* row 7-08: in front */
 }
 
 /* Pack in, spoil byte `at` to v (re-sealed, so only the range check can
@@ -126,7 +127,7 @@ static int settings_with(const SaveSettings *in, int at, int v)
 
     save_settings_pack(in, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out);
 }
 
@@ -136,7 +137,7 @@ static void test_settings_pack(void)
     uint8_t buf[SAVE_SETTINGS_SIZE];
     int v, k;
     static const int lasts[4] = { 0, 1, 77, SAVE_WORLDS_MAX };
-    static const uint8_t breaks[4] = { KEYMAP_DUP, KEYMAP_DLEFT, KEYMAP_DRIGHT, KEYMAP_R };
+    static const uint8_t breaks[4] = { KEYMAP_DLEFT, KEYMAP_DRIGHT, KEYMAP_DLEFT, KEYMAP_R };
 
     for (v = STREAM_VIEW_MIN; v <= STREAM_VIEW_MAX; v++)
         for (k = 0; k < 4; k++) {
@@ -146,6 +147,7 @@ static void test_settings_pack(void)
             in.invert = (k & 2) != 0;
             in.look = SAVE_LOOK_MIN + k;
             in.keys[KEYMAP_BREAK] = breaks[k]; /* free buttons, then its own */
+            in.camera = k % SAVE_CAMERA_MODES;  /* row 7-08 */
             save_settings_pack(&in, buf);
             memset(&out, 0x55, sizeof out);
             CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 1);
@@ -155,6 +157,7 @@ static void test_settings_pack(void)
             CHECK_EQ_INT(out.look, SAVE_LOOK_MIN + k);
             CHECK_EQ_INT(out.fps == (k & 1) && out.invert == ((k & 2) != 0), 1);
             CHECK_EQ_INT(memcmp(out.keys, in.keys, sizeof in.keys), 0);
+            CHECK_EQ_INT(out.camera, k % SAVE_CAMERA_MODES);
         }
     settings_fill(&in, STREAM_VIEW_MIN - 1, 1);
     save_settings_pack(&in, buf);
@@ -197,9 +200,11 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 2u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u); /* row 7-08: 3 is 28 bytes, not 30 */
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 0);
 
     /* A settings.dat from row 7-02 (version 2, 21 bytes): read whole, with

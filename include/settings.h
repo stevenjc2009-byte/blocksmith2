@@ -71,7 +71,7 @@ enum {
 #define SETTINGS_KEY_ROWS (KEYMAP_ACTIONS + 1)
 #define SETTINGS_KEY_RESET KEYMAP_ACTIONS /* the RESET ALL row */
 #define SETTINGS_KEY_Y0 32
-#define SETTINGS_KEY_H 20
+#define SETTINGS_KEY_H 18 /* row 7-08: 18, not 20, so nine rows fit */
 #define SETTINGS_KEY_BUTTON_X 186
 #define SETTINGS_FIXED_Y 200 /* "PAD WALK ...", the font's own size */
 
@@ -112,11 +112,13 @@ typedef struct {
     int key_row;    /* the controls page's chosen row, 0 .. SETTINGS_KEY_RESET */
     bool waiting;   /* the chosen action waits for its new button */
     const Stats *stats; /* the open world's stats (row 7-06); NULL: no world */
+    int camera;     /* row 7-08: the camera view, CAMVIEW_FIRST .. (camview.h) */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
- * not inverted, the buttons as out of the box, no world's stats. */
+ * not inverted, the buttons as out of the box, no world's stats, first
+ * person (row 7-08). */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */

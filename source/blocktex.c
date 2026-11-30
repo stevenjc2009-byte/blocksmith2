@@ -1,4 +1,5 @@
 #include "blocktex_internal.h"
+#include "skin.h"
 #include "mine.h"
 
 /* Grass round the colour (r, g, b), with lighter and darker blades. */
@@ -343,6 +344,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_ride_texel(tile, x, y);
         if (tile >= TILE_SIGN && tile <= TILE_GLYPHS_END) /* row 7-10 */
             return blocktex_sign_texel(tile, x, y);
+        if (tile >= TILE_SKIN_HEAD && tile <= TILE_SKIN_LIMBS) /* row 7-08 */
+            return skin_texel(&skin_default, tile, x, y);
         return missing_texel(x, y);
     }
 }

@@ -192,6 +192,16 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
     }
 }
 
+float hand_light(const World *w, const Camera *cam)
+{
+    return eye_light(w, cam);
+}
+
+float hand_swing(void)
+{
+    return held_dip(&s_held);
+}
+
 void hand_exit(void)
 {
     if (s_bit_verts)

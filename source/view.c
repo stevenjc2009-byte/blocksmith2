@@ -1,0 +1,100 @@
+#include <3ds.h>
+#include <math.h>
+
+#include "camview.h"
+#include "controls.h"
+#include "figure.h"
+#include "frame.h"
+#include "gpu.h"
+#include "hand.h"
+#include "held.h"
+#include "meshes.h"
+#include "skydraw.h"
+#include "survive_ride.h"
+#include "view.h"
+
+/* The top screen's picture (view.h), row 7-08. */
+
+/* The figure's vertices and the block in its hand, in linear memory for
+ * the GPU: made on first use, written each frame before the draw (the
+ * last frame's gpu_frame_end() has waited for the GPU). With no memory
+ * for them the figure is not drawn and the game goes on. */
+static MeshVertex *s_fig;
+static MeshVertex s_block[MESH_BLOCK_VERTS]; /* the held block before it goes in the hand */
+static FigureWalk s_walk;
+static float s_was[2];  /* where the feet were last frame */
+static bool s_have_was; /* s_was set */
+
+void view_switch(Settings *s)
+{
+    if (keys_down() & KEY_DUP) /* the camera view's button, as remapped */
+        s->camera = camview_next(s->camera);
+}
+
+/* The figure at the player, posed for this frame. */
+static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
+{
+    FigurePose pose;
+    bool riding = survive_riding();
+    int n;
+
+    if (!s_fig)
+        s_fig = linearAlloc((FIGURE_VERTS + MESH_BLOCK_VERTS) * sizeof *s_fig);
+    if (!s_fig)
+        return;
+    pose.x = sp->player->x;
+    pose.y = sp->player->y;
+    pose.z = sp->player->z;
+    pose.yaw = sp->cam->yaw;
+    pose.pitch = sp->cam->pitch;
+    pose.swing = figure_swing(&s_walk);
+    pose.hit = hand_swing();
+    pose.lean = sneak && !riding;
+    pose.sit = riding;
+    pose.t = hand_light(sp->world, sp->cam);
+    n = figure_build(s_fig, &pose);
+    n += figure_held(s_fig + n, s_block, held_build(hotbar_block(sp->hotbar), pose.t, s_block), &pose);
+    GSPGPU_FlushDataCache(s_fig, n * sizeof *s_fig);
+    gpu_draw(s_fig, n, mvp);
+}
+
+void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const Weather *weather,
+               const Settings *s, bool sneak, float dt)
+{
+    Camera at;
+    SurviveParts seen = *sp; /* the same, but culled from where the camera is */
+    Mat4 view, mvp;
+    float dist = camview_place(sp->world, sp->cam, s->camera, &at);
+
+    figure_walk(&s_walk, s_have_was ? hypotf(sp->player->x - s_was[0], sp->player->z - s_was[1]) : 0.0f,
+                dt, survive_riding());
+    s_was[0] = sp->player->x;
+    s_was[1] = sp->player->z;
+    s_have_was = true;
+    seen.cam = &at;
+    camera_view(&view, &at);
+    mat4_mul(&mvp, proj, &view);
+    gpu_frame_begin();
+    skydraw(daytime, weather, sp->world, &at, proj, &mvp, s->view);
+    meshes_draw(&mvp);
+    hand_draw_bits(&at, &mvp);
+    survive_draw(&seen, &mvp);
+    if (camview_figure(s->camera, dist))
+        draw_figure(sp, &mvp, sneak);
+    meshes_draw_water(&mvp); /* see-through: after all it may show */
+    if (camview_third(s->camera))
+        gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
+    else
+        hand_draw_held(sp->world, sp->cam, proj, hotbar_block(sp->hotbar));
+    gpu_frame_end();
+    if (camview_crosshair(s->camera))
+        frame_crosshair();
+}
+
+void view_exit(void)
+{
+    skydraw_exit();
+    if (s_fig)
+        linearFree(s_fig);
+    s_fig = NULL;
+}

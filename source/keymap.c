@@ -11,12 +11,12 @@ static const uint32_t BITS[KEYMAP_BUTTONS] = {
      KEYMAP_BIT_DUP | KEYMAP_BIT_DDOWN | KEYMAP_BIT_DLEFT | KEYMAP_BIT_DRIGHT)
 
 static const uint8_t DEFAULTS[KEYMAP_ACTIONS] = {
-    KEYMAP_X, KEYMAP_B, KEYMAP_Y, KEYMAP_A, KEYMAP_R, KEYMAP_L, KEYMAP_DDOWN,
+    KEYMAP_X, KEYMAP_B, KEYMAP_Y, KEYMAP_A, KEYMAP_R, KEYMAP_L, KEYMAP_DDOWN, KEYMAP_DUP,
 };
 
 static const char *const ACTION_NAMES[KEYMAP_ACTIONS] = {
     "LOOK UP", "LOOK DOWN", "LOOK LEFT", "LOOK RIGHT", "BREAK OR HIT", "PLACE OR USE",
-    "SNEAK OR EXIT",
+    "SNEAK OR EXIT", "CAMERA VIEW",
 };
 
 static const char *const BUTTON_NAMES[KEYMAP_BUTTONS] = {
@@ -29,6 +29,24 @@ void keymap_default(KeyMap *m)
 
     for (a = 0; a < KEYMAP_ACTIONS; a++)
         m->button[a] = DEFAULTS[a];
+}
+
+void keymap_settle(uint8_t button[KEYMAP_ACTIONS], int known)
+{
+    unsigned used = 0;
+    int a, b;
+
+    for (a = 0; a < known && a < KEYMAP_ACTIONS; a++)
+        if (button[a] < KEYMAP_BUTTONS) /* a bad one is left for keymap_valid */
+            used |= 1u << button[a];
+    for (; a < KEYMAP_ACTIONS; a++) {
+        b = DEFAULTS[a];
+        if (used & (1u << b))
+            for (b = 0; b < KEYMAP_BUTTONS && (used & (1u << b)); b++)
+                ;
+        button[a] = (uint8_t)b;
+        used |= 1u << b;
+    }
 }
 
 uint32_t keymap_bit(int b)

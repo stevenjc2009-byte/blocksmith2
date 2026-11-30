@@ -205,10 +205,10 @@ static void test_draw_controls(void)
 {
     static const char *const names[KEYMAP_ACTIONS] = {
         "LOOK UP", "LOOK DOWN", "LOOK LEFT", "LOOK RIGHT", "BREAK OR HIT", "PLACE OR USE",
-        "SNEAK OR EXIT",
+        "SNEAK OR EXIT", "CAMERA VIEW",
     };
     static const char *const buttons[KEYMAP_ACTIONS] = { "X", "B", "Y", "A", "R", "L",
-                                                         "D-PAD DOWN" };
+                                                         "D-PAD DOWN", "D-PAD UP" };
     Settings s;
     int r, lit;
 

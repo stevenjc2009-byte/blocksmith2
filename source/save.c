@@ -79,7 +79,7 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
-#define SETTINGS_VERSION 3u /* row 7-03; 2 (row 7-02) had no buttons, 1 only view and last */
+#define SETTINGS_VERSION 4u /* row 7-08; 3 (row 7-03) had no camera, 2 no buttons, 1 only view and last */
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
 {
@@ -90,6 +90,7 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     out[15] = (uint8_t)s->look;
     out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0));
     memcpy(out + 17, s->keys, SAVE_KEY_ACTIONS);
+    out[17 + SAVE_KEY_ACTIONS] = (uint8_t)s->camera;
     seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
 }
 
@@ -97,12 +98,22 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
 {
     bool v1 = n == SAVE_SETTINGS_SIZE_V1 && sealed(in, n, "BS2S");
     bool v2 = n == SAVE_SETTINGS_SIZE_V2 && sealed_as(in, n, "BS2S", 2u);
+    bool v3 = n == SAVE_SETTINGS_SIZE_V3 && sealed_as(in, n, "BS2S", 3u);
     uint32_t last;
     KeyMap keys;
 
-    if (!v1 && !v2 && !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
+    if (!v1 && !v2 && !v3 &&
+        !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
         return false;
-    if (!v1 && !v2 && !keymap_valid(in + 17))
+    keymap_default(&keys);
+    if (!v1 && !v2) { /* row 7-08: a version 3 file settles the camera's button */
+        memcpy(keys.button, in + 17, v3 ? SAVE_KEY_ACTIONS_V3 : SAVE_KEY_ACTIONS);
+        if (v3)
+            keymap_settle(keys.button, SAVE_KEY_ACTIONS_V3);
+        if (!keymap_valid(keys.button))
+            return false;
+    }
+    if (!v1 && !v2 && !v3 && in[17 + SAVE_KEY_ACTIONS] >= SAVE_CAMERA_MODES)
         return false;
     last = get32(in + 9);
     if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
@@ -117,8 +128,8 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->look = v1 ? SAVE_LOOK_DEFAULT : in[15];
     s->fps = v1 || (in[16] & 1) != 0;
     s->invert = !v1 && (in[16] & 2) != 0;
-    keymap_default(&keys);
-    memcpy(s->keys, v1 || v2 ? keys.button : in + 17, SAVE_KEY_ACTIONS);
+    memcpy(s->keys, keys.button, SAVE_KEY_ACTIONS);
+    s->camera = v1 || v2 || v3 ? 0 : in[17 + SAVE_KEY_ACTIONS];
     return true;
 }
 

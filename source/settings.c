@@ -24,6 +24,7 @@ void settings_init(Settings *s)
     s->key_row = 0;
     s->waiting = false;
     s->stats = NULL;
+    s->camera = 0; /* row 7-08: first person */
 }
 
 int settings_row_at(int y)
@@ -167,6 +168,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->look = s->look;
     kept->invert = s->invert;
     memcpy(kept->keys, s->keys.button, sizeof kept->keys);
+    kept->camera = s->camera; /* row 7-08 */
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -179,6 +181,8 @@ void settings_take(Settings *s, const SaveSettings *kept)
     s->invert = kept->invert;
     if (keymap_valid(kept->keys))
         memcpy(s->keys.button, kept->keys, sizeof kept->keys);
+    if (kept->camera >= 0 && kept->camera < SAVE_CAMERA_MODES) /* row 7-08 */
+        s->camera = kept->camera;
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

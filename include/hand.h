@@ -74,6 +74,12 @@ void hand_draw_bits(const Camera *cam, const Mat4 *mvp);
  * leaves the fog off. */
 void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int held);
 
+/* Row 7-08, for the figure in the third person views (figure.h): the
+ * torch light at the eye, as the held block gets it, and how far into a
+ * swing the hand is (held_dip(): 0 still, up to 1). */
+float hand_light(const World *w, const Camera *cam);
+float hand_swing(void);
+
 /* Free the bits' and the held block's vertex memory. */
 void hand_exit(void);
 

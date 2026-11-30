@@ -27,13 +27,13 @@
 #include "saveui.h"
 #include "settings.h"
 #include "sky.h"
-#include "skydraw.h"
 #include "sneak.h"
 #include "sound.h"
 #include "start.h"
 #include "survival.h"
 #include "survive_ride.h"
 #include "use.h"
+#include "view.h"
 #include "terrain.h"
 #include "walk.h"
 #include "water_flow.h"
@@ -88,7 +88,9 @@
  * (oak leaves R breaks may drop one), and at 0 health the death screen shows (deathui.h): RESPAWN
  * at the spawn, or GAME OVER in a ONE CHANCE world (survive.c). L on water with a boat in the hand
  * puts it there, and a minecart goes on a rail; L on one gets in, the Circle Pad drives it and
- * D-pad Down gets out; R hits one, three hits breaking it (row 6-06c, survive_ride.h). */
+ * D-pad Down gets out; R hits one, three hits breaking it (row 6-06c, survive_ride.h). D-pad
+ * Up goes round first person, behind and in front (row 7-08, camview.h); the top screen is drawn
+ * in view.c. */
 
 #define PI 3.14159265f
 
@@ -277,7 +279,6 @@ int main(void)
     lidsave_hook_start(&s_lid);
     while (aptMainLoop()) {
         LookInput in;
-        Mat4 view, mvp;
         float yaw_rate, pitch_rate, vx, vz, dt;
         u64 now;
 
@@ -311,6 +312,7 @@ int main(void)
             look_rates(&in, settings_look_deg(&s_settings), s_settings.invert, &yaw_rate,
                        &pitch_rate);
             camera_turn(&cam, yaw_rate * dt, pitch_rate * dt);
+            view_switch(&s_settings); /* row 7-08: first person, behind, in front */
             if (!survive_ride(&sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(&cam, &player, &s_world, dt, &sneak, &vx, &vz);
                 player_step(&player, &s_world, vx, vz, dt);
@@ -372,17 +374,7 @@ int main(void)
         draw_bottom(&bp, fps.shown);
         gfxFlushBuffers();
 
-        camera_view(&view, &cam);
-        mat4_mul(&mvp, &proj, &view);
-        gpu_frame_begin();
-        skydraw(s_daytime, &s_weather, &s_world, &cam, &proj, &mvp, s_settings.view);
-        meshes_draw(&mvp);
-        hand_draw_bits(&cam, &mvp);
-        survive_draw(&sp, &mvp);
-        meshes_draw_water(&mvp); /* see-through: after all it may show */
-        hand_draw_held(&s_world, &cam, &proj, hotbar_block(&hotbar));
-        gpu_frame_end();
-        frame_crosshair();
+        view_draw(&sp, &proj, s_daytime, &s_weather, &s_settings, sneak, dt); /* row 7-08 */
         frame_end(&fps, &paced);
     }
 
@@ -390,7 +382,7 @@ int main(void)
     save_game(&live, false); /* START, or the system closing the game */
     save_world_close(&s_save);
     meshes_free();
-    skydraw_exit();
+    view_exit(); /* the sky's and the figure's memory */
     hand_exit();
     survive_exit();
     gpu_exit();

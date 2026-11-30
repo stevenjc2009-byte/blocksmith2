@@ -212,6 +212,12 @@ enum {
     TILE_SIGN,
     TILE_GLYPHS,
     TILE_GLYPHS_END = TILE_GLYPHS + 9, /* FONT_GLYPHS cells, four a tile */
+    /* Row 7-08's player figure (skin.c): the head, the body, the arms and
+     * legs, each face a part of a tile (skin_face()), painted from a look
+     * (SkinLook) so row 7-09 can paint another. */
+    TILE_SKIN_HEAD,
+    TILE_SKIN_BODY,
+    TILE_SKIN_LIMBS,
     TILE_COUNT
 };
 

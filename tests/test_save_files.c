@@ -326,14 +326,14 @@ static void test_files(void)
     st.music = 3;
     st.sound = 0;
     st.look = 9;
-    st.fps = false, st.invert = true;
-    memcpy(st.keys, (const uint8_t[SAVE_KEY_ACTIONS]){ 2, 1, 3, 5, 0, 4, 9 }, sizeof st.keys);
+    st.fps = false, st.invert = true, st.camera = 1; /* row 7-08 */
+    memcpy(st.keys, (const uint8_t[SAVE_KEY_ACTIONS]){ 2, 1, 3, 5, 0, 4, 9, 8 }, sizeof st.keys);
     CHECK_EQ_INT(save_settings_write(ROOT, &st), 1);
     st2.view = st2.last = -1;
     CHECK_EQ_INT(save_settings_read(ROOT, &st2), 1);
     CHECK_EQ_INT(st2.view == 2 && st2.last == 4, 1);
     CHECK_EQ_INT(st2.music == 3 && st2.sound == 0 && st2.look == 9, 1);
-    CHECK_EQ_INT(!st2.fps && st2.invert, 1);
+    CHECK_EQ_INT(!st2.fps && st2.invert && st2.camera == 1, 1);
     CHECK_EQ_INT(memcmp(st2.keys, st.keys, sizeof st.keys), 0);
     st.view = 5;
     CHECK_EQ_INT(save_settings_write(ROOT, &st), 1);
