@@ -22,12 +22,33 @@ static float smooth(float lo, float hi, float v)
 
 float sky_advance(float t, float seconds)
 {
+    const float days = (float)SKY_MOON_DAYS; /* overnight 11-30: the moon's days */
     float n = t + seconds / SKY_DAY_SECONDS;
 
-    n -= floorf(n);
-    if (!(n >= 0.0f) || n >= 1.0f) /* not a number; or -tiny + 1 rounded up to 1 */
+    n -= days * floorf(n / days);
+    if (!(n >= 0.0f) || n >= days) /* not a number; or -tiny + days rounded up to days */
         n = 0.0f;
     return n;
+}
+
+int sky_moon_phase(float t)
+{
+    int d;
+
+    if (!(t >= 0.0f && t < (float)SKY_MOON_DAYS))
+        t = 0.0f;
+    d = (int)floorf(t - 0.25f);
+    return (d % SKY_MOON_DAYS + SKY_MOON_DAYS) % SKY_MOON_DAYS;
+}
+
+float sky_moon_full(int phase)
+{
+    return 0.5f + 0.5f * cosf(TWO_PI * (float)phase / (float)SKY_MOON_DAYS);
+}
+
+float sky_night_light(int phase)
+{
+    return SKY_NEW_MOON_LIGHT + (SKY_NIGHT_LIGHT - SKY_NEW_MOON_LIGHT) * sky_moon_full(phase);
 }
 
 static float channel(uint32_t rgb, int shift)
@@ -37,7 +58,9 @@ static float channel(uint32_t rgb, int shift)
 
 void sky_look(float t, SkyLook *out)
 {
-    float a = TWO_PI * t, h = sinf(a);
+    int phase = sky_moon_phase(t);
+    float full = sky_moon_full(phase), night = sky_night_light(phase), lit;
+    float a = TWO_PI * (t - floorf(t)), h = sinf(a);
     float day = smooth(-0.25f, 0.3f, h);             /* night blue .. day blue */
     float glow = 0.6f * clamp01(1.0f - fabsf(h) / 0.25f); /* orange, most at the horizon */
     float k = clamp01((0.3f - h) / 0.3f);            /* the sun's orange */
@@ -47,9 +70,16 @@ void sky_look(float t, SkyLook *out)
     out->sun[0] = cosf(a);
     out->sun[1] = h;
     out->sun[2] = 0.0f;
-    out->light = SKY_NIGHT_LIGHT + (1.0f - SKY_NIGHT_LIGHT) * smooth(-0.2f, 0.2f, h);
+    lit = smooth(-0.2f, 0.2f, h);
+    out->light = night + (1.0f - night) * lit;
+    out->light_rgb[0] = out->light * (SKY_MOON_R + (1.0f - SKY_MOON_R) * lit);
+    out->light_rgb[1] = out->light * (SKY_MOON_G + (1.0f - SKY_MOON_G) * lit);
+    out->light_rgb[2] = out->light * (SKY_MOON_B + (1.0f - SKY_MOON_B) * lit);
+    out->moon_phase = phase;
     for (shift = 16; shift >= 0; shift -= 8) {
-        float v = channel(SKY_NIGHT_RGB, shift);
+        float v = channel(SKY_NEW_MOON_RGB, shift);
+
+        v += full * (channel(SKY_NIGHT_RGB, shift) - v); /* tonight's night blue */
 
         v += day * (channel(SKY_DAY_RGB, shift) - v);
         v += glow * (channel(SKY_GLOW_RGB, shift) - v);
@@ -67,7 +97,7 @@ void sky_look(float t, SkyLook *out)
 
 /* A square `half` from its middle to each edge, SKY_DIST along unit vector
  * d (which lies in the x-y plane), facing the origin. */
-static void quad(MeshVertex out[MESH_FACE_VERTS], const float d[3], float half, int tile,
+static void quad(MeshVertex out[MESH_FACE_VERTS], const float d[3], float half, int which,
                  const float rgb[3])
 {
     static const int k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
@@ -77,7 +107,7 @@ static void quad(MeshVertex out[MESH_FACE_VERTS], const float d[3], float half, 
     float uv[4];
     int i, k;
 
-    blocktex_tile_uv(tile, uv);
+    blocktex_sky_uv(which, uv); /* overnight 11-30: 32 x 32 pictures */
     for (i = 0; i < MESH_FACE_VERTS; i++) {
         MeshVertex *o = &out[i];
         float p[3];
@@ -104,11 +134,11 @@ int sky_quads(const SkyLook *look, MeshVertex out[SKY_QUADS_MAX])
     int n = 0;
 
     if (look->sun_shown) {
-        quad(out + n, look->sun, SKY_SUN_HALF, TILE_SUN, look->sun_rgb);
+        quad(out + n, look->sun, SKY_SUN_HALF, BLOCKTEX_SKY_SUN, look->sun_rgb);
         n += MESH_FACE_VERTS;
     }
     if (look->moon_shown) {
-        quad(out + n, moon, SKY_MOON_HALF, TILE_MOON, look->moon_rgb);
+        quad(out + n, moon, SKY_MOON_HALF, BLOCKTEX_SKY_MOON + look->moon_phase, look->moon_rgb);
         n += MESH_FACE_VERTS;
     }
     return n;

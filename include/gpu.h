@@ -53,8 +53,9 @@ void gpu_set_clear(uint32_t rgba);
  * night, row 3-02). gpu_frame_begin() sets it back to 1. */
 void gpu_set_light(float light);
 
-/* The same, a light of its own colour (overnight 11-30: water: blue-green
- * under water), each part 0 to 1. */
+/* The same, a light of its own colour per channel, each part 0 to 1
+ * (overnight 11-30: water: blue-green under water; lighting: the moon's
+ * light is a cool blue-silver, sky.h's SkyLook light_rgb). */
 void gpu_set_light_rgb(float r, float g, float b);
 
 /* Fog for the draws after it (row 3-04): none out to `start` blocks from

@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -280,8 +281,13 @@ static void test_brightness(void)
 {
     CHECK_NEAR(light_brightness(0), 0.0, 0.0);
     CHECK_NEAR(light_brightness(-3), 0.0, 0.0);
-    CHECK_NEAR(light_brightness(1), 1.0 / 14.0, 1e-6);
-    CHECK_NEAR(light_brightness(7), 0.5, 1e-6);
+    /* overnight 11-30: lighting, (level / 14) ^ 1.5, a smooth falloff */
+    CHECK_NEAR(light_brightness(1), pow(1.0 / 14.0, 1.5), 1e-6);
+    CHECK_NEAR(light_brightness(7), pow(0.5, 1.5), 1e-6);
+    CHECK_NEAR(light_brightness(10), 0.6036, 1e-3);
+    CHECK_EQ_INT(light_brightness(13) > light_brightness(12) && light_brightness(2) > light_brightness(1), 1);
+    /* Each step dims more near the torch than far out, in absolute terms. */
+    CHECK_EQ_INT(light_brightness(14) - light_brightness(13) > light_brightness(2) - light_brightness(1), 1);
     CHECK_NEAR(light_brightness(14), 1.0, 0.0);
     CHECK_NEAR(light_brightness(20), 1.0, 0.0);
     CHECK_EQ_INT(LIGHT_TORCH, 14);

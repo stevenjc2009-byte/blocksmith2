@@ -1,4 +1,5 @@
 #include <limits.h>
+#include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -272,9 +273,48 @@ int light_level(int x, int y, int z)
 
 float light_brightness(int level)
 {
+    float f;
+
     if (level <= 0)
         return 0.0f;
     if (level >= LIGHT_TORCH)
         return 1.0f;
-    return (float)level / (float)LIGHT_TORCH;
+    f = (float)level / (float)LIGHT_TORCH; /* overnight 11-30: lighting, a curve */
+    return f * sqrtf(f);
+}
+
+/* The vertex t packing (light.h; overnight 11-30: lighting). */
+float light_vertex_t(float torch, float sky)
+{
+    int d;
+
+    if (!(torch > 0.0f))
+        torch = 0.0f;
+    if (torch > 1.0f)
+        torch = 1.0f;
+    if (!(sky > 0.0f))
+        sky = 0.0f;
+    if (sky > 1.0f)
+        sky = 1.0f;
+    d = (int)((1.0f - sky) * (float)LIGHT_SKY_STEPS + 0.5f);
+    return torch + 2.0f * (float)d;
+}
+
+float light_t_torch(float t)
+{
+    return t - 2.0f * floorf(t * 0.5f);
+}
+
+float light_t_sky(float t)
+{
+    return 1.0f - floorf(t * 0.5f) * (1.0f / (float)LIGHT_SKY_STEPS);
+}
+
+float light_shade(float t, float sky_light)
+{
+    float sky = sky_light * light_t_sky(t), torch = light_t_torch(t);
+
+    if (sky < LIGHT_CAVE)
+        sky = LIGHT_CAVE;
+    return sky > torch ? sky : torch;
 }

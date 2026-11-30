@@ -101,7 +101,7 @@ static void test_info(void)
     float nan = NAN, inf = INFINITY;
     size_t i;
     int flips_caught = 0;
-    const float times[4] = { NAN, -0.01f, 1.0f, 7.5f };
+    const float times[4] = { NAN, -0.01f, 8.0f, 9.5f }; /* overnight 11-30: 8 moon days */
 
     sample_info(&in);
     save_info_pack(&in, buf);
@@ -145,12 +145,19 @@ static void test_info(void)
         reseal(bad, sizeof bad);
         CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
     }
-    /* The time of day: 0 (sunrise) reads; not a number, below 0, or 1 and
-     * up does not. */
+    /* The time of day: 0 (sunrise) and 7.5 (the moon's last day, overnight
+     * 11-30) read; not a number, below 0, or SKY_MOON_DAYS and up does not. */
     memcpy(bad, buf, sizeof bad);
     memset(bad + 33 + HOTBAR_SLOTS, 0, 4);
     reseal(bad, sizeof bad);
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out) && out.daytime == 0.0f, 1);
+    {
+        const float last = 7.5f;
+
+        memcpy(bad + 33 + HOTBAR_SLOTS, &last, 4);
+        reseal(bad, sizeof bad);
+        CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out) && out.daytime == 7.5f, 1);
+    }
     for (i = 0; i < 4; i++) {
         memcpy(bad, buf, sizeof bad);
         memcpy(bad + 33 + HOTBAR_SLOTS, &times[i], 4);

@@ -40,9 +40,37 @@ bool light_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int y
  * for; 0 for any other cell, or when the last build returned false. */
 int light_level(int x, int y, int z);
 
-/* A level as a brightness: level / LIGHT_TORCH, so 0 for level 0 (or
- * less) and 1 for LIGHT_TORCH (or more). */
+/* A level as a brightness: 0 for level 0 (or less), 1 for LIGHT_TORCH (or
+ * more), and between them (level / LIGHT_TORCH) to the power 1.5
+ * (overnight 11-30: lighting), so a torch's pool stays bright close to it
+ * and fades off smoothly towards its edge, as Minecraft's does: 0.60 at
+ * level 10, 0.35 at 7, 0.15 at 4. */
 float light_brightness(int level);
+
+/* A vertex's t (mesh.h) carries both its torch light and its sky light
+ * (overnight 11-30: lighting, light_sky.h), with no new vertex field:
+ * t = torch + 2 * d, torch from 0 to 1 and d the sky's darkness in
+ * LIGHT_SKY_STEPS steps (0 under the open sky, LIGHT_SKY_STEPS for none).
+ * So a t from 0 to 1, as everything without sky light writes, is torch
+ * light under the open sky. The vertex shader takes it apart the same way
+ * (vshader.v.pica, light_shade()). */
+#define LIGHT_SKY_STEPS 64
+
+/* The t of a vertex with torch brightness `torch` and sky brightness `sky`
+ * (each 0 to 1; clamped). */
+float light_vertex_t(float torch, float sky);
+
+/* A t's torch brightness (0 to 1) and sky brightness (0 to 1). */
+float light_t_torch(float t);
+float light_t_sky(float t);
+
+/* How bright the shader makes a vertex of t when the sky's light is
+ * `sky_light` (sky.h's SkyLook light): the brighter of the sky's light
+ * times the vertex's sky brightness (never under LIGHT_CAVE, so a cave is
+ * dim but not black) and its torch brightness. The warm torch tint is left
+ * out. The PC copy of the shader's sum, for the tests. */
+#define LIGHT_CAVE 0.06f
+float light_shade(float t, float sky_light);
 
 /* The chunks whose meshes' light can change when the block at world (x, y,
  * z) has just changed (its own and neighbouring chunks' faces and corner
@@ -61,5 +89,11 @@ bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, i
  * searches out from that cell for the nearest torch, stopping at the
  * first, and leaves the last light_build()'s levels as they were. */
 int light_world_level(const World *w, int x, int y, int z);
+
+/* The t (light_vertex_t()) of something at world cell (x, y, z) that is
+ * not in a chunk mesh (an animal, a drop, the held block): its torch light
+ * by light_world_level() and its sky light by light_sky_world()
+ * (overnight 11-30: lighting). */
+float light_world_t(const World *w, int x, int y, int z);
 
 #endif

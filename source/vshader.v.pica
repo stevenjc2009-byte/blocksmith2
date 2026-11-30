@@ -4,6 +4,13 @@
 ; torch light tinted warm (row 3-03), per channel. By day the world's light
 ; is 1, so torches change nothing.
 ;
+; Sky light (overnight 11-30: lighting): the vertex's t (v3) carries its
+; torch light and how much of the sky it sees, t = torch + 2 * d with d the
+; sky's darkness in 64ths (light.h). The world's light (now a colour: the
+; moon's is cool blue) is scaled by the sky's share, never under cave, and
+; the brighter of that and the warm torch light wins; light_shade() in
+; light.c is the PC copy of this sum.
+;
 ; Fog (row 3-04): the colour's alpha is how much of the colour is kept, the
 ; rest being the fog's colour (gpu_state.c's combiner stage 1): 1 out to
 ; fog.x blocks from the eye across the ground (height not counted), falling
@@ -21,6 +28,7 @@
 .constf warm(1.0, 0.85, 0.6, 1.0)
 .constf zeros(0.0, 0.0, 0.0, 0.0)
 .constf tiny(0.0001, 0.0001, 0.0001, 0.0001)
+.constf skyk(0.5, 2.0, 0.015625, 0.06)
 
 .out outpos position
 .out outtc0 texcoord0
@@ -42,8 +50,19 @@
 
 	mov outtc0, intc0
 
-	mul r2, warm, intorch.xxxx
-	max r2, light, r2
+	; r5.x: d (never under 0), r5.y: torch, r5.z: the sky's share
+	mul r5.x, skyk.xxxx, intorch.xxxx
+	flr r5.x, r5.xxxx
+	max r5.x, zeros, r5.xxxx
+	mul r5.y, skyk.yyyy, r5.xxxx
+	add r5.y, intorch.xxxx, -r5.yyyy
+	mul r5.z, skyk.zzzz, r5.xxxx
+	add r5.z, ones, -r5.zzzz
+	; r6: the sky's light here, at least the cave's
+	mul r6, light, r5.zzzz
+	max r6, skyk.wwww, r6
+	mul r2, warm, r5.yyyy
+	max r2, r6, r2
 	mul r1.xyz, r2, inclr
 
 	; r4.x: the distance from the eye (across the ground, or all ways)

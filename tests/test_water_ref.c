@@ -5,6 +5,8 @@
 #include "blocktex.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "light.h"
+#include "light_sky.h"
 #include "mesh.h"
 #include "test.h"
 #include "water.h"
@@ -87,8 +89,10 @@ static int ref_mesh(const Chunk *const nb[NB_COUNT], float ox, float oz, MeshVer
 {
     int x, y, z, f, faces = 0;
 
-    if (out)
+    if (out) {
         test_ref_light(&s_c, nb);
+        test_ref_sky(&s_c, nb); /* overnight 11-30: and the sky's */
+    }
     for (y = 0; y < WORLD_HEIGHT; y++)
         for (z = 0; z < CHUNK_SIZE; z++)
             for (x = 0; x < CHUNK_SIZE; x++) {
@@ -104,7 +108,8 @@ static int ref_mesh(const Chunk *const nb[NB_COUNT], float ox, float oz, MeshVer
                         continue;
                     if (out)
                         ref_face(out + faces * MESH_FACE_VERTS, ox, oz, x, y, z, f, h,
-                                 (float)test_ref_level(x, y, z) / 14.0f);
+                                 light_vertex_t(light_brightness(test_ref_level(x, y, z)),
+                                                light_sky_brightness(test_ref_sky_level(x, y, z))));
                     faces++;
                 }
             }

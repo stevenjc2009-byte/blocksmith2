@@ -6,6 +6,7 @@
 #include "dropped.h"
 #include "hotbar.h"
 #include "item.h"
+#include "light.h"
 #include "test.h"
 
 /* Row 5-05: what a broken block drops (dropped.c): popping out, falling,
@@ -317,6 +318,15 @@ static void test_build(void)
     CHECK_EQ_INT(p->t > 0.0f, 1);
     n = dropped_build(&d, &cam, v);
     CHECK_EQ_INT(v[0].t == p->t && v[n - 1].t == p->t, 1);
+    CHECK_EQ_INT(light_t_sky(p->t) > 0.99f, 1); /* overnight 11-30: open sky */
+    for (k = -3; k <= 3; k++) { /* and under a roof, dimmer */
+        for (n = -3; n <= 3; n++)
+            world_set(&s_w, n, 13, k, BLOCK_STONE);
+    }
+    p->lit_age = DROPPED_LIGHT_REFRESH;
+    run(&d, 1.0f / 30.0f);
+    CHECK_NEAR(p->t, light_world_t(&s_w, 0, 11, 0), 1e-6);
+    CHECK_EQ_INT(light_t_sky(p->t) < 0.9f, 1);
     /* An item: a picture facing the camera, DROPPED_ITEM_SIZE across. */
     p = still(&d, 0.5f, 11.0f, 0.5f, ITEM_APPLE, 1);
     n = dropped_build(&d, &cam, v);

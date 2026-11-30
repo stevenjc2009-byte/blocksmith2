@@ -5,6 +5,8 @@
 #include "block.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "light.h"
+#include "light_sky.h"
 #include "mesh.h"
 #include "terrain.h"
 #include "test.h"
@@ -71,7 +73,7 @@ static void test_storage(void)
 static void test_single_block(void)
 {
     MeshVertex *v, ref[MESH_BLOCK_VERTS];
-    int n;
+    int n, i;
 
     chunk_clear(&s_c);
     CHECK_EQ_INT(count_none(), 0);
@@ -88,7 +90,13 @@ static void test_single_block(void)
     CHECK_EQ_INT(n, MESH_BLOCK_VERTS);
     CHECK_EQ_INT(mesh_block(ref, 37.0f, 10.0f, -11.0f, BLOCK_GRASS), MESH_BLOCK_VERTS);
     /* row 4-02: a cleared chunk is plains, and mesh_block() gives a grass
-     * top the plains tint itself */
+     * top the plains tint itself. Overnight 11-30: the cell under the block
+     * has the sky only from the side (LIGHT_SKY - LIGHT_SKY_STEP), so each
+     * corner of the bottom averages that with three open cells. */
+    for (i = 0; i < MESH_FACE_VERTS; i++)
+        ref[FACE_NEG_Y * MESH_FACE_VERTS + i].t =
+            light_vertex_t(0.0f, (light_sky_brightness(LIGHT_SKY - LIGHT_SKY_STEP) + 3.0f) / 4.0f);
+    CHECK_EQ_INT(ref[FACE_NEG_Y * MESH_FACE_VERTS].t > 1.0f, 1); /* a shade darker */
     CHECK_EQ_INT(memcmp(v, ref, sizeof ref) == 0, 1);
     free(v);
 }
@@ -241,6 +249,31 @@ static void test_build_without_count(void)
     free(got);
 }
 
+/* Overnight 11-30: a flower under a roof takes the dim sky light there. */
+static void test_plant_under_roof(void)
+{
+    MeshVertex *v;
+    int n, i, tops = 0, bright = 0, y, z, x;
+
+    chunk_clear(&s_c);
+    for (y = 0; y <= 20; y++)
+        for (z = 0; z < CHUNK_SIZE; z++)
+            for (x = 0; x < CHUNK_SIZE; x++)
+                if (y <= 10 || y == 20)
+                    chunk_set(&s_c, x, y, z, BLOCK_STONE);
+    chunk_set(&s_c, 8, 11, 8, BLOCK_POPPY);
+    n = build(k_none, 0.0f, 0.0f, &v);
+    for (i = 0; i < n; i++)
+        if (v[i].y > 11.5f && v[i].y < 12.5f && v[i].x > 7.5f && v[i].x < 9.5f &&
+            v[i].z > 7.5f && v[i].z < 9.5f) {
+            tops++;
+            bright += light_t_sky(v[i].t) > 0.5f;
+        }
+    CHECK_EQ_INT(tops > 0, 1);
+    CHECK_EQ_INT(bright, 0);
+    free(v);
+}
+
 void test_chunk(void)
 {
     test_storage();
@@ -250,4 +283,5 @@ void test_chunk(void)
     test_chunk_edges();
     test_full_chunk();
     test_build_without_count();
+    test_plant_under_roof();
 }

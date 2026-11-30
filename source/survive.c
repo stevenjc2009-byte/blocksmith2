@@ -294,7 +294,7 @@ static float crack_light(const World *w)
 {
     if (!s_crack_lit || s_mine.x != s_crack_at[0] || s_mine.y != s_crack_at[1] ||
         s_mine.z != s_crack_at[2]) {
-        s_crack_t = light_brightness(light_world_level(w, s_mine.x, s_mine.y, s_mine.z));
+        s_crack_t = light_world_t(w, s_mine.x, s_mine.y, s_mine.z); /* overnight 11-30: torch and sky */
         s_crack_at[0] = s_mine.x;
         s_crack_at[1] = s_mine.y;
         s_crack_at[2] = s_mine.z;

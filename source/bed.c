@@ -1,10 +1,14 @@
 #include "bed.h"
 
+#include <math.h>
+
 #include "achieve.h"
 #include "block.h"
+#include "sky.h"
 
 bool bed_night(float t)
 {
+    t -= floorf(t); /* the time of day; the whole part counts the moon's days (sky.h) */
     return t >= BED_NIGHT_FROM && t < BED_NIGHT_TO;
 }
 
@@ -16,7 +20,8 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z)
     s->bed_z = z;
     if (!bed_night(*daytime))
         return false;
-    *daytime = BED_MORNING;
+    /* The next morning (overnight 11-30: the night's moon is passed). */
+    *daytime = sky_advance(floorf(*daytime) + 1.0f + BED_MORNING, 0.0f);
     achieve_earn(achieve_live(), ACHIEVE_SLEEP); /* row 7-07 */
     return true;
 }

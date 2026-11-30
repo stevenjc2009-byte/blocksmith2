@@ -5,6 +5,7 @@
 
 #include "block.h"
 #include "light.h"
+#include "light_sky.h"
 
 /* The world-side light calls (light.h): which chunks a block edit can
  * relight, and one cell's torch light read straight from the world.
@@ -164,4 +165,11 @@ int light_world_level(const World *w, int x, int y, int z)
         }
     }
     return 0;
+}
+
+/* overnight 11-30: lighting */
+float light_world_t(const World *w, int x, int y, int z)
+{
+    return light_vertex_t(light_brightness(light_world_level(w, x, y, z)),
+                          light_sky_brightness(light_sky_world(w, x, y, z)));
 }

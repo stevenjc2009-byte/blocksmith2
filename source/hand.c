@@ -67,7 +67,7 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->x = hit.x;
     broke->y = hit.y;
     broke->z = hit.z;
-    t = light_brightness(light_world_level(w, hit.x, hit.y, hit.z));
+    t = light_world_t(w, hit.x, hit.y, hit.z); /* overnight 11-30: torch and sky */
     particles_burst(&s_bits, hit.x, hit.y, hit.z, b, b == BLOCK_TORCH ? 1.0f : t);
     if ((above == BLOCK_TORCH || block_is_plant(above) || block_is_rail(above) || /* rails: row 6-06 */
          (block_is_door(above) && !block_door_upper(above))) &&
@@ -91,7 +91,7 @@ void hand_splash(const World *w, float x, float y, float z)
 {
     int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z);
 
-    particles_splash(&s_bits, x, y, z, light_brightness(light_world_level(w, bx, by, bz)));
+    particles_splash(&s_bits, x, y, z, light_world_t(w, bx, by, bz)); /* overnight 11-30: torch and sky */
 }
 
 void hand_dig(void)
@@ -153,7 +153,7 @@ static float eye_light(const World *w, const Camera *cam)
 
     if (s_lit_age >= HAND_LIGHT_REFRESH || w->torch_edits != s_lit_torch_edits ||
         x != s_lit_at[0] || y != s_lit_at[1] || z != s_lit_at[2]) {
-        s_lit = light_brightness(light_world_level(w, x, y, z));
+        s_lit = light_world_t(w, x, y, z); /* overnight 11-30: torch and sky */
         s_lit_at[0] = x;
         s_lit_at[1] = y;
         s_lit_at[2] = z;

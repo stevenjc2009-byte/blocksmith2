@@ -62,7 +62,7 @@ void vehicles_relight(Vehicles *vs, const World *w)
         v->lit_at[0] = x;
         v->lit_at[1] = y;
         v->lit_at[2] = z;
-        v->light = light_brightness(light_world_level(w, x, y, z));
+        v->light = light_world_t(w, x, y, z); /* overnight 11-30: torch and sky */
         v->lit_edits = w->torch_edits;
     }
 }

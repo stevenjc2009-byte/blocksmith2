@@ -189,6 +189,8 @@ void weather_sky(SkyLook *look, float strength)
     look->clear = ((uint32_t)(rgb[0] + 0.5f) << 24) | ((uint32_t)(rgb[1] + 0.5f) << 16) |
                   ((uint32_t)(rgb[2] + 0.5f) << 8) | (look->clear & 255u);
     look->light *= 1.0f - WEATHER_DIM * s;
+    for (i = 0; i < 3; i++) /* overnight 11-30: lighting */
+        look->light_rgb[i] *= 1.0f - WEATHER_DIM * s;
     /* The sun and moon fade into the grey sky, gone by half strength. */
     fade = clamp01(2.0f * s);
     for (i = 0; i < 3; i++) {

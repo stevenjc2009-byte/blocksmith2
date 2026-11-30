@@ -14,7 +14,8 @@
  * L on a bed makes it the player's bed (survival.h keeps which): after
  * dying in a survival world they come back beside it, not at the world's
  * spawn, for as long as it stands. At night L also sleeps the night away:
- * the time of day (sky.h) jumps to BED_MORNING, sunrise. Night, for a bed,
+ * the time of day (sky.h) jumps to BED_MORNING, sunrise, of the next day
+ * (overnight 11-30: the moon moves on a phase). Night, for a bed,
  * is from a little after sunset, the light mostly gone, to a little before
  * sunrise: from BED_NIGHT_FROM up to (not including) BED_NIGHT_TO. In the
  * day L only makes it the player's bed. Nothing else jumps with the night:
@@ -24,11 +25,11 @@
 #define BED_NIGHT_TO 0.98f
 #define BED_MORNING 0.0f /* sunrise: the sun on the east horizon */
 
-/* Can the player sleep at time of day t? */
+/* Can the player sleep at time t (its fraction is the time of day)? */
 bool bed_night(float t);
 
 /* L on the bed half at (x, y, z): it becomes s's bed and, at night,
- * *daytime becomes BED_MORNING. True if the night was slept. */
+ * *daytime becomes the next day's BED_MORNING. True if the night was slept. */
 bool bed_use(Survival *s, float *daytime, int x, int y, int z);
 
 /* Respawning (survive.c), the chunks round s's bed loaded: stand p beside

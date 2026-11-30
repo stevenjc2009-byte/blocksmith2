@@ -63,9 +63,9 @@ static void sleep_use(void)
     CHECK_EQ_INT(s.bed, 0);
     s.health = 5;
     s.food = 7;
-    t = 0.75f; /* at night: sleeps till sunrise */
+    t = 0.75f; /* at night: sleeps till sunrise, the next day (overnight 11-30) */
     CHECK_EQ_INT(bed_use(&s, &t, 3, L, -2), 1);
-    CHECK_NEAR(t, BED_MORNING, 0.0f);
+    CHECK_NEAR(t, 1.0f + BED_MORNING, 1e-6f);
     CHECK_EQ_INT(s.bed, 1);
     CHECK_EQ_INT(s.bed_x, 3);
     CHECK_EQ_INT(s.bed_y, L);
@@ -84,7 +84,15 @@ static void sleep_use(void)
     CHECK_NEAR(t, BED_NIGHT_FROM - 0.001f, 0.0f);
     t = BED_NIGHT_TO - 0.001f;
     CHECK_EQ_INT(bed_use(&s, &t, 7, L + 1, 9), 1);
-    CHECK_NEAR(t, BED_MORNING, 0.0f);
+    CHECK_NEAR(t, 1.0f + BED_MORNING, 1e-6f);
+    t = 5.75f; /* a later night of the moon's cycle: the day after */
+    CHECK_EQ_INT(bed_use(&s, &t, 7, L + 1, 9), 1);
+    CHECK_NEAR(t, 6.0f + BED_MORNING, 1e-5f);
+    t = 7.75f; /* the cycle's last night: round to its first day */
+    CHECK_EQ_INT(bed_use(&s, &t, 7, L + 1, 9), 1);
+    CHECK_NEAR(t, BED_MORNING, 1e-5f);
+    t = 3.3f; /* a later day: no sleep */
+    CHECK_EQ_INT(bed_use(&s, &t, 7, L + 1, 9), 0);
     /* Respawning keeps the bed; a new world has none. */
     survival_respawn(&s, 70.0f);
     CHECK_EQ_INT(s.health, SURVIVAL_MAX);

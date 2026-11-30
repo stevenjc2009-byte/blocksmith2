@@ -212,6 +212,18 @@ static void test_vehicles_relight(void)
     CHECK_EQ_INT(v->lit_at[0], -7);
     CHECK_NEAR(v->light, light_brightness(light_world_level(&s_w, -7, L, 0)), 1e-6);
 
+    /* Overnight 11-30: under a roof, the sky's light comes in dimmer. */
+    for (k = -8; k <= 8; k++) {
+        int x;
+
+        for (x = -8; x <= 8; x++)
+            world_set(&s_w, x, L + 3, k, BLOCK_STONE);
+    }
+    v->lit_at[0] = 99;
+    vehicles_relight(&s_vs, &s_w);
+    CHECK_NEAR(v->light, light_world_t(&s_w, -7, L, 0), 1e-6);
+    CHECK_EQ_INT(light_t_sky(v->light) < 0.8f, 1); /* 2 in from the edge */
+
     /* In a chunk not loaded: never. */
     v->x = 200.5f;
     v->z = 200.5f;

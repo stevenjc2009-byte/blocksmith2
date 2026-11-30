@@ -43,7 +43,8 @@ float held_dip(const Held *h);
 
 /* The held block's vertices: block `block` (BLOCK_*) as mesh_block() makes
  * it, moved so the middle of its cell is at the origin, with torch light at
- * least t on every vertex (a torch keeps its own glow). Returns the number
+ * least t on every vertex (a torch keeps its own glow) and t's sky light
+ * (overnight 11-30: light.h packs both in t). Returns the number
  * of vertices written: 0 for air or a value that is no block. */
 int held_build(int block, float t, MeshVertex out[MESH_BLOCK_VERTS]);
 

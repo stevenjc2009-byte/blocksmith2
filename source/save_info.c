@@ -167,7 +167,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     }
     if (!isfinite(t.x) || !isfinite(t.y) || !isfinite(t.z) || !isfinite(t.yaw) ||
         !isfinite(t.pitch) || t.chosen >= HOTBAR_SLOTS ||
-        !(t.daytime >= 0.0f && t.daytime < 1.0f))
+        !(t.daytime >= 0.0f && t.daytime < (float)SKY_MOON_DAYS))
         return false;
     for (k = 0; k < HOTBAR_SLOTS; k++)
         if (!item_slot_ok(t.hotbar[k]))

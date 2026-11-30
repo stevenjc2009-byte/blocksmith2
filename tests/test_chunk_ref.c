@@ -5,6 +5,8 @@
 #include "block.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "light.h"
+#include "light_sky.h"
 #include "mesh.h"
 #include "terrain.h"
 #include "test.h"
@@ -84,10 +86,9 @@ static const int k_step[FACE_COUNT][3] = {
     { 1, 0, 0 }, { -1, 0, 0 }, { 0, 1, 0 }, { 0, -1, 0 }, { 0, 0, 1 }, { 0, 0, -1 },
 };
 
-/* Row 3-03's torch light at corner `corner` of face `face` of the block at
- * (bx, by, bz), from the rule in chunk_mesh.h, levels from test_ref_level()
- * (test_light.c, filled for this chunk first). In the layer in front of
- * the face, the corner's point touches the cell in front, one beside it
+/* Row 3-03's torch light and the sky's (overnight 11-30) as a t at corner
+ * `corner` of face `face` of block (bx, by, bz), by the rule in chunk_mesh.h,
+ * levels from test_ref_level() and test_ref_sky_level(). In front of the face, the corner's point touches the cell in front, one beside it
  * along each of the two other axes (lower axis first) and one across. */
 static float ref_corner_light(const RefCtx *r, int bx, int by, int bz, int face, int corner)
 {
@@ -95,7 +96,7 @@ static float ref_corner_light(const RefCtx *r, int bx, int by, int bz, int face,
     int v[3] = { bx + p[0], by + p[1], bz + p[2] };
     int front[3] = { bx + k_step[face][0], by + k_step[face][1], bz + k_step[face][2] };
     int cell[4][3], open[4], ax[2], t, k = 0, i;
-    float sum = 0.0f;
+    float sum = 0.0f, ssum = 0.0f;
     int n = 0;
 
     for (t = 0; t < 3; t++)
@@ -112,10 +113,11 @@ static float ref_corner_light(const RefCtx *r, int bx, int by, int bz, int face,
         open[3] = 0; /* both sides solid: the one across is left out */
     for (i = 0; i < 4; i++)
         if (i == 0 || open[i]) {
-            sum += (float)test_ref_level(cell[i][0], cell[i][1], cell[i][2]) / 14.0f;
+            sum += light_brightness(test_ref_level(cell[i][0], cell[i][1], cell[i][2]));
+            ssum += light_sky_brightness(test_ref_sky_level(cell[i][0], cell[i][1], cell[i][2]));
             n++;
         }
-    return sum / (float)n;
+    return light_vertex_t(sum / (float)n, ssum / (float)n);
 }
 
 static unsigned s_rng;
@@ -149,6 +151,7 @@ static int ref_mesh(const Chunk *const nb[NB_COUNT], float ox, float oz, MeshVer
 
     if (out) {
         test_ref_light(&s_c, nb);
+        test_ref_sky(&s_c, nb);
         s_lit = 0;
     }
     for (y = 0; y < WORLD_HEIGHT; y++)
@@ -173,7 +176,7 @@ static int ref_mesh(const Chunk *const nb[NB_COUNT], float ox, float oz, MeshVer
                             for (k = 0; k < 4; k++) {
                                 ao[k] = (unsigned char)test_ref_ao(ctx_solid, &r, x, y, z, f, k);
                                 t[k] = ref_corner_light(&r, x, y, z, f, k);
-                                s_lit += t[k] > 0.0f;
+                                s_lit += light_t_torch(t[k]) > 0.0f;
                             }
                             mesh_face_lit(out + faces * MESH_FACE_VERTS, ox + (float)x, (float)y,
                                           oz + (float)z, f, block_face_tile(b, f), ao, t);

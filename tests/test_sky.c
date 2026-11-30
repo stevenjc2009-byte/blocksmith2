@@ -15,7 +15,8 @@ static int red(uint32_t c) { return (int)(c >> 24); }
 static int green(uint32_t c) { return (int)((c >> 16) & 0xFF); }
 static int blue(uint32_t c) { return (int)((c >> 8) & 0xFF); }
 
-/* The time goes forward by play time and wraps round once a day. */
+/* The time goes forward by play time and wraps round after the moon's
+ * SKY_MOON_DAYS days (overnight 11-30: lighting; once a day before). */
 static void test_advance(void)
 {
     float t = SKY_NEW_WORLD;
@@ -23,22 +24,34 @@ static void test_advance(void)
 
     CHECK_NEAR(sky_advance(0.0f, SKY_DAY_SECONDS / 2.0f), 0.5f, TOL);
     CHECK_NEAR(sky_advance(0.0f, SKY_DAY_SECONDS / 4.0f), 0.25f, TOL);
-    CHECK_NEAR(sky_advance(0.9f, SKY_DAY_SECONDS * 0.2f), 0.1f, TOL);
-    CHECK_NEAR(sky_advance(0.3f, SKY_DAY_SECONDS), 0.3f, TOL);
+    CHECK_NEAR(sky_advance(0.9f, SKY_DAY_SECONDS * 0.2f), 1.1f, TOL);
+    CHECK_NEAR(sky_advance(0.3f, SKY_DAY_SECONDS), 1.3f, TOL);
+    CHECK_NEAR(sky_advance(7.9f, SKY_DAY_SECONDS * 0.2f), 0.1f, TOL);
+    CHECK_NEAR(sky_advance(7.3f, SKY_DAY_SECONDS), 0.3f, TOL);
+    CHECK_NEAR(sky_advance(0.3f, SKY_DAY_SECONDS * SKY_MOON_DAYS), 0.3f, TOL);
     CHECK_NEAR(sky_advance(0.3f, 0.0f), 0.3f, 0.0);
     CHECK_NEAR(SKY_DAY_SECONDS, 1200.0, 0.0); /* 20 minutes, as in the game it follows */
-    /* 30 frames a second for a whole day comes back where it began, the
-     * time always in 0 .. 1. */
+    /* 30 frames a second for a whole day comes to the same time the next
+     * day, the time always in 0 .. SKY_MOON_DAYS; and from the moon's last
+     * day round to its first. */
     for (i = 0; i < (int)(SKY_DAY_SECONDS * 30.0f); i++) {
         t = sky_advance(t, 1.0f / 30.0f);
-        bad += !(t >= 0.0f && t < 1.0f);
+        bad += !(t >= 0.0f && t < (float)SKY_MOON_DAYS);
     }
     CHECK_EQ_INT(bad, 0);
-    CHECK_NEAR(t, SKY_NEW_WORLD, 2e-3);
-    t = sky_advance(0.99999994f, 0.00001f);
-    CHECK_EQ_INT(t >= 0.0f && t < 1.0f, 1);
+    CHECK_NEAR(t, SKY_NEW_WORLD + 1.0f, 2e-3);
+    for (t = 7.0f + SKY_NEW_WORLD, i = 0; i < (int)(SKY_DAY_SECONDS * 30.0f); i++) {
+        t = sky_advance(t, 1.0f / 30.0f);
+        bad += !(t >= 0.0f && t < (float)SKY_MOON_DAYS);
+    }
+    CHECK_EQ_INT(bad, 0);
+    CHECK_NEAR(t, SKY_NEW_WORLD, 0.02); /* float steps are coarser near 8 */
+    t = sky_advance(0.99999994f, 0.001f);
+    CHECK_EQ_INT(t >= 1.0f && t < 1.001f, 1); /* on into the next day, not back to 0 */
+    t = sky_advance(7.9999995f, 0.00001f);
+    CHECK_EQ_INT(t >= 0.0f && t < (float)SKY_MOON_DAYS, 1);
     t = sky_advance(NAN, 1.0f);
-    CHECK_EQ_INT(t >= 0.0f && t < 1.0f, 1);
+    CHECK_EQ_INT(t >= 0.0f && t < (float)SKY_MOON_DAYS, 1);
 }
 
 /* Where the sun is: east at sunrise, overhead at noon, west at sunset,
@@ -96,8 +109,9 @@ static void test_sky_look(void)
     CHECK_EQ_INT(blue(s.clear) > red(s.clear) && blue(s.clear) < 64, 1);
 
     /* Sunrise and sunset: an orange sky (more red than blue), the world
-     * half lit, both the sun and moon on the horizon, the sun orange. */
-    sky_look(0.0f, &s);
+     * half lit, both the sun and moon on the horizon, the sun orange. The
+     * sunrise of day 1 ends the first night, a full moon's. */
+    sky_look(1.0f, &s);
     CHECK_EQ_INT(red(s.clear) > blue(s.clear) + 40, 1);
     CHECK_EQ_INT(red(s.clear) > green(s.clear), 1);
     CHECK_NEAR(s.light, (1.0 + SKY_NIGHT_LIGHT) / 2.0, TOL);
@@ -112,21 +126,23 @@ static void test_sky_look(void)
     CHECK_EQ_INT((int)(s.clear & 0xFF), 0xFF);
 }
 
-/* Nothing jumps: over a whole day in steps of a tenth of a second the light
- * and the sky's colour change only a little each step; the light only falls
- * from noon to midnight and only rises after. The sun and moon come and go
- * once each. */
+/* Nothing jumps: over the moon's whole SKY_MOON_DAYS days (overnight 11-30;
+ * a day before) in steps of a tenth of a second the light and the sky's
+ * colour change only a little each step, round the wrap too; the light only
+ * falls from noon to midnight and only rises after. The sun and moon come
+ * and go once a day each. */
 static void test_smooth(void)
 {
-    const int steps = (int)(SKY_DAY_SECONDS * 10.0f);
+    const int steps = (int)(SKY_DAY_SECONDS * 10.0f) * SKY_MOON_DAYS;
     SkyLook a, b;
     int i, jumps = 0, wrong_way = 0, sun_changes = 0, moon_changes = 0, never_both_hidden = 1;
 
     sky_look(0.0f, &a);
     for (i = 1; i <= steps; i++) {
-        float t = (float)i / (float)steps;
+        float t = (float)SKY_MOON_DAYS * (float)i / (float)steps;
 
-        sky_look(t >= 1.0f ? 0.0f : t, &b);
+        sky_look(t >= (float)SKY_MOON_DAYS ? 0.0f : t, &b);
+        t -= floorf(t); /* the time of day */
         if (fabsf(b.light - a.light) > 0.002f || abs(red(b.clear) - red(a.clear)) > 1 ||
             abs(green(b.clear) - green(a.clear)) > 1 || abs(blue(b.clear) - blue(a.clear)) > 1)
             jumps++;
@@ -141,8 +157,8 @@ static void test_smooth(void)
     }
     CHECK_EQ_INT(jumps, 0);
     CHECK_EQ_INT(wrong_way, 0);
-    CHECK_EQ_INT(sun_changes, 2);
-    CHECK_EQ_INT(moon_changes, 2);
+    CHECK_EQ_INT(sun_changes, 2 * SKY_MOON_DAYS);
+    CHECK_EQ_INT(moon_changes, 2 * SKY_MOON_DAYS);
     CHECK_EQ_INT(never_both_hidden, 1);
 }
 
@@ -158,9 +174,9 @@ static float facing(const MeshVertex *a, const MeshVertex *b, const MeshVertex *
 }
 
 /* One square of sky_quads(): faces the eye, centred SKY_DIST along dir,
- * `half` to each edge, inside the far plane, showing `tile` whole in colour
- * rgb. */
-static void check_quad(const MeshVertex *q, const float dir[3], float half, int tile,
+ * `half` to each edge, inside the far plane, showing picture `which`
+ * (blocktex_sky_uv(), overnight 11-30) whole in colour rgb. */
+static void check_quad(const MeshVertex *q, const float dir[3], float half, int which,
                        const float rgb[3])
 {
     float uv[4], umin = 9, umax = -9, vmin = 9, vmax = -9, far = 0;
@@ -190,7 +206,7 @@ static void check_quad(const MeshVertex *q, const float dir[3], float half, int 
     CHECK_NEAR(sqrtf((q[2].x - q[1].x) * (q[2].x - q[1].x) + (q[2].y - q[1].y) * (q[2].y - q[1].y) +
                      (q[2].z - q[1].z) * (q[2].z - q[1].z)), 2 * half, 1e-3);
     CHECK_EQ_INT(far < 159.0f, 1);
-    blocktex_tile_uv(tile, uv);
+    blocktex_sky_uv(which, uv);
     CHECK_NEAR(umin, uv[0], 0.0);
     CHECK_NEAR(umax, uv[2], 0.0);
     CHECK_NEAR(vmin, uv[1], 0.0);
@@ -203,7 +219,7 @@ static void test_quads(void)
     MeshVertex q[SKY_QUADS_MAX];
     SkyLook s;
     float moon[3];
-    const float ts[] = { 0.1f, 0.2f, 0.4f, 0.0f, 0.5f, 0.6f, 0.75f, 0.9f };
+    const float ts[] = { 0.1f, 0.2f, 0.4f, 0.0f, 0.5f, 0.6f, 0.75f, 0.9f, 2.6f, 4.75f, 7.9f };
     int k;
 
     for (k = 0; k < (int)(sizeof ts / sizeof ts[0]); k++) {
@@ -216,11 +232,11 @@ static void test_quads(void)
         moon[1] = -s.sun[1];
         moon[2] = -s.sun[2];
         if (s.sun_shown) {
-            check_quad(q, s.sun, SKY_SUN_HALF, TILE_SUN, s.sun_rgb);
+            check_quad(q, s.sun, SKY_SUN_HALF, BLOCKTEX_SKY_SUN, s.sun_rgb);
             at = MESH_FACE_VERTS;
         }
         if (s.moon_shown)
-            check_quad(q + at, moon, SKY_MOON_HALF, TILE_MOON, white);
+            check_quad(q + at, moon, SKY_MOON_HALF, BLOCKTEX_SKY_MOON + sky_moon_phase(ts[k]), white);
     }
     /* Noon: only the sun, straight up. Midnight: only the moon. */
     sky_look(0.25f, &s);
@@ -232,36 +248,49 @@ static void test_quads(void)
     CHECK_NEAR(q[0].r, 1.0, 0.0);
 }
 
-/* The sun and moon pictures (blocktex.h): the sun warm and bright, the moon
- * pale with darker craters. */
+/* The sun and full moon pictures in the atlas (blocktex.h; 32 x 32 since
+ * overnight 11-30): the sun warm and bright, the moon pale with darker
+ * craters, both cut out round their edges (alpha 0: the sky shows). */
 static void test_tiles(void)
 {
     static uint32_t atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
-    int x, y, sun_ok = 1, moon_pale = 0, moon_dark = 0, moon_grey = 1;
-    int ox = (TILE_SUN % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, oy = (TILE_SUN / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
-    int mx = (TILE_MOON % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, my = (TILE_MOON / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
+    int x, y, sun_ok = 1, sun_solid = 0, moon_pale = 0, moon_dark = 0, moon_grey = 1, moon_solid = 0;
+    int st = blocktex_sky_tile(BLOCKTEX_SKY_SUN), mt = blocktex_sky_tile(BLOCKTEX_SKY_MOON);
+    int ox = (st % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, oy = (st / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
+    int mx = (mt % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, my = (mt / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
 
     blocktex_build(atlas);
-    for (y = 0; y < BLOCKTEX_TILE; y++)
-        for (x = 0; x < BLOCKTEX_TILE; x++) {
+    for (y = 0; y < BLOCKTEX_SKY_PIC; y++)
+        for (x = 0; x < BLOCKTEX_SKY_PIC; x++) {
             uint32_t s = atlas[(oy + y) * BLOCKTEX_SIZE + ox + x];
             uint32_t m = atlas[(my + y) * BLOCKTEX_SIZE + mx + x];
 
-            if (!(red(s) >= 240 && green(s) >= 180 && blue(s) < green(s) && (s & 0xFF) == 0xFF))
-                sun_ok = 0;
+            if ((s & 0xFF) == 0xFF) {
+                sun_solid++;
+                if (!(red(s) >= 240 && green(s) >= 180 && blue(s) < green(s)))
+                    sun_ok = 0;
+            } else if (s != 0)
+                sun_ok = 0; /* a cut-out texel is wholly clear */
+            if ((m & 0xFF) != 0xFF) {
+                moon_grey &= m == 0;
+                continue;
+            }
+            moon_solid++;
             if (red(m) >= 190)
                 moon_pale++;
             else if (red(m) < 180)
                 moon_dark++;
-            if (abs(red(m) - green(m)) > 16 || blue(m) < red(m) || (m & 0xFF) != 0xFF)
+            if (abs(red(m) - green(m)) > 16 || blue(m) < red(m))
                 moon_grey = 0;
         }
     CHECK_EQ_INT(sun_ok, 1);
+    CHECK_EQ_INT(sun_solid > 400 && sun_solid < 32 * 32 - 200, 1);
+    CHECK_EQ_INT((atlas[oy * BLOCKTEX_SIZE + ox] & 0xFF) == 0, 1); /* a corner: clear */
     CHECK_EQ_INT(moon_grey, 1);
-    CHECK_EQ_INT(moon_pale > 150, 1);
-    CHECK_EQ_INT(moon_dark >= 12 && moon_dark < 80, 1);
-    CHECK_EQ_INT(TILE_SUN < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW, 1);
-    CHECK_EQ_INT(TILE_MOON != TILE_SUN, 1);
+    CHECK_EQ_INT(moon_solid > 450 && moon_solid < 600, 1); /* a disc of radius 13 */
+    CHECK_EQ_INT(moon_pale > 300, 1);
+    CHECK_EQ_INT(moon_dark >= 60 && moon_dark < 200, 1);
+    CHECK_EQ_INT(st >= TILE_COUNT && mt >= TILE_COUNT && st != mt, 1);
 }
 
 /* Row 3-04: the world's fog ends where the drawn world's edge can first be,

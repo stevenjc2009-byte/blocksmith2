@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "held.h"
+#include "light.h"
 #include "mat4.h"
 #include "mesh.h"
 #include "test.h"
@@ -91,6 +92,11 @@ static void test_build(void)
     }
     CHECK_NEAR(lo, -0.5, TOL); /* its middle at the origin */
     CHECK_NEAR(hi, 0.5, TOL);
+    /* Overnight 11-30: held under a roof, it takes the sky light there too. */
+    held_build(BLOCK_STONE, light_vertex_t(0.5f, 0.3f), s_v);
+    for (k = 0, lo = 0.0f; k < MESH_BLOCK_VERTS; k++)
+        lo += fabsf(light_t_torch(s_v[k].t) - 0.5f) + fabsf(light_t_sky(s_v[k].t) - 0.3f);
+    CHECK_EQ_INT(lo < MESH_BLOCK_VERTS * 0.01f, 1);
 }
 
 /* Main.c's projection, and point p (view space) through it to clip space. */

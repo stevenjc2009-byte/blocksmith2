@@ -116,7 +116,7 @@ static void relight(Creatures *cs, const World *w)
         c->lit_at[0] = cell(c->x);
         c->lit_at[1] = cell(c->y);
         c->lit_at[2] = cell(c->z);
-        c->t = light_brightness(light_world_level(w, c->lit_at[0], c->lit_at[1], c->lit_at[2]));
+        c->t = light_world_t(w, c->lit_at[0], c->lit_at[1], c->lit_at[2]); /* overnight 11-30: torch and sky */
         c->lit_edits = w->torch_edits;
         c->lit_age = 0.0f;
         done++;

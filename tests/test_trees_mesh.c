@@ -8,6 +8,8 @@
 #include "blocktex.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "light.h"
+#include "light_sky.h"
 #include "mesh.h"
 #include "raycast.h"
 #include "test.h"
@@ -211,7 +213,13 @@ static void test_leaf_mesh(void)
             floor_faces += n != 326 * MESH_FACE_VERTS; /* the floor's 320 faces and the leaf's 6 */
             /* the floor's top faces come first (y 0): the leaf's six are the last */
             for (f = 0; f < FACE_COUNT; f++) {
-                mesh_face_lit(ref, 8.0f, 40.0f, 8.0f, f, block_face_tile(leaf, f), ao, dark);
+                /* Overnight 11-30: under the leaf, the sky a level dimmer. */
+                float under = light_vertex_t(
+                    0.0f, (light_sky_brightness(LIGHT_SKY - LIGHT_SKY_LEAF) + 3.0f) / 4.0f);
+                const float t4[4] = { under, under, under, under };
+
+                mesh_face_lit(ref, 8.0f, 40.0f, 8.0f, f, block_face_tile(leaf, f), ao,
+                              f == FACE_NEG_Y ? t4 : dark);
                 test_ref_tree_tint(ref, MESH_FACE_VERTS, leaf, k_biomes[bi]);
                 bad += memcmp(v + n - (FACE_COUNT - f) * MESH_FACE_VERTS, ref, sizeof ref) != 0;
             }

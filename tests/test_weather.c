@@ -188,6 +188,8 @@ static void test_rain_sky(void)
     CHECK_EQ_INT(memcmp(&a, &b, sizeof a), 0);
     weather_sky(&b, 1.0f);
     CHECK_NEAR(b.light, a.light * (1.0f - WEATHER_DIM), 1e-6);
+    for (i = 0; i < 3; i++) /* overnight 11-30: the light's colour dims alike */
+        CHECK_NEAR(b.light_rgb[i], a.light_rgb[i] * (1.0f - WEATHER_DIM), 1e-6);
     CHECK_EQ_INT(a.sun_shown && !b.sun_shown && !b.moon_shown, 1);
     CHECK_EQ_INT(b.clear & 255u, a.clear & 255u);
     spread_a = (int)((a.clear >> 8) & 255u) - (int)(a.clear >> 24); /* blue - red */

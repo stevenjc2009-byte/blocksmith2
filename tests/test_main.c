@@ -135,6 +135,8 @@ int main(void)
     test_particles();
     test_held();
     test_light_world();
+    test_light_sky();
+    test_moon();
     test_weather();
     test_weather_drops();
     test_weather_save();

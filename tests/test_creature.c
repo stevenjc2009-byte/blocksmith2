@@ -301,6 +301,17 @@ static void test_creature_light(void)
     c = pig_at(25.5f, 11.0f, 25.5f);
     run(0.1f);
     CHECK_NEAR(c->t, 0.0f, 1e-6); /* far from the torch: none */
+    /* Overnight 11-30: under a wide roof, the sky's light is dimmer. */
+    for (k = 20; k <= 31; k++) {
+        int x;
+
+        for (x = 20; x <= 31; x++)
+            world_set(&s_w, x, 14, k, BLOCK_STONE);
+    }
+    c = pig_at(25.5f, 11.0f, 25.5f);
+    run(0.1f);
+    CHECK_NEAR(c->t, light_world_t(&s_w, 25, 11, 25), 1e-6);
+    CHECK_EQ_INT(light_t_sky(c->t) < 0.5f, 1);
 
     /* At most CREATURE_LIGHTS_A_STEP in one step; the rest in the next. */
     creatures_init(&s_cs);

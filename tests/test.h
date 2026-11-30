@@ -222,6 +222,8 @@ void test_vehicle_mesh(void);  /* row 6-06c: what they look like */
 void test_save_vehicles(void); /* row 6-06c: vehicles.dat */
 void test_camview(void);       /* row 7-08: the three camera views */
 void test_figure(void);        /* row 7-08: the player figure and its skin */
+void test_light_sky(void);    /* overnight 11-30: sky light */
+void test_moon(void);         /* overnight 11-30: the moon's phases and night light */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule
@@ -229,6 +231,12 @@ void test_figure(void);        /* row 7-08: the player figure and its skin */
  * -CHUNK_SIZE to 2 * CHUNK_SIZE - 1 (0 outside, or outside the world). */
 void test_ref_light(const Chunk *c, const Chunk *const nb[NB_COUNT]);
 int test_ref_level(int x, int y, int z);
+
+/* The reference sky light (test_light_sky.c; overnight 11-30: lighting),
+ * from the rule in light_sky.h, as test_ref_light() and test_ref_level():
+ * LIGHT_SKY above the world, 0 below it or outside the table. */
+void test_ref_sky(const Chunk *c, const Chunk *const nb[NB_COUNT]);
+int test_ref_sky_level(int x, int y, int z);
 
 /* Row 3-01's reference corner shadow (test_ao.c): the level (0 to
  * MESH_AO_OPEN) of corner `corner` of face `face` of the block at (bx, by,

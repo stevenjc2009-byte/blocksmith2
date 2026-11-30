@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "light.h"
+#include "light_sky.h"
 #include "water.h"
 #include "water_look.h"
 #include "water_mesh.h"
@@ -213,7 +214,7 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                 MeshVertex *out, int max_verts)
 {
     int x, y, z, f, n = 0, lo, hi;
-    bool lit = false;
+    bool lit = false, shaded = false;
 
     if (!water_layers(c, &lo, &hi))
         return 0;
@@ -225,6 +226,7 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                             BLOCKTEX_TILE, s_low[f]); /* a lowered side: the tile's bottom rows */
         }
         lit = light_build(c, nb, lo, hi - 1);
+        shaded = light_sky_build(c, nb, lo, hi - 1); /* overnight 11-30: lighting */
     }
     for (y = lo; y < hi; y++)
         for (z = 0; z < CHUNK_SIZE; z++)
@@ -249,6 +251,8 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                             cell_heights(y, x, z, topped, h);
                             t = lit ? light_brightness(light_level(x, y, z)) : 0.0f;
                             dir = water_top_dir(h); /* overnight 11-30: water */
+                            if (shaded) /* overnight 11-30: lighting */
+                                t = light_vertex_t(t, light_sky_brightness(light_sky_level(x, y, z)));
                             ready = true;
                         }
                         put_face(out + n, ox, oz, x, y, z, f, h, face_tile(f, *p, dir),

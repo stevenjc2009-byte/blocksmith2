@@ -174,7 +174,7 @@ static void relight(Dropped *d, const World *w)
         p->lit_at[0] = cell(p->x);
         p->lit_at[1] = cell(p->y);
         p->lit_at[2] = cell(p->z);
-        p->t = light_brightness(light_world_level(w, p->lit_at[0], p->lit_at[1], p->lit_at[2]));
+        p->t = light_world_t(w, p->lit_at[0], p->lit_at[1], p->lit_at[2]); /* overnight 11-30: torch and sky */
         p->lit_edits = w->torch_edits;
         p->lit_age = 0.0f;
         done++;

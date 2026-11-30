@@ -48,10 +48,11 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         gpu_draw_sky(s_quads, n, &sky); /* no fog yet: gpu_frame_begin() */
     }
     if (under) /* overnight 11-30: water: blue-green, dimmed by the depth */
-        gpu_set_light_rgb(look.light * dim * WATER_TINT_R, look.light * dim * WATER_TINT_G,
-                          look.light * dim * WATER_TINT_B);
-    else
-        gpu_set_light(look.light);
+        gpu_set_light_rgb(look.light_rgb[0] * dim * WATER_TINT_R,
+                          look.light_rgb[1] * dim * WATER_TINT_G,
+                          look.light_rgb[2] * dim * WATER_TINT_B);
+    else /* overnight 11-30: lighting: the moon's tint at night */
+        gpu_set_light_rgb(look.light_rgb[0], look.light_rgb[1], look.light_rgb[2]);
     if (!s_clouds)
         s_clouds = linearAlloc(CLOUD_VERTS_MAX * sizeof *s_clouds);
     if (s_clouds && !under) {

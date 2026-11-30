@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "held.h"
+#include "light.h"
 
 #define PI 3.14159265f
 
@@ -34,9 +35,11 @@ int held_build(int block, float t, MeshVertex out[MESH_BLOCK_VERTS])
     int n = block > BLOCK_AIR && block < BLOCK_COUNT ? mesh_block(out, -0.5f, -0.5f, -0.5f, block) : 0;
     int k;
 
-    for (k = 0; k < n; k++)
-        if (out[k].t < t)
-            out[k].t = t;
+    for (k = 0; k < n; k++) { /* overnight 11-30: t carries sky light too (light.h) */
+        float torch = light_t_torch(out[k].t), at = light_t_torch(t);
+
+        out[k].t = light_vertex_t(torch > at ? torch : at, light_t_sky(t));
+    }
     return n;
 }
 
