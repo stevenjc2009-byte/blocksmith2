@@ -6,6 +6,7 @@
 #include "font.h"
 #include "item.h"
 #include "settings.h"
+#include "stats.h"
 #include "tool.h"
 
 /* Take one of what want asks for (recipe_fills()) from the first slot that
@@ -77,6 +78,7 @@ bool craft_list_make(const Recipe *r, Hotbar *hb, Bag *bag)
         return false;
     *hb = try_hb;
     *bag = try_bag;
+    stats_bump(STATS_CRAFTED, (uint32_t)r->n); /* row 7-06 */
     return true;
 }
 

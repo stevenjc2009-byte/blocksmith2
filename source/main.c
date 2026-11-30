@@ -233,6 +233,7 @@ int main(void)
     }
     world_init(&s_world, seed);
     maptab_start(&s_map, &s_world); /* before any chunk loads */
+    s_settings.stats = stats_live(); /* row 7-06: the STATS page shows this world's */
     farm_clock_init(&s_farm, seed);
     water_flow_init(&s_flow);
     water_flow_attach(&s_flow, &s_world); /* before any chunk loads */
@@ -318,6 +319,7 @@ int main(void)
         cam.x = player.x;
         cam.y = player.y + sneak_eye(sneak && !survive_riding());
         cam.z = player.z;
+        stats_frame(dt, player.x, player.z, survive_riding()); /* row 7-06 (stats.h) */
         /* One new chunk or mesh a frame round where the player now is. */
         if (!meshes_stream(&s_world, block_to_chunk((int)floorf(player.x)),
                            block_to_chunk((int)floorf(player.z)), s_settings.view, 1))

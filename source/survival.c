@@ -2,6 +2,8 @@
 
 #include <math.h>
 
+#include "stats.h"
+
 void survival_init(Survival *s, float y)
 {
     s->health = SURVIVAL_MAX;
@@ -20,6 +22,8 @@ int survival_hurt(Survival *s, const GameRules *r, int halves)
     if (halves > s->health)
         halves = s->health;
     s->health -= halves;
+    if (s->health == 0)
+        stats_bump(STATS_DEATHS, 1); /* row 7-06 */
     return halves;
 }
 
@@ -48,8 +52,10 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
         s->top = y;
     }
     s->health = s->health > hurt ? s->health - hurt : 0;
-    if (s->health == 0)
+    if (s->health == 0) {
+        stats_bump(STATS_DEATHS, 1); /* row 7-06: alive till this fall */
         return hurt;
+    }
     s->hunger += dt;
     while (s->hunger >= SURVIVAL_HUNGER_S) {
         s->hunger -= SURVIVAL_HUNGER_S;

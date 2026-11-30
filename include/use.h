@@ -28,7 +28,8 @@
  * the like need a pickaxe), oak and dark oak leaves sometimes an apple
  * too (item_apple_drops()), and `above` drops what it drops from the cell
  * over it: drops to be picked up (dropped.h). Returns how many drops it
- * made; 0 in a creative world. */
+ * made; 0 in a creative world. In either mode a block broken counts in
+ * the world's stats (row 7-06, stats.h). */
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool);
 
@@ -69,7 +70,8 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
 /* L, with the chosen slot holding food: eaten if the player is alive in a
  * survival world and not full, which takes one from the slot. True
  * whenever the slot holds food, eaten or not, so L puts nothing in the
- * world; false for a block or an empty slot, which L places as before. */
+ * world; false for a block or an empty slot, which L places as before.
+ * Each time eaten counts in the world's stats (row 7-06). */
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r);
 
 /* Row 6-03b: L on block (x, y, z) with the chosen slot's hoe or seeds
@@ -81,11 +83,14 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
  * id in the hand: creature_hit() with creature_damage() of it. In a
  * survival world a tool there loses one use for a hit that lands, and a
  * kill drops 1 to CREATURE_MEAT_MAX of its meat from its middle; a
- * creative world drops nothing. Returns creature_hit()'s answer. */
+ * creative world drops nothing. Returns creature_hit()'s answer. A kill,
+ * in either mode, counts in the world's stats as an animal or a monster
+ * (row 7-06, monster_is()). */
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz);
 
 /* L put the chosen slot's block in the world: in a survival world that
- * takes one from the slot (the last empties it). */
+ * takes one from the slot (the last empties it). Either mode counts it in
+ * the world's stats (row 7-06). */
 void use_placed(Hotbar *hb, const GameRules *r);
 
 /* The player died with feet's middle at (x, y, z): in a survival world

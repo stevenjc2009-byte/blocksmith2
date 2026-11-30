@@ -131,7 +131,8 @@ bool survive_ride_hands(const SurviveParts *sp, Dropped *d, uint32_t down, uint3
         camera_forward(sp->cam, f);
         if (ride_place(&s_rides, sp->world, item, sp->cam->x, sp->cam->y, sp->cam->z, f[0], f[1], f[2],
                        sp->cam->yaw, block ? &hit : NULL) >= 0) {
-            use_placed(sp->hotbar, sp->rules);
+            if (sp->rules->mode == GAMEMODE_SURVIVAL) /* not use_placed(): a ride is no block */
+                hotbar_take(sp->hotbar);
             sound_play(SFX_PLACE, 0.8f);
         }
     }

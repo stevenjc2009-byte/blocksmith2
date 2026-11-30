@@ -11,6 +11,7 @@ void settings_init(Settings *s)
 {
     s->open = false;
     s->controls = false;
+    s->stats_page = false;
     s->row = SETTINGS_VIEW;
     s->view = STREAM_VIEW_DEFAULT;
     s->music = SETTINGS_VOLUME_MAX;
@@ -21,6 +22,7 @@ void settings_init(Settings *s)
     keymap_default(&s->keys);
     s->key_row = 0;
     s->waiting = false;
+    s->stats = NULL;
 }
 
 int settings_row_at(int y)
@@ -50,9 +52,15 @@ static bool flip(bool *v, int by)
     return true;
 }
 
+/* The controls or the stats page is up over the list. */
+static bool paged(const Settings *s)
+{
+    return s->controls || s->stats_page;
+}
+
 bool settings_step(Settings *s, int by)
 {
-    if (s->controls)
+    if (paged(s))
         return false;
     switch (s->row) {
     case SETTINGS_VIEW:
@@ -74,14 +82,18 @@ bool settings_step(Settings *s, int by)
 
 void settings_move(Settings *s, int by)
 {
-    if (!s->controls)
+    if (!paged(s))
         nudge(&s->row, by, 0, SETTINGS_ROWS - 1);
 }
 
 bool settings_press(Settings *s)
 {
-    if (s->controls)
+    if (paged(s))
         return false;
+    if (s->row == SETTINGS_STATS) { /* row 7-06 */
+        s->stats_page = true;
+        return false;
+    }
     if (s->row == SETTINGS_CONTROLS) {
         s->controls = true;
         s->key_row = 0;
@@ -99,10 +111,14 @@ bool settings_touch(Settings *s, int x, int y)
 
     if (s->controls)
         return settings_key_touch(s, x, y);
+    if (s->stats_page) { /* row 7-06: a tap anywhere goes back */
+        s->stats_page = false;
+        return false;
+    }
     if (r < 0)
         return false;
     s->row = r;
-    if (r == SETTINGS_CONTROLS)
+    if (r == SETTINGS_CONTROLS || r == SETTINGS_STATS)
         return settings_press(s);
     if (x < SETTINGS_LESS_X) /* its name: only chosen */
         return false;
@@ -117,6 +133,7 @@ void settings_toggle(Settings *s)
 {
     s->open = !s->open;
     s->controls = false;
+    s->stats_page = false;
     s->waiting = false;
 }
 

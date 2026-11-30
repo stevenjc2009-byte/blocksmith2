@@ -72,7 +72,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \
 			source/title_view.c source/keymap.c \
-			source/mapstore.c source/mapcolor.c source/maptab.c source/maptab_draw.c source/save_map.c source/compass.c
+			source/mapstore.c source/mapcolor.c source/maptab.c source/maptab_draw.c source/save_map.c source/compass.c \
+			source/stats.c source/save_stats.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

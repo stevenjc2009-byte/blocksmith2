@@ -6,6 +6,7 @@
 
 #include "keymap.h"
 #include "save.h"
+#include "stats.h"
 #include "stream.h"
 
 /* The settings screen (roadmap rows 2-02 and 7-02). SELECT opens and
@@ -22,12 +23,14 @@
  *   INVERT LOOK    looking up and down the other way round
  *   CONTROLS       opens a page of what each button does, where the
  *                  buttons can be changed (row 7-03, below)
+ *   STATS          opens a page of the open world's stats (row 7-06,
+ *                  stats.h, below)
  *
  * Each row's value has an arrow box either side: the left one takes a
  * step down, the right one a step up (an ON/OFF row flips). A tap on a row
  * chooses it; the D-pad's up and down choose too, its left and right step
- * the chosen row, A flips an ON/OFF row or opens CONTROLS, B shuts the
- * controls page. The choices are kept on the SD card with the game's saves
+ * the chosen row, A flips an ON/OFF row or opens CONTROLS or STATS, B
+ * shuts either page. The choices are kept on the SD card with the game's saves
  * (settings.dat, save.h). Pure C, no 3DS calls, so the PC tests run it.
  *
  * Bottom-screen points are as the touch screen reports them: x 0..319 from
@@ -41,6 +44,7 @@ enum {
     SETTINGS_LOOK,
     SETTINGS_INVERT,
     SETTINGS_CONTROLS,
+    SETTINGS_STATS, /* row 7-06 */
     SETTINGS_ROWS
 };
 
@@ -52,7 +56,7 @@ enum {
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
 #define SETTINGS_ROW_Y0 30
-#define SETTINGS_ROW_H 26
+#define SETTINGS_ROW_H 23 /* row 7-06: 8 rows end at 214, above the hint */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
@@ -71,6 +75,15 @@ enum {
 #define SETTINGS_KEY_BUTTON_X 186
 #define SETTINGS_FIXED_Y 200 /* "PAD WALK ...", the font's own size */
 
+/* The stats page (row 7-06): each stat's name at LABEL_X and its value
+ * ending at STATS_VALUE_X, a row each from STATS_Y0, STATS_H apart (the
+ * text 2 lower); NO WORLD OPEN at STATS_NONE_Y with no world's stats. A B
+ * or a tap anywhere shuts it. */
+#define SETTINGS_STATS_Y0 30
+#define SETTINGS_STATS_H 18
+#define SETTINGS_STATS_VALUE_X 310
+#define SETTINGS_STATS_NONE_Y 112
+
 #define SETTINGS_BG_R 36
 #define SETTINGS_BG_G 40
 #define SETTINGS_BG_B 52
@@ -84,7 +97,8 @@ enum {
 typedef struct {
     bool open;      /* the settings screen is up */
     bool controls;  /* the controls page is up over it */
-    int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_CONTROLS */
+    bool stats_page; /* the stats page is up over it (row 7-06) */
+    int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_STATS */
     int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
     int music;      /* 0 .. SETTINGS_VOLUME_MAX */
     int sound;      /* 0 .. SETTINGS_VOLUME_MAX */
@@ -94,36 +108,38 @@ typedef struct {
     KeyMap keys;    /* each action's button (row 7-03) */
     int key_row;    /* the controls page's chosen row, 0 .. SETTINGS_KEY_RESET */
     bool waiting;   /* the chosen action waits for its new button */
+    const Stats *stats; /* the open world's stats (row 7-06); NULL: no world */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
- * not inverted, the buttons as out of the box. */
+ * not inverted, the buttons as out of the box, no world's stats. */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */
 int settings_row_at(int y);
 
 /* A touch beginning at (x, y). With the controls page up it is
- * settings_key_touch()'s. Otherwise a row's arrow box steps it (down on the left, up on the
- * right), its value flips an ON/OFF row, and CONTROLS opens the page;
- * any of these chooses the row. True if a setting changed. */
+ * settings_key_touch()'s; with the stats page up it shuts it. Otherwise
+ * a row's arrow box steps it (down on the left, up on the right), its value flips an ON/OFF row, and CONTROLS or STATS opens its
+ * page; any of these chooses the row. True if a setting changed. */
 bool settings_touch(Settings *s, int x, int y);
 
 /* The chosen row one step down (by -1) or up (by 1), never past its ends;
- * an ON/OFF row flips. Nothing while the controls page is up. True if a
- * setting changed. */
+ * an ON/OFF row flips. Nothing while a page is up. True if a setting
+ * changed. */
 bool settings_step(Settings *s, int by);
 
 /* Choose the row by rows further down the list (up for negative), never
- * past the first or last. Nothing while the controls page is up. */
+ * past the first or last. Nothing while a page is up. */
 void settings_move(Settings *s, int by);
 
-/* A: flips an ON/OFF row, opens the controls page on CONTROLS. True if a
- * setting changed. */
+/* A: flips an ON/OFF row, opens the controls page on CONTROLS, the stats
+ * page on STATS. Nothing while a page is up. True if a setting changed. */
 bool settings_press(Settings *s);
 
-/* SELECT: open or close the screen; it always opens on the list. */
+/* SELECT: open or close the screen; it always opens on the list (both
+ * pages shut). */
 void settings_toggle(Settings *s);
 
 /* Row 7-03, the controls page (settings_keys.c). The buttons pressed this
@@ -131,7 +147,8 @@ void settings_toggle(Settings *s);
  * of the ten buttons pressed becomes its button (an action that had it
  * takes the old one). Otherwise D-pad Up and Down choose a row, A starts
  * the chosen action waiting or, on RESET ALL, puts every button back, and
- * B shuts the page. True if a button changed. */
+ * B shuts the page. With the stats page up (row 7-06) B shuts that and
+ * nothing else happens. True if a button changed. */
 bool settings_key(Settings *s, uint32_t down);
 
 /* A touch on the controls page: while an action waits it only stops the
@@ -157,7 +174,7 @@ void settings_take(Settings *s, const SaveSettings *kept);
  * holds 8 characters. */
 void settings_value_text(const Settings *s, int r, char *text);
 
-/* Draw the settings screen (or the controls page) over the whole of the
+/* Draw the settings screen (or the controls or stats page) over the whole of the
  * bottom screen's picture: BGR8, w x h seen (320 x 240), kept the way
  * fb_put_bgr8() describes (settings_draw.c). */
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);

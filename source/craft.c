@@ -7,6 +7,7 @@
 #include "font.h"
 #include "item.h"
 #include "settings.h"
+#include "stats.h"
 #include "tool.h"
 
 void craft_init(Craft *c)
@@ -119,6 +120,7 @@ bool craft_make(Craft *c, Hotbar *hb, Bag *bag)
     if (item_give_n(&try_hb, &try_bag, r->out, r->n) < r->n)
         return false;
     item_give_n(hb, bag, r->out, r->n);
+    stats_bump(STATS_CRAFTED, (uint32_t)r->n); /* row 7-06 */
     for (i = 0; i < CRAFT_CELLS; i++)
         if (c->cell[i] != BLOCK_AIR && (tool_is(c->cell[i]) || --c->count[i] <= 0)) { /* a tool goes whole */
             c->cell[i] = BLOCK_AIR;

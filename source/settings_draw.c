@@ -13,6 +13,7 @@
 
 static const char *const NAMES[SETTINGS_ROWS] = {
     "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "CONTROLS",
+    "STATS",
 };
 
 /* The controls page's line of the buttons that never move (row 7-03). */
@@ -70,7 +71,7 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
             font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, NAMES[r], TEXT_SCALE, NAME_GREY,
                            NAME_GREY, NAME_GREY);
         }
-        if (r != SETTINGS_CONTROLS) {
+        if (r < SETTINGS_CONTROLS) { /* CONTROLS and STATS open a page */
             arrow(buf, w, h, SETTINGS_LESS_X, y0, -1);
             arrow(buf, w, h, SETTINGS_MORE_X, y0, 1);
         }
@@ -119,11 +120,35 @@ static void controls(unsigned char *buf, int w, int h, const Settings *s)
             HINT_GREY, HINT_GREY, HINT_GREY);
 }
 
+/* Row 7-06: each stat's name in grey and its value in white, ending at
+ * STATS_VALUE_X; NO WORLD OPEN with no world's stats. */
+static void stats_page(unsigned char *buf, int w, int h, const Settings *s)
+{
+    char text[STATS_TEXT];
+    int i;
+
+    centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "STATS", 255, 255, 255);
+    for (i = 0; s->stats != NULL && i < STATS_COUNT; i++) {
+        int ty = SETTINGS_STATS_Y0 + i * SETTINGS_STATS_H + 2;
+
+        stats_value_text(s->stats, i, text);
+        font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, stats_name(i), TEXT_SCALE, NAME_GREY,
+                       NAME_GREY, NAME_GREY);
+        font_draw_bgr8(buf, w, h, SETTINGS_STATS_VALUE_X - font_text_width(text, TEXT_SCALE), ty,
+                       text, TEXT_SCALE, 255, 255, 255);
+    }
+    if (s->stats == NULL)
+        centred(buf, w, h, w / 2, SETTINGS_STATS_NONE_Y, "NO WORLD OPEN", 255, 255, 255);
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "B BACK", HINT_GREY, HINT_GREY, HINT_GREY);
+}
+
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
 {
     fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     if (s->controls)
         controls(buf, w, h, s);
+    else if (s->stats_page)
+        stats_page(buf, w, h, s);
     else
         list(buf, w, h, s);
 }

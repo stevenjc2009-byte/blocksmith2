@@ -21,8 +21,9 @@
 
 /* Every chunk the world holds, then boxes.dat, creatures.dat,
  * vehicles.dat, world.dat and settings.dat, and map.dat after them
- * (save_map_job_add(), row 7-04). */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 6) /* + map.dat (row 7-04) */
+ * (save_map_job_add(), row 7-04), then stats.dat (save_stats_job_add(),
+ * row 7-06). */
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 7) /* + map.dat (row 7-04), stats.dat (7-06) */
 
 typedef struct {
     char path[SAVE_PATH_MAX];

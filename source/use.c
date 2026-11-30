@@ -4,6 +4,8 @@
 #include "farm.h"
 #include "item.h"
 #include "mine.h"
+#include "monster.h"
+#include "stats.h"
 #include "tool.h"
 
 /* Pop n of id from the middle of cell (x, y, z): a drop's foot half its
@@ -30,6 +32,8 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
 {
     int made = 0;
 
+    if (block != BLOCK_AIR)
+        stats_bump(STATS_BROKEN, 1); /* row 7-06: in either mode */
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
     if (tool_harvests(block, tool))
@@ -102,8 +106,10 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 
     if (food <= 0)
         return false;
-    if (r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food))
+    if (r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food)) {
         hotbar_take(hb);
+        stats_bump(STATS_EATEN, 1); /* row 7-06 */
+    }
     return true;
 }
 
@@ -121,6 +127,8 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
     int got = creature_hit(cs, i, creature_damage(hotbar_block(hb)), dx, dz);
     const Creature *c;
 
+    if (got == CREATURE_HIT_KILLED) /* row 7-06, in either mode */
+        stats_bump(monster_is(cs->c[i].kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
     if (got == CREATURE_HIT_NONE || r->mode != GAMEMODE_SURVIVAL)
         return got;
     if (tool_is(hotbar_block(hb)))
@@ -134,6 +142,7 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
 
 void use_placed(Hotbar *hb, const GameRules *r)
 {
+    stats_bump(STATS_PLACED, 1); /* row 7-06: in either mode */
     if (r->mode == GAMEMODE_SURVIVAL)
         hotbar_take(hb);
 }

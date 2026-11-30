@@ -66,7 +66,7 @@ void read_settings(Settings *s)
         hidTouchRead(&touch);
         settings_touch(s, touch.px, touch.py);
     }
-    if (s->controls) { /* row 7-03: the page where the buttons change */
+    if (s->controls || s->stats_page) { /* rows 7-03 and 7-06: a page up over the list */
         settings_key(s, down);
         return;
     }

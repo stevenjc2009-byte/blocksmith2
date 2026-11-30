@@ -115,9 +115,9 @@ static void test_move_press(void)
         CHECK_EQ_INT(s.row, i);
     }
     settings_move(&s, 1);
-    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);
+    CHECK_EQ_INT(s.row, SETTINGS_ROWS - 1); /* the last row, STATS since row 7-06 */
     settings_move(&s, -2);
-    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS - 2);
+    CHECK_EQ_INT(s.row, SETTINGS_ROWS - 3);
 
     s.row = SETTINGS_VIEW;
     CHECK_EQ_INT(settings_press(&s), 0);

@@ -17,7 +17,9 @@
  * left it goes down one as often instead, never below one (starving does
  * not kill). Eating (item.h) gives food back. At health 0 the player is
  * dead: nothing more happens to them until they respawn (main.c, under the
- * world's death rule). Pure C, no 3DS calls, so the PC tests run it. */
+ * world's death rule). Health running out (a fall or a hit) counts a
+ * death in the world's stats (row 7-06, stats.h). Pure C, no 3DS calls,
+ * so the PC tests run it. */
 
 #define SURVIVAL_MAX 20
 #define SURVIVAL_FALL_SAFE 3.0f /* blocks */

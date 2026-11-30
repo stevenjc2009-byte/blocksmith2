@@ -97,6 +97,10 @@ int main(void)
     test_maptab();
     test_compass();
     test_save_map();
+    test_stats();
+    test_stats_hooks();
+    test_save_stats();
+    test_stats_page();
     test_settings();
     test_settings_draw();
     test_seed();

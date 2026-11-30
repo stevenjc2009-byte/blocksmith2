@@ -28,6 +28,11 @@ static bool choose(Settings *s)
 
 bool settings_key(Settings *s, uint32_t down)
 {
+    if (s->stats_page) { /* row 7-06: B goes back to the list */
+        if (down & KEYMAP_BIT_B)
+            s->stats_page = false;
+        return false;
+    }
     if (!s->controls)
         return false;
     if (s->waiting) {

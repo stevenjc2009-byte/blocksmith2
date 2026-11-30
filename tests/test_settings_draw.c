@@ -122,17 +122,17 @@ static void test_draw_list(void)
         CHECK_EQ_INT(white > 0, !chosen); /* a value is drawn on every row */
         CHECK_EQ_INT(chosen ? is_rgb(bg, SETTINGS_ROW_R, SETTINGS_ROW_G, SETTINGS_ROW_B)
                             : is_rgb(bg, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
-        /* Arrow boxes, grey with a white arrow, on every row but CONTROLS. */
+        /* Arrow boxes, grey with a white arrow, on every row but CONTROLS and STATS. */
         box_y = y0 + SETTINGS_ROW_H / 2 - 1;
         CHECK_EQ_INT(is_rgb(at(s_pic, SETTINGS_LESS_X + 3, y0 + 3), 84, 84, 84),
-                     r != SETTINGS_CONTROLS);
+                     r < SETTINGS_CONTROLS);
         CHECK_EQ_INT(is_rgb(at(s_pic, SETTINGS_MORE_X + 3, y0 + 3), 84, 84, 84),
-                     r != SETTINGS_CONTROLS);
+                     r < SETTINGS_CONTROLS);
         CHECK_EQ_INT(count_rgb(SETTINGS_LESS_X, y0, SETTINGS_LESS_X + SETTINGS_ARROW_W, y1, 255,
-                               255, 255) > 0, r != SETTINGS_CONTROLS);
+                               255, 255) > 0, r < SETTINGS_CONTROLS);
         CHECK_EQ_INT(count_rgb(SETTINGS_MORE_X, y0, BW, y1, 255, 255, 255) > 0,
-                     r != SETTINGS_CONTROLS);
-        if (r != SETTINGS_CONTROLS) {
+                     r < SETTINGS_CONTROLS);
+        if (r < SETTINGS_CONTROLS) {
             /* The left arrow points left (its tall end on the right), the right one right. */
             int lx = SETTINGS_LESS_X + SETTINGS_ARROW_W / 2 - 3;
             int mx = SETTINGS_MORE_X + SETTINGS_ARROW_W / 2 + 3;

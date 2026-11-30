@@ -19,6 +19,7 @@
 #include "sfxcue.h"
 #include "sound.h"
 #include "sky.h"
+#include "stats.h"
 #include "survive.h"
 #include "survive_ride.h"
 #include "terrain.h"
@@ -125,6 +126,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
         use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                         broke.block);
+        use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
+                  broke.above, BLOCK_AIR); /* row 7-06: only counts it (no drops in creative) */
     }
     if (!(down & KEY_L))
         return true;
@@ -242,6 +245,7 @@ bool survive_respawn(const SurviveParts *sp, int view)
               sp->player->z); /* where the player died */
     mine_init(&s_mine);
     survive_ride_respawn(); /* row 6-06c */
+    stats_live()->placed = false; /* row 7-06: the way to the spawn is not walked */
     if (sp->survival->bed && /* row 5-10: beside the player's bed, if it still stands */
         !meshes_stream(sp->world, block_to_chunk(sp->survival->bed_x),
                        block_to_chunk(sp->survival->bed_z), view, MESHES_ALL))
