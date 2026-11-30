@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -37,6 +38,10 @@ static void area_make(Area *a, uint32_t seed, int cx0, int cz0, int nx, int nz, 
     static Chunk c;
 
     a->cells = malloc((size_t)w * d * WORLD_HEIGHT);
+    if (a->cells == NULL) { /* a low-memory moment: say so, don't crash */
+        fprintf(stderr, "test_trees_place: out of memory for a %d x %d area\n", w, d);
+        exit(1);
+    }
     a->cv.cells = a->cells;
     a->cv.x0 = cx0 * CHUNK_SIZE;
     a->cv.z0 = cz0 * CHUNK_SIZE;
