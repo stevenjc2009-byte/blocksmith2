@@ -79,6 +79,7 @@ int main(void)
     test_cart();
     test_ride();
     test_upgrade();
+    test_title();
     test_vehicle_mesh();
     test_save_vehicles();
     test_dropped();

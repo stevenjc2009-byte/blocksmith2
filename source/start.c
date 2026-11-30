@@ -3,11 +3,11 @@
 
 #include "bgjob.h"
 #include "frame.h"
-#include "gpu.h"
 #include "newworld.h"
 #include "save.h"
 #include "seed.h"
 #include "start.h"
+#include "title.h"
 #include "worldlist.h"
 #include "worldname.h"
 
@@ -188,8 +188,8 @@ static bool copy_done(Note *n, char names[WORLDLIST_ROWS][WORLDNAME_SIZE],
     return true;
 }
 
-StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
-                               FpsCounter *fps, u64 *paced)
+static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
+                          FpsCounter *fps, u64 *paced)
 {
     char names[WORLDLIST_ROWS][WORLDNAME_SIZE], asked[WORLDNAME_SIZE];
     bool backed[WORLDLIST_ROWS] = { false }; /* the rows' worlds have a backup */
@@ -330,11 +330,21 @@ StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *k
         }
         fps_draw_bgr8(fb, fh, fw, fps->shown);
         gfxFlushBuffers();
-        gpu_frame_begin();
-        gpu_frame_end();
+        title_top(); /* row 7-01: the world turning behind, the name over it */
         frame_end(fps, paced);
     }
     bgjob_wait(); /* the system closing the game */
     copy_done(&note, names, backed, modes, &list, kept);
     return START_QUIT;
+}
+
+StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
+                               FpsCounter *fps, u64 *paced, World *backdrop)
+{
+    StartChoice c;
+
+    title_begin(backdrop);
+    c = choose(seed, rules, kept, world, fps, paced);
+    title_end();
+    return c;
 }

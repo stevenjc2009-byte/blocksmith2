@@ -40,7 +40,7 @@
 
 /* Roadmap row 3-06: the endless world, a settings screen, a seed for each new world, saving, a
  * list of the saved worlds, and day and night. With worlds saved the game starts on the world list
- * (worldlist.h), over the sky blue top screen, the world played last chosen: A (or OPEN) opens the
+ * (worldlist.h), under the title (title.h), the world played last chosen: A (or OPEN) opens the
  * chosen world (its changed chunks, where the player stood and looked, the hotbar), Y (or RENAME)
  * gives it a new name, L (or DELETE) deletes it after asking, and X (or NEW) goes to the new-world
  * screen (newworld.h), which is where the game starts with no worlds saved. It shows the new
@@ -199,7 +199,7 @@ int main(void)
     }
     paced = svcGetSystemTick();
     fps_init(&fps, paced);
-    start = start_choose_world(&seed, &rules, &s_kept, &world, &fps, &paced);
+    start = start_choose_world(&seed, &rules, &s_kept, &world, &fps, &paced, &s_world);
     if (start == START_QUIT) {
         gpu_exit();
         gfxExit();
