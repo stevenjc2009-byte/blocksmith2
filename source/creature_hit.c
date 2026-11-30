@@ -12,6 +12,7 @@ int creature_health(int kind)
     switch (kind) {
     case CREATURE_PIG: return CREATURE_PIG_HEALTH;
     case CREATURE_COW: return CREATURE_COW_HEALTH; /* row 6-01f */
+    case CREATURE_SHEEP: return CREATURE_SHEEP_HEALTH; /* row 6-01g */
     default:           return 0;
     }
 }
@@ -102,6 +103,7 @@ int creature_meat(int kind)
     switch (kind) {
     case CREATURE_PIG: return ITEM_RAW_PORK;
     case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
+    case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: no wool (steve) */
     default:           return BLOCK_AIR;
     }
 }

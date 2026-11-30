@@ -24,6 +24,8 @@ int item_food(int id)
     case ITEM_COOKED_PORK: return ITEM_COOKED_PORK_FOOD;
     case ITEM_RAW_BEEF:    return ITEM_RAW_BEEF_FOOD;
     case ITEM_COOKED_BEEF: return ITEM_COOKED_BEEF_FOOD;
+    case ITEM_RAW_MUTTON:    return ITEM_RAW_MUTTON_FOOD; /* row 6-01g */
+    case ITEM_COOKED_MUTTON: return ITEM_COOKED_MUTTON_FOOD;
     default:               return 0;
     }
 }
@@ -40,6 +42,8 @@ int item_tile(int id)
     case ITEM_COOKED_PORK: return TILE_COOKED_PORK;
     case ITEM_RAW_BEEF:    return TILE_RAW_BEEF;
     case ITEM_COOKED_BEEF: return TILE_COOKED_BEEF;
+    case ITEM_RAW_MUTTON:    return TILE_RAW_MUTTON; /* row 6-01g */
+    case ITEM_COOKED_MUTTON: return TILE_COOKED_MUTTON;
     default:               return -1;
     }
 }

@@ -43,6 +43,8 @@ int furnace_result(int id)
         return ITEM_COOKED_PORK; /* row 6-01e */
     if (id == ITEM_RAW_BEEF)
         return ITEM_COOKED_BEEF; /* row 6-01f */
+    if (id == ITEM_RAW_MUTTON)
+        return ITEM_COOKED_MUTTON; /* row 6-01g */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

@@ -35,6 +35,8 @@ enum {
     ITEM_COOKED_PORK,        /* row 6-01e: a furnace cooks raw pork; better food */
     ITEM_RAW_BEEF,           /* row 6-01f: a cow drops it */
     ITEM_COOKED_BEEF,        /* and a furnace cooks it */
+    ITEM_RAW_MUTTON,         /* row 6-01g: a sheep drops it */
+    ITEM_COOKED_MUTTON,      /* and a furnace cooks it */
     ITEM_END
 };
 
@@ -43,6 +45,8 @@ enum {
 #define ITEM_COOKED_PORK_FOOD 8 /* and cooked pork (row 6-01e) */
 #define ITEM_RAW_BEEF_FOOD 3    /* raw beef (row 6-01f) */
 #define ITEM_COOKED_BEEF_FOOD 8 /* cooked beef */
+#define ITEM_RAW_MUTTON_FOOD 2    /* raw mutton (row 6-01g) */
+#define ITEM_COOKED_MUTTON_FOOD 6 /* cooked mutton */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */
@@ -61,7 +65,8 @@ int item_food(int id);
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
  * apple, TILE_STICK for a stick, TILE_WOOD_PICKAXE on for the tools in
  * their order, TILE_CHARCOAL for charcoal, TILE_RAW_PORK for raw pork,
- * TILE_COOKED_PORK cooked, TILE_RAW_BEEF and TILE_COOKED_BEEF; -1
+ * TILE_COOKED_PORK cooked, TILE_RAW_BEEF and TILE_COOKED_BEEF,
+ * TILE_RAW_MUTTON and TILE_COOKED_MUTTON; -1
  * for anything that is not an
  * item. */
 int item_tile(int id);

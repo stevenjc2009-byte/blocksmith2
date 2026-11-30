@@ -48,6 +48,22 @@ static const Part k_cow[CREATURE_COW_PARTS] = {
     { { 0.06f, 0.00f, 0.10f }, { 0.28f, 0.60f, 0.32f }, COW_LEG_TILES },
 };
 
+#define WOOL TILE_SHEEP_WOOL
+#define SHANK TILE_SHEEP_LEG
+#define SHEEP_LEG_TILES { SHANK, SHANK, WOOL, SHANK, SHANK, SHANK }
+
+/* A sheep (row 6-01g): a thick woolly body on four thin legs, a head at
+ * its front, its top woolly like the body. */
+static const Part k_sheep[CREATURE_SHEEP_PARTS] = {
+    { { -0.60f, 0.45f, -0.38f }, { 0.34f, 1.12f, 0.38f }, { WOOL, WOOL, WOOL, WOOL, WOOL, WOOL } },
+    { { 0.34f, 0.78f, -0.20f }, { 0.72f, 1.24f, 0.20f },
+      { TILE_SHEEP_FACE, TILE_SHEEP_FACE, WOOL, TILE_SHEEP_FACE, TILE_SHEEP_FACE, TILE_SHEEP_FACE } },
+    { { -0.54f, 0.00f, -0.28f }, { -0.36f, 0.45f, -0.10f }, SHEEP_LEG_TILES },
+    { { -0.54f, 0.00f, 0.10f }, { -0.36f, 0.45f, 0.28f }, SHEEP_LEG_TILES },
+    { { 0.08f, 0.00f, -0.28f }, { 0.26f, 0.45f, -0.10f }, SHEEP_LEG_TILES },
+    { { 0.08f, 0.00f, 0.10f }, { 0.26f, 0.45f, 0.28f }, SHEEP_LEG_TILES },
+};
+
 /* Each kind's boxes, and how many. */
 static const struct {
     const Part *part;
@@ -55,6 +71,7 @@ static const struct {
 } k_kind[CREATURE_KINDS] = {
     { k_pig, CREATURE_PIG_PARTS },
     { k_cow, CREATURE_COW_PARTS },
+    { k_sheep, CREATURE_SHEEP_PARTS },
 };
 
 /* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and

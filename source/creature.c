@@ -12,8 +12,8 @@
 #define STEP_MAX 0.2f  /* blocks one may move in one go, so none passes through a block */
 #define EPS 0.001f
 
-static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f };  /* pig, cow (row 6-01f) */
-static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f };
+static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f }; /* pig, cow (row 6-01f), sheep (6-01g) */
+static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f };
 
 float creature_half(int kind)
 {

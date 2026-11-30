@@ -108,6 +108,52 @@ static uint32_t cow_horn(int x, int y)
     return rgb(226 + d, 216 + d, 186 + d);
 }
 
+/* Row 6-01g's sheep. Wool: off-white, in small curls (a shadow on the
+ * lower right of each 3x3 cell, a little uneven). */
+static uint32_t sheep_wool(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 621), 6);
+    int cx = (x + (y / 3) % 2) % 3, cy = y % 3;
+
+    if (cx == 2 && cy == 2)
+        return rgb(184 + d, 178 + d, 166 + d);
+    if (cx == 2 || cy == 2)
+        return rgb(208 + d, 202 + d, 190 + d);
+    return rgb(234 + d / 2, 230 + d / 2, 220 + d);
+}
+
+/* The face: pale tan skin under a fringe of wool (the top three rows),
+ * eyes as on the pig and cow, a pink nose low in the middle. */
+static uint32_t sheep_face(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 622), 5);
+
+    if (y < 3)
+        return sheep_wool(x, y);
+    if (y == 6 || y == 7) {
+        if (x == 4 || x == 11)
+            return rgb(24, 20, 22);
+        if (x == 3 || x == 12)
+            return rgb(244, 240, 236);
+    }
+    if ((y == 11 || y == 12) && (x == 7 || x == 8))
+        return rgb(200 + d, 120 + d, 124 + d);
+    return rgb(206 + d, 186 + d, 160 + d);
+}
+
+/* A leg: wool at the top (where it meets the body), tan skin, a dark
+ * hoof at the bottom. */
+static uint32_t sheep_leg(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 623), 5);
+
+    if (y < 5)
+        return sheep_wool(x, y);
+    if (y >= 13)
+        return rgb(64 + d, 58 + d, 54 + d);
+    return rgb(196 + d, 176 + d, 150 + d);
+}
+
 uint32_t blocktex_animal_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -115,6 +161,9 @@ uint32_t blocktex_animal_texel(int tile, int x, int y)
     case TILE_COW_FACE:  return cow_face(x, y);
     case TILE_COW_LEG:   return cow_leg(x, y);
     case TILE_COW_HORN:  return cow_horn(x, y);
+    case TILE_SHEEP_WOOL: return sheep_wool(x, y); /* row 6-01g */
+    case TILE_SHEEP_FACE: return sheep_face(x, y);
+    case TILE_SHEEP_LEG:  return sheep_leg(x, y);
     case TILE_PIG_FACE:  return pig_face(x, y);
     case TILE_PIG_SNOUT: return pig_snout(x, y);
     case TILE_PIG_LEG:   return pig_leg(x, y);

@@ -234,6 +234,53 @@ static void test_cow(void)
     (void)top;
 }
 
+/* Row 6-01g: a sheep is its own six boxes, feet on the ground, no taller
+ * than its height, its face in front; its tiles are solid, the wool
+ * mostly pale, the face not, the hoof dark. */
+static void test_sheep(void)
+{
+    Creature c = pig(-4.5f, 30.0f, 7.5f, 0.0f, 0.5f);
+    int n, i, out = 0, clear = 0, pale = 0, face_pale = 0, bottom = 0, k, x, y;
+    float lo_y = 100.0f, hi_y = -100.0f, m[3];
+    static const int k_tiles[3] = { TILE_SHEEP_WOOL, TILE_SHEEP_FACE, TILE_SHEEP_LEG };
+
+    c.kind = CREATURE_SHEEP;
+    n = creature_mesh(s_v, &c);
+    CHECK_EQ_INT(n, CREATURE_SHEEP_PARTS * MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(CREATURE_SHEEP_PARTS <= CREATURE_PARTS_MAX, 1);
+    for (i = 0; i < n; i++) {
+        lo_y = s_v[i].y < lo_y ? s_v[i].y : lo_y;
+        hi_y = s_v[i].y > hi_y ? s_v[i].y : hi_y;
+        out += fabsf(s_v[i].x - c.x) > 0.8f || fabsf(s_v[i].z - c.z) > creature_half(CREATURE_SHEEP);
+    }
+    CHECK_EQ_INT(out, 0);
+    CHECK_NEAR(lo_y, 30.0f, 1e-5);
+    CHECK_EQ_INT(hi_y > 31.0f && hi_y <= 30.0f + creature_height(CREATURE_SHEEP) + 1e-5f, 1);
+    CHECK_EQ_INT(creature_height(CREATURE_SHEEP) > creature_height(CREATURE_PIG) &&
+                     creature_height(CREATURE_SHEEP) < creature_height(CREATURE_COW),
+                 1); /* between the pig and the cow */
+    /* Face tile on the head's front and sides and back (its top is wool). */
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_SHEEP_FACE, m), 5 * MESH_FACE_VERTS);
+    CHECK_EQ_INT(m[0] > c.x + 0.4f && fabsf(m[2] - c.z) < 1e-4f, 1);
+
+    blocktex_build(s_atlas);
+    for (k = 0; k < 3; k++)
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            for (x = 0; x < BLOCKTEX_TILE; x++)
+                clear += chan(texel(k_tiles[k], x, y), 3) != 0xFF;
+    CHECK_EQ_INT(clear, 0);
+    for (y = 0; y < BLOCKTEX_TILE; y++)
+        for (x = 0; x < BLOCKTEX_TILE; x++) {
+            pale += sum3(texel(TILE_SHEEP_WOOL, x, y)) > 560;
+            face_pale += sum3(texel(TILE_SHEEP_FACE, x, y)) > 600;
+        }
+    CHECK_EQ_INT(pale > 128, 1);      /* mostly pale wool */
+    CHECK_EQ_INT(face_pale < 128, 1); /* the face is skin, not wool */
+    for (x = 0; x < BLOCKTEX_TILE; x++)
+        bottom += sum3(texel(TILE_SHEEP_LEG, x, BLOCKTEX_TILE - 1)) < 220;
+    CHECK_EQ_INT(bottom, BLOCKTEX_TILE); /* a dark hoof */
+}
+
 static void test_creature_build(void)
 {
     Camera cam;
@@ -269,5 +316,6 @@ void test_creature_mesh(void)
     test_pig_mesh();
     test_pig_tiles();
     test_cow();
+    test_sheep();
     test_creature_build();
 }

@@ -146,12 +146,20 @@ enum {
     TILE_COW_FACE,
     TILE_COW_LEG,
     TILE_COW_HORN,
+    /* Row 6-01g's sheep: thick off-white wool, its face (pale tan skin,
+     * a fringe of wool, eyes, a pink nose), a leg (wool at the top, tan
+     * skin, a dark hoof). */
+    TILE_SHEEP_WOOL,
+    TILE_SHEEP_FACE,
+    TILE_SHEEP_LEG,
     /* Row 6-01d's food (blocktex_food.c), an item's icon, see-through
      * round it: raw pork, a pink cut with a pale rind and fat streaks. */
     TILE_RAW_PORK,
     TILE_COOKED_PORK, /* row 6-01e: the same cut, browned */
     TILE_RAW_BEEF,    /* row 6-01f: a dark red steak, marbled */
     TILE_COOKED_BEEF,
+    TILE_RAW_MUTTON,  /* row 6-01g: a chop with a bone */
+    TILE_COOKED_MUTTON,
     TILE_COUNT
 };
 
