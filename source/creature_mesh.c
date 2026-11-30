@@ -101,34 +101,41 @@ static const struct {
 static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
 
 /* Box p turned by (cs, sn) about the feet's middle at (x, y, z), red when
- * hurt (row 6-01d). Returns MESH_BLOCK_VERTS. */
+ * hurt (row 6-01d). Returns MESH_BLOCK_VERTS. Its 8 corners are turned
+ * once, not once for each of its 36 vertices (the performance pass of
+ * 11-30: the drawn list's building took a third the time). */
 static int box(MeshVertex *out, const Part *p, float x, float y, float z, float cs, float sn, float t,
                bool hurt)
 {
-    int face, i, k;
+    float at[2][2][2]; /* [x high][z high]: that corner's turned x and z */
+    float ys[2] = { y + p->lo[1], y + p->hi[1] };
+    float tint = hurt ? CREATURE_HURT_TINT : 1.0f;
+    int face, i, a, b;
 
+    for (a = 0; a < 2; a++)
+        for (b = 0; b < 2; b++) {
+            float qx = a ? p->hi[0] : p->lo[0], qz = b ? p->hi[2] : p->lo[2];
+
+            at[a][b][0] = x + qx * cs - qz * sn;
+            at[a][b][1] = z + qx * sn + qz * cs;
+        }
     for (face = 0; face < FACE_COUNT; face++) {
-        float uv[4];
+        float uv[4], shade = mesh_face_shade(face), green = shade * tint;
 
         blocktex_tile_uv(p->tile[face], uv);
         for (i = 0; i < MESH_FACE_VERTS; i++) {
             int c = k_order[i];
             const signed char *o = mesh_face_corner(face, c);
-            MeshVertex *v = &out[face * MESH_FACE_VERTS + i];
-            float q[3];
+            const float *q = at[o[0] != 0][o[2] != 0];
+            MeshVertex *v = out++;
 
-            for (k = 0; k < 3; k++)
-                q[k] = o[k] ? p->hi[k] : p->lo[k];
-            v->x = x + q[0] * cs - q[2] * sn;
-            v->y = y + q[1];
-            v->z = z + q[0] * sn + q[2] * cs;
+            v->x = q[0];
+            v->y = ys[o[1] != 0];
+            v->z = q[1];
             v->u = (c == 1 || c == 2) ? uv[2] : uv[0];
             v->v = (c >= 2) ? uv[3] : uv[1];
-            v->r = v->g = v->b = mesh_face_shade(face);
-            if (hurt) {
-                v->g *= CREATURE_HURT_TINT;
-                v->b *= CREATURE_HURT_TINT;
-            }
+            v->r = shade;
+            v->g = v->b = green;
             v->t = t;
         }
     }
