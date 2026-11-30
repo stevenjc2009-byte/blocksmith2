@@ -43,10 +43,13 @@
 #define MAP_ROWS 64
 #define MAP_ARROW_X (MAP_VIEW_X + MAP_COLS) /* the arrow's middle pixel: 160, 130 */
 #define MAP_ARROW_Y (MAP_VIEW_Y + MAP_ROWS)
+#define MAP_N_X (MAP_PANEL_X + MAP_PANEL_W / 2 - 5) /* the "N" mark (row 7-05), scale 2: x 155, y 68 */
+#define MAP_N_Y (MAP_VIEW_Y + 2)
 
 typedef struct {
     bool open;
     float x, z, yaw; /* where the player is and faces (maptab_follow()) */
+    float y;         /* their feet's height (maptab_height()), for the coordinates (row 7-05) */
     MapStore store;  /* where they have been */
 } MapTab;
 
@@ -63,6 +66,9 @@ bool maptab_hit(int x, int y);
 /* The player stands at world (x, z) facing yaw (camera.h: 0 is north,
  * more turns right). Call it each frame before drawing. */
 void maptab_follow(MapTab *m, float x, float z, float yaw);
+
+/* The player's feet are at height y (row 7-05, compass.h). */
+void maptab_height(MapTab *m, float y);
 
 /* The colour of world column (x, z) as the map shows it, into rgb[3]: its
  * top block's colour with the relief shade, or near-black if never seen. */

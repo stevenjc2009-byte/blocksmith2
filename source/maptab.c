@@ -8,6 +8,7 @@ void maptab_init(MapTab *m)
     m->x = 0.0f;
     m->z = 0.0f;
     m->yaw = 0.0f;
+    m->y = 0.0f;
     mapstore_init(&m->store);
 }
 
@@ -28,4 +29,9 @@ void maptab_follow(MapTab *m, float x, float z, float yaw)
     m->x = x;
     m->z = z;
     m->yaw = yaw;
+}
+
+void maptab_height(MapTab *m, float y)
+{
+    m->y = y;
 }

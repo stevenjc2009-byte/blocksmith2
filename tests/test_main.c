@@ -95,6 +95,7 @@ int main(void)
     test_mapstore();
     test_mapcolor();
     test_maptab();
+    test_compass();
     test_save_map();
     test_settings();
     test_settings_draw();

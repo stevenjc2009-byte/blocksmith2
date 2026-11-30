@@ -1,5 +1,6 @@
 #include "bottom.h"
 
+#include "compass.h"
 #include "deathui.h"
 #include "fps.h"
 #include "framebuffer.h"
@@ -112,6 +113,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             if (bp->chest != NULL)
                 chest_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->bag, bp->atlas);
         }
+        if (bp->map != NULL && !bp->map->open && !others_open(bp)) /* row 7-05: nothing open */
+            compass_draw_bgr8(buf, w, h, bp->map);
         if (bp->map != NULL)
             maptab_draw_bgr8(buf, w, h, bp->map);
         saveui_draw_bgr8(buf, w, h, msg);

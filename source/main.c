@@ -366,6 +366,7 @@ int main(void)
         }
 
         maptab_follow(&s_map, player.x, player.z, cam.yaw);
+        maptab_height(&s_map, player.y);
         draw_bottom(&bp, fps.shown);
         gfxFlushBuffers();
 

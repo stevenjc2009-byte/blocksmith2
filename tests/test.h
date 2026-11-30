@@ -95,6 +95,7 @@ void test_fps(void);
 void test_mapstore(void);
 void test_mapcolor(void);
 void test_maptab(void);
+void test_compass(void);
 void test_save_map(void);
 void test_settings(void);
 void test_settings_draw(void);

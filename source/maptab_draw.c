@@ -103,6 +103,8 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
                     fb_put_bgr8(buf, w, h, MAP_VIEW_X + i * MAP_PX + u, MAP_VIEW_Y + j * MAP_PX + v,
                                 (unsigned char)rgb[0], (unsigned char)rgb[1], (unsigned char)rgb[2]);
         }
+    font_draw_bgr8(buf, w, h, MAP_N_X + 1, MAP_N_Y + 1, "N", 2, 0, 0, 0); /* north, shadowed */
+    font_draw_bgr8(buf, w, h, MAP_N_X, MAP_N_Y, "N", 2, 255, 255, 255);
     for (v = -2; v <= 2; v++)
         for (u = -2; u <= 2; u++)
             if (maptab_arrow_pixel(u, v, m->yaw))
