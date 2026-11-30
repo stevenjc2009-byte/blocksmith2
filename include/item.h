@@ -33,12 +33,16 @@ enum {
     ITEM_CHARCOAL,           /* row 5-09: a furnace makes it from a log; it burns, and lights torches */
     ITEM_RAW_PORK,           /* row 6-01d: a pig drops it; food */
     ITEM_COOKED_PORK,        /* row 6-01e: a furnace cooks raw pork; better food */
+    ITEM_RAW_BEEF,           /* row 6-01f: a cow drops it */
+    ITEM_COOKED_BEEF,        /* and a furnace cooks it */
     ITEM_END
 };
 
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */
 #define ITEM_RAW_PORK_FOOD 3 /* and raw pork (row 6-01d) */
 #define ITEM_COOKED_PORK_FOOD 8 /* and cooked pork (row 6-01e) */
+#define ITEM_RAW_BEEF_FOOD 3    /* raw beef (row 6-01f) */
+#define ITEM_COOKED_BEEF_FOOD 8 /* cooked beef */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */
@@ -49,14 +53,15 @@ bool item_is(int id);
 bool item_slot_ok(int id);
 
 /* The food points eating id gives (ITEM_APPLE_FOOD for an apple,
- * ITEM_RAW_PORK_FOOD for raw pork, ITEM_COOKED_PORK_FOOD cooked); 0 for
+ * ITEM_RAW_PORK_FOOD for raw pork, ITEM_COOKED_PORK_FOOD cooked, and the
+ * same for beef); 0 for
  * anything that is not food, blocks included. */
 int item_food(int id);
 
 /* The atlas tile (blocktex.h) of id's icon in a slot: TILE_APPLE for an
  * apple, TILE_STICK for a stick, TILE_WOOD_PICKAXE on for the tools in
  * their order, TILE_CHARCOAL for charcoal, TILE_RAW_PORK for raw pork,
- * TILE_COOKED_PORK cooked; -1
+ * TILE_COOKED_PORK cooked, TILE_RAW_BEEF and TILE_COOKED_BEEF; -1
  * for anything that is not an
  * item. */
 int item_tile(int id);

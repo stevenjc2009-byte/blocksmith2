@@ -41,6 +41,8 @@ int furnace_result(int id)
         return BLOCK_GLASS; /* row 5-10 */
     if (id == ITEM_RAW_PORK)
         return ITEM_COOKED_PORK; /* row 6-01e */
+    if (id == ITEM_RAW_BEEF)
+        return ITEM_COOKED_BEEF; /* row 6-01f */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

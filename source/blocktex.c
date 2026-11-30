@@ -330,7 +330,7 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_box_texel(tile, x, y);
         if (tile >= TILE_GLASS && tile <= TILE_BED_ICON)
             return blocktex_house_texel(tile, x, y);
-        if (tile >= TILE_PIG_SKIN && tile <= TILE_PIG_LEG)
+        if (tile >= TILE_PIG_SKIN && tile < TILE_RAW_PORK) /* the animals' tiles */
             return blocktex_animal_texel(tile, x, y);
         if (tile >= TILE_RAW_PORK && tile < TILE_COUNT)
             return blocktex_food_texel(tile, x, y);

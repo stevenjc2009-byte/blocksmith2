@@ -9,7 +9,11 @@
 
 int creature_health(int kind)
 {
-    return kind == CREATURE_PIG ? CREATURE_PIG_HEALTH : 0;
+    switch (kind) {
+    case CREATURE_PIG: return CREATURE_PIG_HEALTH;
+    case CREATURE_COW: return CREATURE_COW_HEALTH; /* row 6-01f */
+    default:           return 0;
+    }
 }
 
 int creature_damage(int id)
@@ -95,7 +99,11 @@ int creature_hit(Creatures *cs, int i, int damage, float dx, float dz)
 
 int creature_meat(int kind)
 {
-    return kind == CREATURE_PIG ? ITEM_RAW_PORK : BLOCK_AIR;
+    switch (kind) {
+    case CREATURE_PIG: return ITEM_RAW_PORK;
+    case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
+    default:           return BLOCK_AIR;
+    }
 }
 
 int creature_meat_count(uint32_t roll)

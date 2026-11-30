@@ -25,18 +25,24 @@ static void test_ids(void)
         CHECK_EQ_INT(item_food(id), id == ITEM_APPLE      ? ITEM_APPLE_FOOD
                                     : id == ITEM_RAW_PORK ? ITEM_RAW_PORK_FOOD /* row 6-01d */
                                     : id == ITEM_COOKED_PORK ? ITEM_COOKED_PORK_FOOD /* row 6-01e */
+                                    : id == ITEM_RAW_BEEF ? ITEM_RAW_BEEF_FOOD /* row 6-01f */
+                                    : id == ITEM_COOKED_BEEF ? ITEM_COOKED_BEEF_FOOD
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
                                     : id == ITEM_CHARCOAL ? TILE_CHARCOAL /* row 5-09 */
                                     : id == ITEM_RAW_PORK ? TILE_RAW_PORK /* row 6-01d */
                                     : id == ITEM_COOKED_PORK ? TILE_COOKED_PORK /* row 6-01e */
+                                    : id == ITEM_RAW_BEEF ? TILE_RAW_BEEF /* row 6-01f */
+                                    : id == ITEM_COOKED_BEEF ? TILE_COOKED_BEEF
                                     : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }
     CHECK_EQ_INT(ITEM_APPLE_FOOD, 4);
     CHECK_EQ_INT(ITEM_RAW_PORK_FOOD, 3);
     CHECK_EQ_INT(ITEM_COOKED_PORK_FOOD > ITEM_APPLE_FOOD, 1); /* steve: cooked fills more than an apple */
+    CHECK_EQ_INT(ITEM_RAW_BEEF_FOOD, 3);
+    CHECK_EQ_INT(ITEM_COOKED_BEEF_FOOD, 8);
     CHECK_EQ_INT(TILE_APPLE < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW, 1); /* in the picture */
 }
 

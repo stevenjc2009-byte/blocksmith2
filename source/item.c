@@ -18,17 +18,30 @@ bool item_slot_ok(int id)
 
 int item_food(int id)
 {
-    return id == ITEM_APPLE ? ITEM_APPLE_FOOD : id == ITEM_RAW_PORK ? ITEM_RAW_PORK_FOOD
-           : id == ITEM_COOKED_PORK ? ITEM_COOKED_PORK_FOOD : 0;
+    switch (id) {
+    case ITEM_APPLE:       return ITEM_APPLE_FOOD;
+    case ITEM_RAW_PORK:    return ITEM_RAW_PORK_FOOD;
+    case ITEM_COOKED_PORK: return ITEM_COOKED_PORK_FOOD;
+    case ITEM_RAW_BEEF:    return ITEM_RAW_BEEF_FOOD;
+    case ITEM_COOKED_BEEF: return ITEM_COOKED_BEEF_FOOD;
+    default:               return 0;
+    }
 }
 
 int item_tile(int id)
 {
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
-    return id == ITEM_APPLE ? TILE_APPLE : id == ITEM_STICK ? TILE_STICK
-           : id == ITEM_CHARCOAL ? TILE_CHARCOAL : id == ITEM_RAW_PORK ? TILE_RAW_PORK
-           : id == ITEM_COOKED_PORK ? TILE_COOKED_PORK : -1;
+    switch (id) {
+    case ITEM_APPLE:       return TILE_APPLE;
+    case ITEM_STICK:       return TILE_STICK;
+    case ITEM_CHARCOAL:    return TILE_CHARCOAL;
+    case ITEM_RAW_PORK:    return TILE_RAW_PORK;
+    case ITEM_COOKED_PORK: return TILE_COOKED_PORK;
+    case ITEM_RAW_BEEF:    return TILE_RAW_BEEF;
+    case ITEM_COOKED_BEEF: return TILE_COOKED_BEEF;
+    default:               return -1;
+    }
 }
 
 int item_count_max(int id)

@@ -4,7 +4,7 @@
 
 /* Row 6-01's food icons (item.h), drawn in code like the tiles: never on a
  * block, see-through round them (alpha 0) like the apple and the items.
- * Raw pork (row 6-01d) and cooked pork (6-01e) so far. */
+ * Raw pork (row 6-01d), cooked pork (6-01e), raw and cooked beef (6-01f). */
 
 #define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
 
@@ -33,6 +33,28 @@ static uint32_t pork(int x, int y, bool cooked)
     return cooked ? rgb(160 + d, 98 + d, 56 + d) : rgb(222 + d / 2, 112 + d, 118 + d);
 }
 
+/* Beef (row 6-01f): a broad steak, wider than tall and a little lopsided,
+ * dark red with thin wavy streaks of white fat raw; browned with darker
+ * grill lines across it cooked. */
+static uint32_t beef(int x, int y, bool cooked)
+{
+    float px = (float)x + 0.5f - 8.0f, py = (float)y + 0.5f - 8.5f;
+    float rx = px < 0.0f ? 6.5f : 7.2f;
+    float e = (px * px) / (rx * rx) + (py * py) / (5.2f * 5.2f);
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 617), 8);
+    int wave = (y + wobble(hash3((uint32_t)(x / 3), 0, 618), 1)) % 5;
+
+    if (e > 1.0f)
+        return CLEAR;
+    if (e > 0.78f) /* the edge, darker */
+        return cooked ? rgb(86 + d, 48 + d, 28 + d) : rgb(128 + d, 28 + d, 32 + d);
+    if (cooked)
+        return (x + y) % 5 == 0 ? rgb(70 + d, 38 + d, 22 + d) : rgb(150 + d, 90 + d, 52 + d);
+    if (wave == 0 && (x + y) % 3 != 0) /* fat */
+        return rgb(236 + d / 2, 214 + d, 206 + d);
+    return rgb(178 + d, 42 + d, 46 + d);
+}
+
 uint32_t blocktex_food_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -40,6 +62,10 @@ uint32_t blocktex_food_texel(int tile, int x, int y)
         return pork(x, y, false);
     case TILE_COOKED_PORK: /* row 6-01e: browned */
         return pork(x, y, true);
+    case TILE_RAW_BEEF: /* row 6-01f */
+        return beef(x, y, false);
+    case TILE_COOKED_BEEF:
+        return beef(x, y, true);
     default:
         return CLEAR;
     }

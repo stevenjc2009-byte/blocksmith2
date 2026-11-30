@@ -11,10 +11,15 @@
  *
  * A pig, front along +x before it is turned by its yaw, its feet's middle
  * at the origin: a body, a head in front with the face tile on its front,
- * a snout on that, and four legs. CREATURE_PIG_PARTS boxes. */
+ * a snout on that, and four legs. CREATURE_PIG_PARTS boxes.
+ *
+ * A cow (row 6-01f): a bigger body high on four long legs, a head in
+ * front with its face, two horns on the head. CREATURE_COW_PARTS boxes. */
 
 #define CREATURE_PIG_PARTS 7
-#define CREATURE_VERTS_MAX (CREATURE_PIG_PARTS * MESH_BLOCK_VERTS) /* the most one animal needs */
+#define CREATURE_COW_PARTS 8
+#define CREATURE_PARTS_MAX 8 /* the most boxes any animal has */
+#define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
 /* Only the CREATURE_DRAWN_MAX nearest to the camera are drawn, within
  * CREATURE_DRAW_RANGE blocks of it and not more than CREATURE_DRAW_BEHIND
@@ -25,7 +30,7 @@
 #define CREATURES_VERTS_MAX (CREATURE_DRAWN_MAX * CREATURE_VERTS_MAX)
 
 /* One animal's boxes, turned by its yaw, at its place. Returns the number
- * of vertices written (CREATURE_PIG_PARTS * MESH_BLOCK_VERTS for a pig),
+ * of vertices written (its kind's boxes * MESH_BLOCK_VERTS),
  * 0 for a kind with no look. */
 int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
 

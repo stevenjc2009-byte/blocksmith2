@@ -183,6 +183,57 @@ static void test_pig_tiles(void)
     CHECK_EQ_INT(bottom < top - 100 * BLOCKTEX_TILE, 1);
 }
 
+/* Row 6-01f: a cow is its own boxes, its feet on the ground, no taller
+ * than its height, its face in front and its horns on top; its tiles are
+ * solid, the hide mostly brown with some white, the hoof dark. */
+static void test_cow(void)
+{
+    Creature c = pig(10.5f, 11.0f, 20.5f, 0.0f, 0.5f);
+    int n, i, out = 0, clear = 0, brown = 0, white = 0, k, x, y, top = 0, bottom = 0;
+    float lo_y = 100.0f, hi_y = -100.0f, m[3];
+    static const int k_tiles[4] = { TILE_COW_SKIN, TILE_COW_FACE, TILE_COW_LEG, TILE_COW_HORN };
+
+    c.kind = CREATURE_COW;
+    n = creature_mesh(s_v, &c);
+    CHECK_EQ_INT(n, CREATURE_COW_PARTS * MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(CREATURE_COW_PARTS <= CREATURE_PARTS_MAX && CREATURE_PIG_PARTS <= CREATURE_PARTS_MAX, 1);
+    for (i = 0; i < n; i++) {
+        lo_y = s_v[i].y < lo_y ? s_v[i].y : lo_y;
+        hi_y = s_v[i].y > hi_y ? s_v[i].y : hi_y;
+        out += fabsf(s_v[i].x - c.x) > 0.8f || fabsf(s_v[i].z - c.z) > creature_half(CREATURE_COW);
+    }
+    CHECK_EQ_INT(out, 0);
+    CHECK_NEAR(lo_y, 11.0f, 1e-5);
+    CHECK_EQ_INT(hi_y > 12.2f && hi_y <= 11.0f + creature_height(CREATURE_COW) + 1e-5f, 1);
+    CHECK_EQ_INT(creature_height(CREATURE_COW) > creature_height(CREATURE_PIG), 1); /* bigger than a pig */
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_COW_FACE, m), MESH_FACE_VERTS);
+    CHECK_EQ_INT(m[0] > c.x + 0.6f && fabsf(m[2] - c.z) < 1e-4f, 1);
+    CHECK_EQ_INT(tile_middle(s_v, n, TILE_COW_HORN, m), 2 * MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(m[1] > 12.3f, 1);
+
+    blocktex_build(s_atlas);
+    for (k = 0; k < 4; k++)
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            for (x = 0; x < BLOCKTEX_TILE; x++)
+                clear += chan(texel(k_tiles[k], x, y), 3) != 0xFF;
+    CHECK_EQ_INT(clear, 0);
+    for (y = 0; y < BLOCKTEX_TILE; y++)
+        for (x = 0; x < BLOCKTEX_TILE; x++) {
+            uint32_t s = texel(TILE_COW_SKIN, x, y);
+
+            brown += chan(s, 0) < 130 && chan(s, 0) > chan(s, 2) + 25;
+            white += sum3(s) > 600;
+        }
+    CHECK_EQ_INT(brown > 128, 1); /* mostly brown */
+    CHECK_EQ_INT(white >= 16 && white < 128, 1); /* with white patches */
+    for (x = 0; x < BLOCKTEX_TILE; x++) {
+        top += sum3(texel(TILE_COW_LEG, x, 0)) > 500;
+        bottom += sum3(texel(TILE_COW_LEG, x, BLOCKTEX_TILE - 1)) < 200;
+    }
+    CHECK_EQ_INT(bottom, BLOCKTEX_TILE); /* a dark hoof */
+    (void)top;
+}
+
 static void test_creature_build(void)
 {
     Camera cam;
@@ -217,5 +268,6 @@ void test_creature_mesh(void)
 {
     test_pig_mesh();
     test_pig_tiles();
+    test_cow();
     test_creature_build();
 }

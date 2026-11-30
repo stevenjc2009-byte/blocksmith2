@@ -43,12 +43,13 @@
  *
  * Row 6-01d: R hits one (creature_ray(), creature_hit()): it flashes red
  * for CREATURE_HURT_TIME, is knocked back away from the player, and takes
- * no more hits till the flash is over. A pig takes CREATURE_PIG_HEALTH;
+ * no more hits till the flash is over. A pig takes CREATURE_PIG_HEALTH,
+ * a cow CREATURE_COW_HEALTH;
  * a hand does CREATURE_HAND_DAMAGE a hit, a wood tool
  * CREATURE_WOOD_DAMAGE, a stone one CREATURE_STONE_DAMAGE. Its health is
  * not saved: one read back from creatures.dat is whole again. */
 
-enum { CREATURE_PIG, CREATURE_KINDS };
+enum { CREATURE_PIG, CREATURE_COW, CREATURE_KINDS }; /* the cow: row 6-01f */
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -76,6 +77,7 @@ enum { CREATURE_PIG, CREATURE_KINDS };
 #define CREATURE_FLOAT_RISE 2.0f   /* fastest it floats up */
 #define CREATURE_SINK_MAX 3.0f     /* fastest it sinks in water */
 #define CREATURE_PIG_HEALTH 10     /* row 6-01d: what it takes to kill one */
+#define CREATURE_COW_HEALTH 10     /* row 6-01f */
 #define CREATURE_HAND_DAMAGE 2     /* a hit with a hand, a block or an item: 5 kill a pig */
 #define CREATURE_WOOD_DAMAGE 3     /* with a wood tool: 4 */
 #define CREATURE_STONE_DAMAGE 4    /* with a stone tool: 3 */
@@ -183,7 +185,8 @@ enum { CREATURE_HIT_NONE, CREATURE_HIT_HURT, CREATURE_HIT_KILLED };
  * it is gone and CREATURE_HIT_KILLED. */
 int creature_hit(Creatures *cs, int i, int damage, float dx, float dz);
 
-/* What a dead one of kind drops (ITEM_RAW_PORK for a pig; BLOCK_AIR for
+/* What a dead one of kind drops (ITEM_RAW_PORK for a pig, ITEM_RAW_BEEF
+ * for a cow; BLOCK_AIR for
  * a kind there is not), and how many: 1 to CREATURE_MEAT_MAX, from roll
  * (any number: its random numbers). */
 int creature_meat(int kind);

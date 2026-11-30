@@ -30,6 +30,33 @@ static const Part k_pig[CREATURE_PIG_PARTS] = {
     { { -0.08f, 0.00f, 0.07f }, { 0.12f, 0.30f, 0.27f }, LEG_TILES },
 };
 
+#define HIDE TILE_COW_SKIN
+#define HOOF TILE_COW_LEG
+#define HORN TILE_COW_HORN
+#define COW_LEG_TILES { HOOF, HOOF, HIDE, HOOF, HOOF, HOOF }
+
+/* A cow (row 6-01f): a deep body on four long legs, a head at its front
+ * a little higher than the body, two short horns on the head. */
+static const Part k_cow[CREATURE_COW_PARTS] = {
+    { { -0.62f, 0.60f, -0.36f }, { 0.32f, 1.22f, 0.36f }, { HIDE, HIDE, HIDE, HIDE, HIDE, HIDE } },
+    { { 0.32f, 0.86f, -0.25f }, { 0.72f, 1.34f, 0.25f }, { TILE_COW_FACE, HIDE, HIDE, HIDE, HIDE, HIDE } },
+    { { 0.44f, 1.34f, -0.33f }, { 0.54f, 1.48f, -0.21f }, { HORN, HORN, HORN, HORN, HORN, HORN } },
+    { { 0.44f, 1.34f, 0.21f }, { 0.54f, 1.48f, 0.33f }, { HORN, HORN, HORN, HORN, HORN, HORN } },
+    { { -0.58f, 0.00f, -0.32f }, { -0.36f, 0.60f, -0.10f }, COW_LEG_TILES },
+    { { -0.58f, 0.00f, 0.10f }, { -0.36f, 0.60f, 0.32f }, COW_LEG_TILES },
+    { { 0.06f, 0.00f, -0.32f }, { 0.28f, 0.60f, -0.10f }, COW_LEG_TILES },
+    { { 0.06f, 0.00f, 0.10f }, { 0.28f, 0.60f, 0.32f }, COW_LEG_TILES },
+};
+
+/* Each kind's boxes, and how many. */
+static const struct {
+    const Part *part;
+    int n;
+} k_kind[CREATURE_KINDS] = {
+    { k_pig, CREATURE_PIG_PARTS },
+    { k_cow, CREATURE_COW_PARTS },
+};
+
 /* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and
  * 0 2 3 (mesh.h's order: bottom-left, bottom-right, top-right, top-left). */
 static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
@@ -74,10 +101,10 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
     float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t;
     int k, n = 0;
 
-    if (c->kind != CREATURE_PIG)
+    if (c->kind < 0 || c->kind >= CREATURE_KINDS)
         return 0;
-    for (k = 0; k < CREATURE_PIG_PARTS; k++)
-        n += box(out + n, &k_pig[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
+    for (k = 0; k < k_kind[c->kind].n; k++)
+        n += box(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
     return n;
 }
 

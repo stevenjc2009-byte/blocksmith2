@@ -52,9 +52,69 @@ static uint32_t pig_leg(int x, int y)
     return pig_skin(x, y);
 }
 
+/* Row 6-01f. Cow hide: dark brown, a little uneven, with big white
+ * patches where a coarse hash says so. */
+static uint32_t cow_skin(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 611), 6);
+    int patch = wobble(hash3((uint32_t)((x + 1) / 5), (uint32_t)((y + 2) / 5), 612), 8) > 3;
+
+    if (patch)
+        return rgb(232 + d, 228 + d, 220 + d);
+    return rgb(92 + d, 62 + d, 42 + d);
+}
+
+/* The cow's face: brown, a white blaze down the middle (columns 6-9),
+ * eyes on rows 5-6 as the pig's (white outside at 3 and 12, black inside
+ * at 4 and 11), a pale muzzle over the bottom four rows with two dark
+ * nostrils. */
+static uint32_t cow_face(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 613), 5);
+
+    if (y == 5 || y == 6) {
+        if (x == 4 || x == 11)
+            return rgb(24, 20, 22);
+        if (x == 3 || x == 12)
+            return rgb(244, 240, 236);
+    }
+    if (y >= 12) {
+        if (y == 13 && (x == 5 || x == 10))
+            return rgb(60 + d, 44 + d, 40 + d);
+        return rgb(206 + d, 178 + d, 160 + d);
+    }
+    if (x >= 6 && x <= 9)
+        return rgb(232 + d, 228 + d, 220 + d);
+    return rgb(92 + d, 62 + d, 42 + d);
+}
+
+/* A cow's leg: hide, with a dark grey hoof over the bottom three rows. */
+static uint32_t cow_leg(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 614), 5);
+
+    if (y >= 13)
+        return rgb(58 + d, 54 + d, 52 + d);
+    return cow_skin(x, y);
+}
+
+/* A horn: pale cream, a little darker at its tip (the top four rows). */
+static uint32_t cow_horn(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 615), 5);
+
+    if (y < 4)
+        return rgb(170 + d, 156 + d, 128 + d);
+    return rgb(226 + d, 216 + d, 186 + d);
+}
+
 uint32_t blocktex_animal_texel(int tile, int x, int y)
 {
     switch (tile) {
+    case TILE_COW_SKIN:  return cow_skin(x, y); /* row 6-01f */
+    case TILE_COW_FACE:  return cow_face(x, y);
+    case TILE_COW_LEG:   return cow_leg(x, y);
+    case TILE_COW_HORN:  return cow_horn(x, y);
     case TILE_PIG_FACE:  return pig_face(x, y);
     case TILE_PIG_SNOUT: return pig_snout(x, y);
     case TILE_PIG_LEG:   return pig_leg(x, y);
