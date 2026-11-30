@@ -20,7 +20,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
-#define TURNED 40 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes */
+#define TURNED 43 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3 */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
@@ -50,13 +50,14 @@ static void test_list(void)
     CHECK_EQ_INT(picker_pages() >= 2, 1);
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
-    CHECK_EQ_INT(picker_block(picker_count() - 7), BLOCK_FURNACE); /* its turned ids after it */
-    CHECK_EQ_INT(picker_block(picker_count() - 6), BLOCK_GLASS);   /* row 5-10 */
-    CHECK_EQ_INT(picker_block(picker_count() - 5), BLOCK_LADDER);  /* the one facing +x only */
-    CHECK_EQ_INT(picker_block(picker_count() - 4), BLOCK_DOOR);    /* the shut lower half only */
-    CHECK_EQ_INT(picker_block(picker_count() - 3), BLOCK_BED);     /* the foot facing +x only */
-    CHECK_EQ_INT(picker_block(picker_count() - 2), BLOCK_FARMLAND); /* row 6-03 */
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
+    CHECK_EQ_INT(picker_block(picker_count() - 8), BLOCK_FURNACE); /* its turned ids after it */
+    CHECK_EQ_INT(picker_block(picker_count() - 7), BLOCK_GLASS);   /* row 5-10 */
+    CHECK_EQ_INT(picker_block(picker_count() - 6), BLOCK_LADDER);  /* the one facing +x only */
+    CHECK_EQ_INT(picker_block(picker_count() - 5), BLOCK_DOOR);    /* the shut lower half only */
+    CHECK_EQ_INT(picker_block(picker_count() - 4), BLOCK_BED);     /* the foot facing +x only */
+    CHECK_EQ_INT(picker_block(picker_count() - 3), BLOCK_FARMLAND); /* row 6-03 */
+    CHECK_EQ_INT(picker_block(picker_count() - 2), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);

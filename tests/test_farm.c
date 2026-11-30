@@ -43,7 +43,7 @@ static void test_farm_blocks(void)
 
     CHECK_EQ_INT(BLOCK_FARMLAND, BLOCK_BED_END + 1); /* after every older id: saves keep */
     CHECK_EQ_INT(BLOCK_WHEAT_RIPE, BLOCK_WHEAT + 3);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_RAIL_END + 1); /* row 6-06: the rails after the wheat */
+    CHECK_EQ_INT(BLOCK_RAIL, BLOCK_WHEAT_RIPE + 1); /* row 6-06: the rails after the wheat */
     CHECK_EQ_INT(BLOCK_COUNT <= 128, 1);
     CHECK_EQ_INT(block_solid(BLOCK_FARMLAND) && block_opaque(BLOCK_FARMLAND), 1);
     CHECK_EQ_INT(block_is_plant(BLOCK_FARMLAND) || block_is_crop(BLOCK_FARMLAND), 0);

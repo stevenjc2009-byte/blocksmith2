@@ -62,7 +62,7 @@ static void test_rail_ids(void)
 
     CHECK_EQ_INT(BLOCK_RAIL, BLOCK_WHEAT_RIPE + 1); /* after every older id: saves keep */
     CHECK_EQ_INT(BLOCK_RAIL_END, BLOCK_RAIL + RAIL_SHAPES - 1);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_RAIL_END + 1);
+    CHECK_EQ_INT(BLOCK_SIGN, BLOCK_RAIL_END + 1); /* row 7-10: the signs after them */
     CHECK_EQ_INT(block_is_rail(BLOCK_RAIL - 1), 0);
     CHECK_EQ_INT(block_is_rail(BLOCK_RAIL_END + 1), 0);
     CHECK_EQ_INT(rail_end(BLOCK_STONE, 0), -1);
@@ -377,7 +377,7 @@ static void test_rail_recipes(void)
     r = recipe_match(k_boat);
     CHECK_EQ_INT(r != NULL && r->out == ITEM_BOAT && r->n == 1, 1);
     CHECK_EQ_INT(recipe_match(k_not) == NULL, 1); /* no stick: nothing */
-    CHECK_EQ_INT(recipe_at(recipe_count() - 16 - 3)->out, BLOCK_RAIL); /* after every older one */
+    CHECK_EQ_INT(recipe_at(recipe_count() - 16 - 4)->out, BLOCK_RAIL); /* after every older one; row 7-10's sign after it */
 #undef CO
 #undef PL
 #undef NO

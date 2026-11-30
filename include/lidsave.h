@@ -51,4 +51,10 @@ bool lidsave_back(LidSave *ls, bool *ok);
 void lidsave_hook_start(LidSave *ls);
 void lidsave_hook_stop(void);
 
+/* Row 7-10: the 3DS keyboard is a system applet, and libctru tells the game
+ * it is suspended while one is up. Paused (true) the hook hears none of
+ * that, so typing on a sign does not save the world; false hears it again.
+ * Nothing if the hook was never started. */
+void lidsave_hook_pause(bool pause);
+
 #endif

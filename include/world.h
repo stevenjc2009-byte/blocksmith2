@@ -8,6 +8,7 @@
 #include "chunk.h"
 #include "chunk_mesh.h"
 #include "mapstore.h"
+#include "sign.h"
 
 /* The endless world (roadmap row 2-01, kickoff answer W-1). Pure C, so the
  * PC tests can run it.
@@ -71,6 +72,7 @@ typedef struct World {
     const WorldWatch *watch; /* NULL: nobody (row 4-04) */
     Boxes boxes; /* what its chests hold (row 5-09, box.h): none at first */
     MapStore *map; /* where the player has been (row 7-04, mapstore.h); NULL: none kept */
+    Signs signs;   /* the words on its signs (row 7-10, sign.h): none at first */
 } World;
 
 /* An empty world: nothing loaded yet, no store. Its ground comes from the

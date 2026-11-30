@@ -57,6 +57,23 @@ static const unsigned char *glyph(char c)
     return 0; /* ' ' and anything else: nothing to draw */
 }
 
+_Static_assert(sizeof s_glyphs / sizeof s_glyphs[0] == FONT_GLYPHS, "font.h counts every letter");
+
+int font_glyph_index(char c)
+{
+    int i;
+
+    for (i = 0; i < FONT_GLYPHS; i++)
+        if (s_glyphs[i].c == c)
+            return i;
+    return -1;
+}
+
+const unsigned char *font_glyph_rows(int i)
+{
+    return i >= 0 && i < FONT_GLYPHS ? s_glyphs[i].row : 0;
+}
+
 int font_text_width(const char *text, int scale)
 {
     int n = 0;

@@ -341,6 +341,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_farm_texel(tile, x, y);
         if (tile >= TILE_RAIL && tile <= TILE_CART_SIDE) /* row 6-06 */
             return blocktex_ride_texel(tile, x, y);
+        if (tile >= TILE_SIGN && tile <= TILE_GLYPHS_END) /* row 7-10 */
+            return blocktex_sign_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

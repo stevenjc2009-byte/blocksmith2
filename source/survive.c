@@ -22,6 +22,7 @@
 #include "stats.h"
 #include "survive.h"
 #include "survive_ride.h"
+#include "survive_sign.h"
 #include "terrain.h"
 #include "use.h"
 
@@ -78,6 +79,7 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
     use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
     use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                     broke.block); /* row 5-09: what it held drops */
+    sign_broke(&sp->world->signs, broke.x, broke.y, broke.z, broke.block); /* row 7-10: its words go */
     use_wore(sp->hotbar, sp->rules, broke.block);
     return true;
 }
@@ -101,7 +103,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     HandBroke broke;
     bool placed;
     float f[3];
-    int animal;
+    int animal, put[3];
 
     start();
     /* Row 6-06c: R on a boat or cart hits it, L gets in or puts one down. */
@@ -128,6 +130,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
                         broke.block);
         use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
                   broke.above, BLOCK_AIR); /* row 7-06: only counts it (no drops in creative) */
+        sign_broke(&sp->world->signs, broke.x, broke.y, broke.z, broke.block);
     }
     if (!(down & KEY_L))
         return true;
@@ -148,6 +151,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             sound_play(SFX_DOOR, 0.9f);
             return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
         }
+        if (block_is_sign(at)) { /* row 7-10: L on a sign: the keyboard, to change its words */
+            survive_sign_edit(sp, hit.x, hit.y, hit.z);
+            return true;
+        }
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
             use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
                            sp->rules, at, hit.x, hit.y, hit.z))
@@ -164,11 +171,17 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {
-        if (!hand_place(sp->world, sp->cam, sp->player, hotbar_block(sp->hotbar), &placed))
+        int b = hotbar_block(sp->hotbar);
+
+        if (!hand_place(sp->world, sp->cam, sp->player, b, &placed, put))
             return false;
         if (placed) {
             use_placed(sp->hotbar, sp->rules);
             sound_play(SFX_PLACE, 0.8f);
+            if (block_is_sign(b)) { /* row 7-10: a new sign, blank, and the keyboard for it */
+                sign_broke(&sp->world->signs, put[0], put[1], put[2], b);
+                survive_sign_edit(sp, put[0], put[1], put[2]);
+            }
         }
     }
     return true;
@@ -280,6 +293,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
 
     start();
     survive_ride_draw(sp, mvp); /* row 6-06c */
+    survive_sign_draw(sp, mvp);  /* row 7-10 */
     if (!s_animal_verts)
         s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
     if (s_animal_verts) {
@@ -306,6 +320,7 @@ void survive_exit(void)
 {
     sound_exit();
     survive_ride_exit();
+    survive_sign_exit();
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;

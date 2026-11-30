@@ -59,6 +59,9 @@ static const Recipe RECIPES[] = {
     { 3, 3, { CO, NO, CO, CO, ST, CO, CO, NO, CO }, BLOCK_RAIL, 16 },
     { 3, 2, { CO, NO, CO, CO, CO, CO }, ITEM_MINECART, 1 },
     { 3, 2, { PL, NO, PL, PL, PL, PL }, ITEM_BOAT, 1 },
+    /* Row 7-10: six planks over a stick, at a crafting table: three signs.
+     * Before the upgrades, so they stay last. */
+    { 3, 3, { PL, PL, PL, PL, PL, PL, NO, ST, NO }, BLOCK_SIGN, 3 },
     /* Row 6-07: upgrades, at a crafting table only. A tool ringed by four
      * of what it is made of (planks or cobblestone) goes up a level; an
      * upgraded one ringed again, with charcoal in the corners, goes up the

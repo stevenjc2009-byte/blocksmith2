@@ -17,6 +17,7 @@ void world_init(World *w, uint32_t seed)
     w->watch = NULL;
     w->map = NULL;
     box_init(&w->boxes);
+    sign_init(&w->signs);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {
             w->slots[j][i].loaded = false;

@@ -89,7 +89,7 @@ static void page_list(void)
     CHECK_EQ_INT(n, recipe_count() - 16 - 1); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_BED);
-    CHECK_EQ_INT(list[n - 1]->out, ITEM_BOAT); /* row 6-06: the rail's, the minecart's and the boat's last */
+    CHECK_EQ_INT(list[n - 1]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -110,6 +110,7 @@ static void page_list(void)
 
 static void page_press(void)
 {
+    const Recipe *list[CRAFT_LIST_ALL];
     Craft c;
     Hotbar hb, hb0;
     Bag bag, bag0;
@@ -121,10 +122,10 @@ static void page_press(void)
     CHECK_EQ_INT(c.page, 1);
     CHECK_EQ_INT(c.list, 1);
     CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 1);
-    /* An empty slot on page 2 makes nothing (the bed, the hoes, the rail, the minecart and the boat before it). */
+    /* An empty slot on page 2 makes nothing (the bed, the hoes, the rail, the minecart, the boat and the sign before it). */
     hb0 = hb;
     bag0 = bag;
-    craft_list_press(&c, &hb, &bag, lx(6), ly(6));
+    craft_list_press(&c, &hb, &bag, lx(7), ly(7));
     CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
     /* Its first slot: the bed, from the three flowers and three planks. */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
@@ -136,9 +137,10 @@ static void page_press(void)
     bag.count[3] = 0;
     /* No flowers left: one page again, the first showing; the button does
      * nothing, and the first slot is the first recipe's (planks). */
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 7), 0); /* row 6-07: no upgrades; row 6-03: no bread, bed, furnace or stone tools */
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 8), 0); /* row 6-07: no upgrades; row 6-03: no bread, bed, furnace or stone tools; row 7-10: the sign's one more */
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 7), 0);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 8), 0);
+    CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1); /* row 7-10: the sign too, still one page */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_LOG), 0);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 65);
@@ -237,7 +239,8 @@ static void page_draw(void)
     CHECK_EQ_INT(slot_is(3, BLOCK_RAIL, 16), 1); /* row 6-06 */
     CHECK_EQ_INT(slot_is(4, ITEM_MINECART, 1), 1);
     CHECK_EQ_INT(slot_is(5, ITEM_BOAT, 1), 1);
-    CHECK_EQ_INT(slot_is(6, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(6, BLOCK_SIGN, 3), 1); /* row 7-10 */
+    CHECK_EQ_INT(slot_is(7, BLOCK_AIR, 0), 1);
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_AIR, 0), 1);
     /* One page: no button, page 1 or not. */
     bag.count[7] = 0;

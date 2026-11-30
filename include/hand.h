@@ -47,9 +47,10 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke);
 
 /* L: swing, put block b against the face under the crosshair (not inside
  * the player) and rebuild the chunks round the new block; *placed says
- * whether it went in (row 5-05: survival uses one up). False only if a
- * rebuild ran out of memory. */
-bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed);
+ * whether it went in (row 5-05: survival uses one up), and at where (row
+ * 7-10: a sign asks for its words there). False only if a rebuild ran out
+ * of memory. */
+bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed, int at[3]);
 
 /* Row 5-10: L on the door at (x, y, z): swing, open or shut it
  * (door_toggle()) and rebuild the chunks round it. False only if a

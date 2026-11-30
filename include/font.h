@@ -20,4 +20,16 @@ int font_text_width(const char *text, int scale);
 void font_draw_bgr8(unsigned char *buf, int w, int h, int x, int y, const char *text, int scale,
                     unsigned char r, unsigned char g, unsigned char b);
 
+/* Row 7-10: the font's letters one by one, for drawing them other ways (a
+ * sign's words, blocktex_sign.c and sign_mesh.h). There are FONT_GLYPHS:
+ * '0' to '9' (0 to 9), '-' (10), then 'A' to 'Z' (11 on). */
+#define FONT_GLYPHS 37
+
+/* Which letter c is, or -1 for ' ' and anything the font lacks. */
+int font_glyph_index(char c);
+
+/* Letter i's FONT_H rows of FONT_W bits, the leftmost pixel 0x10; NULL if
+ * i is not a letter's. */
+const unsigned char *font_glyph_rows(int i);
+
 #endif

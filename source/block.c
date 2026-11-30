@@ -109,6 +109,11 @@ int block_face_tile(int block, int face)
         if (face == FACE_POS_Y || face == FACE_NEG_Y)
             return TILE_FURNACE_TOP;
         return face == k_front[block - BLOCK_FURNACE] ? TILE_FURNACE_FRONT : TILE_FURNACE_SIDE;
+    case BLOCK_SIGN: /* row 7-10: the board on its front, planks round it */
+    case BLOCK_SIGN_SOUTH:
+    case BLOCK_SIGN_WEST:
+    case BLOCK_SIGN_NORTH:
+        return face == k_front[block - BLOCK_SIGN] ? TILE_SIGN : TILE_PLANKS;
     case BLOCK_GLASS: /* row 5-10 */
         return TILE_GLASS;
     case BLOCK_LADDER: /* row 5-10: every face, though only one panel is drawn */
@@ -144,7 +149,8 @@ bool block_solid(int block)
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
            (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH) || /* row 5-09 */
            block == BLOCK_GLASS || /* row 5-10 */
-           block == BLOCK_FARMLAND; /* row 6-03 */
+           block == BLOCK_FARMLAND || /* row 6-03 */
+           block_is_sign(block); /* row 7-10 */
 }
 
 bool block_opaque(int block)
@@ -159,7 +165,8 @@ int block_turned(int block, float yaw)
      * looking north it is to +z, one round from +x. */
     int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
 
-    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR && block != BLOCK_BED)
+    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR && block != BLOCK_BED &&
+        block != BLOCK_SIGN)
         return block;
     return block + ((look + 1) & 3);
 }
@@ -174,6 +181,8 @@ int block_unturned(int block)
         return BLOCK_BED;
     if (block_is_rail(block))
         return BLOCK_RAIL; /* row 6-06: every shape is the one rail */
+    if (block_is_sign(block))
+        return BLOCK_SIGN; /* row 7-10 */
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 
@@ -190,6 +199,11 @@ int block_ladder_facing(int face)
 int block_ladder_face(int block)
 {
     return block_is_ladder(block) ? k_front[block - BLOCK_LADDER] : -1;
+}
+
+int block_sign_face(int block)
+{
+    return block_is_sign(block) ? k_front[block - BLOCK_SIGN] : -1;
 }
 
 int block_door_face(int block)

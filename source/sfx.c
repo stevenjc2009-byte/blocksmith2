@@ -42,7 +42,8 @@ int sfx_material(int block)
     if (block == BLOCK_PLANKS || block == BLOCK_LOG || block == BLOCK_BIRCH_LOG ||
         block == BLOCK_SPRUCE_LOG || block == BLOCK_JUNGLE_LOG || block == BLOCK_ACACIA_LOG ||
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||
-        block_is_door(block) || block_is_ladder(block) || block_is_bed(block))
+        block_is_door(block) || block_is_ladder(block) || block_is_bed(block) ||
+        block_is_sign(block)) /* row 7-10 */
         return SFX_WOOD;
     if (block == BLOCK_STONE || block == BLOCK_COBBLESTONE || block == BLOCK_MOSSY_COBBLESTONE ||
         block == BLOCK_SANDSTONE || block == BLOCK_GLASS || block == BLOCK_ICE ||

@@ -33,6 +33,10 @@ void map_block_rgb(int block, int rgb[3])
         set(rgb, 140, 95, 45);
         return;
     }
+    if (block_is_sign(block)) { /* row 7-10: its planks */
+        set(rgb, 170, 135, 80);
+        return;
+    }
     if (block_is_furnace(block)) {
         set(rgb, 110, 110, 110);
         return;

@@ -4,6 +4,7 @@
 #include "save_job.h"
 #include "save_map.h"
 #include "save_stats.h"
+#include "save_signs.h"
 #include "save_vehicles.h"
 #include "savebg.h"
 #include "survive_ride.h"
@@ -29,6 +30,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
     if (w->map)
         save_map_read(sw, w->map); /* row 7-04: likewise; a bad one is an empty map */
     save_stats_read(sw, stats_live()); /* row 7-06: likewise; a bad one is all 0 */
+    save_signs_read(sw, &w->signs); /* row 7-10: likewise; a bad one leaves every sign blank */
 }
 
 bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
@@ -39,6 +41,7 @@ bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *
     save_job_take(&s_job, w, cs, survive_rides(), sw, info, SAVE_ROOT, s);
     save_map_job_add(&s_job, w->map, sw); /* row 7-04: map.dat goes with the rest */
     save_stats_job_add(&s_job, stats_live(), sw); /* row 7-06: and stats.dat */
+    save_signs_job_add(&s_job, &w->signs, sw); /* row 7-10: packed here, written on the save thread */
     s_mine = bgjob_start(run_job, &s_job);
     return s_mine;
 }
@@ -66,6 +69,7 @@ bool savebg_now(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *in
     save_job_take(&s_job, w, cs, survive_rides(), sw, info, SAVE_ROOT, s);
     save_map_job_add(&s_job, w->map, sw); /* row 7-04: map.dat goes with the rest */
     save_stats_job_add(&s_job, stats_live(), sw); /* row 7-06: and stats.dat */
+    save_signs_job_add(&s_job, &w->signs, sw); /* row 7-10: packed here, written on the save thread */
     save_job_run(&s_job);
     return save_job_end(&s_job, w);
 }

@@ -133,6 +133,14 @@ enum {
      * down, a rail takes the shape the rails round it ask for. */
     BLOCK_RAIL,
     BLOCK_RAIL_END = BLOCK_RAIL + 9,
+    /* Row 7-10 (sign.h): a sign, a solid block of planks with a board on
+     * its front, and on the board the words the player typed. Four ids as
+     * the chest's (block_turned(): its front toward the player who put it
+     * down); the first is the one held, dropped and made, its front to +x. */
+    BLOCK_SIGN,
+    BLOCK_SIGN_SOUTH, /* front to +z */
+    BLOCK_SIGN_WEST,  /* front to -x */
+    BLOCK_SIGN_NORTH, /* front to -z */
     BLOCK_COUNT
 };
 
@@ -200,6 +208,12 @@ static inline bool block_is_furnace(int block)
     return block >= BLOCK_FURNACE && block <= BLOCK_FURNACE_NORTH;
 }
 
+/* Row 7-10: a sign, whichever way it faces. */
+static inline bool block_is_sign(int block)
+{
+    return block >= BLOCK_SIGN && block <= BLOCK_SIGN_NORTH;
+}
+
 /* Row 5-10: a ladder, whichever way it faces. */
 static inline bool block_is_ladder(int block)
 {
@@ -214,6 +228,10 @@ int block_ladder_facing(int face);
 /* The side FACE_* a ladder faces (its wall is one step the other way);
  * -1 for anything not a ladder. */
 int block_ladder_face(int block);
+
+/* Row 7-10: the side FACE_* a sign's board (and its words) is on; -1 for
+ * anything not a sign. */
+int block_sign_face(int block);
 
 /* Row 5-10: a door, either half, shut or open, whichever way it faces. */
 static inline bool block_is_door(int block)
@@ -295,14 +313,14 @@ static inline bool block_holds(int block)
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;
  * more turns towards +x) puts down when holding block: a chest, a furnace,
- * a door or a bed (row 5-10) turned to face the player, anything else as
- * it is. */
+ * a door, a bed (row 5-10) or a sign (row 7-10) turned to face the player,
+ * anything else as it is. */
 int block_turned(int block, float yaw);
 
 /* The id a placed block is held, dropped and made as: a turned chest's,
  * furnace's or ladder's first id, BLOCK_DOOR for either half of a door,
- * open or shut, BLOCK_BED for either half of a bed, anything else
- * itself. */
+ * open or shut, BLOCK_BED for either half of a bed, BLOCK_SIGN for a sign,
+ * anything else itself. */
 int block_unturned(int block);
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling

@@ -204,6 +204,14 @@ enum {
     TILE_BOAT,
     TILE_MINECART,
     TILE_CART_SIDE,
+    /* Row 7-10's signs (blocktex_sign.c): the board on a sign's front, oak
+     * boards in a darker frame, solid; then the font's letters (font.h) for
+     * the words on it, four to a tile in 8 by 8 cells, each FONT_W by
+     * FONT_H texels at its cell's top left, black where the letter is and
+     * clear round it (blocktex_glyph_uv()). */
+    TILE_SIGN,
+    TILE_GLYPHS,
+    TILE_GLYPHS_END = TILE_GLYPHS + 9, /* FONT_GLYPHS cells, four a tile */
     TILE_COUNT
 };
 
@@ -236,5 +244,9 @@ void blocktex_tile_uv(int tile, float uv[4]);
  * down from the tile's top left, pulled in by BLOCKTEX_INSET like a whole
  * tile, so a nearest-texel sample never lands outside the part. */
 void blocktex_sub_uv(int tile, int x0, int y0, int x1, int y1, float uv[4]);
+
+/* Row 7-10: the same for the picture of the font's letter glyph
+ * (font_glyph_index()) in TILE_GLYPHS on. */
+void blocktex_glyph_uv(int glyph, float uv[4]);
 
 #endif

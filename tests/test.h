@@ -101,6 +101,9 @@ void test_stats(void);
 void test_stats_hooks(void);
 void test_save_stats(void);
 void test_stats_page(void);
+void test_sign(void);       /* row 7-10: signs */
+void test_save_signs(void); /* row 7-10: signs.dat */
+void test_sign_mesh(void);  /* row 7-10: the words drawn */
 void test_settings(void);
 void test_settings_draw(void);
 void test_seed(void);

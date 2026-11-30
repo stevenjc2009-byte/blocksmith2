@@ -94,7 +94,7 @@ void hand_dig(void)
         held_swing(&s_held);
 }
 
-bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed)
+bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed, int at[3])
 {
     RayHit hit;
     int x, y, z;
@@ -108,6 +108,9 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
     if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
         rail_lay(w, x, y, z, cam->yaw);
     *placed = true;
+    at[0] = x;
+    at[1] = y;
+    at[2] = z;
     s_lit_age = HAND_LIGHT_REFRESH;
     return meshes_rebuild_around(w, x, y, z);
 }

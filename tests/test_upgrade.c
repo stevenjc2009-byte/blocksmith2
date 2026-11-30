@@ -112,7 +112,7 @@ static void test_recipes(void)
         CHECK_EQ_INT(match(NO, NO, NO, m, b, m, NO, m, NO) == NULL, 1); /* a plank short */
     }
     /* Every recipe fits the list's pages. */
-    CHECK_EQ_INT(recipe_count(), 38);
+    CHECK_EQ_INT(recipe_count(), 39); /* row 7-10: the sign */
     CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_ALL, 1);
 }
 

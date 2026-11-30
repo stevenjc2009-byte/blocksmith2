@@ -101,6 +101,9 @@ int main(void)
     test_stats_hooks();
     test_save_stats();
     test_stats_page();
+    test_sign();
+    test_save_signs();
+    test_sign_mesh();
     test_settings();
     test_settings_draw();
     test_seed();
