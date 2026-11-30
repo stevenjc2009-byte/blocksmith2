@@ -10,7 +10,9 @@
  * console by the DSP1 homebrew). Without it sound_init() fails and every
  * other call does nothing: the game runs silent, never stops. */
 
-#define SOUND_CHANNELS 8
+#define SOUND_CHANNELS 8 /* for the sound effects; the music has its own */
+#define SOUND_MUSIC_BUFS 4      /* row 6-05: queued music pieces... */
+#define SOUND_MUSIC_SAMPLES 2048 /* ...of this many samples: 0.37 s in all */
 
 /* Start the DSP and make every clip. False: no sound this run. */
 bool sound_init(void);
@@ -18,6 +20,10 @@ bool sound_init(void);
 /* Play clip id (SFX_*) at volume 0 .. 1. When every channel is busy, the
  * one started longest ago gives way. */
 void sound_play(int id, float volume);
+
+/* Row 6-05: keep the music (music.h) going: make the next part of it for
+ * each queued piece the DSP has finished. Once a frame. */
+void sound_music(void);
 
 /* Stop the DSP and free the clips. */
 void sound_exit(void);

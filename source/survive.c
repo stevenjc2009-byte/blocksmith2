@@ -202,6 +202,7 @@ void survive_step(const SurviveParts *sp, float dt)
     }
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
+    sound_music(); /* row 6-05 */
     { /* row 6-04c: footsteps by what is underfoot, a splash into water, growls */
         const Player *p = sp->player;
         SfxPlay play[2];
