@@ -177,7 +177,8 @@ void test_tool(void);        /* row 5-08: tools mine faster and wear out */
 void test_tool_craft(void);  /* row 5-08: making them, icons, wear bar */
 void test_craft_table(void); /* row 5-09: the crafting table */
 void test_tool_digits(void); /* row 5-08: no digits on a tool */
-void test_save_ids(void); /* row 5-09: items from 128 */
+void test_save_ids(void); /* row 5-09: items from 128; overnight 11-30: from 256 */
+void test_block_ids(void); /* overnight 11-30: block ids up to 255, boxes.dat ids in 16 bits */
 void test_chest(void);    /* row 5-09: the chest block, its tiles and recipe */
 void test_box(void);      /* row 5-09: what chests hold, boxes.dat */
 void test_chest_ui(void); /* row 5-09: a chest's screen: open, shut, moves */

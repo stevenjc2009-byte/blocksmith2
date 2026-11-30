@@ -16,22 +16,20 @@ _Static_assert(BLOCK_AIR == 0, "solid_top() compares layers against zero bytes")
 _Static_assert(BLOCK_GLASS > BLOCK_DEAD_BUSH, "first_air_layer(): glass is not opaque");
 _Static_assert(BLOCK_LADDER > BLOCK_DEAD_BUSH, "first_air_layer(): a ladder is not opaque");
 _Static_assert(BLOCK_SHORT_GRASS > BLOCK_CACTUS && BLOCK_DEAD_BUSH < BLOCK_COUNT, "first_air_layer(): the plants are the ids from the short grass to the dead bush, after every other block of row 4-03");
-_Static_assert(BLOCK_COUNT <= 128, "row_has_plant() reads four ids at a time and needs every id under 128");
+_Static_assert(BLOCK_SHORT_GRASS <= 128, "chunk_any_at_least() takes k up to 128");
 
 /* Does a layer (n bytes, n a multiple of 4) hold a plant (row 4-03: the
- * last ids, BLOCK_SHORT_GRASS up)? Four bytes at a time: adding 127 -
- * (BLOCK_SHORT_GRASS - 1) to a byte under 128 sets its top bit exactly when
- * the byte is at least BLOCK_SHORT_GRASS, and never carries into the next. */
+ * last ids, BLOCK_SHORT_GRASS up, and every block after them, up to 255
+ * since overnight 11-30: ids)? Four bytes at a time (chunk_layers.h). */
 static bool row_has_plant(const uint8_t *row, int n)
 {
-    const uint32_t ones = 0x01010101u;
     int i;
 
     for (i = 0; i < n; i += 4) {
         uint32_t x;
 
         memcpy(&x, row + i, sizeof x);
-        if (((x + ones * (128u - BLOCK_SHORT_GRASS)) | x) & (ones * 128u))
+        if (chunk_any_at_least(x, BLOCK_SHORT_GRASS))
             return true;
     }
     return false;

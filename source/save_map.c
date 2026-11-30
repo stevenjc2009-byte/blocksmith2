@@ -49,7 +49,7 @@ static bool chunk_ok(const uint8_t *p)
     int i;
 
     for (i = 0; i < MAP_COLUMNS; i++)
-        if (p[8 + i] >= BLOCK_COUNT || p[8 + MAP_COLUMNS + i] >= WORLD_HEIGHT)
+        if (!block_id_ok(p[8 + i]) || p[8 + MAP_COLUMNS + i] >= WORLD_HEIGHT) /* overnight 11-30: ids */
             return false;
     return true;
 }

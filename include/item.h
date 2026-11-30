@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "block.h"
 #include "hotbar.h"
 
 /* Things a slot holds that are not blocks (roadmap row 5-04). They share
@@ -14,12 +15,18 @@
  * block). Items stack like blocks (row 5-05, hotbar.h): eating an apple
  * takes one. Pure C, no 3DS calls, so the PC tests run it. */
 
-/* Past every block, which stay under 128 (chunk_mesh.c, water.c), with
- * room for the blocks to come. 64 until row 5-09: world.dat version 7
- * and older keep the items from 64 (save_info.c moves them). */
-#define ITEM_FIRST 128
-#define ITEM_FIRST_V7 64 /* where they were in world.dat version 7 and older */
+/* Past every block id a chunk's byte can hold (0 .. 255, block.h), so
+ * every byte is free for a block (overnight 11-30: ids). 64 until row
+ * 5-09: world.dat version 7 and older keep the items from 64; 128 until
+ * overnight 11-30: world.dat versions 8 and 9 and boxes.dat version 2
+ * keep them from 128. Both read as today's (item_slot_from_byte()). A
+ * slot's id is saved in 16 bits now (save_info.c, save_boxes.c). */
+#define ITEM_FIRST 256
+#define ITEM_FIRST_V7 64  /* where they were in world.dat version 7 and older */
 #define ITEM_END_V7 72
+#define ITEM_FIRST_V9 128 /* and in world.dat versions 8 and 9, boxes.dat version 2 */
+#define ITEM_END_V9 168   /* the 40 items there were then: apple up to the twice-upgraded stone hoe */
+#define ITEM_ID_BAD 0xFFFF /* what a saved id that is nothing reads as: no slot may hold it */
 #define ITEM_TOOL_BASES 8 /* row 6-07: the tools that can be upgraded */
 
 enum {
@@ -55,6 +62,13 @@ enum {
     ITEM_END = ITEM_TOOL_UP2 + ITEM_TOOL_BASES
 };
 
+/* Overnight 11-30 (ids): a block never shares an id with an item, the
+ * items saved from 128 all still exist, and every id fits the 16 bits a
+ * save keeps of it, with ITEM_ID_BAD left over. */
+_Static_assert(BLOCK_COUNT <= ITEM_FIRST, "a block id collides with an item's: move ITEM_FIRST up");
+_Static_assert(ITEM_END_V9 - ITEM_FIRST_V9 <= ITEM_END - ITEM_FIRST, "an item saved before overnight 11-30 is gone");
+_Static_assert(ITEM_END < ITEM_ID_BAD, "slot ids are saved in 16 bits");
+
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */
 #define ITEM_RAW_PORK_FOOD 3 /* and raw pork (row 6-01d) */
 #define ITEM_COOKED_PORK_FOOD 8 /* and cooked pork (row 6-01e) */
@@ -73,6 +87,14 @@ bool item_is(int id);
 /* May a hotbar or bag slot hold id, as world.dat keeps it: a block id
  * (air for an empty slot) or an item. */
 bool item_slot_ok(int id);
+
+/* A slot's id byte from a file saved before overnight 11-30 (ids), when
+ * the items were first up to end (ITEM_FIRST_V7 and ITEM_END_V7 for
+ * world.dat version 7 and older, ITEM_FIRST_V9 and ITEM_END_V9 after),
+ * as numbered now: a byte under first is the block it was, one from first
+ * up to end the item it was; anything past them was never a slot's and
+ * reads as ITEM_ID_BAD. */
+int item_slot_from_byte(int byte, int first, int end);
 
 /* The food points eating id gives (ITEM_APPLE_FOOD for an apple,
  * ITEM_RAW_PORK_FOOD for raw pork, ITEM_COOKED_PORK_FOOD cooked, and the

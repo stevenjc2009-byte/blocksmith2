@@ -354,7 +354,7 @@ static void test_rail_tiles(void)
     CHECK_EQ_INT(item_tile(ITEM_BOAT), TILE_BOAT);
     CHECK_EQ_INT(item_tile(ITEM_MINECART), TILE_MINECART);
     CHECK_EQ_INT(item_is(ITEM_BOAT) && item_is(ITEM_MINECART), 1);
-    CHECK_EQ_INT(ITEM_END <= 256, 1); /* a slot is a byte in world.dat */
+    CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1); /* a slot is 16 bits in world.dat (overnight 11-30: ids) */
 }
 
 /* Sixteen rails from six cobblestone and a stick; a minecart from five

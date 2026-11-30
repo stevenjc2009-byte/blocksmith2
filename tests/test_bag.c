@@ -132,7 +132,7 @@ static void test_touch(void)
 /* Row 5-02: a saved bag comes back as it was, shut, water taken out. */
 static void test_load(void)
 {
-    uint8_t blocks[BAG_SLOTS];
+    uint16_t blocks[BAG_SLOTS];
     Bag b;
     int s, kept = 0;
 

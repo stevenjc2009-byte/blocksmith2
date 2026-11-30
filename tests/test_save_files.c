@@ -134,7 +134,7 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
 {
     return a->seed == b->seed && a->x == b->x && a->y == b->y && a->z == b->z &&
            a->yaw == b->yaw && a->pitch == b->pitch &&
-           memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
+           memcmp(a->hotbar, b->hotbar, sizeof a->hotbar) == 0 && a->chosen == b->chosen &&
            a->daytime == b->daytime;
 }
 

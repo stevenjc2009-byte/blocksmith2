@@ -38,7 +38,7 @@ static void test_levels(void)
 {
     int k, l, id;
 
-    CHECK_EQ_INT(ITEM_END <= 256, 1); /* a slot's id byte */
+    CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1); /* a slot's 16-bit id (overnight 11-30: ids) */
     CHECK_EQ_INT(ITEM_TOOL_UP1 > ITEM_MINECART, 1); /* after every older id: saves keep theirs */
     CHECK_EQ_INT(TOOL_UP_USES(TOOL_WOOD_USES, 1), 85);
     CHECK_EQ_INT(TOOL_UP_USES(TOOL_WOOD_USES, 2), 112);

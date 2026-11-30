@@ -42,12 +42,12 @@ void hotbar_init(Hotbar *hb);
  * slot, so every world can have them, and then the same for sand (row
  * 4-01); a hotbar that already holds one, or has no empty slot, is kept as
  * it was. */
-void hotbar_load(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen);
+void hotbar_load(Hotbar *hb, const uint16_t blocks[HOTBAR_SLOTS], int chosen);
 
 /* The hotbar a world saved with its bag kept (row 5-02, world.dat version
  * 5 on): as it was, water taken out, nothing added (a torch or sand moved
  * into the bag stays there). */
-void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen);
+void hotbar_set(Hotbar *hb, const uint16_t blocks[HOTBAR_SLOTS], int chosen);
 
 /* The slot under bottom-screen point (x, y), or -1 if none. */
 int hotbar_slot_at(int x, int y);

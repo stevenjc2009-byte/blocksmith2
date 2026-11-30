@@ -62,16 +62,18 @@ static void test_bag_kept(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);
     CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE_V5);
     sample(&in);
-    in.version = 1; /* not packed: every file says 9 */
+    in.version = 1; /* not packed: every file says 10 */
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 9);
-    CHECK_EQ_INT(memcmp(buf + BAG_AT, in.bag, BAG_SLOTS), 0);
+    CHECK_EQ_INT(buf[4], 10);
+    for (k = 0, n = 0; k < BAG_SLOTS; k++) /* the ids' low bytes (overnight 11-30: ids) */
+        n += buf[BAG_AT + k] == (in.bag[k] & 0xFF);
+    CHECK_EQ_INT(n, BAG_SLOTS);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(memcmp(out.bag, in.bag, BAG_SLOTS), 0);
-    CHECK_EQ_INT(out.version, 9);
+    CHECK_EQ_INT(memcmp(out.bag, in.bag, sizeof in.bag), 0);
+    CHECK_EQ_INT(out.version, 10);
     CHECK_EQ_INT(out.rules.death, DEATH_ONE_CHANCE);
-    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS) == 0 && out.chosen == 3, 1);
+    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, sizeof in.hotbar) == 0 && out.chosen == 3, 1);
     /* Water in a bag slot is a block like any other here: bag_load() takes
      * it out. */
     in.bag[9] = BLOCK_WATER;
@@ -117,7 +119,7 @@ static void test_v4(void)
     CHECK_EQ_INT(out.version, 4);
     CHECK_EQ_INT(out.rules.mode == GAMEMODE_SURVIVAL && out.rules.death == DEATH_ONE_CHANCE, 1);
     CHECK_EQ_INT(out.seed == in.seed && out.chosen == 3 && out.daytime == 0.75f, 1);
-    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS), 0);
+    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, sizeof in.hotbar), 0);
     /* Version 5 at version 4's size, version 4 at version 7's, and the
      * sizes between version 4's and 5's: refused. */
     old[4] = 5;

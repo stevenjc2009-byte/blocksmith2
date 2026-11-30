@@ -44,7 +44,7 @@ static void add_if_missing(Hotbar *hb, int b)
     }
 }
 
-void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
+void hotbar_set(Hotbar *hb, const uint16_t blocks[HOTBAR_SLOTS], int chosen)
 {
     int i;
 
@@ -55,7 +55,7 @@ void hotbar_set(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
     hb->chosen = chosen;
 }
 
-void hotbar_load(Hotbar *hb, const uint8_t blocks[HOTBAR_SLOTS], int chosen)
+void hotbar_load(Hotbar *hb, const uint16_t blocks[HOTBAR_SLOTS], int chosen)
 {
     hotbar_set(hb, blocks, chosen);
     add_if_missing(hb, BLOCK_TORCH); /* worlds from before row 3-03 */

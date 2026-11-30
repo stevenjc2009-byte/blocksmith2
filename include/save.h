@@ -52,7 +52,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 143    /* world.dat (version 9, row 5-10) */
+#define SAVE_INFO_SIZE 179    /* world.dat (version 10, overnight 11-30: ids in 16 bits) */
+#define SAVE_INFO_SIZE_V9 143 /* world.dat saved before overnight 11-30 (version 9, row 5-10) */
 #define SAVE_INFO_SIZE_V8 130 /* world.dat saved before row 5-10 (version 8, row 5-09; version 7, row 5-05, the same) */
 #define SAVE_INFO_SIZE_V6 94  /* world.dat saved before row 5-05 */
 #define SAVE_INFO_SIZE_V5 88  /* world.dat saved before row 5-04 */
@@ -73,12 +74,12 @@ typedef struct {
     uint32_t seed;
     float x, y, z;                /* the player's feet (player.h) */
     float yaw, pitch;             /* where the camera looks (camera.h) */
-    uint8_t hotbar[HOTBAR_SLOTS]; /* each slot's block */
+    uint16_t hotbar[HOTBAR_SLOTS]; /* each slot's block or item (overnight 11-30: past 255) */
     uint8_t chosen;               /* the chosen slot */
     float daytime;                /* the time of day, 0 .. 1 (sky.h) */
     Weather weather;              /* raining, left and rng are kept (weather.h) */
     GameRules rules;              /* the game mode and death rule (gamemode.h) */
-    uint8_t bag[BAG_SLOTS];       /* each bag slot's block (row 5-02, bag.h) */
+    uint16_t bag[BAG_SLOTS];      /* each bag slot's block or item (row 5-02, bag.h) */
     uint8_t health, food;         /* 0 .. SURVIVAL_MAX (row 5-04, survival.h) */
     float hunger;                 /* seconds towards the next food lost */
     uint8_t hotbar_count[HOTBAR_SLOTS]; /* how many each slot holds (row 5-05) */
@@ -139,9 +140,16 @@ size_t save_rle_pack(const Chunk *c, uint8_t *out);
 bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c);
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE]);
-/* Read world.dat's n bytes: version 9 (SAVE_INFO_SIZE bytes), version 8
+/* world.dat version 10 (overnight 11-30: ids) is version 9 with each
+ * slot's id in 16 bits: its low byte where version 9 kept the id, its high
+ * byte in the HOTBAR_SLOTS + BAG_SLOTS bytes after the bed's.
+ * Read world.dat's n bytes: version 10 (SAVE_INFO_SIZE bytes), version 9
+ * (SAVE_INFO_SIZE_V9, saved before overnight 11-30 with a byte for each
+ * slot's id and the items from ITEM_FIRST_V9: they read as today's,
+ * item.h), version 8
  * (SAVE_INFO_SIZE_V8, saved before row 5-10 with no bed, which reads as
- * none), version 7 (the same size, saved before row 5-09 with the items from
+ * none; its items from ITEM_FIRST_V9 too), version 7 (the same size, saved
+ * before row 5-09 with the items from
  * ITEM_FIRST_V7: they read as today's, item.h), version 6
  * (SAVE_INFO_SIZE_V6, saved before row 5-05 with no stack counts, which
  * read as STACK_MAX for every slot that holds something), version 5

@@ -17,8 +17,8 @@ static void test_ids(void)
 
     CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1); /* no block id is an item's */
     CHECK_EQ_INT(ITEM_APPLE, ITEM_FIRST);
-    CHECK_EQ_INT(ITEM_END <= 256, 1);            /* a slot's byte in world.dat */
-    for (id = -1; id < 256; id++) {
+    CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1);     /* a slot's 16 bits in world.dat (overnight 11-30: ids) */
+    for (id = -1; id <= ITEM_END; id++) {
         int want_item = id >= ITEM_FIRST && id < ITEM_END;
 
         CHECK_EQ_INT(item_is(id), want_item);

@@ -16,6 +16,13 @@ bool item_slot_ok(int id)
     return (id >= BLOCK_AIR && id < BLOCK_COUNT) || item_is(id);
 }
 
+int item_slot_from_byte(int byte, int first, int end)
+{
+    if (byte < first)
+        return byte;
+    return byte < end ? byte - first + ITEM_FIRST : ITEM_ID_BAD;
+}
+
 int item_food(int id)
 {
     switch (id) {

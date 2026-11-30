@@ -13,26 +13,34 @@
  * looks, the hotbar, the time of day, the weather, the game mode and death
  * rule, the bag, health and food, the stack counts. Moved out of save.c whole (400-line rule, row 5-01). */
 
-#define INFO_VERSION 9u /* world.dat, the bed to come back to (row 5-10) */
+#define INFO_VERSION 10u /* world.dat, slot ids in 16 bits (overnight 11-30: ids) */
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte */
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
 #define COUNT_AT (LIFE_AT + 6) /* the hotbar's counts, then the bag's */
 #define BED_AT (COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS) /* the bed's flag, then x, y, z */
+#define HIGH_AT (BED_AT + 13) /* version 10: the high bytes of the hotbar's ids, then the bag's */
 
-/* A slot byte of a version-v file as this game numbers it: before
- * version 8 the items were ITEM_FIRST_V7 up to ITEM_END_V7 (item.h), and
- * nothing past them was a slot's (255: refused). */
-static uint8_t slot_id(uint8_t id, int v)
+_Static_assert(HIGH_AT + HOTBAR_SLOTS + BAG_SLOTS + 4 == SAVE_INFO_SIZE, "save.h's size");
+_Static_assert(HIGH_AT + 4 == SAVE_INFO_SIZE_V9, "version 9 ends where the high bytes start");
+
+/* Slot id k of a version-v file (n bytes) as this game numbers it, its
+ * low byte at lo. Version 10 keeps its high byte at HIGH_AT + k (overnight
+ * 11-30: ids); older ones kept a byte, the items from ITEM_FIRST_V9
+ * (versions 8 and 9) or ITEM_FIRST_V7 (item.h), and anything past them
+ * reads as ITEM_ID_BAD, which no slot may hold. */
+static uint16_t slot_id(const uint8_t *in, int lo, int k, int v)
 {
-    if (v >= 8 || id < ITEM_FIRST_V7)
-        return id;
-    return id < ITEM_END_V7 ? (uint8_t)(id - ITEM_FIRST_V7 + ITEM_FIRST) : 255;
+    if (v >= 10)
+        return (uint16_t)(in[lo] | in[HIGH_AT + k] << 8);
+    if (v >= 8)
+        return (uint16_t)item_slot_from_byte(in[lo], ITEM_FIRST_V9, ITEM_END_V9);
+    return (uint16_t)item_slot_from_byte(in[lo], ITEM_FIRST_V7, ITEM_END_V7);
 }
 
 /* Every slot's count fits its block: 0 for an empty slot, 1 to
  * item_count_max() (STACK_MAX, or a tool's uses: row 5-08) for one that
  * holds something. */
-static bool counts_ok(const uint8_t *block, const uint8_t *count, int n)
+static bool counts_ok(const uint16_t *block, const uint8_t *count, int n)
 {
     int k;
 
@@ -44,7 +52,7 @@ static bool counts_ok(const uint8_t *block, const uint8_t *count, int n)
 
 /* A full stack (or a new tool) in every slot that holds something, 0 in an
  * empty one. */
-static void full_counts(const uint8_t *block, uint8_t *count, int n)
+static void full_counts(const uint16_t *block, uint8_t *count, int n)
 {
     int k;
 
@@ -54,13 +62,18 @@ static void full_counts(const uint8_t *block, uint8_t *count, int n)
 
 void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
 {
+    int k;
+
     put32(out + 8, info->seed);
     put_float(out + 12, info->x);
     put_float(out + 16, info->y);
     put_float(out + 20, info->z);
     put_float(out + 24, info->yaw);
     put_float(out + 28, info->pitch);
-    memcpy(out + 32, info->hotbar, HOTBAR_SLOTS);
+    for (k = 0; k < HOTBAR_SLOTS; k++) { /* each id's low byte, then its high one (overnight 11-30) */
+        out[32 + k] = (uint8_t)info->hotbar[k];
+        out[HIGH_AT + k] = (uint8_t)(info->hotbar[k] >> 8);
+    }
     out[32 + HOTBAR_SLOTS] = info->chosen;
     put_float(out + 33 + HOTBAR_SLOTS, info->daytime);
     out[37 + HOTBAR_SLOTS] = info->weather.raining ? 1 : 0;
@@ -68,7 +81,10 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
     put32(out + 42 + HOTBAR_SLOTS, info->weather.rng);
     out[46 + HOTBAR_SLOTS] = (uint8_t)info->rules.mode;
     out[47 + HOTBAR_SLOTS] = (uint8_t)info->rules.death;
-    memcpy(out + BAG_AT, info->bag, BAG_SLOTS);
+    for (k = 0; k < BAG_SLOTS; k++) {
+        out[BAG_AT + k] = (uint8_t)info->bag[k];
+        out[HIGH_AT + HOTBAR_SLOTS + k] = (uint8_t)(info->bag[k] >> 8);
+    }
     out[LIFE_AT] = info->health;
     out[LIFE_AT + 1] = info->food;
     put_float(out + LIFE_AT + 2, info->hunger);
@@ -87,6 +103,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     int k;
 
     if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
+        !(n == SAVE_INFO_SIZE_V9 && sealed_as(in, n, "BS2W", 9u)) &&
         !(n == SAVE_INFO_SIZE_V8 && sealed_as(in, n, "BS2W", 8u)) &&
         !(n == SAVE_INFO_SIZE_V8 && sealed_as(in, n, "BS2W", 7u)) &&
         !(n == SAVE_INFO_SIZE_V6 && sealed_as(in, n, "BS2W", 6u)) &&
@@ -104,7 +121,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     t.yaw = get_float(in + 24);
     t.pitch = get_float(in + 28);
     for (k = 0; k < HOTBAR_SLOTS; k++)
-        t.hotbar[k] = slot_id(in[32 + k], t.version);
+        t.hotbar[k] = slot_id(in, 32 + k, k, t.version);
     t.chosen = in[32 + HOTBAR_SLOTS];
     t.daytime = n == SAVE_INFO_SIZE_V1 ? SKY_NEW_WORLD : get_float(in + 33 + HOTBAR_SLOTS);
     weather_init(&t.weather, t.seed);
@@ -128,10 +145,11 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
         t.rules.death = (DeathRule)in[47 + HOTBAR_SLOTS];
         gamerules_settle(&t.rules);
     }
-    memset(t.bag, BLOCK_AIR, sizeof t.bag); /* saved before row 5-02: empty */
+    for (k = 0; k < BAG_SLOTS; k++) /* saved before row 5-02: empty */
+        t.bag[k] = BLOCK_AIR;
     if (n >= SAVE_INFO_SIZE_V5) {
         for (k = 0; k < BAG_SLOTS; k++)
-            t.bag[k] = slot_id(in[BAG_AT + k], t.version);
+            t.bag[k] = slot_id(in, BAG_AT + k, HOTBAR_SLOTS + k, t.version);
         for (k = 0; k < BAG_SLOTS; k++)
             if (!item_slot_ok(t.bag[k]))
                 return false;
@@ -166,7 +184,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     }
     t.bed = 0; /* saved before row 5-10: no bed */
     t.bed_x = t.bed_y = t.bed_z = 0;
-    if (n == SAVE_INFO_SIZE && in[BED_AT] != 0) {
+    if (n >= SAVE_INFO_SIZE_V9 && in[BED_AT] != 0) {
         if (in[BED_AT] > 1)
             return false;
         t.bed = 1;

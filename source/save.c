@@ -71,7 +71,7 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     for (k = 0; k < n; k += 2) {
         size_t run = in[k];
 
-        if (run == 0 || in[k + 1] >= BLOCK_COUNT || run > SAVE_CHUNK_BLOCKS - i)
+        if (run == 0 || !block_id_ok(in[k + 1]) || run > SAVE_CHUNK_BLOCKS - i) /* overnight 11-30: ids */
             return false;
         memset(b + i, in[k + 1], run);
         i += run;

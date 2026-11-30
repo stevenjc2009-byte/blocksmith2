@@ -270,12 +270,17 @@ static void test_grid_folded(void)
     CHECK_EQ_INT(memcmp(&c, &c_was, sizeof c), 0);
     CHECK_EQ_INT(memcmp(&g.hotbar, &hb_was, sizeof hb_was), 0);
     CHECK_EQ_INT(memcmp(&g.bag, &bag_was, sizeof bag_was), 0);
+    g.pp.craft = NULL; /* overnight 11-30: ids, a bag item past 255 saves whole */
+    g.bag.block[BAG_SLOTS - 1] = ITEM_END - 1;
+    g.bag.count[BAG_SLOTS - 1] = 1;
+    playsave_gather(&g.pp, 3u, &plain);
+    CHECK_EQ_INT(plain.bag[BAG_SLOTS - 1], ITEM_END - 1);
 }
 
 /* hotbar_set() keeps the hotbar as saved: water out, nothing added. */
 static void test_hotbar_set(void)
 {
-    uint8_t saved[HOTBAR_SLOTS] = { BLOCK_STONE, BLOCK_WATER, BLOCK_AIR, BLOCK_AIR, BLOCK_AIR,
+    uint16_t saved[HOTBAR_SLOTS] = { BLOCK_STONE, BLOCK_WATER, BLOCK_AIR, BLOCK_AIR, BLOCK_AIR,
                                     BLOCK_AIR,   BLOCK_AIR,   BLOCK_AIR, BLOCK_FALL };
     Hotbar hb;
     int k, air = 0;

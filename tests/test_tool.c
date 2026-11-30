@@ -26,7 +26,7 @@ static void test_table(void)
 {
     int id, b, wants[4] = { 0, 0, 0, 0 }, needed = 0;
 
-    for (id = -1; id < 256; id++) {
+    for (id = -1; id <= ITEM_END; id++) { /* overnight 11-30: ids, the items from 256 */
         int is = (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
                  id == ITEM_STONE_HOE; /* row 6-03: the hoes */
         int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
@@ -48,7 +48,7 @@ static void test_table(void)
     CHECK_EQ_INT(tool_kind(ITEM_WOOD_SHOVEL), TOOL_SHOVEL);
     CHECK_EQ_INT(tool_kind(ITEM_STONE_SHOVEL), TOOL_SHOVEL);
     /* Every id and count still fits world.dat's bytes. */
-    CHECK_EQ_INT(ITEM_END <= 256 && TOOL_STONE_USES <= 255, 1);
+    CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD && TOOL_STONE_USES <= 255, 1); /* overnight 11-30: ids in 16 bits */
     /* Which tool each block wants: ten a pickaxe, seven an axe, seven a
      * shovel; all the pickaxe's but ice need one to drop anything. */
     for (b = BLOCK_AIR; b < BLOCK_COUNT; b++) {

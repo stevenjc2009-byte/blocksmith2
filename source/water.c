@@ -6,7 +6,9 @@
 #include "block.h"
 
 /* The row tests below read four blocks at a time and need the flowing and
- * falling ids side by side, in level order, under 128. */
+ * falling ids side by side, in level order, under 128 (any_between()'s m
+ * and n). The other bytes of a row may be any id 0 .. 255 (overnight
+ * 11-30: ids): both tests are exact for every byte value. */
 _Static_assert(BLOCK_FALL == BLOCK_FLOW_1 + WATER_LEVEL_MAX, "flowing ids then falling, in order");
 _Static_assert(BLOCK_FLOW_1 >= 1 && BLOCK_FALL + 1 <= 128 && BLOCK_WATER < 128,
                "water ids fit the four-at-a-time tests");

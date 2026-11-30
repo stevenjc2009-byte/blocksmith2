@@ -85,9 +85,9 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
 {
     return a->seed == b->seed && a->x == b->x && a->y == b->y && a->z == b->z &&
            a->yaw == b->yaw && a->pitch == b->pitch &&
-           memcmp(a->hotbar, b->hotbar, HOTBAR_SLOTS) == 0 && a->chosen == b->chosen &&
+           memcmp(a->hotbar, b->hotbar, sizeof a->hotbar) == 0 && a->chosen == b->chosen &&
            a->daytime == b->daytime && a->rules.mode == b->rules.mode &&
-           a->rules.death == b->rules.death && memcmp(a->bag, b->bag, BAG_SLOTS) == 0 &&
+           a->rules.death == b->rules.death && memcmp(a->bag, b->bag, sizeof a->bag) == 0 &&
            a->health == b->health && a->food == b->food && a->hunger == b->hunger &&
            memcmp(a->hotbar_count, b->hotbar_count, HOTBAR_SLOTS) == 0 &&
            memcmp(a->bag_count, b->bag_count, BAG_SLOTS) == 0 && a->bed == b->bed &&
@@ -121,7 +121,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 10; i += i == 8 ? 2 : 1) { /* versions 1 to 8 at version 9's size, and 10 */
+    for (i = 1; i <= 11; i += i == 9 ? 2 : 1) { /* versions 1 to 9 at version 10's size, and 11 */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -206,7 +206,7 @@ static void test_info_rules(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 9);
+    CHECK_EQ_INT(buf[4], 10);
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's

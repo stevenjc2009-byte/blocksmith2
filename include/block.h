@@ -144,6 +144,19 @@ enum {
     BLOCK_COUNT
 };
 
+/* Overnight 11-30 (ids): a block's id is a byte in a chunk (chunk.h), a
+ * chunk file and map.dat, so every id from 0 to 255 may be a block's, and
+ * no more. (The items start past them, item.h.) */
+_Static_assert(BLOCK_COUNT <= 256, "a block id must fit a chunk's byte");
+
+/* Is id a block's (0 up to BLOCK_COUNT)? Takes an int, so a saved byte
+ * can be checked with no warning once BLOCK_COUNT reaches 256 (overnight
+ * 11-30: ids). */
+static inline bool block_id_ok(int id)
+{
+    return id >= 0 && id < BLOCK_COUNT;
+}
+
 /* The six faces of a block, by the way they face. */
 enum {
     FACE_POS_X,

@@ -180,12 +180,12 @@ static void test_draw(void)
  * is taken out (it cannot be held). */
 static void test_load(void)
 {
-    static const uint8_t old[HOTBAR_SLOTS] = { 1, 2, 3, 0, 3, 0, 0, 0, 0 };
-    static const uint8_t has[HOTBAR_SLOTS] = { 0, 4, 1, 0, 0, 0, 0, 0, 2 };
-    static const uint8_t both[HOTBAR_SLOTS] = { 0, 5, 1, 4, 0, 0, 0, 0, 2 };
-    static const uint8_t sand[HOTBAR_SLOTS] = { 0, 5, 0, 0, 0, 0, 0, 0, 0 };
-    static const uint8_t wet[HOTBAR_SLOTS] = { 6, 1, 2, 3, 4, 6, 0, 0, 0 };
-    static const uint8_t full[HOTBAR_SLOTS] = { 1, 2, 3, 1, 2, 3, 1, 2, 3 };
+    static const uint16_t old[HOTBAR_SLOTS] = { 1, 2, 3, 0, 3, 0, 0, 0, 0 };
+    static const uint16_t has[HOTBAR_SLOTS] = { 0, 4, 1, 0, 0, 0, 0, 0, 2 };
+    static const uint16_t both[HOTBAR_SLOTS] = { 0, 5, 1, 4, 0, 0, 0, 0, 2 };
+    static const uint16_t sand[HOTBAR_SLOTS] = { 0, 5, 0, 0, 0, 0, 0, 0, 0 };
+    static const uint16_t wet[HOTBAR_SLOTS] = { 6, 1, 2, 3, 4, 6, 0, 0, 0 };
+    static const uint16_t full[HOTBAR_SLOTS] = { 1, 2, 3, 1, 2, 3, 1, 2, 3 };
     Hotbar hb;
     int i;
 

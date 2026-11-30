@@ -182,7 +182,7 @@ static void test_push(void)
  * place, a torch does not. */
 static void test_hands(void)
 {
-    static const uint8_t slots[HOTBAR_SLOTS] = {
+    static const uint16_t slots[HOTBAR_SLOTS] = {
         BLOCK_FLOW_1, BLOCK_GRASS, BLOCK_TORCH, BLOCK_SAND, BLOCK_FALL, BLOCK_FLOW_7,
         BLOCK_AIR, BLOCK_AIR, BLOCK_AIR,
     };

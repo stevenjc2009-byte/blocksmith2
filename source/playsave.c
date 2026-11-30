@@ -32,7 +32,7 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->yaw = pp->cam->yaw;
     info->pitch = pp->cam->pitch;
     for (k = 0; k < HOTBAR_SLOTS; k++)
-        info->hotbar[k] = (uint8_t)hb.block[k];
+        info->hotbar[k] = (uint16_t)hb.block[k]; /* overnight 11-30: items past 255 */
     for (k = 0; k < HOTBAR_SLOTS; k++)
         info->hotbar_count[k] = (uint8_t)hb.count[k];
     info->chosen = (uint8_t)pp->hotbar->chosen;
@@ -40,7 +40,7 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->weather = *pp->weather;
     info->rules = *pp->rules;
     for (k = 0; k < BAG_SLOTS; k++)
-        info->bag[k] = (uint8_t)bag.block[k];
+        info->bag[k] = (uint16_t)bag.block[k];
     for (k = 0; k < BAG_SLOTS; k++)
         info->bag_count[k] = (uint8_t)bag.count[k];
     info->health = (uint8_t)pp->survival->health;

@@ -85,6 +85,20 @@ static int reads_with(const uint8_t *buf, int at, uint8_t v)
     return save_info_unpack(bad, sizeof bad, &out);
 }
 
+/* buf with slot k's id (its low byte at lo, its high byte after the bed)
+ * set to id and the CRC put right: does it read? (overnight 11-30: ids) */
+static int reads_with_id(const uint8_t *buf, int lo, int k, int id)
+{
+    uint8_t bad[SAVE_INFO_SIZE];
+    SaveInfo out;
+
+    memcpy(bad, buf, sizeof bad);
+    bad[lo] = (uint8_t)id;
+    bad[SAVE_INFO_SIZE_V9 - 4 + k] = (uint8_t)(id >> 8);
+    reseal(bad, sizeof bad);
+    return save_info_unpack(bad, sizeof bad, &out);
+}
+
 static int reads_with_hunger(const uint8_t *buf, float hunger)
 {
     uint8_t bad[SAVE_INFO_SIZE];
@@ -106,11 +120,11 @@ static void test_life_kept(void)
     CHECK_EQ_INT(LIFE_AT + 6 + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE_V8);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 9);
+    CHECK_EQ_INT(buf[4], 10);
     CHECK_EQ_INT(buf[LIFE_AT] == 7 && buf[LIFE_AT + 1] == 13, 1);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 9);
+    CHECK_EQ_INT(out.version, 10);
     CHECK_EQ_INT(out.health == 7 && out.food == 13 && out.hunger == 33.5f, 1);
     /* An apple in a slot of each reads back as one. */
     CHECK_EQ_INT(out.hotbar[7] == ITEM_APPLE && out.chosen == 7, 1);
@@ -131,13 +145,13 @@ static void test_life_kept(void)
     CHECK_EQ_INT(reads_with_hunger(buf, -0.5f), 0);
     CHECK_EQ_INT(reads_with_hunger(buf, NAN), 0);
     /* Slot bytes: the items there are, and blocks, read; others don't. */
-    CHECK_EQ_INT(reads_with(buf, 32 + 2, ITEM_END - 1), 1);
-    CHECK_EQ_INT(reads_with(buf, 32 + 2, ITEM_END), 0);
-    CHECK_EQ_INT(reads_with(buf, 32 + 2, ITEM_FIRST - 1), ITEM_FIRST - 1 < BLOCK_COUNT);
-    CHECK_EQ_INT(reads_with(buf, 32 + 2, BLOCK_COUNT), 0);
-    CHECK_EQ_INT(reads_with(buf, BAG_AT + 20, ITEM_APPLE), 1);
-    CHECK_EQ_INT(reads_with(buf, BAG_AT + 20, ITEM_END), 0);
-    CHECK_EQ_INT(reads_with(buf, BAG_AT + 20, BLOCK_COUNT), 0);
+    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_END - 1), 1);
+    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_END), 0);
+    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_FIRST - 1), ITEM_FIRST - 1 < BLOCK_COUNT);
+    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, BLOCK_COUNT), 0);
+    CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, ITEM_APPLE), 1);
+    CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, ITEM_END), 0);
+    CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, BLOCK_COUNT), 0);
 }
 
 /* A world.dat saved before row 5-04: version 5, no health or food. */

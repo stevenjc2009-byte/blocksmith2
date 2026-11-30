@@ -9,7 +9,7 @@
 
 /* boxes.dat's packing and reading (save_boxes.h). */
 
-#define BOXES_VERSION 2u /* 1: chests only, before furnaces (never released) */
+#define BOXES_VERSION 3u /* 1: chests only, before furnaces (never released); 2: an id a byte */
 
 static uint8_t s_buf[SAVE_BOXES_MAX]; /* one file read at a time */
 
@@ -33,9 +33,10 @@ size_t save_boxes_pack(const Boxes *bs, uint8_t *out)
         put32(p, (uint32_t)b->x);
         put32(p + 4, (uint32_t)b->y);
         put32(p + 8, (uint32_t)b->z);
-        for (s = 0; s < BOX_SLOTS; s++) {
+        for (s = 0; s < BOX_SLOTS; s++) { /* an id's low byte, its count, and later its high byte */
             p[12 + s] = (uint8_t)b->block[s];
             p[12 + BOX_SLOTS + s] = (uint8_t)b->count[s];
+            p[SAVE_BOX_HIGH + s] = (uint8_t)(b->block[s] >> 8);
         }
         put32(p + SAVE_BOX_TIMERS, (uint32_t)b->burn);
         put32(p + SAVE_BOX_TIMERS + 4, (uint32_t)b->burn_max);
@@ -46,15 +47,32 @@ size_t save_boxes_pack(const Boxes *bs, uint8_t *out)
     return size;
 }
 
-/* Box k's bytes in a file. */
-static const uint8_t *box_bytes(const uint8_t *in, uint32_t k)
+/* How many bytes a box takes in a file of version v (3 or 2). */
+static uint32_t box_size(uint32_t v)
 {
-    return in + 12 + k * SAVE_BOX_BYTES;
+    return v == BOXES_VERSION ? SAVE_BOX_BYTES : SAVE_BOX_BYTES_V2;
 }
 
-/* One box's bytes: inside the world's height, every slot something a slot
- * holds, with a count that fits it, and a furnace's times as they can be. */
-static bool box_ok(const uint8_t *p)
+/* Box k's bytes in a file of version v. */
+static const uint8_t *box_bytes(const uint8_t *in, uint32_t k, uint32_t v)
+{
+    return in + 12 + k * box_size(v);
+}
+
+/* Slot s's id in box bytes p of version v, as numbered now: version 3's
+ * in 16 bits, version 2's a byte with the items from ITEM_FIRST_V9
+ * (item.h; overnight 11-30: ids). */
+static int slot_id(const uint8_t *p, int s, uint32_t v)
+{
+    if (v == BOXES_VERSION)
+        return p[12 + s] | p[SAVE_BOX_HIGH + s] << 8;
+    return item_slot_from_byte(p[12 + s], ITEM_FIRST_V9, ITEM_END_V9);
+}
+
+/* One box's bytes (version v): inside the world's height, every slot
+ * something a slot holds, with a count that fits it, and a furnace's
+ * times as they can be. */
+static bool box_ok(const uint8_t *p, uint32_t v)
 {
     int32_t y = (int32_t)get32(p + 4);
     uint32_t burn = get32(p + SAVE_BOX_TIMERS), burn_max = get32(p + SAVE_BOX_TIMERS + 4);
@@ -66,7 +84,7 @@ static bool box_ok(const uint8_t *p)
         get32(p + SAVE_BOX_TIMERS + 8) >= FURNACE_COOK_MS)
         return false;
     for (s = 0; s < BOX_SLOTS; s++) {
-        int id = p[12 + s], n = p[12 + BOX_SLOTS + s];
+        int id = slot_id(p, s, v), n = p[12 + BOX_SLOTS + s];
 
         if (!item_slot_ok(id) || block_is_water(id) || n > item_count_max(id) ||
             (id == BLOCK_AIR) != (n == 0))
@@ -77,19 +95,20 @@ static bool box_ok(const uint8_t *p)
 
 bool save_boxes_ok(const uint8_t *in, long n)
 {
-    uint32_t count, i, j;
+    uint32_t count, v, i, j;
 
     if (n < (long)SAVE_BOXES_SIZE(0))
         return false;
     count = get32(in + 8);
-    if (count > BOX_MAX || n != (long)SAVE_BOXES_SIZE(count) ||
-        !sealed_as(in, (size_t)n, "BS2B", BOXES_VERSION))
+    v = get32(in + 4);
+    if (count > BOX_MAX || (v != BOXES_VERSION && v != 2u) ||
+        n != (long)(12 + count * box_size(v) + 4) || !sealed_as(in, (size_t)n, "BS2B", v))
         return false;
     for (i = 0; i < count; i++) {
-        if (!box_ok(box_bytes(in, i)))
+        if (!box_ok(box_bytes(in, i, v), v))
             return false;
         for (j = 0; j < i; j++) /* each chest has one box */
-            if (memcmp(box_bytes(in, i), box_bytes(in, j), 12) == 0)
+            if (memcmp(box_bytes(in, i, v), box_bytes(in, j, v), 12) == 0)
                 return false;
     }
     return true;
@@ -97,15 +116,16 @@ bool save_boxes_ok(const uint8_t *in, long n)
 
 bool save_boxes_unpack(const uint8_t *in, long n, Boxes *bs)
 {
-    uint32_t count, i;
+    uint32_t count, v, i;
     int s;
 
     if (!save_boxes_ok(in, n))
         return false;
     box_init(bs);
     count = get32(in + 8);
+    v = get32(in + 4);
     for (i = 0; i < count; i++) {
-        const uint8_t *p = box_bytes(in, i);
+        const uint8_t *p = box_bytes(in, i, v);
         Box *b = &bs->box[i];
 
         b->used = true;
@@ -113,7 +133,7 @@ bool save_boxes_unpack(const uint8_t *in, long n, Boxes *bs)
         b->y = (int32_t)get32(p + 4);
         b->z = (int32_t)get32(p + 8);
         for (s = 0; s < BOX_SLOTS; s++) {
-            b->block[s] = p[12 + s];
+            b->block[s] = slot_id(p, s, v);
             b->count[s] = p[12 + BOX_SLOTS + s];
         }
         b->burn = (int)get32(p + SAVE_BOX_TIMERS);

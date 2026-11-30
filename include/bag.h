@@ -58,7 +58,7 @@ void bag_init(Bag *b);
 
 /* The bag a saved world kept: shut, nothing held, water taken out (it
  * cannot be held), one in each slot (playsave.c then sets the counts). */
-void bag_load(Bag *b, const uint8_t blocks[BAG_SLOTS]);
+void bag_load(Bag *b, const uint16_t blocks[BAG_SLOTS]);
 
 /* The bag's slot under (x, y), 0 .. BAG_SLOTS - 1, or -1 if none. Where
  * the slots are, open or not. */

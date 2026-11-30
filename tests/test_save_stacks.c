@@ -80,7 +80,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE_V8);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 9);
+    CHECK_EQ_INT(buf[4], 10);
     for (k = 0; k < HOTBAR_SLOTS; k++)
         same += buf[COUNT_AT + k] == in.hotbar_count[k];
     for (k = 0; k < BAG_SLOTS; k++)
@@ -88,7 +88,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(same, HOTBAR_SLOTS + BAG_SLOTS);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 9);
+    CHECK_EQ_INT(out.version, 10);
     CHECK_EQ_INT(memcmp(out.hotbar_count, in.hotbar_count, HOTBAR_SLOTS), 0);
     CHECK_EQ_INT(memcmp(out.bag_count, in.bag_count, BAG_SLOTS), 0);
     CHECK_EQ_INT(out.health == 20 && out.food == 20 && out.bag[26] == BLOCK_COBBLESTONE, 1);
@@ -140,8 +140,8 @@ static void test_version_6(void)
     for (k = 0; k < BAG_SLOTS; k++)
         full += out.bag_count[k] == (in.bag[k] == BLOCK_AIR ? 0 : STACK_MAX);
     CHECK_EQ_INT(full, HOTBAR_SLOTS + BAG_SLOTS);
-    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, HOTBAR_SLOTS) == 0 &&
-                     memcmp(out.bag, in.bag, BAG_SLOTS) == 0,
+    CHECK_EQ_INT(memcmp(out.hotbar, in.hotbar, sizeof in.hotbar) == 0 &&
+                     memcmp(out.bag, in.bag, sizeof in.bag) == 0,
                  1);
     CHECK_EQ_INT(out.health == 20 && out.food == 20, 1);
     /* Version 7 at version 6's size, version 6 at version 7's, and the

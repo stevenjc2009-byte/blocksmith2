@@ -96,7 +96,7 @@ static void test_layout(void)
     /* Creative: FPS, MAP, the picker's page buttons, BLOCKS, SAVE. */
     n = 0;
     row[n++] = fps; row[n++] = map; row[n++] = bag; row[n++] = save;
-    for (k = 0; k < picker_pages(); k++) {
+    for (k = 0; k < picker_pages() && n < (int)(sizeof row / sizeof row[0]); k++) { /* overnight 11-30: ids, no overrun */
         Rect pg = { PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP), PICKER_PAGE_Y,
                     PICKER_PAGE_W, BAG_TAB_H };
         row[n++] = pg;

@@ -34,7 +34,7 @@ static void test_sign_ids(void)
     CHECK_EQ_INT(BLOCK_SIGN, BLOCK_RAIL_END + 1); /* saved ids: only ever at the end */
     CHECK_EQ_INT(BLOCK_SIGN_NORTH, BLOCK_SIGN + 3);
     CHECK_EQ_INT(BLOCK_COUNT, BLOCK_SIGN + 4);
-    CHECK_EQ_INT(BLOCK_COUNT <= 128, 1); /* items start at ITEM_FIRST */
+    CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1); /* items start at ITEM_FIRST */
     for (k = 0; k < 4; k++) {
         int b = BLOCK_SIGN + k, f, board = 0;
 

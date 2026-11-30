@@ -160,8 +160,10 @@ static void test_pack(void)
         same &= b != NULL && b->burn == a->burn && b->burn_max == a->burn_max && b->cook == a->cook;
     }
     CHECK_EQ_INT(same, 1);
-    CHECK_EQ_INT(box_at(&s_b, 100000, 64, -100000)->cook, FURNACE_COOK_MS - 1); /* not all 0 */
-    CHECK_EQ_INT(box_at(&s_b, -40, 0, 17)->burn_max, 0);
+    /* NULL if the unpack failed: a failed check, not a crash */
+    CHECK_EQ_INT(box_at(&s_b, 100000, 64, -100000) != NULL &&
+                     box_at(&s_b, 100000, 64, -100000)->cook == FURNACE_COOK_MS - 1, 1); /* not all 0 */
+    CHECK_EQ_INT(box_at(&s_b, -40, 0, 17) != NULL && box_at(&s_b, -40, 0, 17)->burn_max == 0, 1);
     /* None: a file all the same, which reads as none. */
     box_init(&s_a);
     n = save_boxes_pack(&s_a, s_buf);
@@ -189,7 +191,7 @@ static int ok_after(void (*edit)(uint8_t *buf), int seal)
 static void e_none(uint8_t *b) { (void)b; }
 static void e_byte(uint8_t *b) { b[20] ^= 1; }
 static void e_mark(uint8_t *b) { b[3] = 'C'; }
-static void e_version(uint8_t *b) { put32(b + 4, 3); }
+static void e_version(uint8_t *b) { put32(b + 4, 4); } /* overnight 11-30: ids, 3 is today's */
 static void e_v1(uint8_t *b) { put32(b + 4, 1); }
 static uint8_t *times(uint8_t *b, int k) { return b + 12 + k * SAVE_BOX_BYTES + SAVE_BOX_TIMERS; }
 static void e_burn_over(uint8_t *b) { put32(times(b, 0), 1); }

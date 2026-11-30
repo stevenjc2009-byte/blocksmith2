@@ -18,7 +18,7 @@ void bag_init(Bag *b)
     b->held = BAG_NONE;
 }
 
-void bag_load(Bag *b, const uint8_t blocks[BAG_SLOTS])
+void bag_load(Bag *b, const uint16_t blocks[BAG_SLOTS])
 {
     int s;
 
