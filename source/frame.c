@@ -1,10 +1,12 @@
 #include <3ds.h>
 
+#include "achieve_draw.h"
 #include "fps.h"
 #include "frame.h"
 #include "framebuffer.h"
 
-/* Frame pacing and the crosshair (frame.h), moved out of main.c. */
+/* Frame pacing, the crosshair and the achievement banner (frame.h), moved
+ * out of main.c. */
 
 void frame_end(FpsCounter *fps, u64 *paced)
 {
@@ -24,5 +26,6 @@ void frame_crosshair(void)
 
     GSPGPU_InvalidateDataCache(fb, size);
     fb_crosshair_bgr8(fb, fh, fw);
+    achieve_banner_draw_bgr8(fb, fh, fw, achieve_live()); /* row 7-07 */
     GSPGPU_FlushDataCache(fb, size);
 }

@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "achieve.h"
 #include "block.h"
 #include "font.h"
 #include "item.h"
@@ -79,6 +80,7 @@ bool craft_list_make(const Recipe *r, Hotbar *hb, Bag *bag)
     *hb = try_hb;
     *bag = try_bag;
     stats_bump(STATS_CRAFTED, (uint32_t)r->n); /* row 7-06 */
+    achieve_crafted(achieve_live(), r->out); /* row 7-07 */
     return true;
 }
 

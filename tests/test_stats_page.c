@@ -7,7 +7,8 @@
 
 /* Row 7-06: the settings screen's eighth row, STATS (23 rows high now so
  * all eight fit above the hint), and the page it opens: A or a tap on the
- * row opens it, B or a tap anywhere shuts it, nothing else happens while it
+ * row opens it, B or a tap below its title shuts it (R or a tap on the title
+ * turns it over to the achievements, row 7-07), nothing else happens while it
  * is up, SELECT shuts it with the screen; it shows each stat's name on the
  * left and its value ending at SETTINGS_STATS_VALUE_X, or NO WORLD OPEN
  * with no world's stats. */
@@ -137,8 +138,8 @@ static void reference(const Stats *st)
     if (st == NULL)
         font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("NO WORLD OPEN", 2) / 2,
                        SETTINGS_STATS_NONE_Y, "NO WORLD OPEN", 2, 255, 255, 255);
-    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("B BACK", 2) / 2, SETTINGS_HINT_Y,
-                   "B BACK", 2, 150, 150, 150);
+    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("R ACHIEVEMENTS  B BACK", 2) / 2,
+                   SETTINGS_HINT_Y, "R ACHIEVEMENTS  B BACK", 2, 150, 150, 150); /* row 7-07 */
 }
 
 /* Lit pixels of colour (r, g, b) in screen rows y0..y1-1, columns x0..x1-1. */

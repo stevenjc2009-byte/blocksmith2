@@ -104,6 +104,10 @@ int main(void)
     test_sign();
     test_save_signs();
     test_sign_mesh();
+    test_achieve();
+    test_achieve_hooks();
+    test_save_achieve();
+    test_achieve_page();
     test_settings();
     test_settings_draw();
     test_seed();

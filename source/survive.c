@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include <math.h>
 
+#include "achieve.h"
 #include "bed.h"
 #include "block.h"
 #include "chunk.h"
@@ -244,6 +245,15 @@ void survive_step(const SurviveParts *sp, float dt)
         sound_play(SFX_POP, 0.5f);
     if (sp->survival->health < health)
         sound_play(SFX_HURT, 1.0f);
+    { /* row 7-07: achievements, by this frame's stats; a new one's banner chimes */
+        const Rides *r = survive_rides();
+        AchieveFrame f = { sp->rules->mode == GAMEMODE_SURVIVAL, !survival_dead(sp->survival),
+                           *sp->daytime, r->riding >= 0 ? r->vs.v[r->riding].kind : -1 };
+
+        achieve_step(achieve_live(), stats_live(), &f, dt);
+        if (achieve_chime(achieve_live()))
+            sound_play(SFX_POP, 1.0f);
+    }
 }
 
 bool survive_respawn(const SurviveParts *sp, int view)

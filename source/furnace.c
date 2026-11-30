@@ -1,5 +1,6 @@
 #include "furnace.h"
 
+#include "achieve.h"
 #include "block.h"
 #include "item.h"
 #include "recipe.h"
@@ -96,6 +97,7 @@ static void cook_one(Box *b)
     } else {
         b->count[FURNACE_OUT]++;
     }
+    achieve_earn(achieve_live(), ACHIEVE_COOK); /* row 7-07 */
 }
 
 static void step(Box *b, int ms)

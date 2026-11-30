@@ -1,0 +1,196 @@
+#include "achieve.h"
+
+#include <string.h>
+
+#include "bed.h"
+#include "block.h"
+#include "item.h"
+#include "tool.h"
+#include "vehicle.h"
+
+/* The world's achievements (achieve.h, row 7-07). */
+
+static Achieve s_live = { .banner = ACHIEVE_NONE }; /* none until a world's file is read in */
+
+static const char *const s_names[ACHIEVE_COUNT] = {
+    "GETTING WOOD",  "BENCHMARK",      "TIME TO MINE", "GETTING AN UPGRADE", "HOT TOPIC",
+    "HOT STUFF",     "LIGHT IT UP",    "A BITE TO EAT", "FRESH MEAT",        "MONSTER HUNTER",
+    "GREEN THUMB",   "SWEET DREAMS",   "SURVIVE THE NIGHT", "SET SAIL",      "ON A RAIL",
+    "SIGN HERE",     "LONG WALK",      "DEEP DIGGER",
+};
+
+/* At most 30 letters each: the page's column for them is 180 pixels. */
+static const char *const s_hows[ACHIEVE_COUNT] = {
+    "BREAK A LOG",
+    "MAKE A CRAFTING TABLE",
+    "MAKE A PICKAXE",
+    "MAKE A STONE PICKAXE",
+    "MAKE A FURNACE",
+    "COOK SOMETHING IN A FURNACE",
+    "PLACE A TORCH",
+    "EAT SOME FOOD",
+    "KILL AN ANIMAL",
+    "KILL A MONSTER",
+    "PLANT SEEDS",
+    "SLEEP IN A BED AT NIGHT",
+    "LIVE FROM DUSK TO DAWN",
+    "RIDE A BOAT",
+    "RIDE A MINECART",
+    "WRITE ON A SIGN",
+    "WALK 1000 BLOCKS",
+    "BREAK 1000 BLOCKS",
+};
+
+void achieve_init(Achieve *a)
+{
+    memset(a, 0, sizeof *a);
+    a->banner = ACHIEVE_NONE;
+}
+
+bool achieve_earn(Achieve *a, int g)
+{
+    if (!a->on || g < 0 || g >= ACHIEVE_COUNT || achieve_has(a, g))
+        return false;
+    a->earned |= 1u << g;
+    a->waiting |= 1u << g;
+    return true;
+}
+
+bool achieve_has(const Achieve *a, int g)
+{
+    return g >= 0 && g < ACHIEVE_COUNT && (a->earned & (1u << g)) != 0;
+}
+
+int achieve_count(const Achieve *a)
+{
+    int g, n = 0;
+
+    for (g = 0; g < ACHIEVE_COUNT; g++)
+        n += achieve_has(a, g);
+    return n;
+}
+
+/* Is block one of the logs (oak, then birch to acacia, block.h)? */
+static bool is_log(int block)
+{
+    return block == BLOCK_LOG || (block >= BLOCK_BIRCH_LOG && block <= BLOCK_ACACIA_LOG);
+}
+
+void achieve_broke(Achieve *a, int block)
+{
+    if (is_log(block))
+        achieve_earn(a, ACHIEVE_WOOD);
+}
+
+void achieve_placed(Achieve *a, int block)
+{
+    if (block == BLOCK_TORCH)
+        achieve_earn(a, ACHIEVE_TORCH);
+}
+
+void achieve_crafted(Achieve *a, int id)
+{
+    if (id == BLOCK_CRAFTING_TABLE)
+        achieve_earn(a, ACHIEVE_TABLE);
+    if (block_is_furnace(id))
+        achieve_earn(a, ACHIEVE_FURNACE);
+    if (tool_kind(id) == TOOL_PICKAXE)
+        achieve_earn(a, ACHIEVE_PICKAXE);
+    if (tool_base(id) == ITEM_STONE_PICKAXE)
+        achieve_earn(a, ACHIEVE_STONE_PICK);
+}
+
+/* SURVIVE THE NIGHT: watched from nightfall, earned at sunrise, given up
+ * on a death. */
+static void night(Achieve *a, const Stats *st, const AchieveFrame *f)
+{
+    uint32_t deaths = st->n[STATS_DEATHS];
+
+    if (!f->alive || (a->watching && deaths != a->deaths)) {
+        a->watching = false;
+    } else if (a->watching && f->daytime < ACHIEVE_DAY_END) {
+        achieve_earn(a, ACHIEVE_NIGHT);
+        a->watching = false;
+    } else if (a->stepped && a->last_time < BED_NIGHT_FROM && bed_night(f->daytime)) {
+        a->watching = true; /* night has just fallen */
+        a->deaths = deaths;
+    }
+    a->last_time = f->daytime;
+    a->stepped = true;
+}
+
+/* The banner: the one showing counts down; then the next waiting. */
+static void banner(Achieve *a, float dt)
+{
+    int g;
+
+    if (a->banner != ACHIEVE_NONE) {
+        a->banner_left -= dt;
+        if (a->banner_left > 0.0f)
+            return;
+        a->banner = ACHIEVE_NONE;
+    }
+    for (g = 0; g < ACHIEVE_COUNT; g++)
+        if (a->waiting & (1u << g)) {
+            a->waiting &= ~(1u << g);
+            a->banner = g;
+            a->banner_left = ACHIEVE_BANNER_SECS;
+            a->chime = true;
+            return;
+        }
+}
+
+void achieve_step(Achieve *a, const Stats *st, const AchieveFrame *f, float dt)
+{
+    a->on = f->survival;
+    if (st->n[STATS_EATEN] > 0)
+        achieve_earn(a, ACHIEVE_EAT);
+    if (st->n[STATS_ANIMALS] > 0)
+        achieve_earn(a, ACHIEVE_ANIMAL);
+    if (st->n[STATS_MONSTERS] > 0)
+        achieve_earn(a, ACHIEVE_MONSTER);
+    if (st->n[STATS_WALKED] >= ACHIEVE_WALK_BLOCKS)
+        achieve_earn(a, ACHIEVE_WALK);
+    if (st->n[STATS_BROKEN] >= ACHIEVE_DIG_BLOCKS)
+        achieve_earn(a, ACHIEVE_DIG);
+    if (f->riding == VEHICLE_BOAT)
+        achieve_earn(a, ACHIEVE_BOAT);
+    if (f->riding == VEHICLE_CART)
+        achieve_earn(a, ACHIEVE_CART);
+    night(a, st, f);
+    banner(a, dt);
+}
+
+bool achieve_chime(Achieve *a)
+{
+    bool was = a->chime;
+
+    a->chime = false;
+    return was;
+}
+
+const char *achieve_name(int g)
+{
+    return g >= 0 && g < ACHIEVE_COUNT ? s_names[g] : "";
+}
+
+const char *achieve_how(int g)
+{
+    return g >= 0 && g < ACHIEVE_COUNT ? s_hows[g] : "";
+}
+
+void achieve_count_text(const Achieve *a, char text[ACHIEVE_TEXT])
+{
+    char n[STATS_TEXT], all[STATS_TEXT];
+
+    stats_number_text((uint32_t)achieve_count(a), n);
+    stats_number_text(ACHIEVE_COUNT, all);
+    strcpy(text, n);
+    strcat(text, " OF ");
+    strcat(text, all);
+}
+
+Achieve *achieve_live(void)
+{
+    return &s_live;
+}

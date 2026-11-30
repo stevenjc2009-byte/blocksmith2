@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "achieve.h"
 #include "block.h"
 
 /* The words on the signs (sign.h). */
@@ -174,6 +175,7 @@ bool sign_write(Signs *ss, int x, int y, int z, const char *typed)
     made.y = y;
     made.z = z;
     *s = made;
+    achieve_earn(achieve_live(), ACHIEVE_SIGN); /* row 7-07 */
     return true;
 }
 

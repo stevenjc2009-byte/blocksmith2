@@ -12,7 +12,8 @@
  * since the last frame's wait: 30 frames a second. */
 void frame_end(FpsCounter *fps, u64 *paced);
 
-/* The crosshair, drawn by the CPU straight into the top screen's picture
+/* The crosshair, and any achievement's banner (row 7-07, achieve_draw.h),
+ * drawn by the CPU straight into the top screen's picture
  * after the GPU has copied the frame there. The 3DS keeps that picture
  * standing on its side: gfxGetFramebuffer() calls the top screen 240 wide
  * and 400 tall, so they are passed swapped. Its cache lines are thrown away

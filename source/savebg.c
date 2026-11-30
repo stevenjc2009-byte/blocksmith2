@@ -1,4 +1,5 @@
 #include "bgjob.h"
+#include "save_achieve.h"
 #include "save_boxes.h"
 #include "save_creatures.h"
 #include "save_job.h"
@@ -31,6 +32,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
         save_map_read(sw, w->map); /* row 7-04: likewise; a bad one is an empty map */
     save_stats_read(sw, stats_live()); /* row 7-06: likewise; a bad one is all 0 */
     save_signs_read(sw, &w->signs); /* row 7-10: likewise; a bad one leaves every sign blank */
+    save_achieve_read(sw, achieve_live()); /* row 7-07: likewise; a bad one has none earned */
 }
 
 bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
@@ -42,6 +44,7 @@ bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *
     save_map_job_add(&s_job, w->map, sw); /* row 7-04: map.dat goes with the rest */
     save_stats_job_add(&s_job, stats_live(), sw); /* row 7-06: and stats.dat */
     save_signs_job_add(&s_job, &w->signs, sw); /* row 7-10: packed here, written on the save thread */
+    save_achieve_job_add(&s_job, achieve_live(), sw); /* row 7-07: and achievements.dat */
     s_mine = bgjob_start(run_job, &s_job);
     return s_mine;
 }
@@ -70,6 +73,7 @@ bool savebg_now(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *in
     save_map_job_add(&s_job, w->map, sw); /* row 7-04: map.dat goes with the rest */
     save_stats_job_add(&s_job, stats_live(), sw); /* row 7-06: and stats.dat */
     save_signs_job_add(&s_job, &w->signs, sw); /* row 7-10: packed here, written on the save thread */
+    save_achieve_job_add(&s_job, achieve_live(), sw); /* row 7-07: and achievements.dat */
     save_job_run(&s_job);
     return save_job_end(&s_job, w);
 }

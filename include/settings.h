@@ -78,7 +78,9 @@ enum {
 /* The stats page (row 7-06): each stat's name at LABEL_X and its value
  * ending at STATS_VALUE_X, a row each from STATS_Y0, STATS_H apart (the
  * text 2 lower); NO WORLD OPEN at STATS_NONE_Y with no world's stats. A B
- * or a tap anywhere shuts it. */
+ * or a tap below its title shuts it. R, or a tap on its title (above
+ * STATS_Y0), turns it over to the world's achievements and back (row 7-07,
+ * achieve_draw.h). */
 #define SETTINGS_STATS_Y0 30
 #define SETTINGS_STATS_H 18
 #define SETTINGS_STATS_VALUE_X 310
@@ -98,6 +100,7 @@ typedef struct {
     bool open;      /* the settings screen is up */
     bool controls;  /* the controls page is up over it */
     bool stats_page; /* the stats page is up over it (row 7-06) */
+    bool goals;      /* ...turned over to the achievements (row 7-07) */
     int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_STATS */
     int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
     int music;      /* 0 .. SETTINGS_VOLUME_MAX */
@@ -120,7 +123,8 @@ void settings_init(Settings *s);
 int settings_row_at(int y);
 
 /* A touch beginning at (x, y). With the controls page up it is
- * settings_key_touch()'s; with the stats page up it shuts it. Otherwise
+ * settings_key_touch()'s; with the stats page up a tap on its title
+ * turns it over (row 7-07) and one below shuts it. Otherwise
  * a row's arrow box steps it (down on the left, up on the right), its value flips an ON/OFF row, and CONTROLS or STATS opens its
  * page; any of these chooses the row. True if a setting changed. */
 bool settings_touch(Settings *s, int x, int y);
@@ -139,7 +143,7 @@ void settings_move(Settings *s, int by);
 bool settings_press(Settings *s);
 
 /* SELECT: open or close the screen; it always opens on the list (both
- * pages shut). */
+ * pages shut; the stats page, when next opened, on its stats). */
 void settings_toggle(Settings *s);
 
 /* Row 7-03, the controls page (settings_keys.c). The buttons pressed this
@@ -147,8 +151,9 @@ void settings_toggle(Settings *s);
  * of the ten buttons pressed becomes its button (an action that had it
  * takes the old one). Otherwise D-pad Up and Down choose a row, A starts
  * the chosen action waiting or, on RESET ALL, puts every button back, and
- * B shuts the page. With the stats page up (row 7-06) B shuts that and
- * nothing else happens. True if a button changed. */
+ * B shuts the page. With the stats page up (row 7-06) B shuts that, R
+ * turns it over to the achievements and back (row 7-07), and nothing else
+ * happens. True if a button changed. */
 bool settings_key(Settings *s, uint32_t down);
 
 /* A touch on the controls page: while an action waits it only stops the

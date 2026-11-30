@@ -1,4 +1,5 @@
 #include "save.h"
+#include "save_achieve.h"
 #include "save_boxes.h"
 #include "save_creatures.h"
 #include "save_map.h"
@@ -64,6 +65,8 @@ static bool whole(const uint8_t *buf, long n, void *arg)
         return save_map_ok(buf, n);
     if (strcmp(name, "stats.dat") == 0) /* row 7-06 */
         return save_stats_ok(buf, n);
+    if (strcmp(name, "achievements.dat") == 0) /* row 7-07 */
+        return save_achieve_ok(buf, n);
     return save_chunk_name_parse(name, &cx, &cz) && n >= SAVE_CHUNK_HEAD + 4 &&
            sealed(buf, n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
            (int32_t)get32(buf + 12) == cz && get32(buf + 16) == (uint32_t)(n - SAVE_CHUNK_HEAD - 4);
@@ -135,7 +138,8 @@ static bool copy_files(const char *from, const char *to)
         if (strcmp(name, "name.dat") == 0 || strcmp(name, "boxes.dat") == 0 ||
             strcmp(name, "creatures.dat") == 0 || strcmp(name, "vehicles.dat") == 0 ||
             strcmp(name, "signs.dat") == 0 || strcmp(name, "map.dat") == 0 ||
-            strcmp(name, "stats.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
+            strcmp(name, "stats.dat") == 0 || strcmp(name, "achievements.dat") == 0 ||
+            save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
     }
     closedir(d);

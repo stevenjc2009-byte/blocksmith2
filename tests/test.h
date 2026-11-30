@@ -104,6 +104,10 @@ void test_stats_page(void);
 void test_sign(void);       /* row 7-10: signs */
 void test_save_signs(void); /* row 7-10: signs.dat */
 void test_sign_mesh(void);  /* row 7-10: the words drawn */
+void test_achieve(void);       /* row 7-07: achievements */
+void test_achieve_hooks(void); /* row 7-07: where each is earned */
+void test_save_achieve(void);  /* row 7-07: achievements.dat */
+void test_achieve_page(void);  /* row 7-07: the page and the banner */
 void test_settings(void);
 void test_settings_draw(void);
 void test_seed(void);

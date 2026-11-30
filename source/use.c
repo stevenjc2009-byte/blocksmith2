@@ -1,5 +1,6 @@
 #include "use.h"
 
+#include "achieve.h"
 #include "block.h"
 #include "farm.h"
 #include "item.h"
@@ -34,6 +35,7 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
 
     if (block != BLOCK_AIR)
         stats_bump(STATS_BROKEN, 1); /* row 7-06: in either mode */
+    achieve_broke(achieve_live(), block); /* row 7-07: survival worlds only (achieve.h) */
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
     if (tool_harvests(block, tool))
@@ -117,6 +119,8 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
 {
     int done = farm_use(w, hotbar_block(hb), x, y, z);
 
+    if (done == FARM_PLANTED) /* row 7-07 */
+        achieve_earn(achieve_live(), ACHIEVE_PLANT);
     if (done != FARM_NONE && r->mode == GAMEMODE_SURVIVAL)
         hotbar_take(hb); /* a hoe's use, or the seed */
     return done;
@@ -143,6 +147,7 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
 void use_placed(Hotbar *hb, const GameRules *r)
 {
     stats_bump(STATS_PLACED, 1); /* row 7-06: in either mode */
+    achieve_placed(achieve_live(), hotbar_block(hb)); /* row 7-07 */
     if (r->mode == GAMEMODE_SURVIVAL)
         hotbar_take(hb);
 }

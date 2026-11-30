@@ -12,6 +12,7 @@ void settings_init(Settings *s)
     s->open = false;
     s->controls = false;
     s->stats_page = false;
+    s->goals = false;
     s->row = SETTINGS_VIEW;
     s->view = STREAM_VIEW_DEFAULT;
     s->music = SETTINGS_VOLUME_MAX;
@@ -92,6 +93,7 @@ bool settings_press(Settings *s)
         return false;
     if (s->row == SETTINGS_STATS) { /* row 7-06 */
         s->stats_page = true;
+        s->goals = false; /* row 7-07: it opens on the stats */
         return false;
     }
     if (s->row == SETTINGS_CONTROLS) {
@@ -111,8 +113,11 @@ bool settings_touch(Settings *s, int x, int y)
 
     if (s->controls)
         return settings_key_touch(s, x, y);
-    if (s->stats_page) { /* row 7-06: a tap anywhere goes back */
-        s->stats_page = false;
+    if (s->stats_page) { /* row 7-06: a tap goes back; row 7-07: on the title, turns over */
+        if (y < SETTINGS_STATS_Y0)
+            s->goals = !s->goals;
+        else
+            s->stats_page = false;
         return false;
     }
     if (r < 0)
@@ -134,6 +139,7 @@ void settings_toggle(Settings *s)
     s->open = !s->open;
     s->controls = false;
     s->stats_page = false;
+    s->goals = false;
     s->waiting = false;
 }
 

@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "achieve.h"
 #include "block.h"
 #include "craft_list.h"
 #include "font.h"
@@ -121,6 +122,7 @@ bool craft_make(Craft *c, Hotbar *hb, Bag *bag)
         return false;
     item_give_n(hb, bag, r->out, r->n);
     stats_bump(STATS_CRAFTED, (uint32_t)r->n); /* row 7-06 */
+    achieve_crafted(achieve_live(), r->out); /* row 7-07 */
     for (i = 0; i < CRAFT_CELLS; i++)
         if (c->cell[i] != BLOCK_AIR && (tool_is(c->cell[i]) || --c->count[i] <= 0)) { /* a tool goes whole */
             c->cell[i] = BLOCK_AIR;

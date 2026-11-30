@@ -1,5 +1,6 @@
 #include "bed.h"
 
+#include "achieve.h"
 #include "block.h"
 
 bool bed_night(float t)
@@ -16,6 +17,7 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z)
     if (!bed_night(*daytime))
         return false;
     *daytime = BED_MORNING;
+    achieve_earn(achieve_live(), ACHIEVE_SLEEP); /* row 7-07 */
     return true;
 }
 

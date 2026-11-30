@@ -1,5 +1,6 @@
 #include "settings.h"
 
+#include "achieve_draw.h"
 #include "font.h"
 #include "framebuffer.h"
 
@@ -139,7 +140,8 @@ static void stats_page(unsigned char *buf, int w, int h, const Settings *s)
     }
     if (s->stats == NULL)
         centred(buf, w, h, w / 2, SETTINGS_STATS_NONE_Y, "NO WORLD OPEN", 255, 255, 255);
-    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "B BACK", HINT_GREY, HINT_GREY, HINT_GREY);
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "R ACHIEVEMENTS  B BACK", HINT_GREY, HINT_GREY,
+            HINT_GREY); /* row 7-07: R turns the page over */
 }
 
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
@@ -147,6 +149,8 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
     fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     if (s->controls)
         controls(buf, w, h, s);
+    else if (s->stats_page && s->goals) /* row 7-07: no world's stats, no world */
+        achieve_page_draw_bgr8(buf, w, h, s->stats != NULL ? achieve_live() : NULL);
     else if (s->stats_page)
         stats_page(buf, w, h, s);
     else
