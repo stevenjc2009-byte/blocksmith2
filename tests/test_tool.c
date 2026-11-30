@@ -54,7 +54,7 @@ static void test_table(void)
         CHECK_EQ_INT(w >= TOOL_NONE && w <= TOOL_SHOVEL, 1);
         wants[w]++;
         needed += tool_needed(b);
-        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && b != BLOCK_ICE);
+        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && b != BLOCK_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too */
         /* Only a pickaxe, of either kind, gets what needs one. */
         CHECK_EQ_INT(tool_harvests(b, HAND), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_STICK), !tool_needed(b));
@@ -64,7 +64,7 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), 1);
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), 1);
     }
-    CHECK_EQ_INT(wants[TOOL_PICKAXE], 14); /* row 5-09: and the furnace's 4 ids */
+    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24); /* row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
     CHECK_EQ_INT(wants[TOOL_AXE], 32); /* row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16 */
     CHECK_EQ_INT(wants[TOOL_SHOVEL], 7);
     CHECK_EQ_INT(needed, 13);

@@ -1,5 +1,6 @@
 #include "block.h"
 #include "blocktex.h"
+#include "rail.h"
 
 #include <math.h>
 
@@ -129,6 +130,9 @@ int block_face_tile(int block, int face)
         }
         if (block_is_water(block)) /* every kind: its own mesh (water_mesh.h) */
             return TILE_WATER;
+        if (block_is_rail(block)) /* row 6-06: every face, though one flat quad is drawn */
+            return block - BLOCK_RAIL >= RAIL_PX_PZ && block - BLOCK_RAIL <= RAIL_PX_NZ ? TILE_RAIL_CORNER
+                                                                                      : TILE_RAIL;
         return -1; /* air, or not a block */
     }
 }
@@ -168,6 +172,8 @@ int block_unturned(int block)
         return BLOCK_DOOR;
     if (block_is_bed(block))
         return BLOCK_BED;
+    if (block_is_rail(block))
+        return BLOCK_RAIL; /* row 6-06: every shape is the one rail */
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 

@@ -74,6 +74,7 @@ int main(void)
     test_sfx();
     test_sfxcue();
     test_music();
+    test_rail();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

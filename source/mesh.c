@@ -4,6 +4,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "mesh.h"
+#include "rail.h"
 
 /* The four corners of each face, offsets from the block's low corner, in
  * the order bottom-left, bottom-right, top-right, top-left as seen from
@@ -288,6 +289,52 @@ int mesh_bed(MeshVertex out[MESH_BED_VERTS], float x, float y, float z, int bloc
     return MESH_BED_VERTS;
 }
 
+int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int block, float t)
+{
+    /* The way the tile's top edge points, by shape (rail.h): along a
+     * straight rail; for a corner, the one whose opposite and quarter
+     * clockwise are its two ends (the tile's curve joins its bottom and
+     * right edges); up an ascending rail's slope. */
+    static const signed char k_up[RAIL_SHAPES] = {
+        FACE_NEG_Z, FACE_POS_X, FACE_NEG_Z, FACE_POS_X, FACE_POS_Z, FACE_NEG_X,
+        FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z,
+    };
+    static const signed char k_face[MESH_RAIL_FACES] = { FACE_POS_Y, FACE_NEG_Y };
+    int h, r, j, i, k;
+    bool climbs;
+    float uv[4];
+
+    if (!block_is_rail(block))
+        return 0;
+    h = k_up[block - BLOCK_RAIL];
+    r = h == FACE_POS_X ? FACE_POS_Z : h == FACE_POS_Z ? FACE_NEG_X : h == FACE_NEG_X ? FACE_NEG_Z : FACE_POS_X;
+    climbs = rail_rise(block) >= 0;
+    blocktex_tile_uv(block_face_tile(block, FACE_POS_Y), uv);
+    for (j = 0; j < MESH_RAIL_FACES; j++) {
+        int face = k_face[j];
+
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            const signed char *p = k_corners[face][k_order[0][i]];
+            MeshVertex *v = &out[j * MESH_FACE_VERTS + i];
+            float q[3], fu, fv;
+
+            for (k = 0; k < 3; k++)
+                q[k] = (float)p[k];
+            fu = along(r, q);
+            fv = along(h, q);
+            q[1] = MESH_RAIL_HIGH + (climbs ? fv : 0.0f);
+            v->x = x + q[0];
+            v->y = y + q[1];
+            v->z = z + q[2];
+            v->u = uv[0] + (uv[2] - uv[0]) * fu;
+            v->v = uv[1] + (uv[3] - uv[1]) * fv;
+            v->r = v->g = v->b = k_shade[face];
+            v->t = t;
+        }
+    }
+    return MESH_RAIL_VERTS;
+}
+
 void mesh_face(MeshVertex out[MESH_FACE_VERTS], float x, float y, float z,
                int face, int tile)
 {
@@ -310,6 +357,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_door(out, x, y, z, block, true, 0.0f);
     if (block_is_bed(block))
         return mesh_bed(out, x, y, z, block, 0.0f);
+    if (block_is_rail(block)) /* row 6-06 */
+        return mesh_rail(out, x, y, z, block, 0.0f);
     for (face = 0; face < FACE_COUNT; face++)
         mesh_face(out + face * MESH_FACE_VERTS, x, y, z, face,
                   block_face_tile(block, face));

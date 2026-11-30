@@ -47,6 +47,12 @@ static const Recipe RECIPES[] = {
     { 2, 3, { PL, PL, NO, ST, NO, ST }, ITEM_WOOD_HOE, TOOL_WOOD_USES },
     { 2, 3, { CO, CO, NO, ST, NO, ST }, ITEM_STONE_HOE, TOOL_STONE_USES },
     { 3, 1, { WH, WH, WH }, ITEM_BREAD, 1 },
+    /* Row 6-06: rails, cobblestone up both sides with a stick between
+     * (Minecraft's iron: this world has no ore yet); a minecart, a
+     * cobblestone tub; a boat, a planks one. */
+    { 3, 3, { CO, NO, CO, CO, ST, CO, CO, NO, CO }, BLOCK_RAIL, 16 },
+    { 3, 2, { CO, NO, CO, CO, CO, CO }, ITEM_MINECART, 1 },
+    { 3, 2, { PL, NO, PL, PL, PL, PL }, ITEM_BOAT, 1 },
 };
 
 #undef PL

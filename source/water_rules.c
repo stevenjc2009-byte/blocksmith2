@@ -16,7 +16,8 @@ static const int k_side[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
  * cell changes only on its own turn. */
 static bool takes(int b)
 {
-    return b == BLOCK_AIR || b == BLOCK_TORCH || block_is_plant(b) || block_is_ladder(b); /* ladder: row 5-10 */
+    return b == BLOCK_AIR || b == BLOCK_TORCH || block_is_plant(b) || block_is_ladder(b) || /* ladder: row 5-10 */
+           block_is_rail(b); /* row 6-06 */
 }
 
 /* Can water pass block b on its way to a drop (Minecraft's

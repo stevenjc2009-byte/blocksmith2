@@ -27,7 +27,8 @@ bool place_hits_player(const Player *p, int x, int y, int z);
  * water's place; a torch never goes into water), or if the new block would
  * overlap the player. A torch (row 3-03) instead
  * needs a solid block (block_solid()) under the spot, and may overlap the
- * player: it does not stop them. */
+ * player: it does not stop them; so does a rail (row 6-06), put down as it
+ * comes (rail_lay() then shapes it). */
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z);
 
 #endif

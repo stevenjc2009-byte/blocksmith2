@@ -194,6 +194,16 @@ enum {
     /* The hoes (blocktex_items.c), drawn like the other tools. */
     TILE_WOOD_HOE,
     TILE_STONE_HOE,
+    /* Row 6-06's rails and rides (blocktex_ride.c): a straight rail, two
+     * steel bars along the tile over wooden ties, and a corner, the bars
+     * curving from the tile's bottom edge round to its right edge, both cut
+     * out between the bars and ties; the boat's and the minecart's icons,
+     * see-through round; and the minecart's grey metal sides, solid. */
+    TILE_RAIL,
+    TILE_RAIL_CORNER,
+    TILE_BOAT,
+    TILE_MINECART,
+    TILE_CART_SIDE,
     TILE_COUNT
 };
 

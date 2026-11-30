@@ -58,5 +58,6 @@ uint32_t blocktex_animal_texel(int tile, int x, int y); /* TILE_PIG_SKIN .. befo
 uint32_t blocktex_food_texel(int tile, int x, int y);   /* TILE_RAW_PORK .. TILE_COOKED_CHICKEN (row 6-01) */
 uint32_t blocktex_monster_texel(int tile, int x, int y); /* TILE_GHOUL_SKIN .. TILE_CRAWLER_LEG (row 6-02) */
 uint32_t blocktex_farm_texel(int tile, int x, int y);    /* TILE_FARMLAND .. TILE_BREAD (row 6-03) */
+uint32_t blocktex_ride_texel(int tile, int x, int y);    /* TILE_RAIL .. TILE_CART_SIDE (row 6-06) */
 
 #endif

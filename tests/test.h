@@ -188,6 +188,7 @@ void test_farm_grow(void);     /* row 6-03c: wheat grows */
 void test_sfx(void);           /* row 6-04a: the sound effects made in code */
 void test_sfxcue(void);        /* row 6-04c: footsteps, splashes and growls, when */
 void test_music(void);         /* row 6-05: the music made in code */
+void test_rail(void);          /* row 6-06a: rails that join up */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

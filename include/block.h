@@ -126,6 +126,13 @@ enum {
      * aimed at it does not take its place, and the picker leaves it out. */
     BLOCK_WHEAT,
     BLOCK_WHEAT_RIPE = BLOCK_WHEAT + 3,
+    /* Row 6-06 (rail.h): a rail, flat on the block under it, for a
+     * minecart. Ten ids, one for each shape: BLOCK_RAIL + RAIL_*. Not
+     * solid and not opaque; gone when the block under it goes. BLOCK_RAIL
+     * itself, straight along z, is the one held, dropped and made; laid
+     * down, a rail takes the shape the rails round it ask for. */
+    BLOCK_RAIL,
+    BLOCK_RAIL_END = BLOCK_RAIL + 9,
     BLOCK_COUNT
 };
 
@@ -273,6 +280,12 @@ static inline int block_bed_other(int block)
  * foot, away from the player who put it down; from the head, back toward
  * them. -1 for anything not a bed. */
 int block_bed_face(int block);
+
+/* Row 6-06: a rail, whatever its shape (rail.h). */
+static inline bool block_is_rail(int block)
+{
+    return block >= BLOCK_RAIL && block <= BLOCK_RAIL_END;
+}
 
 /* Does the block keep things in a Box (box.h): a chest or a furnace? */
 static inline bool block_holds(int block)

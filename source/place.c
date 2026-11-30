@@ -45,7 +45,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
 {
     int here;
     bool ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
-    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder;
+    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b); /* rails: row 6-06 */
 
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in

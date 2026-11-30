@@ -14,6 +14,8 @@ float mine_time(int block)
         return 4.5f; /* 3 */
     if (block_is_bed(block))
         return 0.3f; /* 0.2 */
+    if (block_is_rail(block)) /* row 6-06 */
+        return 1.05f; /* 0.7 */
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */

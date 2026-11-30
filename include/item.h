@@ -44,6 +44,8 @@ enum {
     ITEM_BREAD,              /* food */
     ITEM_WOOD_HOE,           /* tools (tool.h) that till grass or dirt into farmland */
     ITEM_STONE_HOE,
+    ITEM_BOAT,               /* row 6-06 (vehicle.h): put on water, ridden */
+    ITEM_MINECART,           /* put on a rail, ridden along the track */
     ITEM_END
 };
 
@@ -78,7 +80,8 @@ int item_food(int id);
  * TILE_COOKED_PORK cooked, TILE_RAW_BEEF and TILE_COOKED_BEEF,
  * TILE_RAW_MUTTON and TILE_COOKED_MUTTON, TILE_RAW_CHICKEN and
  * TILE_COOKED_CHICKEN; row 6-03's TILE_SEEDS, TILE_WHEAT, TILE_BREAD,
- * TILE_WOOD_HOE and TILE_STONE_HOE; -1
+ * TILE_WOOD_HOE and TILE_STONE_HOE; row 6-06's TILE_BOAT and
+ * TILE_MINECART; -1
  * for anything that is not an
  * item. */
 int item_tile(int id);

@@ -54,6 +54,8 @@ int item_tile(int id)
     case ITEM_SEEDS:       return TILE_SEEDS; /* row 6-03 */
     case ITEM_WHEAT:       return TILE_WHEAT;
     case ITEM_BREAD:       return TILE_BREAD;
+    case ITEM_BOAT:        return TILE_BOAT; /* row 6-06 */
+    case ITEM_MINECART:    return TILE_MINECART;
     default:               return -1;
     }
 }

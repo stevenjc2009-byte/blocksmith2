@@ -68,7 +68,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/chunk_layers.c source/door.c source/bed.c source/sneak.c \
 			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/blocktex_food.c source/blocktex_monsters.c \
-			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c
+			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
+			source/rail.c source/blocktex_ride.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

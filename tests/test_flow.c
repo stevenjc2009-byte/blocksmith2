@@ -354,6 +354,7 @@ static void test_plant(void)
     put(3, AT, 0, BLOCK_POPPY);
     put(5, AT, 0, BLOCK_SHORT_GRASS);
     put(4, AT, 0, BLOCK_LADDER_SOUTH); /* on the channel's wall */
+    put(6, AT, 0, BLOCK_RAIL + 1);     /* row 6-06: a rail, straight along x */
     put(0, AT, 0, BLOCK_WATER);
     edits = s_w.torch_edits;
     start(0, AT, 0);
@@ -365,6 +366,10 @@ static void test_plant(void)
     CHECK_EQ_INT(at(5, AT, 0), BLOCK_FLOW_5);
     CHECK_EQ_INT(at(4, AT, 0), BLOCK_FLOW_4);
     CHECK_EQ_INT(s_plants, 3);
+    CHECK_EQ_INT(at(6, AT, 0), BLOCK_RAIL + 1);
+    steps(1);
+    CHECK_EQ_INT(at(6, AT, 0), BLOCK_FLOW_6);
+    CHECK_EQ_INT(s_plants, 4);
     CHECK_EQ_INT(s_washed, 0);
     CHECK_EQ_INT((int)(s_w.torch_edits - edits), 0);
 }

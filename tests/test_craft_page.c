@@ -89,7 +89,7 @@ static void page_list(void)
     CHECK_EQ_INT(n, recipe_count() - 1); /* row 6-03: no wheat, no bread */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_BED);
-    CHECK_EQ_INT(list[n - 1]->out, ITEM_STONE_HOE);
+    CHECK_EQ_INT(list[n - 1]->out, ITEM_BOAT); /* row 6-06: the rail's, the minecart's and the boat's last */
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -121,10 +121,10 @@ static void page_press(void)
     CHECK_EQ_INT(c.page, 1);
     CHECK_EQ_INT(c.list, 1);
     CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 1);
-    /* An empty slot on page 2 makes nothing (the bed and the hoes before it). */
+    /* An empty slot on page 2 makes nothing (the bed, the hoes, the rail, the minecart and the boat before it). */
     hb0 = hb;
     bag0 = bag;
-    craft_list_press(&c, &hb, &bag, lx(3), ly(3));
+    craft_list_press(&c, &hb, &bag, lx(6), ly(6));
     CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
     /* Its first slot: the bed, from the three flowers and three planks. */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
@@ -234,7 +234,10 @@ static void page_draw(void)
     CHECK_EQ_INT(page_button_is("BACK"), 1);
     CHECK_EQ_INT(slot_is(0, BLOCK_BED, 1), 1);
     CHECK_EQ_INT(slot_is(1, ITEM_WOOD_HOE, TOOL_WOOD_USES), 1); /* row 6-03 */
-    CHECK_EQ_INT(slot_is(3, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(3, BLOCK_RAIL, 16), 1); /* row 6-06 */
+    CHECK_EQ_INT(slot_is(4, ITEM_MINECART, 1), 1);
+    CHECK_EQ_INT(slot_is(5, ITEM_BOAT, 1), 1);
+    CHECK_EQ_INT(slot_is(6, BLOCK_AIR, 0), 1);
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_AIR, 0), 1);
     /* One page: no button, page 1 or not. */
     bag.count[7] = 0;

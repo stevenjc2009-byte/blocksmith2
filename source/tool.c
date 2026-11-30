@@ -53,6 +53,8 @@ int tool_wants(int block)
 {
     if (block_is_door(block)) /* row 5-10 */
         return TOOL_AXE;
+    if (block_is_rail(block)) /* row 6-06: quicker with one, though a hand gets it too */
+        return TOOL_PICKAXE;
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:
@@ -101,7 +103,7 @@ int tool_wants(int block)
 
 bool tool_needed(int block)
 {
-    return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE;
+    return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 
 bool tool_harvests(int block, int id)

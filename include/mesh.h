@@ -132,6 +132,18 @@ int mesh_door(MeshVertex out[MESH_DOOR_VERTS], float x, float y, float z, int bl
 #define MESH_BED_VERTS (MESH_BED_FACES * MESH_FACE_VERTS)
 int mesh_bed(MeshVertex out[MESH_BED_VERTS], float x, float y, float z, int block, float t);
 
+/* A rail (row 6-06, block_is_rail()) is one flat quad MESH_RAIL_HIGH over
+ * the floor of its cell, drawn from above and from below, its tile turned
+ * so the bars run between the rail's two ends (TILE_RAIL_CORNER's curve
+ * from its bottom edge round to its right edge); an ascending rail's quad
+ * climbs a whole block, from its low end to its high one. Every corner
+ * has its face's brightness and torch light t. Returns MESH_RAIL_VERTS, or
+ * 0 for a block that is not a rail. */
+#define MESH_RAIL_HIGH (1.0f / 16.0f)
+#define MESH_RAIL_FACES 2
+#define MESH_RAIL_VERTS (MESH_RAIL_FACES * MESH_FACE_VERTS)
+int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int block, float t);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
  * plant, the panel through the middle (mesh_ladder()) for a ladder and the

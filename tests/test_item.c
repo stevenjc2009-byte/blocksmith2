@@ -49,6 +49,8 @@ static void test_ids(void)
                                     : id == ITEM_BREAD ? TILE_BREAD
                                     : id == ITEM_WOOD_HOE ? TILE_WOOD_HOE
                                     : id == ITEM_STONE_HOE ? TILE_STONE_HOE
+                                    : id == ITEM_BOAT ? TILE_BOAT /* row 6-06 */
+                                    : id == ITEM_MINECART ? TILE_MINECART
                                     : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }
