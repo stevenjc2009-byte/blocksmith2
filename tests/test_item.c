@@ -5,6 +5,7 @@
 #include "blocktex.h"
 #include "hotbar.h"
 #include "item.h"
+#include "tool.h"
 #include "test.h"
 
 /* Row 5-04: items, the things a slot holds that are not blocks; the
@@ -47,11 +48,11 @@ static void test_ids(void)
                                     : id == ITEM_SEEDS ? TILE_SEEDS /* row 6-03 */
                                     : id == ITEM_WHEAT ? TILE_WHEAT
                                     : id == ITEM_BREAD ? TILE_BREAD
-                                    : id == ITEM_WOOD_HOE ? TILE_WOOD_HOE
-                                    : id == ITEM_STONE_HOE ? TILE_STONE_HOE
+                                    : tool_base(id) == ITEM_WOOD_HOE ? TILE_WOOD_HOE /* row 6-07: upgrades too */
+                                    : tool_base(id) == ITEM_STONE_HOE ? TILE_STONE_HOE
                                     : id == ITEM_BOAT ? TILE_BOAT /* row 6-06 */
                                     : id == ITEM_MINECART ? TILE_MINECART
-                                    : want_item        ? TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE)
+                                    : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }
     CHECK_EQ_INT(ITEM_APPLE_FOOD, 4);

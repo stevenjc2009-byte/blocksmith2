@@ -15,7 +15,14 @@
  *
  * A tool never stacks: its slot's count (hotbar.h) is how many uses it has
  * left, 1 .. tool_uses(), so world.dat keeps the wear with no change to
- * its packing. A drop of a tool (dropped.h) carries the same count. */
+ * its packing. A drop of a tool (dropped.h) carries the same count.
+ *
+ * Row 6-07 (kickoff I-23, make tools stronger): any tool can be upgraded
+ * twice at a crafting table (recipe.c). An upgraded tool is an item of
+ * its own (item.h's ITEM_TOOL_UP1 and ITEM_TOOL_UP2 ranges), so slots,
+ * drops and world.dat need nothing new. Each level digs faster (its
+ * tool_speed() goes up by half the plain tool's), lasts longer
+ * (TOOL_UP_USES()) and hits a creature one harder. */
 
 enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 
@@ -23,6 +30,11 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 #define TOOL_STONE_USES 131
 #define TOOL_WOOD_SPEED 2   /* how many times faster than a hand, on its blocks */
 #define TOOL_STONE_SPEED 4
+#define TOOL_LEVEL_MAX 2 /* row 6-07: upgraded twice at most */
+/* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
+ * tool's: +45% a level (wood 59, 85, 112; stone 131, 189, 248), all under
+ * 256, a slot's count byte in world.dat. */
+#define TOOL_UP_USES(base, level) ((base) + (base) * (level) * 45 / 100)
 
 /* Is id one of the tools (item.h)? */
 bool tool_is(int id);
@@ -32,12 +44,28 @@ bool tool_is(int id);
 int tool_kind(int id);
 
 /* How many times faster than a hand id digs the blocks its kind is for:
- * TOOL_WOOD_SPEED or TOOL_STONE_SPEED; 1 for anything that is not a tool. */
+ * TOOL_WOOD_SPEED or TOOL_STONE_SPEED, plus half that a level (row 6-07:
+ * wood 2, 3, 4; stone 4, 6, 8); 1 for anything that is not a tool. */
 int tool_speed(int id);
 
-/* How many uses a new id has: TOOL_WOOD_USES or TOOL_STONE_USES; 0 for
- * anything that is not a tool. */
+/* How many uses a new id has: TOOL_UP_USES() of TOOL_WOOD_USES or
+ * TOOL_STONE_USES at its level; 0 for anything that is not a tool. */
 int tool_uses(int id);
+
+/* Row 6-07: how many times id has been upgraded, 0 .. TOOL_LEVEL_MAX; 0
+ * for a plain tool or anything that is not a tool. */
+int tool_level(int id);
+
+/* The plain tool id is an upgrade of (itself, for a plain tool); id itself
+ * for anything that is not a tool. */
+int tool_base(int id);
+
+/* What upgrading id makes: the same tool a level up; 0 (BLOCK_AIR) for a
+ * tool at TOOL_LEVEL_MAX or anything that is not a tool. */
+int tool_upgrade(int id);
+
+/* Is id a wooden tool (upgraded or not), which a furnace burns? */
+bool tool_wooden(int id);
 
 /* The kind of tool block is quicker to dig with: a pickaxe for stone,
  * cobblestone (mossy too), sandstone, every terracotta and ice; an axe for

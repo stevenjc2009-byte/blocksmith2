@@ -13,6 +13,8 @@ int furnace_fuel_ms(int id)
 {
     if (recipe_fills(RECIPE_ANY_LOG, id))
         return 15000;
+    if (tool_wooden(id)) /* every wooden tool, the hoe and upgrades too (row 6-07) */
+        return 10000;
     switch (id) {
     case BLOCK_PLANKS:
     case BLOCK_CRAFTING_TABLE:
@@ -20,9 +22,6 @@ int furnace_fuel_ms(int id)
     case BLOCK_LADDER: /* row 5-10 */
         return 15000;
     case BLOCK_DOOR: /* row 5-10 */
-    case ITEM_WOOD_PICKAXE:
-    case ITEM_WOOD_AXE:
-    case ITEM_WOOD_SHOVEL:
         return 10000;
     case ITEM_STICK:
         return 5000;

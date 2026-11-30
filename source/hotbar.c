@@ -163,6 +163,24 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
     font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, 1, 255, 255, 255);
 }
 
+/* Row 6-07: an upgraded tool's level, pips along the slot's top left,
+ * each 3 pixels square in a black edge: one cyan for +1, two gold for +2. */
+static void pips(unsigned char *buf, int w, int h, int x0, int y0, int level)
+{
+    int k, x, y;
+
+    for (k = 0; k < level; k++)
+        for (y = 0; y < 5; y++)
+            for (x = 0; x < 5; x++) {
+                bool in = x > 0 && x < 4 && y > 0 && y < 4;
+
+                fb_put_bgr8(buf, w, h, x0 + 3 + k * 5 + x, y0 + 3 + y,
+                            (unsigned char)(in ? (level > 1 ? 255 : 40) : 0),
+                            (unsigned char)(in ? (level > 1 ? 200 : 220) : 0),
+                            (unsigned char)(in ? (level > 1 ? 0 : 255) : 0));
+            }
+}
+
 void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count)
 {
     int uses = tool_uses(id), len, x, y, r, g;
@@ -171,6 +189,7 @@ void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
         hotbar_count_draw_bgr8(buf, w, h, x0, y0, count);
         return;
     }
+    pips(buf, w, h, x0, y0, tool_level(id));
     if (count >= uses || count <= 0)
         return; /* new: no bar */
     len = (count * HOTBAR_WEAR_W + uses / 2) / uses;

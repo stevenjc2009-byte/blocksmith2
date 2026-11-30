@@ -85,7 +85,9 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
  * 5-08): for a tool (tool.h), whose count is its uses left, a wear bar
  * along the slot's bottom once it has been used, HOTBAR_WEAR_W across and
  * 4 pixels high, black with a bar 2 pixels high over its top half as long
- * as the share of uses left, green when new through yellow to red; for
+ * as the share of uses left, green when new through yellow to red, and
+ * for an upgraded tool (row 6-07) its level as pips in the top left, 5
+ * pixels square from (3, 3): one cyan for +1, two gold for +2; for
  * anything else hotbar_count_draw_bgr8(). */
 void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count);
 

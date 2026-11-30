@@ -35,10 +35,12 @@ int item_food(int id)
 
 int item_tile(int id)
 {
-    if (id == ITEM_WOOD_HOE || id == ITEM_STONE_HOE) /* row 6-03 */
-        return id == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
+    int b = tool_base(id); /* an upgraded tool looks like its plain one (row 6-07) */
+
+    if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
+        return b == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
-        return TILE_WOOD_PICKAXE + (id - ITEM_WOOD_PICKAXE);
+        return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
     switch (id) {
     case ITEM_APPLE:       return TILE_APPLE;
     case ITEM_STICK:       return TILE_STICK;

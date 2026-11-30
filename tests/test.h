@@ -192,6 +192,7 @@ void test_rail(void);          /* row 6-06a: rails that join up */
 void test_vehicle(void);       /* row 6-06b: boats */
 void test_cart(void);          /* row 6-06b: minecarts */
 void test_ride(void);          /* row 6-06c: putting down, riding, breaking */
+void test_upgrade(void);       /* row 6-07: tools upgraded twice at a table */
 void test_vehicle_mesh(void);  /* row 6-06c: what they look like */
 void test_save_vehicles(void); /* row 6-06c: vehicles.dat */
 

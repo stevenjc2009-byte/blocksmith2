@@ -86,7 +86,7 @@ static void page_list(void)
     stock(&hb, &bag);
     open_list(&c, &bag);
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
-    CHECK_EQ_INT(n, recipe_count() - 1); /* row 6-03: no wheat, no bread */
+    CHECK_EQ_INT(n, recipe_count() - 16 - 1); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_BED);
     CHECK_EQ_INT(list[n - 1]->out, ITEM_BOAT); /* row 6-06: the rail's, the minecart's and the boat's last */
@@ -136,9 +136,9 @@ static void page_press(void)
     bag.count[3] = 0;
     /* No flowers left: one page again, the first showing; the button does
      * nothing, and the first slot is the first recipe's (planks). */
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 7), 0); /* row 6-03: no bread, bed, furnace or stone tools */
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 7), 0); /* row 6-07: no upgrades; row 6-03: no bread, bed, furnace or stone tools */
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 7), 0);
+    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 7), 0);
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_LOG), 0);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 65);

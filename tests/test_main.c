@@ -78,6 +78,7 @@ int main(void)
     test_vehicle();
     test_cart();
     test_ride();
+    test_upgrade();
     test_vehicle_mesh();
     test_save_vehicles();
     test_dropped();

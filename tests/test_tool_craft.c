@@ -52,10 +52,10 @@ static void test_recipes(void)
         if (find(id))
             CHECK_EQ_INT(find(id)->n, tool_uses(id)); /* made new */
     }
-    /* No recipe takes a tool. */
+    /* No recipe takes a tool but an upgrade (row 6-07). */
     for (i = 0; i < recipe_count(); i++)
         for (k = 0; k < CRAFT_CELLS; k++)
-            CHECK_EQ_INT(tool_is(recipe_at(i)->cell[k]), 0);
+            CHECK_EQ_INT(tool_is(recipe_at(i)->cell[k]) && tool_level(recipe_at(i)->out) == 0, 0);
     CHECK_EQ_INT(made("PPP.S..S."), ITEM_WOOD_PICKAXE);
     CHECK_EQ_INT(made("CCC.S..S."), ITEM_STONE_PICKAXE);
     CHECK_EQ_INT(made("sss.S..S."), BLOCK_AIR); /* cobblestone, not stone */
@@ -168,9 +168,10 @@ static void test_no_tool_in_grid(void)
         craft_move(&c, CRAFT_X0 + P + P / 2, CRAFT_Y0 + P + P / 2);
         craft_release(&c, &hb);
     }
-    /* The axe stays; the stick (to show the drag works) goes in. */
-    CHECK_EQ_INT(hb.block[2] == ITEM_STONE_AXE && hb.count[2] == 100, 1);
-    CHECK_EQ_INT(c.cell[4] == ITEM_STICK && c.count[4] == 1 && hb.count[3] == 4, 1);
+    /* Row 6-07: the axe goes in whole, its wear kept; the stick, onto it,
+     * does not. */
+    CHECK_EQ_INT(hb.block[2] == BLOCK_AIR && hb.count[2] == 0, 1);
+    CHECK_EQ_INT(c.cell[4] == ITEM_STONE_AXE && c.count[4] == 100 && hb.count[3] == 5, 1);
 }
 
 static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];

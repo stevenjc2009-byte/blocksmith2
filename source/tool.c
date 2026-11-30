@@ -3,15 +3,56 @@
 #include "block.h"
 #include "item.h"
 
-bool tool_is(int id)
+/* Row 6-07: the plain tools in the order their upgrades' ids lie
+ * (item.h's ITEM_TOOL_UP1 and ITEM_TOOL_UP2 ranges). */
+static const int BASES[ITEM_TOOL_BASES] = {
+    ITEM_WOOD_PICKAXE,  ITEM_WOOD_AXE,  ITEM_WOOD_SHOVEL, ITEM_STONE_PICKAXE,
+    ITEM_STONE_AXE,     ITEM_STONE_SHOVEL, ITEM_WOOD_HOE, ITEM_STONE_HOE,
+};
+
+/* Is id a plain tool (no upgrade)? */
+static bool plain(int id)
 {
     return (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
            id == ITEM_STONE_HOE; /* row 6-03 */
 }
 
+bool tool_is(int id)
+{
+    return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES);
+}
+
+int tool_level(int id)
+{
+    if (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2)
+        return 1;
+    return id >= ITEM_TOOL_UP2 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES ? 2 : 0;
+}
+
+int tool_base(int id)
+{
+    if (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES)
+        return BASES[(id - ITEM_TOOL_UP1) % ITEM_TOOL_BASES];
+    return id;
+}
+
+int tool_upgrade(int id)
+{
+    int k;
+
+    if (!tool_is(id) || tool_level(id) >= TOOL_LEVEL_MAX)
+        return BLOCK_AIR;
+    if (tool_level(id) == 1)
+        return id + ITEM_TOOL_BASES;
+    for (k = 0; k < ITEM_TOOL_BASES; k++)
+        if (BASES[k] == id)
+            break;
+    return ITEM_TOOL_UP1 + k;
+}
+
 int tool_kind(int id)
 {
-    switch (id) {
+    switch (tool_base(id)) {
     case ITEM_WOOD_PICKAXE:
     case ITEM_STONE_PICKAXE:
         return TOOL_PICKAXE;
@@ -32,21 +73,30 @@ int tool_kind(int id)
 /* Is id one of the stone tools (else a wooden one, if a tool)? */
 static bool stone(int id)
 {
+    id = tool_base(id);
     return (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
+}
+
+bool tool_wooden(int id)
+{
+    return tool_is(id) && !stone(id);
 }
 
 int tool_speed(int id)
 {
+    int base;
+
     if (!tool_is(id))
         return 1;
-    return stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
+    base = stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
+    return base * (2 + tool_level(id)) / 2;
 }
 
 int tool_uses(int id)
 {
     if (!tool_is(id))
         return 0;
-    return stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES;
+    return TOOL_UP_USES(stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES, tool_level(id));
 }
 
 int tool_wants(int block)

@@ -14,6 +14,12 @@
 #define NO BLOCK_AIR
 #define AF RECIPE_ANY_FLOWER
 #define WH ITEM_WHEAT
+/* Row 6-07: the k-th plain tool (tool.c's order: wood pickaxe, axe,
+ * shovel, stone pickaxe, axe, shovel, wood hoe, stone hoe) as BASE(k);
+ * its upgrades, ringed by m, with u its plain uses. */
+#define BASE(k) ((k) < 6 ? ITEM_WOOD_PICKAXE + (k) : (k) == 6 ? ITEM_WOOD_HOE : ITEM_STONE_HOE)
+#define UP1(m, k, u) { 3, 3, { NO, m, NO, m, BASE(k), m, NO, m, NO }, ITEM_TOOL_UP1 + (k), TOOL_UP_USES(u, 1) }
+#define UP2(m, k, u) { 3, 3, { CH, m, CH, m, ITEM_TOOL_UP1 + (k), m, CH, m, CH }, ITEM_TOOL_UP2 + (k), TOOL_UP_USES(u, 2) }
 
 /* Row 5-06: the first recipes, as in Minecraft; row 5-08 the tools, whose
  * n is a new tool's uses (tool.h: a tool's count is its uses left). The
@@ -53,6 +59,16 @@ static const Recipe RECIPES[] = {
     { 3, 3, { CO, NO, CO, CO, ST, CO, CO, NO, CO }, BLOCK_RAIL, 16 },
     { 3, 2, { CO, NO, CO, CO, CO, CO }, ITEM_MINECART, 1 },
     { 3, 2, { PL, NO, PL, PL, PL, PL }, ITEM_BOAT, 1 },
+    /* Row 6-07: upgrades, at a crafting table only. A tool ringed by four
+     * of what it is made of (planks or cobblestone) goes up a level; an
+     * upgraded one ringed again, with charcoal in the corners, goes up the
+     * last. Each makes a new tool, its uses full. */
+    UP1(PL, 0, TOOL_WOOD_USES),  UP1(PL, 1, TOOL_WOOD_USES),  UP1(PL, 2, TOOL_WOOD_USES),
+    UP1(CO, 3, TOOL_STONE_USES), UP1(CO, 4, TOOL_STONE_USES), UP1(CO, 5, TOOL_STONE_USES),
+    UP1(PL, 6, TOOL_WOOD_USES),  UP1(CO, 7, TOOL_STONE_USES),
+    UP2(PL, 0, TOOL_WOOD_USES),  UP2(PL, 1, TOOL_WOOD_USES),  UP2(PL, 2, TOOL_WOOD_USES),
+    UP2(CO, 3, TOOL_STONE_USES), UP2(CO, 4, TOOL_STONE_USES), UP2(CO, 5, TOOL_STONE_USES),
+    UP2(PL, 6, TOOL_WOOD_USES),  UP2(CO, 7, TOOL_STONE_USES),
 };
 
 #undef PL
@@ -63,6 +79,9 @@ static const Recipe RECIPES[] = {
 #undef NO
 #undef AF
 #undef WH
+#undef BASE
+#undef UP1
+#undef UP2
 
 int recipe_count(void)
 {

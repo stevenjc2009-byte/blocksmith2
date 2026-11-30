@@ -20,6 +20,7 @@
 #define ITEM_FIRST 128
 #define ITEM_FIRST_V7 64 /* where they were in world.dat version 7 and older */
 #define ITEM_END_V7 72
+#define ITEM_TOOL_BASES 8 /* row 6-07: the tools that can be upgraded */
 
 enum {
     ITEM_APPLE = ITEM_FIRST, /* food: oak and dark oak leaves drop it */
@@ -46,7 +47,12 @@ enum {
     ITEM_STONE_HOE,
     ITEM_BOAT,               /* row 6-06 (vehicle.h): put on water, ridden */
     ITEM_MINECART,           /* put on a rail, ridden along the track */
-    ITEM_END
+    /* Row 6-07 (tool.h): the eight tools upgraded once, in tool_base()
+     * order (wood pickaxe, axe, shovel, stone pickaxe, axe, shovel, wood
+     * hoe, stone hoe), then the same eight upgraded twice. */
+    ITEM_TOOL_UP1,
+    ITEM_TOOL_UP2 = ITEM_TOOL_UP1 + ITEM_TOOL_BASES,
+    ITEM_END = ITEM_TOOL_UP2 + ITEM_TOOL_BASES
 };
 
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */

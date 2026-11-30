@@ -31,6 +31,9 @@ static void test_table(void)
                  id == ITEM_STONE_HOE; /* row 6-03: the hoes */
         int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
 
+        if (id >= ITEM_TOOL_UP1 && id < ITEM_END)
+            continue; /* row 6-07's upgrades: test_upgrade.c */
+
         CHECK_EQ_INT(tool_is(id), is);
         CHECK_EQ_INT(tool_uses(id), !is ? 0 : stone ? 131 : 59);
         CHECK_EQ_INT(tool_speed(id), !is ? 1 : stone ? 4 : 2);

@@ -24,7 +24,9 @@ int creature_damage(int id)
 {
     if (!tool_is(id))
         return CREATURE_HAND_DAMAGE;
-    return tool_speed(id) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE;
+    /* Stone or wood by the plain tool, one harder a level (row 6-07). */
+    return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) +
+           tool_level(id);
 }
 
 /* Where along the ray (o + d * s) it enters the slab lo..hi of one axis:

@@ -120,7 +120,7 @@ bool craft_make(Craft *c, Hotbar *hb, Bag *bag)
         return false;
     item_give_n(hb, bag, r->out, r->n);
     for (i = 0; i < CRAFT_CELLS; i++)
-        if (c->cell[i] != BLOCK_AIR && --c->count[i] <= 0) {
+        if (c->cell[i] != BLOCK_AIR && (tool_is(c->cell[i]) || --c->count[i] <= 0)) { /* a tool goes whole */
             c->cell[i] = BLOCK_AIR;
             c->count[i] = 0;
         }
@@ -204,8 +204,18 @@ void craft_release(Craft *c, Hotbar *hb)
     c->drag = CRAFT_NONE;
     i = craft_cell_at(c->drag_x, c->drag_y);
     if (i >= 0) {
-        if (!craft_cell_used(c, i) || hb->block[k] == BLOCK_AIR || hb->count[k] <= 0 || tool_is(hb->block[k]) ||
-            (c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) || c->count[i] >= STACK_MAX)
+        if (!craft_cell_used(c, i) || hb->block[k] == BLOCK_AIR || hb->count[k] <= 0)
+            return;
+        if (tool_is(hb->block[k])) { /* row 6-07: a tool, whole, into an empty cell */
+            if (c->cell[i] != BLOCK_AIR)
+                return;
+            c->cell[i] = hb->block[k];
+            c->count[i] = hb->count[k];
+            hb->block[k] = BLOCK_AIR;
+            hb->count[k] = 0;
+            return;
+        }
+        if ((c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) || c->count[i] >= STACK_MAX)
             return;
         c->cell[i] = hb->block[k];
         c->count[i]++;
@@ -260,7 +270,7 @@ void craft_draw_bgr8(unsigned char *buf, int w, int h, const Craft *c, const Hot
         if (!craft_cell_used(c, i))
             continue; /* row 5-09: the 2 by 2 without a table */
         hotbar_slot_draw_bgr8(buf, w, h, x0, y0, c->cell[i], atlas);
-        hotbar_count_draw_bgr8(buf, w, h, x0, y0, c->count[i]);
+        hotbar_stack_draw_bgr8(buf, w, h, x0, y0, c->cell[i], c->count[i]); /* a tool's wear */
     }
     arrow(buf, w, h, craft_side(c));
     r = craft_recipe(c);

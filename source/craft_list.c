@@ -6,10 +6,11 @@
 #include "font.h"
 #include "item.h"
 #include "settings.h"
+#include "tool.h"
 
 /* Take one of what want asks for (recipe_fills()) from the first slot that
- * holds it, the bag's slots in order and then the hotbar's. False if no
- * slot does. */
+ * holds it, the bag's slots in order and then the hotbar's; a tool, its
+ * count being its uses, goes whole (row 6-07). False if no slot does. */
 static bool take_one(int want, Hotbar *hb, Bag *bag)
 {
     int *block = NULL, *count = NULL, s;
@@ -26,7 +27,7 @@ static bool take_one(int want, Hotbar *hb, Bag *bag)
         }
     if (block == NULL)
         return false;
-    if (--*count <= 0) {
+    if (tool_is(*block) || --*count <= 0) {
         *block = BLOCK_AIR;
         *count = 0;
     }

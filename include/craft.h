@@ -16,7 +16,9 @@
  * bag shuts; only one is open at a time), an arrow, and the slot showing
  * what the grid makes (recipe.h). Press on a hotbar slot and drag to a
  * grid slot to put one of its stack there (an empty slot, or one of the
- * same kind); a press let go on the same hotbar slot chooses it. A tap on
+ * same kind); a tool (tool.h, row 6-07's upgrades) goes whole, with its
+ * wear, into an empty slot only, and is used up whole when made from.
+ * A press let go on the same hotbar slot chooses it. A tap on
  * a grid slot takes its stack back. A tap on what it makes makes it, if
  * the hotbar and bag have room for all of it, using one from each grid
  * slot that holds something. CRAFT again shuts it, giving the grid's
@@ -102,12 +104,13 @@ bool craft_press(Craft *c, Hotbar *hb, Bag *bag, int x, int y);
 void craft_move(Craft *c, int x, int y);
 
 /* The finger let go, where craft_move() last saw it: over a grid slot,
- * one of the dragged hotbar slot's stack goes there if it can; over the
+ * one of the dragged hotbar slot's stack goes there if it can (a tool
+ * whole, into an empty one: row 6-07); over the
  * hotbar slot it began on, that slot is chosen. The drag ends. */
 void craft_release(Craft *c, Hotbar *hb);
 
 /* Make what the grid makes, n of it given (item_give_n()), one taken from
- * each grid slot that holds something. Nothing if the grid makes nothing
+ * each grid slot that holds something (all of a tool). Nothing if the grid makes nothing
  * or the hotbar and bag have no room for all n. True if it was made. */
 bool craft_make(Craft *c, Hotbar *hb, Bag *bag);
 
