@@ -20,6 +20,7 @@
 #include "sound.h"
 #include "sky.h"
 #include "survive.h"
+#include "survive_ride.h"
 #include "terrain.h"
 #include "use.h"
 
@@ -102,6 +103,9 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     int animal;
 
     start();
+    /* Row 6-06c: R on a boat or cart hits it, L gets in or puts one down. */
+    if (!sp->chest->open && survive_ride_hands(sp, &s_dropped, down, held))
+        return sp->rules->mode != GAMEMODE_SURVIVAL || dig(sp, false, dt);
     animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
     if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
         if (down & KEY_R) {
@@ -202,11 +206,13 @@ void survive_step(const SurviveParts *sp, float dt)
     }
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
+    survive_ride_step(sp, dt); /* row 6-06c */
     sound_music(); /* row 6-05 */
     { /* row 6-04c: footsteps by what is underfoot, a splash into water, growls */
         const Player *p = sp->player;
         SfxPlay play[2];
-        int i, n = sfxcue_walk(&s_cue, p->x, p->z, p->on_ground, swim,
+        bool riding = survive_riding(); /* row 6-06c: no footsteps in a boat or cart */
+        int i, n = sfxcue_walk(&s_cue, p->x, p->z, p->on_ground && !riding, swim && !riding,
                                world_get(sp->world, (int)floorf(p->x), (int)floorf(p->y - 0.05f),
                                          (int)floorf(p->z)),
                                play);
@@ -235,6 +241,7 @@ bool survive_respawn(const SurviveParts *sp, int view)
     use_spill(&s_dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
               sp->player->z); /* where the player died */
     mine_init(&s_mine);
+    survive_ride_respawn(); /* row 6-06c */
     if (sp->survival->bed && /* row 5-10: beside the player's bed, if it still stands */
         !meshes_stream(sp->world, block_to_chunk(sp->survival->bed_x),
                        block_to_chunk(sp->survival->bed_z), view, MESHES_ALL))
@@ -268,6 +275,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     int n;
 
     start();
+    survive_ride_draw(sp, mvp); /* row 6-06c */
     if (!s_animal_verts)
         s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
     if (s_animal_verts) {
@@ -293,6 +301,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
 void survive_exit(void)
 {
     sound_exit();
+    survive_ride_exit();
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;

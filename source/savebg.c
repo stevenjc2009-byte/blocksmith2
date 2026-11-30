@@ -2,7 +2,9 @@
 #include "save_boxes.h"
 #include "save_creatures.h"
 #include "save_job.h"
+#include "save_vehicles.h"
 #include "savebg.h"
+#include "survive_ride.h"
 
 /* The game's saves on a second thread (savebg.h). */
 
@@ -21,6 +23,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
     world_set_store(w, &s_hz.store);
     save_boxes_read(sw, &w->boxes); /* row 5-09: none in a new world, or one saved before */
     save_creatures_read(sw, cs);    /* row 6-01: likewise */
+    save_vehicles_read(sw, survive_rides()); /* row 6-06c: likewise */
 }
 
 bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
@@ -28,7 +31,7 @@ bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *
 {
     if (bgjob_started())
         return false;
-    save_job_take(&s_job, w, cs, sw, info, SAVE_ROOT, s);
+    save_job_take(&s_job, w, cs, survive_rides(), sw, info, SAVE_ROOT, s);
     s_mine = bgjob_start(run_job, &s_job);
     return s_mine;
 }
@@ -53,7 +56,7 @@ bool savebg_now(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *in
         bgjob_wait();
         savebg_poll(w, &ok); /* this save writes what that one could not */
     }
-    save_job_take(&s_job, w, cs, sw, info, SAVE_ROOT, s);
+    save_job_take(&s_job, w, cs, survive_rides(), sw, info, SAVE_ROOT, s);
     save_job_run(&s_job);
     return save_job_end(&s_job, w);
 }

@@ -1,6 +1,9 @@
 #ifndef CREATURE_MESH_H
 #define CREATURE_MESH_H
 
+#include <stdbool.h>
+
+#include "block.h"
 #include "camera.h"
 #include "creature.h"
 #include "mesh.h"
@@ -28,6 +31,20 @@
  *
  * A crawler (row 6-02): a low shell body, a head with its face, three
  * legs down each side. CREATURE_CRAWLER_PARTS boxes. */
+
+/* One box of an animal (or a vehicle, vehicle_mesh.h), in blocks, front
+ * along +x, its feet's middle at the origin: low and high corners, and the
+ * tile on each face (FACE_*). */
+typedef struct {
+    float lo[3], hi[3];
+    unsigned char tile[FACE_COUNT];
+} MeshPart;
+
+/* Box p turned by (cs, sn) (the cosine and sine of the yaw that turns +x
+ * to the way it faces) about its feet's middle put at (x, y, z), with torch
+ * light t, red when hurt. Returns MESH_BLOCK_VERTS. */
+int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn, float t,
+                  bool hurt);
 
 #define CREATURE_PIG_PARTS 7
 #define CREATURE_COW_PARTS 8

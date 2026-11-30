@@ -1,6 +1,7 @@
 #include "save_job.h"
 #include "save_boxes.h"
 #include "save_creatures.h"
+#include "save_vehicles.h"
 #include "save_io.h"
 
 #include <stdlib.h>
@@ -82,8 +83,8 @@ static bool pack_chunk(void *ctx, const Chunk *c, int cx, int cz)
     return true;
 }
 
-void save_job_take(SaveJob *j, World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
-                   const char *root, const SaveSettings *s)
+void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *sw,
+                   const SaveInfo *info, const char *root, const SaveSettings *s)
 {
     SaveJobFile *f;
 
@@ -104,6 +105,11 @@ void save_job_take(SaveJob *j, World *w, const Creatures *cs, SaveWorld *sw, con
             f = add_file(j, sw->dir, "creatures.dat", save_creatures_size(cs));
             if (f != NULL)
                 save_creatures_pack(cs, f->data);
+        }
+        if (rides != NULL) { /* row 6-06c */
+            f = add_file(j, sw->dir, "vehicles.dat", save_vehicles_size(rides));
+            if (f != NULL)
+                save_vehicles_pack(rides, f->data);
         }
         f = add_file(j, sw->dir, "world.dat", SAVE_INFO_SIZE);
         if (f != NULL)

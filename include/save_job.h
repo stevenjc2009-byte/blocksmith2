@@ -5,6 +5,7 @@
 #include <stddef.h>
 
 #include "creature.h"
+#include "ride.h"
 #include "save.h"
 #include "world.h"
 
@@ -18,9 +19,9 @@
  * could not be written changed again (the next save tries them again, as
  * a save always did) and frees the job. Pure C: the PC tests run it. */
 
-/* Every chunk the world holds, then boxes.dat, creatures.dat, world.dat
- * and settings.dat. */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 4)
+/* Every chunk the world holds, then boxes.dat, creatures.dat,
+ * vehicles.dat, world.dat and settings.dat. */
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 5)
 
 typedef struct {
     char path[SAVE_PATH_MAX];
@@ -40,12 +41,12 @@ typedef struct {
 /* Take a save: every changed chunk of w for sw's folder (each noted in
  * sw->saved and no longer marked changed; one with no memory to pack it
  * in is written at once instead, as before), then boxes.dat from w,
- * creatures.dat from cs (row 6-01; none if cs is NULL), world.dat from
- * info, then settings.dat from s in root. sw NULL: the world has no
- * folder, so only settings.dat (and the save counts as failed, as it
- * always has). Call it with no job of sw's being written. */
-void save_job_take(SaveJob *j, World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,
-                   const char *root, const SaveSettings *s);
+ * creatures.dat from cs (row 6-01; none if cs is NULL), vehicles.dat
+ * from rides (row 6-06c; none if rides is NULL), world.dat from info,
+ * then settings.dat from s in root. sw NULL: the world has no folder, so
+ * only settings.dat (and the save counts as failed, as it always has). Call it with no job of sw's being written. */
+void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *sw,
+                   const SaveInfo *info, const char *root, const SaveSettings *s);
 
 /* Write the job's files, in order. True if every one was written and
  * nothing failed at take. */

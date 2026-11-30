@@ -75,6 +75,11 @@ int main(void)
     test_sfxcue();
     test_music();
     test_rail();
+    test_vehicle();
+    test_cart();
+    test_ride();
+    test_vehicle_mesh();
+    test_save_vehicles();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

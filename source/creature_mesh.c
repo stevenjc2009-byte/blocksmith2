@@ -6,12 +6,7 @@
 
 /* What an animal looks like (row 6-01, creature_mesh.h). */
 
-/* One box of an animal, in blocks, front along +x, its feet's middle at
- * the origin: low and high corners, and the tile on each face (FACE_*). */
-typedef struct {
-    float lo[3], hi[3];
-    unsigned char tile[FACE_COUNT];
-} Part;
+typedef MeshPart Part; /* creature_mesh.h */
 
 #define SKIN TILE_PIG_SKIN
 #define LEG TILE_PIG_LEG
@@ -139,8 +134,8 @@ static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
  * hurt (row 6-01d). Returns MESH_BLOCK_VERTS. Its 8 corners are turned
  * once, not once for each of its 36 vertices (the performance pass of
  * 11-30: the drawn list's building took a third the time). */
-static int box(MeshVertex *out, const Part *p, float x, float y, float z, float cs, float sn, float t,
-               bool hurt)
+int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn, float t,
+                  bool hurt)
 {
     float at[2][2][2]; /* [x high][z high]: that corner's turned x and z */
     float ys[2] = { y + p->lo[1], y + p->hi[1] };
@@ -185,7 +180,7 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
     if (c->kind < 0 || c->kind >= CREATURE_KINDS)
         return 0;
     for (k = 0; k < k_kind[c->kind].n; k++)
-        n += box(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
+        n += mesh_part_box(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
     return n;
 }
 
