@@ -72,7 +72,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \
-			source/title_view.c source/keymap.c \
+			source/title_view.c source/keymap.c source/n3ds.c \
 			source/mapstore.c source/mapcolor.c source/maptab.c source/maptab_draw.c source/save_map.c source/compass.c \
 			source/stats.c source/save_stats.c \
 			source/achieve.c source/save_achieve.c source/achieve_draw.c \

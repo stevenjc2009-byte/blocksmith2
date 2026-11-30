@@ -24,19 +24,19 @@ static void test_row(void)
 {
     Settings s;
 
-    CHECK_EQ_INT(SETTINGS_ROWS, 8);
+    CHECK_EQ_INT(SETTINGS_ROWS, 9); /* NEW 3DS SPEED (row 7-13) */
     CHECK_EQ_INT(SETTINGS_STATS, SETTINGS_CONTROLS + 1); /* after CONTROLS */
-    CHECK_EQ_INT(SETTINGS_ROW_H, 23);
-    /* STATS takes y 191 .. 213; the hint starts at 218, clear of it. */
-    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 191);
-    CHECK_EQ_INT(settings_row_at(190), SETTINGS_CONTROLS);
-    CHECK_EQ_INT(settings_row_at(191), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(213), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(214), -1);
+    CHECK_EQ_INT(SETTINGS_ROW_H, 20);
+    /* STATS takes y 190 .. 209; the hint starts at 218, clear of it. */
+    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 190);
+    CHECK_EQ_INT(settings_row_at(189), SETTINGS_CONTROLS);
+    CHECK_EQ_INT(settings_row_at(190), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(209), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(210), -1);
     CHECK_EQ_INT(settings_row_at(SETTINGS_HINT_Y), -1);
     CHECK_EQ_INT(ROW_TOP(SETTINGS_ROWS) + 4 <= SETTINGS_HINT_Y, 1);
-    CHECK_EQ_INT(settings_row_at(52), SETTINGS_VIEW);
-    CHECK_EQ_INT(settings_row_at(53), SETTINGS_MUSIC);
+    CHECK_EQ_INT(settings_row_at(49), SETTINGS_VIEW);
+    CHECK_EQ_INT(settings_row_at(50), SETTINGS_MUSIC);
     /* Its value is OPEN, like CONTROLS; it has nothing to step. */
     settings_init(&s);
     {

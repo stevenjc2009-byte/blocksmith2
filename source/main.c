@@ -197,7 +197,7 @@ int main(void)
     save_root_make(SAVE_ROOT);
     if (save_settings_read(SAVE_ROOT, &s_kept))
         settings_take(&s_settings, &s_kept);
-    sound_volume(settings_music_gain(&s_settings), settings_sound_gain(&s_settings));
+    settings_live(&s_settings); /* the volumes and NEW 3DS SPEED (row 7-13) */
     if (!gpu_init()) {
         gpu_exit();
         gfxExit();

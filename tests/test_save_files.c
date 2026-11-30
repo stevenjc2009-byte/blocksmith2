@@ -327,7 +327,7 @@ static void test_files(void)
     st.sound = 0;
     st.look = 9;
     st.fps = false, st.invert = true, st.camera = 1; /* row 7-08 */
-    memcpy(st.keys, (const uint8_t[SAVE_KEY_ACTIONS]){ 2, 1, 3, 5, 0, 4, 9, 8 }, sizeof st.keys);
+    memcpy(st.keys, (const uint8_t[SAVE_KEY_ACTIONS]){ 2, 1, 3, 5, 0, 4, 9, 8, 10, 11 }, sizeof st.keys);
     CHECK_EQ_INT(save_settings_write(ROOT, &st), 1);
     st2.view = st2.last = -1;
     CHECK_EQ_INT(save_settings_read(ROOT, &st2), 1);

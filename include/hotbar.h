@@ -55,6 +55,13 @@ int hotbar_slot_at(int x, int y);
 /* A tap at (x, y): chooses the slot there, if any. True if it hit one. */
 bool hotbar_tap(Hotbar *hb, int x, int y);
 
+/* Row 7-13: the keys pressed this frame as the game reads them
+ * (keymap_apply()): PREVIOUS SLOT (KEYMAP_BIT_ZL) chooses the slot left of
+ * the chosen one, NEXT SLOT (KEYMAP_BIT_ZR) the one right of it, round
+ * from one end to the other; both at once, neither. True if the chosen
+ * slot changed. */
+bool hotbar_keys(Hotbar *hb, uint32_t down);
+
 /* The chosen slot's block (BLOCK_AIR if that slot is empty). */
 int hotbar_block(const Hotbar *hb);
 

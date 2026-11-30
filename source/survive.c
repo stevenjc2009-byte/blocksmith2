@@ -108,6 +108,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     int animal, put[3];
 
     start();
+    hotbar_keys(sp->hotbar, down); /* row 7-13: PREVIOUS SLOT and NEXT SLOT */
     /* Row 6-06c: R on a boat or cart hits it, L gets in or puts one down. */
     if (!sp->chest->open && survive_ride_hands(sp, &s_dropped, down, held))
         return sp->rules->mode != GAMEMODE_SURVIVAL || dig(sp, false, dt);

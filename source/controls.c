@@ -1,6 +1,7 @@
 #include "controls.h"
 
 #include "keymap.h"
+#include "n3ds.h"
 #include "sneak.h"
 #include "sound.h"
 #include "walk.h"
@@ -12,6 +13,7 @@ _Static_assert(KEYMAP_BIT_A == KEY_A && KEYMAP_BIT_B == KEY_B && KEYMAP_BIT_X ==
 _Static_assert(KEYMAP_BIT_DUP == KEY_DUP && KEYMAP_BIT_DDOWN == KEY_DDOWN &&
                    KEYMAP_BIT_DLEFT == KEY_DLEFT && KEYMAP_BIT_DRIGHT == KEY_DRIGHT,
                "keymap.h's D-pad bits");
+_Static_assert(KEYMAP_BIT_ZL == KEY_ZL && KEYMAP_BIT_ZR == KEY_ZR, "keymap.h's ZL and ZR bits");
 
 static const KeyMap *s_map; /* the buttons the game reads through (row 7-03) */
 
@@ -80,5 +82,17 @@ void read_settings(Settings *s)
         settings_step(s, 1);
     if (down & KEY_A)
         settings_press(s);
+    settings_live(s);
+}
+
+void settings_live(Settings *s)
+{
+    static bool started;
+
+    if (!started) { /* row 7-13: is it a New 3DS? asked once */
+        n3ds_start();
+        started = true;
+    }
     sound_volume(settings_music_gain(s), settings_sound_gain(s));
+    settings_hardware(s); /* NEW 3DS SPEED, told to the system when it changes */
 }

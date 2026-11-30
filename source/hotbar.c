@@ -5,6 +5,7 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "item.h"
+#include "keymap.h"
 #include "tool.h"
 
 #define FRAME_GREY 24 /* each slot's 1-pixel frame */
@@ -77,6 +78,16 @@ bool hotbar_tap(Hotbar *hb, int x, int y)
     if (s < 0)
         return false;
     hb->chosen = s;
+    return true;
+}
+
+bool hotbar_keys(Hotbar *hb, uint32_t down)
+{
+    int by = ((down & KEYMAP_BIT_ZR) != 0) - ((down & KEYMAP_BIT_ZL) != 0);
+
+    if (by == 0)
+        return false;
+    hb->chosen = (hb->chosen + by + HOTBAR_SLOTS) % HOTBAR_SLOTS;
     return true;
 }
 

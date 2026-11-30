@@ -6,8 +6,9 @@
 
 #include "save.h"
 
-/* Row 7-03: which button does each action while playing. Eight actions
- * share ten buttons (A B X Y L R and the D-pad's four); each action has
+/* Row 7-03: which button does each action while playing. Ten actions
+ * share twelve buttons (A B X Y L R, the D-pad's four, and ZL and ZR,
+ * which only a New 3DS has: row 7-13); each action has
  * one, and a button has at most one action, so giving an action a button
  * another action had swaps the two: nothing is ever left without a button.
  * START (save and quit), SELECT (settings) and the Circle Pad, C-stick and
@@ -17,7 +18,11 @@
  * if each action's button were the one it has out of the box. So the rest
  * of the game keeps asking for KEY_R to break, and gets whichever button
  * breaks now. The menus (start screens, settings) read the buttons as they
- * are. Pure C, no 3DS calls, so the PC tests run it. */
+ * are. Pure C, no 3DS calls, so the PC tests run it.
+ *
+ * Row 7-13: PREVIOUS SLOT and NEXT SLOT choose the hotbar slot left or
+ * right of the chosen one (hotbar_keys(), hotbar.h); out of the box they
+ * are ZL and ZR, so on an old 3DS they need a button given to them. */
 
 enum {
     KEYMAP_LOOK_UP,
@@ -28,6 +33,8 @@ enum {
     KEYMAP_PLACE,
     KEYMAP_SNEAK,
     KEYMAP_CAMERA, /* row 7-08: first person, behind, in front */
+    KEYMAP_SLOT_PREV, /* row 7-13 */
+    KEYMAP_SLOT_NEXT,
     KEYMAP_ACTIONS = SAVE_KEY_ACTIONS
 };
 
@@ -42,6 +49,8 @@ enum {
     KEYMAP_DDOWN,
     KEYMAP_DLEFT,
     KEYMAP_DRIGHT,
+    KEYMAP_ZL, /* row 7-13: New 3DS only */
+    KEYMAP_ZR,
     KEYMAP_BUTTONS = SAVE_KEY_BUTTONS
 };
 
@@ -57,13 +66,15 @@ enum {
 #define KEYMAP_BIT_L (1u << 9)
 #define KEYMAP_BIT_X (1u << 10)
 #define KEYMAP_BIT_Y (1u << 11)
+#define KEYMAP_BIT_ZL (1u << 14)
+#define KEYMAP_BIT_ZR (1u << 15)
 
 typedef struct {
     uint8_t button[KEYMAP_ACTIONS]; /* each action's button, KEYMAP_A .. */
 } KeyMap;
 
 /* Out of the box: look X B Y A, break R, place L, sneak D-pad Down,
- * camera view D-pad Up. */
+ * camera view D-pad Up, previous slot ZL, next slot ZR. */
 void keymap_default(KeyMap *m);
 
 /* Row 7-08: an older settings.dat knew only the first `known` actions.
@@ -75,14 +86,14 @@ void keymap_settle(uint8_t button[KEYMAP_ACTIONS], int known);
 /* The key bit of button b. */
 uint32_t keymap_bit(int b);
 
-/* The first of the ten buttons in down (key bits), or -1 for none. */
+/* The first of the twelve buttons in down (key bits), or -1 for none. */
 int keymap_button_in(uint32_t down);
 
 /* Give action a button b; the action that had b (if any) takes a's old
  * button. True if anything changed. */
 bool keymap_assign(KeyMap *m, int a, int b);
 
-/* raw key bits as the game reads them: the ten buttons moved to where
+/* raw key bits as the game reads them: the twelve buttons moved to where
  * each action had them out of the box, every other bit as it is. */
 uint32_t keymap_apply(const KeyMap *m, uint32_t raw);
 

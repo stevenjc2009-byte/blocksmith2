@@ -34,8 +34,14 @@ void read_look(LookInput *in, u32 ignore);
 
 /* Row 7-02: the settings screen's keys and touches (settings.h) while it
  * is open: a touch beginning, the D-pad and A; on the controls page the
- * buttons pressed go to settings_key() (row 7-03). Then the volumes go to
- * the sound (sound_volume()). */
+ * buttons pressed go to settings_key() (row 7-03). Then settings_live(). */
 void read_settings(Settings *s);
+
+/* What the settings do outside the game's own reads: the volumes to the
+ * sound (sound_volume()) and, row 7-13, NEW 3DS SPEED to the system
+ * (settings_hardware(); the first call asks whether this is a New 3DS).
+ * At start-up, once the kept settings are read, and every frame the
+ * settings are open. */
+void settings_live(Settings *s);
 
 #endif

@@ -99,6 +99,7 @@ static void test_draw_list(void)
     int r, lit, box_y;
 
     settings_init(&s);
+    s.new3ds = true; /* row 7-13: NEW 3DS SPEED has boxes too */
     s.row = SETTINGS_SOUND;
     draw(&s);
     CHECK_EQ_INT(guard_kept(), 1);
@@ -205,10 +206,10 @@ static void test_draw_controls(void)
 {
     static const char *const names[KEYMAP_ACTIONS] = {
         "LOOK UP", "LOOK DOWN", "LOOK LEFT", "LOOK RIGHT", "BREAK OR HIT", "PLACE OR USE",
-        "SNEAK OR EXIT", "CAMERA VIEW",
+        "SNEAK OR EXIT", "CAMERA VIEW", "PREVIOUS SLOT", "NEXT SLOT",
     };
     static const char *const buttons[KEYMAP_ACTIONS] = { "X", "B", "Y", "A", "R", "L",
-                                                         "D-PAD DOWN", "D-PAD UP" };
+                                                         "D-PAD DOWN", "D-PAD UP", "ZL", "ZR" };
     Settings s;
     int r, lit;
 
@@ -240,6 +241,12 @@ static void test_draw_controls(void)
     CHECK_EQ_INT(SETTINGS_LABEL_X + font_text_width("SNEAK OR EXIT", 2) < SETTINGS_KEY_BUTTON_X,
                  1);
     CHECK_EQ_INT(SETTINGS_KEY_BUTTON_X + font_text_width("D-PAD RIGHT", 2) <= BW, 1);
+    /* Row 7-13: eleven rows, each as high as its text; nine on the list. */
+    CHECK_EQ_INT(SETTINGS_KEY_ROWS, 11);
+    CHECK_EQ_INT(TEXT_H <= SETTINGS_KEY_H, 1);
+    CHECK_EQ_INT(SETTINGS_LABEL_X + font_text_width("PREVIOUS SLOT", 2) < SETTINGS_KEY_BUTTON_X,
+                 1);
+    CHECK_EQ_INT(SETTINGS_ROW_Y0 + SETTINGS_ROWS * SETTINGS_ROW_H <= SETTINGS_HINT_Y, 1);
 
     /* Waiting: the chosen row asks for a button; the hint says how to stop. */
     s.key_row = KEYMAP_BREAK;

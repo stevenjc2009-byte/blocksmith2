@@ -37,6 +37,7 @@ static void test_bits(void)
 {
     static const uint32_t want[KEYMAP_BUTTONS] = {
         1u << 0, 1u << 1, 1u << 10, 1u << 11, 1u << 9, 1u << 8, 1u << 6, 1u << 7, 1u << 5, 1u << 4,
+        1u << 14, 1u << 15,
     };
     uint32_t all = 0;
     int b;
@@ -118,7 +119,7 @@ static void test_apply(void)
 
 static void test_valid(void)
 {
-    uint8_t k[KEYMAP_ACTIONS] = { 0, 1, 2, 3, 4, 5, 9, 8 };
+    uint8_t k[KEYMAP_ACTIONS] = { 0, 1, 2, 3, 4, 5, 9, 8, 10, 11 };
 
     CHECK_EQ_INT(keymap_valid(k), 1);
     k[6] = KEYMAP_BUTTONS;

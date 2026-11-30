@@ -1,0 +1,216 @@
+#include <string.h>
+
+#include "hotbar.h"
+#include "keymap.h"
+#include "n3ds.h"
+#include "settings.h"
+#include "test.h"
+
+/* Row 7-13: the New 3DS's speed (n3ds.h) and the settings' NEW 3DS SPEED
+ * row, and ZL and ZR on the hotbar (hotbar_keys()). The system's calls are
+ * stood in for here: what would have been asked is counted. */
+
+static bool s_is_new;
+static int s_calls;   /* speedup() calls */
+static int s_last;    /* the last one's on, -1 for none */
+
+static bool stub_is_new(void)
+{
+    return s_is_new;
+}
+
+static void stub_speedup(bool on)
+{
+    s_calls++;
+    s_last = on ? 1 : 0;
+}
+
+static const N3dsHw STUB = { stub_is_new, stub_speedup };
+
+/* A New 3DS (or an old one), nothing asked yet. */
+static void hw(bool is_new)
+{
+    s_is_new = is_new;
+    s_calls = 0;
+    s_last = -1;
+    n3ds_use(&STUB);
+}
+
+static void test_speed_calls(void)
+{
+    hw(true);
+    CHECK_EQ_INT(n3ds_new(), 1);
+    CHECK_EQ_INT(s_calls, 0);
+    /* The first call always tells the system, then only a change does. */
+    CHECK_EQ_INT(n3ds_speed(true), 1);
+    CHECK_EQ_INT(s_calls == 1 && s_last == 1, 1);
+    CHECK_EQ_INT(n3ds_speed(true), 0);
+    CHECK_EQ_INT(s_calls, 1);
+    CHECK_EQ_INT(n3ds_speed(false), 1);
+    CHECK_EQ_INT(s_calls == 2 && s_last == 0, 1);
+    CHECK_EQ_INT(n3ds_speed(false), 0);
+    CHECK_EQ_INT(n3ds_speed(true), 1);
+    CHECK_EQ_INT(s_calls == 3 && s_last == 1, 1);
+    /* Off first: still told (the system may have been left on). */
+    hw(true);
+    CHECK_EQ_INT(n3ds_speed(false), 1);
+    CHECK_EQ_INT(s_calls == 1 && s_last == 0, 1);
+    /* An old 3DS: never asked, whatever the setting. */
+    hw(false);
+    CHECK_EQ_INT(n3ds_new(), 0);
+    CHECK_EQ_INT(n3ds_speed(true) || n3ds_speed(false) || n3ds_speed(true), 0);
+    CHECK_EQ_INT(s_calls, 0);
+    /* None handed in: an old 3DS too. */
+    n3ds_use(NULL);
+    CHECK_EQ_INT(n3ds_new() || n3ds_speed(true), 0);
+}
+
+static void test_settings_speed(void)
+{
+    Settings s;
+    SaveSettings kept;
+
+    settings_init(&s);
+    CHECK_EQ_INT(s.speed == true && s.new3ds == false, 1); /* on out of the box */
+
+    /* Start-up on a New 3DS: the kept setting goes to the system at once. */
+    hw(true);
+    settings_keep(&s, &kept);
+    kept.speed = false;
+    settings_init(&s);
+    settings_take(&s, &kept);
+    CHECK_EQ_INT(s.speed, 0);
+    CHECK_EQ_INT(settings_hardware(&s), 1);
+    CHECK_EQ_INT(s.new3ds, 1);
+    CHECK_EQ_INT(s_calls == 1 && s_last == 0, 1);
+    hw(true);
+    kept.speed = true;
+    settings_take(&s, &kept);
+    CHECK_EQ_INT(settings_hardware(&s), 1);
+    CHECK_EQ_INT(s_calls == 1 && s_last == 1, 1);
+    /* Each frame the settings are open: told only when it changes. */
+    CHECK_EQ_INT(settings_hardware(&s) || settings_hardware(&s), 0);
+    CHECK_EQ_INT(s_calls, 1);
+    s.open = true;
+    s.row = SETTINGS_SPEED;
+    CHECK_EQ_INT(settings_step(&s, 1), 1); /* D-pad right flips it */
+    CHECK_EQ_INT(s.speed, 0);
+    CHECK_EQ_INT(settings_hardware(&s), 1);
+    CHECK_EQ_INT(s_calls == 2 && s_last == 0, 1);
+    CHECK_EQ_INT(settings_press(&s), 1); /* A flips it */
+    CHECK_EQ_INT(settings_hardware(&s), 1);
+    CHECK_EQ_INT(s_calls == 3 && s_last == 1, 1);
+    s.row = SETTINGS_VIEW; /* a tap on its left arrow */
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_LESS_X + 1,
+                                SETTINGS_ROW_Y0 + SETTINGS_SPEED * SETTINGS_ROW_H + 1), 1);
+    CHECK_EQ_INT(s.row == SETTINGS_SPEED && !s.speed, 1);
+    CHECK_EQ_INT(settings_hardware(&s), 1);
+    CHECK_EQ_INT(s_calls == 4 && s_last == 0, 1);
+    {
+        char text[SETTINGS_TEXT];
+
+        settings_value_text(&s, SETTINGS_SPEED, text);
+        CHECK_EQ_INT(strcmp(text, "OFF"), 0);
+        s.speed = true;
+        settings_value_text(&s, SETTINGS_SPEED, text);
+        CHECK_EQ_INT(strcmp(text, "ON"), 0);
+    }
+    /* The kept copy carries it both ways. */
+    s.speed = false;
+    settings_keep(&s, &kept);
+    CHECK_EQ_INT(kept.speed, 0);
+    s.speed = true;
+    settings_keep(&s, &kept);
+    CHECK_EQ_INT(kept.speed, 1);
+}
+
+static void test_settings_old(void)
+{
+    Settings s;
+    char text[SETTINGS_TEXT];
+
+    hw(false);
+    settings_init(&s);
+    s.new3ds = true; /* whatever was there: settings_hardware() says */
+    CHECK_EQ_INT(settings_hardware(&s), 0);
+    CHECK_EQ_INT(s.new3ds, 0);
+    s.open = true;
+    s.row = SETTINGS_SPEED;
+    /* Greyed: nothing changes it, and the system is never asked. */
+    CHECK_EQ_INT(settings_step(&s, 1) || settings_step(&s, -1) || settings_press(&s), 0);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_MORE_X + 1,
+                                SETTINGS_ROW_Y0 + SETTINGS_SPEED * SETTINGS_ROW_H + 1), 0);
+    CHECK_EQ_INT(settings_touch(&s, SETTINGS_VALUE_X,
+                                SETTINGS_ROW_Y0 + SETTINGS_SPEED * SETTINGS_ROW_H + 1), 0);
+    CHECK_EQ_INT(s.speed, 1);
+    CHECK_EQ_INT(settings_hardware(&s), 0);
+    CHECK_EQ_INT(s_calls, 0);
+    settings_value_text(&s, SETTINGS_SPEED, text);
+    CHECK_EQ_INT(strcmp(text, "NEW 3DS ONLY"), 0);
+    /* The rows either side still work, and the list still goes past it. */
+    settings_move(&s, 1);
+    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);
+    settings_move(&s, -2);
+    CHECK_EQ_INT(s.row, SETTINGS_INVERT);
+    CHECK_EQ_INT(settings_step(&s, 1) && s.invert, 1);
+}
+
+static void test_hotbar_keys(void)
+{
+    Hotbar hb;
+    KeyMap m;
+    int i;
+
+    hotbar_init(&hb);
+    CHECK_EQ_INT(hb.chosen, 0);
+    CHECK_EQ_INT(hotbar_keys(&hb, KEYMAP_BIT_ZR), 1);
+    CHECK_EQ_INT(hb.chosen, 1);
+    CHECK_EQ_INT(hotbar_keys(&hb, KEYMAP_BIT_ZL), 1);
+    CHECK_EQ_INT(hb.chosen, 0);
+    /* Round from one end to the other, both ways. */
+    CHECK_EQ_INT(hotbar_keys(&hb, KEYMAP_BIT_ZL), 1);
+    CHECK_EQ_INT(hb.chosen, HOTBAR_SLOTS - 1);
+    CHECK_EQ_INT(hotbar_keys(&hb, KEYMAP_BIT_ZR), 1);
+    CHECK_EQ_INT(hb.chosen, 0);
+    for (i = 0; i < HOTBAR_SLOTS; i++)
+        hotbar_keys(&hb, KEYMAP_BIT_ZR);
+    CHECK_EQ_INT(hb.chosen, 0);
+    /* Both at once, or neither (other keys): nothing. */
+    hb.chosen = 4;
+    CHECK_EQ_INT(hotbar_keys(&hb, KEYMAP_BIT_ZL | KEYMAP_BIT_ZR), 0);
+    CHECK_EQ_INT(hotbar_keys(&hb, 0xFFFFFFFFu & ~(KEYMAP_BIT_ZL | KEYMAP_BIT_ZR)), 0);
+    CHECK_EQ_INT(hb.chosen, 4);
+
+    /* Out of the box ZL and ZR are the slot keys, and nothing else moved. */
+    keymap_default(&m);
+    CHECK_EQ_INT(m.button[KEYMAP_SLOT_PREV], KEYMAP_ZL);
+    CHECK_EQ_INT(m.button[KEYMAP_SLOT_NEXT], KEYMAP_ZR);
+    CHECK_EQ_INT(m.button[KEYMAP_BREAK] == KEYMAP_R && m.button[KEYMAP_PLACE] == KEYMAP_L, 1);
+    CHECK_EQ_INT(m.button[KEYMAP_SNEAK], KEYMAP_DDOWN);
+    CHECK_EQ_INT(keymap_valid(m.button), 1);
+    CHECK_EQ_INT(hotbar_keys(&hb, keymap_apply(&m, KEYMAP_BIT_ZR)), 1);
+    CHECK_EQ_INT(hb.chosen, 5);
+    /* An old 3DS: NEXT SLOT given D-pad Up, PREVIOUS SLOT D-pad Left. */
+    CHECK_EQ_INT(keymap_assign(&m, KEYMAP_SLOT_NEXT, KEYMAP_DUP), 1);
+    CHECK_EQ_INT(keymap_assign(&m, KEYMAP_SLOT_PREV, KEYMAP_DLEFT), 1);
+    CHECK_EQ_INT(hotbar_keys(&hb, keymap_apply(&m, KEYMAP_BIT_DUP)), 1);
+    CHECK_EQ_INT(hb.chosen, 6);
+    CHECK_EQ_INT(hotbar_keys(&hb, keymap_apply(&m, KEYMAP_BIT_DLEFT)), 1);
+    CHECK_EQ_INT(hb.chosen, 5);
+    CHECK_EQ_INT(hotbar_keys(&hb, keymap_apply(&m, KEYMAP_BIT_ZR | KEYMAP_BIT_ZL)), 0);
+    /* ZR given to BREAK: it breaks (reads as R), and the R it had is free. */
+    keymap_default(&m);
+    CHECK_EQ_INT(keymap_assign(&m, KEYMAP_BREAK, KEYMAP_ZR), 1);
+    CHECK_EQ_INT(m.button[KEYMAP_SLOT_NEXT], KEYMAP_R);
+    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_ZR) == KEYMAP_BIT_R, 1);
+    CHECK_EQ_INT(keymap_apply(&m, KEYMAP_BIT_R) == KEYMAP_BIT_ZR, 1);
+}
+
+void test_n3ds(void)
+{
+    test_speed_calls();
+    test_settings_speed();
+    test_settings_old();
+    test_hotbar_keys();
+    n3ds_use(NULL); /* leave no stub behind */
+}

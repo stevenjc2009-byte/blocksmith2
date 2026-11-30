@@ -21,6 +21,9 @@
  *   SHOW FPS       the frame counter in the bottom screen's corner
  *   LOOK SPEED     how fast the camera turns, 1 .. 10 (settings_look_deg())
  *   INVERT LOOK    looking up and down the other way round
+ *   NEW 3DS SPEED  a New 3DS's CPU at 804 MHz with its L2 cache (row
+ *                  7-13, n3ds.h); on an old 3DS greyed, NEW 3DS ONLY, and
+ *                  it cannot be changed
  *   CONTROLS       opens a page of what each button does, where the
  *                  buttons can be changed (row 7-03, below)
  *   STATS          opens a page of the open world's stats (row 7-06,
@@ -43,6 +46,7 @@ enum {
     SETTINGS_FPS,
     SETTINGS_LOOK,
     SETTINGS_INVERT,
+    SETTINGS_SPEED, /* row 7-13 */
     SETTINGS_CONTROLS,
     SETTINGS_STATS, /* row 7-06 */
     SETTINGS_ROWS
@@ -56,13 +60,14 @@ enum {
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
 #define SETTINGS_ROW_Y0 30
-#define SETTINGS_ROW_H 23 /* row 7-06: 8 rows end at 214, above the hint */
+#define SETTINGS_ROW_H 20 /* row 7-13: 9 rows end at 210, above the hint */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
 #define SETTINGS_ARROW_W 32
 #define SETTINGS_VALUE_X 246 /* the value's middle column, between the boxes */
 #define SETTINGS_HINT_Y 218  /* "SELECT TO CLOSE" */
+#define SETTINGS_TEXT 16     /* settings_value_text()'s room, its 0 included */
 
 /* The controls page (row 7-03): a row for each action that can be given
  * a button (keymap.h), its name at LABEL_X and its button at KEY_BUTTON_X,
@@ -71,7 +76,7 @@ enum {
 #define SETTINGS_KEY_ROWS (KEYMAP_ACTIONS + 1)
 #define SETTINGS_KEY_RESET KEYMAP_ACTIONS /* the RESET ALL row */
 #define SETTINGS_KEY_Y0 32
-#define SETTINGS_KEY_H 18 /* row 7-08: 18, not 20, so nine rows fit */
+#define SETTINGS_KEY_H 15 /* row 7-13: 11 rows end at 196, above FIXED_Y; the text is 14 high */
 #define SETTINGS_KEY_BUTTON_X 186
 #define SETTINGS_FIXED_Y 200 /* "PAD WALK ...", the font's own size */
 
@@ -108,6 +113,8 @@ typedef struct {
     bool fps;       /* show the frame counter */
     int look;       /* SETTINGS_LOOK_MIN .. SETTINGS_LOOK_MAX */
     bool invert;    /* up looks down */
+    bool speed;     /* NEW 3DS SPEED (row 7-13) */
+    bool new3ds;    /* a New 3DS: speed can be changed (settings_hardware()) */
     KeyMap keys;    /* each action's button (row 7-03) */
     int key_row;    /* the controls page's chosen row, 0 .. SETTINGS_KEY_RESET */
     bool waiting;   /* the chosen action waits for its new button */
@@ -117,8 +124,9 @@ typedef struct {
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
- * not inverted, the buttons as out of the box, no world's stats, first
- * person (row 7-08). */
+ * not inverted, NEW 3DS SPEED on (an old 3DS until settings_hardware()
+ * says), the buttons as out of the box, no world's stats, first person
+ * (row 7-08). */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */
@@ -132,8 +140,8 @@ int settings_row_at(int y);
 bool settings_touch(Settings *s, int x, int y);
 
 /* The chosen row one step down (by -1) or up (by 1), never past its ends;
- * an ON/OFF row flips. Nothing while a page is up. True if a setting
- * changed. */
+ * an ON/OFF row flips (NEW 3DS SPEED only on a New 3DS). Nothing while a
+ * page is up. True if a setting changed. */
 bool settings_step(Settings *s, int by);
 
 /* Choose the row by rows further down the list (up for negative), never
@@ -150,7 +158,7 @@ void settings_toggle(Settings *s);
 
 /* Row 7-03, the controls page (settings_keys.c). The buttons pressed this
  * frame (key bits, keymap.h) as they are. While an action waits, the first
- * of the ten buttons pressed becomes its button (an action that had it
+ * of the twelve buttons pressed becomes its button (an action that had it
  * takes the old one). Otherwise D-pad Up and Down choose a row, A starts
  * the chosen action waiting or, on RESET ALL, puts every button back, and
  * B shuts the page. With the stats page up (row 7-06) B shuts that, R
@@ -172,13 +180,19 @@ float settings_look_deg(const Settings *s); /* degrees a second at full turn */
 float settings_music_gain(const Settings *s); /* 0 .. 1 */
 float settings_sound_gain(const Settings *s); /* 0 .. 1 */
 
+/* Row 7-13: whether this is a New 3DS (n3ds_new()) into s, and the speed
+ * as s has it to n3ds_speed() (which tells the system only when it
+ * changes). Called at start-up and each frame the settings are open. True
+ * if the system was told now. */
+bool settings_hardware(Settings *s);
+
 /* Copy the settings into what settings.dat keeps (its last stays), and
  * back from it. */
 void settings_keep(const Settings *s, SaveSettings *kept);
 void settings_take(Settings *s, const SaveSettings *kept);
 
-/* The value row r shows, in words ("3", "ON", "OPEN"), into text, which
- * holds 8 characters. */
+/* The value row r shows, in words ("3", "ON", "OPEN", "NEW 3DS ONLY"),
+ * into text, which holds SETTINGS_TEXT characters. */
 void settings_value_text(const Settings *s, int r, char *text);
 
 /* Draw the settings screen (or the controls or stats page) over the whole of the

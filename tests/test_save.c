@@ -127,7 +127,7 @@ static int settings_with(const SaveSettings *in, int at, int v)
 
     save_settings_pack(in, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out);
 }
 
@@ -200,11 +200,13 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 2u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u); /* row 7-08: 3 is 28 bytes, not 30 */
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 3u); /* row 7-08: 3 is 28 bytes, not 33 */
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u); /* row 7-13: 4 is 30 bytes, not 33 */
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 6u); /* row 7-13: no version 6 yet */
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
-    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V2, &out), 0);
 
     /* A settings.dat from row 7-02 (version 2, 21 bytes): read whole, with

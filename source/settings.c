@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "n3ds.h"
+
 /* The settings screen's choices (settings.h); settings_draw.c draws it. */
 
 #define LOOK_DEG_BASE 40.0f /* look speed 0 would be this many degrees a second... */
@@ -20,6 +22,8 @@ void settings_init(Settings *s)
     s->fps = true;
     s->look = SETTINGS_LOOK_DEFAULT;
     s->invert = false;
+    s->speed = true; /* row 7-13 */
+    s->new3ds = false;
     keymap_default(&s->keys);
     s->key_row = 0;
     s->waiting = false;
@@ -77,6 +81,8 @@ bool settings_step(Settings *s, int by)
         return nudge(&s->look, by, SETTINGS_LOOK_MIN, SETTINGS_LOOK_MAX);
     case SETTINGS_INVERT:
         return flip(&s->invert, by);
+    case SETTINGS_SPEED: /* row 7-13: an old 3DS has no such speed */
+        return s->new3ds && flip(&s->speed, by);
     default:
         return false;
     }
@@ -103,7 +109,7 @@ bool settings_press(Settings *s)
         s->waiting = false;
         return false;
     }
-    if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT)
+    if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT || s->row == SETTINGS_SPEED)
         return settings_step(s, 1);
     return false;
 }
@@ -159,6 +165,12 @@ float settings_sound_gain(const Settings *s)
     return (float)s->sound / SETTINGS_VOLUME_MAX;
 }
 
+bool settings_hardware(Settings *s)
+{
+    s->new3ds = n3ds_new();
+    return n3ds_speed(s->speed);
+}
+
 void settings_keep(const Settings *s, SaveSettings *kept)
 {
     kept->view = s->view;
@@ -167,6 +179,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->fps = s->fps;
     kept->look = s->look;
     kept->invert = s->invert;
+    kept->speed = s->speed;
     memcpy(kept->keys, s->keys.button, sizeof kept->keys);
     kept->camera = s->camera; /* row 7-08 */
 }
@@ -179,6 +192,7 @@ void settings_take(Settings *s, const SaveSettings *kept)
     s->fps = kept->fps;
     s->look = kept->look;
     s->invert = kept->invert;
+    s->speed = kept->speed;
     if (keymap_valid(kept->keys))
         memcpy(s->keys.button, kept->keys, sizeof kept->keys);
     if (kept->camera >= 0 && kept->camera < SAVE_CAMERA_MODES) /* row 7-08 */
@@ -214,6 +228,9 @@ void settings_value_text(const Settings *s, int r, char *text)
         break;
     case SETTINGS_INVERT:
         strcpy(text, s->invert ? "ON" : "OFF");
+        break;
+    case SETTINGS_SPEED:
+        strcpy(text, !s->new3ds ? "NEW 3DS ONLY" : s->speed ? "ON" : "OFF");
         break;
     default:
         strcpy(text, "OPEN");

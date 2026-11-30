@@ -79,7 +79,14 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
-#define SETTINGS_VERSION 4u /* row 7-08; 3 (row 7-03) had no camera, 2 no buttons, 1 only view and last */
+/* row 7-13; 4 (row 7-08) had 8 buttons and the camera, 3 (7-03) 7 buttons, 2 none, 1 view and last */
+#define SETTINGS_VERSION 5u
+#define SETTINGS_CAMERA_AT 25 /* the camera view (row 7-08), where version 4 kept it too */
+#define SETTINGS_SPEED_AT 26  /* NEW 3DS SPEED (row 7-13) */
+#define SETTINGS_KEYS2_AT 27  /* the buttons of the actions past SAVE_KEY_ACTIONS_V4 */
+_Static_assert(SETTINGS_CAMERA_AT == 17 + SAVE_KEY_ACTIONS_V4, "version 4's camera byte");
+_Static_assert(SETTINGS_KEYS2_AT + SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4 + 4 == SAVE_SETTINGS_SIZE,
+               "settings.dat ends with its CRC");
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
 {
@@ -89,8 +96,11 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     out[14] = (uint8_t)s->sound;
     out[15] = (uint8_t)s->look;
     out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0));
-    memcpy(out + 17, s->keys, SAVE_KEY_ACTIONS);
-    out[17 + SAVE_KEY_ACTIONS] = (uint8_t)s->camera;
+    memcpy(out + 17, s->keys, SAVE_KEY_ACTIONS_V4);
+    out[SETTINGS_CAMERA_AT] = (uint8_t)s->camera;
+    out[SETTINGS_SPEED_AT] = s->speed ? 1 : 0;
+    memcpy(out + SETTINGS_KEYS2_AT, s->keys + SAVE_KEY_ACTIONS_V4,
+           SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4);
     seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
 }
 
@@ -99,21 +109,31 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     bool v1 = n == SAVE_SETTINGS_SIZE_V1 && sealed(in, n, "BS2S");
     bool v2 = n == SAVE_SETTINGS_SIZE_V2 && sealed_as(in, n, "BS2S", 2u);
     bool v3 = n == SAVE_SETTINGS_SIZE_V3 && sealed_as(in, n, "BS2S", 3u);
+    bool v4 = n == SAVE_SETTINGS_SIZE_V4 && sealed_as(in, n, "BS2S", 4u);
+    bool v5 = n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION);
     uint32_t last;
     KeyMap keys;
 
-    if (!v1 && !v2 && !v3 &&
-        !(n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION)))
+    if (!v1 && !v2 && !v3 && !v4 && !v5)
         return false;
-    keymap_default(&keys);
-    if (!v1 && !v2) { /* row 7-08: a version 3 file settles the camera's button */
-        memcpy(keys.button, in + 17, v3 ? SAVE_KEY_ACTIONS_V3 : SAVE_KEY_ACTIONS);
-        if (v3)
-            keymap_settle(keys.button, SAVE_KEY_ACTIONS_V3);
+    keymap_default(&keys); /* a version 1 or 2 file's buttons: as out of the box */
+    if (v3 || v4 || v5) {
+        memcpy(keys.button, in + 17, v3 ? SAVE_KEY_ACTIONS_V3 : SAVE_KEY_ACTIONS_V4);
+        if (v5)
+            memcpy(keys.button + SAVE_KEY_ACTIONS_V4, in + SETTINGS_KEYS2_AT,
+                   SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4);
+        else { /* rows 7-08 and 7-13: the actions an older file did not know */
+            int known = v3 ? SAVE_KEY_ACTIONS_V3 : SAVE_KEY_ACTIONS_V4, a;
+
+            for (a = 0; a < known; a++)
+                if (keys.button[a] >= SAVE_KEY_BUTTONS_V4) /* it had no ZL or ZR */
+                    return false;
+            keymap_settle(keys.button, known);
+        }
         if (!keymap_valid(keys.button))
             return false;
     }
-    if (!v1 && !v2 && !v3 && in[17 + SAVE_KEY_ACTIONS] >= SAVE_CAMERA_MODES)
+    if (((v4 || v5) && in[SETTINGS_CAMERA_AT] >= SAVE_CAMERA_MODES) || (v5 && in[SETTINGS_SPEED_AT] > 1))
         return false;
     last = get32(in + 9);
     if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
@@ -129,7 +149,8 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->fps = v1 || (in[16] & 1) != 0;
     s->invert = !v1 && (in[16] & 2) != 0;
     memcpy(s->keys, keys.button, SAVE_KEY_ACTIONS);
-    s->camera = v1 || v2 || v3 ? 0 : in[17 + SAVE_KEY_ACTIONS];
+    s->camera = v4 || v5 ? in[SETTINGS_CAMERA_AT] : 0;
+    s->speed = !v5 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5 file says off */
     return true;
 }
 

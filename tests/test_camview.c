@@ -195,15 +195,15 @@ static void test_kept(void)
     s.camera = CAMVIEW_BEHIND;
     settings_keep(&s, &kept);
     save_settings_pack(&kept, buf);
-    CHECK_EQ_INT(buf[17 + SAVE_KEY_ACTIONS], CAMVIEW_BEHIND);
+    CHECK_EQ_INT(buf[17 + SAVE_KEY_ACTIONS_V4], CAMVIEW_BEHIND);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &back), 1);
     CHECK_EQ_INT(back.camera, CAMVIEW_BEHIND);
     CHECK_EQ_INT(back.keys[KEYMAP_CAMERA], KEYMAP_DUP);
-    buf[17 + SAVE_KEY_ACTIONS] = CAMVIEW_FRONT;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
+    buf[17 + SAVE_KEY_ACTIONS_V4] = CAMVIEW_FRONT;
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &back) && back.camera == 2, 1);
-    buf[17 + SAVE_KEY_ACTIONS] = CAMVIEW_MODES;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 4u);
+    buf[17 + SAVE_KEY_ACTIONS_V4] = CAMVIEW_MODES;
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &back), 0);
 
     /* A version 3 file (before row 7-08): seven buttons, no view. It

@@ -10,11 +10,12 @@
 #define BOX_GREY 84 /* the arrow boxes */
 #define NAME_GREY 200
 #define HINT_GREY 150
+#define OFF_GREY 110 /* row 7-13: NEW 3DS SPEED on an old 3DS, which cannot change it */
 #define ARROW_HALF 6 /* an arrow is 2 * HALF + 1 rows tall, HALF + 1 columns wide */
 
 static const char *const NAMES[SETTINGS_ROWS] = {
-    "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "CONTROLS",
-    "STATS",
+    "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "NEW 3DS SPEED",
+    "CONTROLS", "STATS",
 };
 
 /* The controls page's line of the buttons that never move (row 7-03). */
@@ -54,7 +55,7 @@ static void arrow(unsigned char *buf, int w, int h, int x0, int y0, int dir)
 
 static void list(unsigned char *buf, int w, int h, const Settings *s)
 {
-    char text[8];
+    char text[SETTINGS_TEXT];
     int r;
 
     centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "SETTINGS", 255, 255, 255);
@@ -62,10 +63,19 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
         int y0 = SETTINGS_ROW_Y0 + r * SETTINGS_ROW_H;
         int ty = y0 + (SETTINGS_ROW_H - FONT_H * TEXT_SCALE) / 2;
         bool chosen = r == s->row;
+        bool off = r == SETTINGS_SPEED && !s->new3ds; /* row 7-13: greyed, no arrows */
 
-        if (chosen) {
+        if (chosen)
             rect(buf, w, h, 0, y0, w, SETTINGS_ROW_H, SETTINGS_ROW_R, SETTINGS_ROW_G,
                  SETTINGS_ROW_B);
+        settings_value_text(s, r, text);
+        if (off) {
+            font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, NAMES[r], TEXT_SCALE, OFF_GREY,
+                           OFF_GREY, OFF_GREY);
+            centred(buf, w, h, SETTINGS_VALUE_X, ty, text, OFF_GREY, OFF_GREY, OFF_GREY);
+            continue;
+        }
+        if (chosen) {
             font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, NAMES[r], TEXT_SCALE, SETTINGS_GOLD_R,
                            SETTINGS_GOLD_G, SETTINGS_GOLD_B);
         } else {
@@ -76,7 +86,6 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
             arrow(buf, w, h, SETTINGS_LESS_X, y0, -1);
             arrow(buf, w, h, SETTINGS_MORE_X, y0, 1);
         }
-        settings_value_text(s, r, text);
         if (chosen)
             centred(buf, w, h, SETTINGS_VALUE_X, ty, text, SETTINGS_GOLD_R, SETTINGS_GOLD_G,
                     SETTINGS_GOLD_B);

@@ -47,7 +47,9 @@ typedef struct {
 
 /* R and L over dt seconds, the player alive: down as pressed this frame
  * (hidKeysDown()), held as held down (hidKeysHeld(), less keys left over
- * from the start screens). False only if a rebuild ran out of memory. */
+ * from the start screens). ZL and ZR choose the hotbar slot either side
+ * first (row 7-13, hotbar_keys()). False only if a rebuild ran out of
+ * memory. */
 bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float dt);
 
 /* Health and food over dt seconds, the player having moved; the drops
