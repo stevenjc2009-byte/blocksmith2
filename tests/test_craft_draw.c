@@ -23,7 +23,7 @@
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static Bag s_bag;
 
 static const unsigned char *at(const unsigned char *buf, int x, int y)

@@ -7,17 +7,43 @@
 /* The block textures, the sun and moon (row 3-02), the clouds' white
  * (row 3-04), sand and water (row 4-01), the biome blocks (row 4-02) and
  * planks, logs and cobblestone (row 4-05),
- * drawn in code (kickoff F-4): one 256 x 256 picture (a power of two, for
- * the GPU) holding a 16 x 16 grid of 16 x 16 tiles (row 5-09 grew it from
- * 128 x 128, whose 64 tiles were nearly all used). Tile i sits in column
- * i % 16 and row i / 16, counting rows from the top. */
-#define BLOCKTEX_SIZE 256 /* row 5-09: 16 x 16 tiles (was 128, 8 x 8: full) */
+ * drawn in code (kickoff F-4): one picture 256 texels across (a power of
+ * two, for the GPU) and, since row 9-02, 512 down: two pages of 16 x 16
+ * tiles of 16 x 16 texels, the second page under the first (row 5-09 had
+ * grown the first from 128 x 128). Tile i sits in column i % 16 and row
+ * i / 16, counting rows from the top, so tiles 0 .. 255 are exactly where
+ * a 256 x 256 picture (a texture pack made before row 9-02) has them.
+ *
+ * Memory: 256 x 512 texels x 4 bytes = 524288 bytes (it was 262144), in
+ * the GPU's linear memory, and again as the flat copy main.c keeps for
+ * the hotbar and the bottom screen.
+ *
+ * HOW TO ADD A TILE: take the next free number from the spare range below
+ * (TILE_SPARE_FIRST .. TILE_SPARE_END - 1, page 2), name it in this enum
+ * as TILE_X = TILE_SPARE_FIRST + n (or after the last spare you added),
+ * and draw it in tile_texel() (blocktex.c) or a blocktex_*.c of its own.
+ * Nothing else (UV maths, GPU upload, packs) needs touching. */
+#define BLOCKTEX_SIZE 256 /* texels across (row 5-09); the picture's width */
+#define BLOCKTEX_HEIGHT 512    /* texels down (row 9-02: two pages) */
 #define BLOCKTEX_TILE 16
 #define BLOCKTEX_PER_ROW (BLOCKTEX_SIZE / BLOCKTEX_TILE)
+#define BLOCKTEX_ROWS (BLOCKTEX_HEIGHT / BLOCKTEX_TILE)
+#define BLOCKTEX_TILES (BLOCKTEX_PER_ROW * BLOCKTEX_ROWS) /* 512 */
+#define BLOCKTEX_TEXELS (BLOCKTEX_SIZE * BLOCKTEX_HEIGHT)      /* 131072 */
+#define BLOCKTEX_OLD_TILES (BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW) /* page 1: 256 */
 
 /* Texture coordinates are pulled this far inside each tile so a block
- * never shows a sliver of the tile next to it. */
+ * never shows a sliver of the tile next to it: a quarter of a texel,
+ * across (U) and down (V, whose texels are half the size since row 9-02). */
 #define BLOCKTEX_INSET (1.0f / 1024.0f)
+#define BLOCKTEX_INSET_V (1.0f / 2048.0f)
+
+/* Row 9-02: the spare tiles, page 2. Nothing uses them yet. Each is drawn
+ * as a plain slate-blue square with a pale diagonal and a pale border (so
+ * it is never taken for the magenta check of a tile that was forgotten):
+ * a tile added later replaces its square. */
+#define TILE_SPARE_FIRST BLOCKTEX_OLD_TILES
+#define TILE_SPARE_END BLOCKTEX_TILES
 
 enum {
     TILE_GRASS_TOP,
@@ -345,9 +371,10 @@ enum {
 #define BLOCKTEX_TORCH_Y1 16
 #define BLOCKTEX_TORCH_FLAME_Y1 8
 
-/* Draw the whole picture into atlas (BLOCKTEX_SIZE * BLOCKTEX_SIZE texels,
+/* Draw the whole picture into atlas (BLOCKTEX_TEXELS texels,
  * row by row from the top, 0xRRGGBBAA). Always draws the same picture.
- * Unused tiles are a loud magenta and black check, so a wrong tile shows. */
+ * Unused tiles below TILE_SPARE_FIRST are a loud magenta and black check, so a
+ * wrong tile shows; the spare ones are marked as above. */
 void blocktex_build(uint32_t *atlas);
 
 /* Texture coordinates of a tile: uv[0] = left u, uv[1] = bottom v,

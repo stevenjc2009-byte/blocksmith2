@@ -16,7 +16,7 @@
 #define P HOTBAR_PITCH
 
 static unsigned char s_buf[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static const unsigned char *px(int x, int y)
 {

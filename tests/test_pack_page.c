@@ -23,7 +23,7 @@
 #define BH 240
 #define PACK_AT 29
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE], s_ref[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS], s_ref[BLOCKTEX_TEXELS];
 static unsigned char s_pic[BW * BH * 3], s_pic2[BW * BH * 3];
 
 static void kept_from_init(SaveSettings *k)
@@ -168,7 +168,7 @@ static void test_keep_take(void)
 /* ROOT with packs beta (no picture) and Alpha (tile 3 red). */
 static void make_packs(void)
 {
-    static uint32_t pic[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t pic[BLOCKTEX_TEXELS];
     static uint8_t png[270000];
     size_t n;
     int y;

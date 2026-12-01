@@ -352,15 +352,25 @@ static uint32_t tile_texel(int tile, int x, int y)
     }
 }
 
+/* Row 9-02: a spare tile (blocktex.h): slate blue, a pale border and diagonal. */
+static uint32_t spare_texel(int x, int y)
+{
+    if (x == 0 || y == 0 || x == BLOCKTEX_TILE - 1 || y == BLOCKTEX_TILE - 1 || x == y)
+        return 0xA0B4D0FFu;
+    return 0x46566EFFu;
+}
+
 void blocktex_build(uint32_t *atlas)
 {
     int x, y;
 
-    for (y = 0; y < BLOCKTEX_SIZE; y++)
+    for (y = 0; y < BLOCKTEX_HEIGHT; y++)
         for (x = 0; x < BLOCKTEX_SIZE; x++) {
             int tile = (y / BLOCKTEX_TILE) * BLOCKTEX_PER_ROW + x / BLOCKTEX_TILE;
 
-            if (!blocktex_sky_texel(x, y, &atlas[y * BLOCKTEX_SIZE + x])) /* overnight 11-30 */
+            if (tile >= TILE_SPARE_FIRST)
+                atlas[y * BLOCKTEX_SIZE + x] = spare_texel(x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
+            else if (!blocktex_sky_texel(x, y, &atlas[y * BLOCKTEX_SIZE + x])) /* overnight 11-30 */
                 atlas[y * BLOCKTEX_SIZE + x] =
                     tile_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
         }
@@ -369,23 +379,17 @@ void blocktex_build(uint32_t *atlas)
 void blocktex_sub_uv(int tile, int x0, int y0, int x1, int y1, float uv[4])
 {
     const float texel = 1.0f / BLOCKTEX_SIZE;
+    const float texel_v = 1.0f / BLOCKTEX_HEIGHT;
     int left = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
     int top = (tile / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE; /* texels from the top */
 
     uv[0] = (left + x0) * texel + BLOCKTEX_INSET;
     uv[2] = (left + x1) * texel - BLOCKTEX_INSET;
-    uv[3] = 1.0f - (top + y0) * texel - BLOCKTEX_INSET;
-    uv[1] = 1.0f - (top + y1) * texel + BLOCKTEX_INSET;
+    uv[3] = 1.0f - (top + y0) * texel_v - BLOCKTEX_INSET_V;
+    uv[1] = 1.0f - (top + y1) * texel_v + BLOCKTEX_INSET_V;
 }
 
 void blocktex_tile_uv(int tile, float uv[4])
 {
-    const float step = 1.0f / BLOCKTEX_PER_ROW;
-    int col = tile % BLOCKTEX_PER_ROW;
-    int row = tile / BLOCKTEX_PER_ROW; /* from the top */
-
-    uv[0] = col * step + BLOCKTEX_INSET;
-    uv[2] = (col + 1) * step - BLOCKTEX_INSET;
-    uv[3] = 1.0f - row * step - BLOCKTEX_INSET;
-    uv[1] = 1.0f - (row + 1) * step + BLOCKTEX_INSET;
+    blocktex_sub_uv(tile, 0, 0, BLOCKTEX_TILE, BLOCKTEX_TILE, uv);
 }

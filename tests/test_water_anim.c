@@ -11,7 +11,7 @@
  * run down, and that an update writes only the two water tiles, in the
  * order the GPU reads. */
 
-#define N (BLOCKTEX_SIZE * BLOCKTEX_SIZE)
+#define N (BLOCKTEX_TEXELS)
 #define T (BLOCKTEX_TILE * BLOCKTEX_TILE)
 
 static uint32_t s_flat[N], s_tiled[N], s_want[N], s_frame[N];
@@ -142,7 +142,7 @@ static void want(int fs, int ff, int fl)
                     : k    ? blocktex_water_flow_texel(ff, x, y)
                            : blocktex_water_still_texel(fs, x, y);
     }
-    tex_swizzle(s_frame, s_want, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
+    tex_swizzle(s_frame, s_want, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
 }
 
 static void test_update(void)
@@ -150,7 +150,7 @@ static void test_update(void)
     int k, half;
 
     blocktex_build(s_flat);
-    tex_swizzle(s_flat, s_tiled, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
+    tex_swizzle(s_flat, s_tiled, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     for (k = 0; k < 2; k++)
         for (half = 0; half < 2; half++) {
             int t = k ? TILE_WATER_FLOW : TILE_WATER;
@@ -177,7 +177,7 @@ static void test_update(void)
     CHECK_EQ_INT(memcmp(s_tiled, s_want, sizeof s_want), 0);
 
     /* After the texture is drawn again, both come back. */
-    tex_swizzle(s_flat, s_tiled, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
+    tex_swizzle(s_flat, s_tiled, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     water_anim_reset();
     CHECK_EQ_INT(water_anim_update(s_tiled, 1130), WATER_ANIM_STILL | WATER_ANIM_FLOW | WATER_ANIM_LAVA);
     CHECK_EQ_INT(memcmp(s_tiled, s_want, sizeof s_want), 0);

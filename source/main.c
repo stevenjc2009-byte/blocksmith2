@@ -97,7 +97,7 @@
 #define PI 3.14159265f
 
 static World s_world;
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE]; /* the hotbar's icons */
+static uint32_t s_atlas[BLOCKTEX_TEXELS]; /* the hotbar's icons */
 static Settings s_settings;
 static SaveWorld s_save;
 static bool s_saving;       /* s_save is open: the world has a folder */

@@ -9,7 +9,7 @@
  * blocktex_animals.c): their boxes and their tiles. Split out of
  * test_creature_mesh.c. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MeshVertex s_v[CREATURES_VERTS_MAX];
 
 #include "test_creature_mesh.h"

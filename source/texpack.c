@@ -11,7 +11,7 @@
 
 /* Texture packs on the SD card (row 7-12, texpack.h). */
 
-#define ATLAS_TEXELS (BLOCKTEX_SIZE * BLOCKTEX_SIZE)
+#define ATLAS_TEXELS (BLOCKTEX_TEXELS)
 
 bool texpack_name_valid(const char *name)
 {
@@ -89,7 +89,7 @@ int texpack_overlay(uint32_t *atlas, const uint32_t *pack)
 {
     int tile, y, copied = 0;
 
-    for (tile = 0; tile < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW; tile++) {
+    for (tile = 0; tile < BLOCKTEX_TILES; tile++) {
         int tx = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
         int ty = (tile / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
 
@@ -152,15 +152,18 @@ int texpack_build(const char *root, const char *name, uint32_t *atlas)
     r = read_pack(root, name, &file, &n);
     if (r != TEXPACK_LOADED)
         return r;
-    pic = malloc(ATLAS_TEXELS * sizeof *pic);
+    pic = calloc(ATLAS_TEXELS, sizeof *pic); /* zeros: a 256 x 256 pack leaves page 2 clear */
     if (pic == NULL) {
         free(file);
         return TEXPACK_NO_MEMORY;
     }
     /* Decoded aside, and only laid over the atlas whole: a picture that
      * fails half way leaves the game's own untouched. */
-    got = png_decode(file, (size_t)n, pic, BLOCKTEX_SIZE, BLOCKTEX_SIZE, &w, &h);
-    if (got == PNG_TOO_BIG || (got == PNG_OK && (w != BLOCKTEX_SIZE || h != BLOCKTEX_SIZE)))
+    got = png_decode(file, (size_t)n, pic, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT, &w, &h);
+    /* Row 9-02: 256 x 256 (page 1 only: a pack made before the sheet grew)
+     * or 256 x 512 (both pages). */
+    if (got == PNG_TOO_BIG ||
+        (got == PNG_OK && (w != BLOCKTEX_SIZE || (h != BLOCKTEX_SIZE && h != BLOCKTEX_HEIGHT))))
         r = TEXPACK_WRONG_SIZE;
     else if (got == PNG_NO_MEMORY)
         r = TEXPACK_NO_MEMORY;
@@ -176,7 +179,7 @@ int texpack_build(const char *root, const char *name, uint32_t *atlas)
 int texpack_write_template(const char *root)
 {
     char dir[SAVE_PATH_MAX], path[SAVE_PATH_MAX];
-    size_t cap = png_rgba_size(BLOCKTEX_SIZE, BLOCKTEX_SIZE), size;
+    size_t cap = png_rgba_size(BLOCKTEX_SIZE, BLOCKTEX_HEIGHT), size;
     uint32_t *atlas = malloc(ATLAS_TEXELS * sizeof *atlas);
     uint8_t *png = malloc(cap);
     bool ok = false;
@@ -185,7 +188,7 @@ int texpack_write_template(const char *root)
     if (atlas != NULL && png != NULL && len > 0 && len < (int)sizeof dir &&
         save_join(path, dir, TEXPACK_FILE) && save_make_dirs(dir)) {
         blocktex_build(atlas);
-        size = png_encode_rgba(atlas, BLOCKTEX_SIZE, BLOCKTEX_SIZE, png, cap);
+        size = png_encode_rgba(atlas, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT, png, cap);
         ok = size == cap && save_write_file(path, png, size);
     }
     free(png);
@@ -197,7 +200,7 @@ const char *texpack_status_text(int status)
 {
     static const char *const TEXT[TEXPACK_STATUSES] = {
         "BUILT-IN IN USE",   "PACK IN USE",          "NO ATLAS PNG - BUILT-IN",
-        "FILE TOO BIG - BUILT-IN", "BAD PNG - BUILT-IN", "NOT 256 BY 256 - BUILT-IN",
+        "FILE TOO BIG - BUILT-IN", "BAD PNG - BUILT-IN", "BAD SIZE - BUILT-IN",
         "NO MEMORY - BUILT-IN", "TEMPLATE SAVED",     "TEMPLATE NOT SAVED",
     };
 

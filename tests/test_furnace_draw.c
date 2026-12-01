@@ -23,7 +23,7 @@
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static Chest s_c;
 static Boxes s_bs;
 static Bag s_bag;

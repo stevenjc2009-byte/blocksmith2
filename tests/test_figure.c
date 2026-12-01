@@ -19,7 +19,7 @@
 
 static MeshVertex s_v[FIGURE_VERTS];
 static MeshVertex s_held[MESH_ITEM_VERTS], s_out[MESH_ITEM_VERTS];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static void still(FigurePose *p)
 {
@@ -340,7 +340,7 @@ static void test_skin(void)
                 bad += s_atlas[ay * BLOCKTEX_SIZE + ax] != skin_texel(&red, tile, x, y);
             }
     CHECK_EQ_INT(bad, 0);
-    CHECK_EQ_INT(s_atlas[0] == 0 && s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE - 1] == 0, 1);
+    CHECK_EQ_INT(s_atlas[0] == 0 && s_atlas[BLOCKTEX_TEXELS - 1] == 0, 1);
 }
 
 void test_figure(void)

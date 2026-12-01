@@ -23,7 +23,7 @@
  * crafting table's grid. Its screen and its store are test_chest_ui.c and
  * test_box.c. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static uint32_t texel(int tile, int x, int y)
 {

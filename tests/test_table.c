@@ -27,7 +27,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static unsigned char s_pic[BW * BH * 3];
 static const GameRules k_survival = { GAMEMODE_SURVIVAL, DEATH_NORMAL };
 static const GameRules k_creative = { GAMEMODE_CREATIVE, DEATH_NORMAL };

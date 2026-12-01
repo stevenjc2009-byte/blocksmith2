@@ -13,7 +13,7 @@
 #define PI 3.14159265f
 #define EIGHTH (PI / 4.0f)
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static unsigned char s_pic[320 * 240 * 3];
 static MapTab s_map;
 static Settings s_settings;

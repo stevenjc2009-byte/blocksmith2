@@ -139,7 +139,7 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
 
     for (v = 0; v < HOTBAR_ICON; v++)
         for (u = 0; u < HOTBAR_ICON; u++) {
-            if (tile < 0 || !shape_icon_texel(block, u / 2, v / 2)) { /* shp-: its outline */
+            if (tile < 0 || tile >= BLOCKTEX_TILES || !shape_icon_texel(block, u / 2, v / 2)) { /* shp-: its outline */
                 fb_put_bgr8(buf, w, h, x0 + u, y0 + v, EMPTY_GREY, EMPTY_GREY, EMPTY_GREY);
             } else {
                 int tx = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + u / 2;

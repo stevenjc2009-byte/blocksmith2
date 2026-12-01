@@ -26,7 +26,7 @@
 
 static Creatures s_cs;
 static Dropped s_d;
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MeshVertex s_v[256];
 
 static void check_ids(void)

@@ -22,7 +22,7 @@
  * (player_solid()). Its ids, picture, mesh, recipe and the rest here;
  * placing, breaking, opening and walking: test_door_use.c. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static Chunk s_c;
 static const Chunk *const k_none[NB_COUNT] = { NULL, NULL, NULL, NULL };
 static const int k_front[4] = { FACE_POS_X, FACE_POS_Z, FACE_NEG_X, FACE_NEG_Z };

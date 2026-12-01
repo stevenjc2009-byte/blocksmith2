@@ -25,7 +25,7 @@
 
 #define DYE(c) (ITEM_DYE_WHITE + (BLOCK_WOOL_##c - BLOCK_WOOL_WHITE))
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MeshVertex s_v[MESH_ITEM_VERTS];
 
 /* What the grid makes, cells given as (cell, id) pairs, the rest air. */

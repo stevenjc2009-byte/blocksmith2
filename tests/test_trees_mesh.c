@@ -62,7 +62,7 @@ static void test_solidity(void)
 /* The alpha cut: what the GPU is told, and what the tiles hold. */
 static void test_alpha(void)
 {
-    static uint32_t atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t atlas[BLOCKTEX_TEXELS];
     int t, x, y, bad = 0;
 
     CHECK_EQ_INT((int)ALPHA_TEST_WORD, 0x8071); /* on, greater or equal, 0x80 */

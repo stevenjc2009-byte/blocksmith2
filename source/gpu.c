@@ -43,9 +43,9 @@ void gpu_upload_atlas(const uint32_t *flat)
 {
     if (!s_tex)
         return;
-    tex_swizzle(flat, s_tex, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
+    tex_swizzle(flat, s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     water_anim_reset(); /* overnight 11-30: water: picture 0 again */
-    GSPGPU_FlushDataCache(s_tex, BLOCKTEX_SIZE * BLOCKTEX_SIZE * sizeof *s_tex);
+    GSPGPU_FlushDataCache(s_tex, BLOCKTEX_TEXELS * sizeof *s_tex);
 }
 
 bool gpu_init(void)
@@ -55,13 +55,13 @@ bool gpu_init(void)
     s_color_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_A);
     s_depth_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_B);
     s_cmd_buf = linearAlloc(CMD_WORDS * 4);
-    s_tex = linearAlloc(BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4);
+    s_tex = linearAlloc(BLOCKTEX_TEXELS * 4);
     s_quads = linearAlloc(MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
     if (!s_color_buf || !s_depth_buf || !s_cmd_buf || !s_tex || !s_quads)
         return false;
     mesh_pack_indices(s_quads, MESH_PACK_DRAW_FACES);
     GSPGPU_FlushDataCache(s_quads, MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
-    memset(s_tex, 0, BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4); /* until gpu_upload_atlas() */
+    memset(s_tex, 0, BLOCKTEX_TEXELS * 4); /* until gpu_upload_atlas() */
 
     s_dvlb = DVLB_ParseFile((u32 *)vshader_shbin, vshader_shbin_size);
     if (!s_dvlb)
@@ -103,7 +103,7 @@ void gpu_frame_begin(void)
     gpu_state_viewport();
     shaderProgramUse(&s_prog);
     gpu_state_fragment_ops();
-    gpu_state_texture(s_tex, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
+    gpu_state_texture(s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     gpu_state_texenv();
     gpu_set_light(1.0f);
     gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f);

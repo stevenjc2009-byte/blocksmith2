@@ -208,6 +208,7 @@ int main(void)
     test_mesh_job();
     test_mesh_edit();
     test_itm();
+    test_atlas2();
     test_cane();
     test_itm_gen();
     test_gen_job();

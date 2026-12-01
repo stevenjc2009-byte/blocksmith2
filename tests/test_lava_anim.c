@@ -9,7 +9,7 @@
  * differ and loop, stay lava-coloured, picture 0 is the atlas's, and an
  * update writes its tile when its picture changes. */
 
-#define N (BLOCKTEX_SIZE * BLOCKTEX_SIZE)
+#define N (BLOCKTEX_TEXELS)
 
 static uint32_t s_flat[N], s_tiled[N];
 

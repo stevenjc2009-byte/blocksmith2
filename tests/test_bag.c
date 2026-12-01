@@ -21,7 +21,7 @@
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 /* The middle of bag slot s, and of hotbar slot k. */
 static int bx(int s) { return BAG_X0 + (s % BAG_COLS) * P + P / 2; }

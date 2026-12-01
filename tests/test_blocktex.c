@@ -6,7 +6,7 @@
 
 #define TOL 1e-6
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 /* Texel (x, y) of a tile, y from the top of the tile. */
 static uint32_t texel(int tile, int x, int y)
@@ -142,7 +142,7 @@ static void check_grass_side(void)
  * 7 and 8: flame and ember in rows 6 to 8, wood in rows 9 to 15. */
 static void check_torch(void)
 {
-    const float t = 1.0f / BLOCKTEX_SIZE;
+    const float t = 1.0f / BLOCKTEX_SIZE, tv = 1.0f / BLOCKTEX_HEIGHT;
     float uv[4];
     int x, y, grey = 0, flame = 0, wood = 0;
 
@@ -165,8 +165,8 @@ static void check_torch(void)
     blocktex_sub_uv(TILE_TORCH, 7, 6, 9, 16, uv);
     CHECK_NEAR(uv[0], 0.375f + 7 * t + BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[2], 0.375f + 9 * t - BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[3], 1.0f - 6 * t - BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.9375f + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[3], 1.0f - 6 * tv - BLOCKTEX_INSET_V, TOL);
+    CHECK_NEAR(uv[1], 1.0f - 16 * tv + BLOCKTEX_INSET_V, TOL);
 }
 
 /* Row 5-05: each crack picture keeps the last one's cracks and adds more,
@@ -192,7 +192,7 @@ static void check_cracks(void)
 
 void test_blocktex(void)
 {
-    static uint32_t again[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t again[BLOCKTEX_TEXELS];
     float uv[4];
     int i, bad_alpha = 0, t;
 
@@ -200,7 +200,7 @@ void test_blocktex(void)
     blocktex_build(again);
     CHECK_EQ_INT(memcmp(s_atlas, again, sizeof again), 0); /* same every time */
 
-    for (i = 0; i < BLOCKTEX_SIZE * BLOCKTEX_SIZE; i++)
+    for (i = 0; i < BLOCKTEX_TEXELS; i++)
         if (tile_of(i) != TILE_WATER && tile_of(i) != TILE_WATER_FLOW && /* overnight 11-30: water */
             !(tile_of(i) >= TILE_SHORT_GRASS && tile_of(i) <= TILE_STONE_SHOVEL) &&
             tile_of(i) != TILE_CHARCOAL && tile_of(i) != TILE_GLASS && tile_of(i) != TILE_LADDER &&
@@ -241,7 +241,7 @@ void test_blocktex(void)
     check_tile_all(TILE_CLOUD, is_white, "white");
     blocktex_tile_uv(TILE_CLOUD, uv); /* tile 7: first row, eighth column */
     CHECK_NEAR(uv[0], 0.4375 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.96875 + BLOCKTEX_INSET_V, TOL);
 
     /* An unused tile is the magenta and black check. bkt- group: the
      * buckets took 203..205, so TILE_COUNT is the sky's 206; itm- took
@@ -260,24 +260,25 @@ void test_blocktex(void)
      * (row 5-09: 16 tiles a row). */
     blocktex_tile_uv(TILE_GRASS_TOP, uv);
     CHECK_NEAR(uv[0], 0.0 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.96875 + BLOCKTEX_INSET_V, TOL);
     CHECK_NEAR(uv[2], 0.0625 - BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[3], 1.0 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[3], 1.0 - BLOCKTEX_INSET_V, TOL);
     /* Tile 3 is the fourth column of the top row. */
     blocktex_tile_uv(TILE_STONE, uv);
     CHECK_NEAR(uv[0], 0.1875 + BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[2], 0.25 - BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.96875 + BLOCKTEX_INSET_V, TOL);
     /* Tile 17 is the second row, second column. */
     blocktex_tile_uv(17, uv);
     CHECK_NEAR(uv[0], 0.0625 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[1], 0.875 + BLOCKTEX_INSET, TOL);
-    CHECK_NEAR(uv[3], 0.9375 - BLOCKTEX_INSET, TOL);
+    CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET_V, TOL);
+    CHECK_NEAR(uv[3], 0.96875 - BLOCKTEX_INSET_V, TOL);
 
     /* Row 4-02: the picture grew to 128 pixels (8 by 8 tiles) for the new
      * blocks; each new tile is drawn (not the magenta check) and its own
      * colour, snow white-blue, ice light blue, terracotta bands warm. */
-    CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles */
+    CHECK_EQ_INT(BLOCKTEX_SIZE, 256); /* row 5-09: 16 by 16 tiles; row 9-02: a second page under it */
+    CHECK_EQ_INT(BLOCKTEX_HEIGHT, 512);
     CHECK_EQ_INT(BLOCKTEX_PER_ROW, 16);
     CHECK_EQ_INT(TILE_COUNT > TILE_WATER_FLOW, 1); /* shp-: more tiles come after these */
     CHECK_EQ_INT(TILE_WATER_FLOW + 1, 138); /* 27 after row 4-05, 21 more for row 4-03, the apple (5-04), 4 cracks (5-05), the stick (5-06), 6 tools (5-08), 3 table, 3 chest, 3 furnace and charcoal (5-09), glass, the ladder, door low/top/icon, bed foot/head/side/icon (5-10), pig skin/face/snout/leg (6-01), raw pork (6-01d), cooked pork (6-01e), cow skin/face/leg/horn and raw/cooked beef (6-01f), sheep wool/face/leg and raw/cooked mutton (6-01g), chicken feather/face/beak/wattle and raw/cooked chicken (6-01h), ghoul skin/face/cloth and crawler shell/face/leg (6-02), farmland, wheat in 4 stages, seeds, wheat, bread and 2 hoes (6-03), rail, rail corner, boat, minecart and cart side (6-06), the sign's board and 10 of letters (7-10), 3 skin tiles (7-08), flowing water (overnight 11-30: water) */

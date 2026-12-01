@@ -97,7 +97,7 @@ static int lit(uint32_t m)
 static void test_pictures(void)
 {
     static uint32_t pic[SKY_MOON_DAYS][BLOCKTEX_SKY_PIC][BLOCKTEX_SKY_PIC];
-    static uint32_t atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t atlas[BLOCKTEX_TEXELS];
     int n[SKY_MOON_DAYS], p, q, x, y, disc = 0, bad = 0, mirror = 0, sun = 0;
     float uv[4];
 

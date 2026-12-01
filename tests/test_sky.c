@@ -253,7 +253,7 @@ static void test_quads(void)
  * craters, both cut out round their edges (alpha 0: the sky shows). */
 static void test_tiles(void)
 {
-    static uint32_t atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t atlas[BLOCKTEX_TEXELS];
     int x, y, sun_ok = 1, sun_solid = 0, moon_pale = 0, moon_dark = 0, moon_grey = 1, moon_solid = 0;
     int st = blocktex_sky_tile(BLOCKTEX_SKY_SUN), mt = blocktex_sky_tile(BLOCKTEX_SKY_MOON);
     int ox = (st % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, oy = (st / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
