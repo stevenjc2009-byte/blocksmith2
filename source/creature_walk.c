@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "creature_squid.h"
 #include "player.h"
 #include "world_coords.h"
 
@@ -142,7 +143,11 @@ void creatures_think(Creatures *cs, const World *w, float dt)
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
 
-        if (c->live && world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
+        if (!c->live || !world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
+            continue;
+        if (c->kind == CREATURE_SQUID) /* sq-: swims, floats, dries */
+            creature_squid_think(c, w, dt);
+        else
             think_one(c, w, dt);
     }
 }

@@ -39,7 +39,7 @@ static float unit(Monsters *m)
 
 bool monster_is(int kind)
 {
-    return kind >= CREATURE_ANIMALS && kind < CREATURE_KINDS;
+    return kind >= CREATURE_ANIMALS && kind < CREATURE_KINDS && !creature_animal(kind); /* sq-: not the squid */
 }
 
 int monsters_live(const Creatures *cs)

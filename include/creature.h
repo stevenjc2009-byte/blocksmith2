@@ -54,13 +54,19 @@
 enum {
     CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, /* cow 6-01f, sheep 6-01g, chicken 6-01h */
     CREATURE_GHOUL, CREATURE_CRAWLER, /* row 6-02: the monsters */
+    CREATURE_SQUID, /* sq-: after the monsters, so no saved kind moves (creature_squid.h) */
     CREATURE_KINDS
 };
 
 /* Row 6-02: the kinds before this are animals, made with the land
- * (creature_group()) and saved (save_creatures.h); the rest are monsters,
- * which come in the dark and are never saved. */
+ * (creature_group()) and saved (save_creatures.h); the monsters from here
+ * up to the squid come in the dark and are never saved. sq-: the squid
+ * (CREATURE_SQUID, after them) is an animal too, made with the water and
+ * saved (creature_animal()). */
 #define CREATURE_ANIMALS CREATURE_GHOUL
+
+/* sq-: is kind an animal (a land one, or the squid): saved, never a monster? */
+#define creature_animal(kind) (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || (kind) == CREATURE_SQUID)
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -125,6 +131,9 @@ typedef struct {
     float hurt;          /* seconds left of its red flash */
     float speed;         /* row 6-02c: blocks a second it walks while it chases; 0 wanders */
     float strike;        /* row 6-02c: seconds before a monster can hit again */
+    float rise;          /* sq-: blocks a second a squid swims up (down if less than 0) */
+    float dry;           /* sq-: seconds a squid has been out of water */
+    bool afloat;         /* sq-: a squid in water: no gravity (creatures_step()) */
 } Creature;
 
 /* Which chunks of one square of CREATURE_REGION x CREATURE_REGION chunks
@@ -188,6 +197,10 @@ bool creature_hits(const Creature *c, const World *w, float x, float y, float z)
 
 /* How many animals there are now. */
 int creatures_live(const Creatures *cs);
+
+/* sq-: a place for a new one at (x, z): an empty one, else the one
+ * farthest from there whose chunk is not loaded, else NULL. */
+Creature *creatures_room(Creatures *cs, const World *w, float x, float z);
 
 /* Row 6-01d (creature_hit.c). What it takes to kill one of kind (0 for a
  * kind there is not). */

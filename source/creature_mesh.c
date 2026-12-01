@@ -113,17 +113,38 @@ static const Part k_crawler[CREATURE_CRAWLER_PARTS] = {
     { { 0.06f, 0.00f, 0.28f }, { 0.12f, 0.30f, 0.44f }, ALL_CLEG },
 };
 
-/* Each kind's boxes, and how many. */
+#define INK TILE_CLAY /* sq-: tinted dark blue-grey (k_squid_tint) */
+#define ALL_INK { INK, INK, INK, INK, INK, INK }
+#define TENTACLE(x0, z0) { { (x0), 0.00f, (z0) }, { (x0) + 0.08f, 0.42f, (z0) + 0.08f }, ALL_INK }
+
+/* A squid (sq-): a tall body over eight tentacles hanging in a ring under
+ * it, as Minecraft's; tinted as its dark blue-grey, red, green and blue. */
+static const Part k_squid[CREATURE_SQUID_PARTS] = {
+    { { -0.30f, 0.42f, -0.30f }, { 0.30f, 0.90f, 0.30f }, ALL_INK },
+    TENTACLE(0.16f, -0.04f),
+    TENTACLE(-0.24f, -0.04f),
+    TENTACLE(-0.04f, 0.16f),
+    TENTACLE(-0.04f, -0.24f),
+    TENTACLE(0.10f, 0.10f),
+    TENTACLE(-0.18f, 0.10f),
+    TENTACLE(0.10f, -0.18f),
+    TENTACLE(-0.18f, -0.18f),
+};
+static const float k_squid_tint[3] = { 0.30f, 0.40f, 0.50f };
+
+/* Each kind's boxes, and how many; sq-: and a tint, or NULL. */
 static const struct {
     const Part *part;
     int n;
+    const float *tint;
 } k_kind[CREATURE_KINDS] = {
-    { k_pig, CREATURE_PIG_PARTS },
-    { k_cow, CREATURE_COW_PARTS },
-    { k_sheep, CREATURE_SHEEP_PARTS },
-    { k_chicken, CREATURE_CHICKEN_PARTS },
-    { k_ghoul, CREATURE_GHOUL_PARTS }, /* row 6-02 */
-    { k_crawler, CREATURE_CRAWLER_PARTS },
+    { k_pig, CREATURE_PIG_PARTS, NULL },
+    { k_cow, CREATURE_COW_PARTS, NULL },
+    { k_sheep, CREATURE_SHEEP_PARTS, NULL },
+    { k_chicken, CREATURE_CHICKEN_PARTS, NULL },
+    { k_ghoul, CREATURE_GHOUL_PARTS, NULL }, /* row 6-02 */
+    { k_crawler, CREATURE_CRAWLER_PARTS, NULL },
+    { k_squid, CREATURE_SQUID_PARTS, k_squid_tint }, /* sq- */
 };
 
 /* Two triangles a face, counter-clockwise from outside: corners 0 1 2 and
@@ -137,9 +158,16 @@ static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
 int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn, float t,
                   bool hurt)
 {
+    return mesh_part_box_tint(out, p, x, y, z, cs, sn, t, hurt, NULL);
+}
+
+int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn,
+                       float t, bool hurt, const float *colour)
+{
     float at[2][2][2]; /* [x high][z high]: that corner's turned x and z */
     float ys[2] = { y + p->lo[1], y + p->hi[1] };
     float tint = hurt ? CREATURE_HURT_TINT : 1.0f;
+    float cr = colour ? colour[0] : 1.0f, cg = colour ? colour[1] : 1.0f, cb = colour ? colour[2] : 1.0f; /* sq- */
     int face, i, a, b;
 
     for (a = 0; a < 2; a++)
@@ -150,7 +178,8 @@ int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z,
             at[a][b][1] = z + qx * sn + qz * cs;
         }
     for (face = 0; face < FACE_COUNT; face++) {
-        float uv[4], shade = mesh_face_shade(face), green = shade * tint;
+        float uv[4], shade = mesh_face_shade(face), red = shade * cr, green = shade * tint * cg;
+        float blue = shade * tint * cb;
 
         blocktex_tile_uv(p->tile[face], uv);
         for (i = 0; i < MESH_FACE_VERTS; i++) {
@@ -164,8 +193,9 @@ int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z,
             v->z = q[1];
             v->u = (c == 1 || c == 2) ? uv[2] : uv[0];
             v->v = (c >= 2) ? uv[3] : uv[1];
-            v->r = shade;
-            v->g = v->b = green;
+            v->r = red;
+            v->g = green;
+            v->b = blue;
             v->t = t;
         }
     }
@@ -180,7 +210,8 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
     if (c->kind < 0 || c->kind >= CREATURE_KINDS)
         return 0;
     for (k = 0; k < k_kind[c->kind].n; k++)
-        n += mesh_part_box(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f);
+        n += mesh_part_box_tint(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f,
+                                k_kind[c->kind].tint);
     return n;
 }
 

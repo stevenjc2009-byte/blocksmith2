@@ -17,7 +17,7 @@ static uint8_t s_buf[SAVE_CREATURES_MAX]; /* one file read at a time */
  * fails every test. */
 static bool values_ok(int kind, float x, float y, float z, float yaw, float aim, float think)
 {
-    return kind >= 0 && kind < CREATURE_ANIMALS && fabsf(x) < SAVE_CREATURE_FAR && /* no monster (6-02) */
+    return creature_animal(kind) && fabsf(x) < SAVE_CREATURE_FAR && /* no monster (6-02); sq-: the squid too */
            fabsf(z) < SAVE_CREATURE_FAR && y >= 0.0f && y <= WORLD_HEIGHT + SAVE_CREATURE_OVER &&
            fabsf(yaw) <= TURN_MAX && fabsf(aim) <= TURN_MAX && think >= 0.0f &&
            think <= CREATURE_THINK_MAX;

@@ -30,7 +30,11 @@
  * face, two arms held out in front. CREATURE_GHOUL_PARTS boxes.
  *
  * A crawler (row 6-02): a low shell body, a head with its face, three
- * legs down each side. CREATURE_CRAWLER_PARTS boxes. */
+ * legs down each side. CREATURE_CRAWLER_PARTS boxes.
+ *
+ * A squid (sq-): a tall body with eight tentacles hanging under it in a
+ * ring, every box clay's tile darkened to Minecraft's dark blue-grey by
+ * its tint (creature_mesh.c, mesh_part_box_tint()). CREATURE_SQUID_PARTS boxes. */
 
 /* One box of an animal (or a vehicle, vehicle_mesh.h), in blocks, front
  * along +x, its feet's middle at the origin: low and high corners, and the
@@ -46,13 +50,19 @@ typedef struct {
 int mesh_part_box(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn, float t,
                   bool hurt);
 
+/* sq-: the same, its colour multiplied by tint (red, green, blue; NULL
+ * leaves it as mesh_part_box()). */
+int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, float z, float cs, float sn,
+                       float t, bool hurt, const float *tint);
+
 #define CREATURE_PIG_PARTS 7
 #define CREATURE_COW_PARTS 8
 #define CREATURE_SHEEP_PARTS 6
 #define CREATURE_CHICKEN_PARTS 8
 #define CREATURE_GHOUL_PARTS 6
 #define CREATURE_CRAWLER_PARTS 8
-#define CREATURE_PARTS_MAX 8 /* the most boxes any animal or monster has */
+#define CREATURE_SQUID_PARTS 9 /* sq-: a body and eight tentacles */
+#define CREATURE_PARTS_MAX 9 /* the most boxes any animal or monster has (sq-: the squid; was 8) */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
 /* Only the CREATURE_DRAWN_MAX nearest to the camera are drawn, within

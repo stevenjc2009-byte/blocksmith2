@@ -13,9 +13,10 @@
 #define FEET 0.05f /* fxs-: how high up its body a block put on it is looked for */
 
 /* pig, cow (row 6-01f), sheep (6-01g), chicken (6-01h), ghoul and
- * crawler (6-02: the ghoul fits a door, the crawler a one-block hole) */
-static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f };
-static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f };
+ * crawler (6-02: the ghoul fits a door, the crawler a one-block hole),
+ * squid (sq-: fits a block of water) */
+static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f, 0.35f };
+static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f, 0.9f };
 
 float creature_half(int kind)
 {
@@ -73,7 +74,8 @@ static void move(Creature *c, const World *w, float dt)
 {
     float nx, nz, ny, top = 0.0f;
 
-    c->vy -= CREATURE_GRAVITY * dt;
+    if (!(c->kind == CREATURE_SQUID && c->afloat)) /* sq-: a squid in water floats */
+        c->vy -= CREATURE_GRAVITY * dt;
     c->vy = c->vy < -creature_fall_max(c->kind) ? -creature_fall_max(c->kind) : c->vy;
     nx = c->x + c->vx * dt;
     if (creature_hits(c, w, nx, c->y, c->z))

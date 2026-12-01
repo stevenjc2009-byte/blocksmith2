@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "creature_squid.h"
 #include "terrain_noise.h"
 #include "world_coords.h"
 
@@ -94,7 +95,7 @@ static bool loaded_at(const World *w, float x, float z)
 
 /* A place for a new animal at (x, z): an empty one, else the one farthest
  * from there whose chunk is not loaded, else NULL. */
-static Creature *room(Creatures *cs, const World *w, float x, float z)
+Creature *creatures_room(Creatures *cs, const World *w, float x, float z)
 {
     Creature *far = NULL;
     float most = -1.0f;
@@ -136,7 +137,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
             taken |= at[j][0] == x && at[j][1] == z;
         if (taken || y < 0 || y + 1 >= WORLD_HEIGHT || world_get(w, x, y, z) != BLOCK_GRASS)
             continue;
-        c = room(cs, w, (float)x + 0.5f, (float)z + 0.5f);
+        c = creatures_room(cs, w, (float)x + 0.5f, (float)z + 0.5f);
         if (c == NULL)
             break;
         c->live = true;
@@ -158,7 +159,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         at[made][1] = z;
         made++;
     }
-    return made;
+    return made + creature_squid_make(cs, w, cx, cz); /* sq-: and its squid */
 }
 
 int creatures_watch(Creatures *cs, const World *w)

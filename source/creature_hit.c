@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "creature_squid.h"
 #include "enchant.h"
 #include "item.h"
 #include "tool.h"
@@ -17,6 +18,7 @@ int creature_health(int kind)
     case CREATURE_CHICKEN: return CREATURE_CHICKEN_HEALTH; /* row 6-01h */
     case CREATURE_GHOUL: return CREATURE_GHOUL_HEALTH; /* row 6-02 */
     case CREATURE_CRAWLER: return CREATURE_CRAWLER_HEALTH;
+    case CREATURE_SQUID: return CREATURE_SQUID_HEALTH; /* sq- */
     default:           return 0;
     }
 }
@@ -114,6 +116,7 @@ int creature_meat(int kind)
     case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
     case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: its wool is creature_extra()'s */
     case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h: no feathers (steve) */
+    case CREATURE_SQUID: return ITEM_INK_SAC; /* sq-: 1 to CREATURE_MEAT_MAX, as Minecraft's */
     default:           return BLOCK_AIR;
     }
 }
