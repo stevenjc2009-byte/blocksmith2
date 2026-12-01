@@ -24,7 +24,7 @@ float mine_time(int block)
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
-    case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword (none yet) is quick */
+    case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword is quick (swd-: mine_time_with()) */
         return 20.0f;
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */
@@ -96,6 +96,8 @@ float mine_time_with(int block, int tool)
 
     if (t <= 0.0f)
         return t;
+    if (tool_sword_web(block, tool)) /* swd-: 4 times 1.5, a sword's 15 times faster */
+        return TOOL_SWORD_WEB_TIME;
     if (tool_kind(tool) != TOOL_NONE && tool_kind(tool) == tool_wants(block)) {
         if (!tool_harvests(block, tool)) /* cav- group: a pickaxe too weak for an ore */
             return t / (float)tool_speed(tool) * 10.0f / 3.0f;

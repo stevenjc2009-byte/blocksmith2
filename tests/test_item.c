@@ -62,7 +62,9 @@ static void test_ids(void)
                                     : id == ITEM_IRON_INGOT ? TILE_IRON_INGOT
                                     : id == ITEM_GOLD_INGOT ? TILE_GOLD_INGOT
                                     : id == ITEM_DIAMOND ? TILE_DIAMOND
-                                    : id == ITEM_IRON_PICKAXE ? TILE_IRON_PICKAXE
+                                    : tool_base(id) == ITEM_IRON_PICKAXE ? TILE_IRON_PICKAXE /* swd-: enchanted too */
+                                    : id == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD
+                                    : id == ITEM_STONE_SWORD ? TILE_STONE_SWORD
                                     : id == ITEM_BUCKET ? TILE_EMPTY_BUCKET /* bkt- group */
                                     : id == ITEM_WATER_BUCKET ? TILE_WATER_BUCKET
                                     : id == ITEM_LAVA_BUCKET ? TILE_LAVA_BUCKET

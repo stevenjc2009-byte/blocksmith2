@@ -51,8 +51,10 @@ int item_tile(int id)
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
         return b == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
-    if (id == ITEM_IRON_PICKAXE) /* cav- group: past the others */
+    if (b == ITEM_IRON_PICKAXE) /* cav- group: past the others (swd-: enchanted too) */
         return TILE_IRON_PICKAXE;
+    if (id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD) /* swd-: in the itm- group's row */
+        return id == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD : TILE_STONE_SWORD;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
     switch (id) {
@@ -149,7 +151,7 @@ int item_drop_of(int block)
     case BLOCK_LAVA_FLOW_2:
     case BLOCK_LAVA_FLOW_3:
     case BLOCK_LAVA_FALL:
-    case BLOCK_COBWEB: /* itm-: string only from a sword, and there is none yet */
+    case BLOCK_COBWEB: /* itm-: string only from a sword (swd-: tool_sword_web()) */
         return BLOCK_AIR;
     default:
         if (block_is_crop(block)) /* not yet ripe: its seed back */

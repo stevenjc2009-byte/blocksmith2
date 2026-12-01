@@ -100,7 +100,16 @@ enum {
     ITEM_PAPER,
     ITEM_BOOK,
     ITEM_IRON_NUGGET,
-    ITEM_END
+    /* swd- group: the wood and stone swords (tool.h), as Minecraft's; then
+     * the iron pickaxe enchanted (enchant.h's ench_can(), mapped in enchant.c): ITEM_IRON_ENCH
+     * + (kind - 1) * 3 + level - 1 for the three levelled kinds, and its
+     * Silk Touch last. After every other item, so that no saved id moves. */
+    ITEM_WOOD_SWORD,
+    ITEM_STONE_SWORD,
+    ITEM_IRON_ENCH,
+    ITEM_IRON_SILK = ITEM_IRON_ENCH + 3 * 3,
+    ITEM_IRON_ENCH_END,
+    ITEM_END = ITEM_IRON_ENCH_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

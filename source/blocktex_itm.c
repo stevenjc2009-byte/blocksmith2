@@ -5,7 +5,7 @@
  * other tiles, my own pixel art. Cut out: every texel is solid or clear. */
 
 #define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
-#define ART (TILE_ITM_END - TILE_ITM_FIRST)
+#define ART (TILE_IRON_NUGGET + 1 - TILE_ITM_FIRST) /* swd-: the swords after are drawn as tools */
 
 /* Row 0 at the top; '.' is clear. Cane: g stalk, G its lit side, j a
  * joint, l a leaf. Cobweb: w thread, W a knot. Leather: o outline, b
@@ -130,6 +130,8 @@ uint32_t blocktex_itm_texel(int tile, int x, int y)
 
     if (tile < TILE_ITM_FIRST || tile >= TILE_ITM_END || x < 0 || x > 15 || y < 0 || y > 15)
         return CLEAR;
+    if (tile == TILE_WOOD_SWORD || tile == TILE_STONE_SWORD) /* swd- */
+        return blocktex_item_texel(tile, x, y);
     switch (k_art[tile - TILE_ITM_FIRST][y][x]) {
     case 'g': return rgb(112 + d, 168 + d, 64 + d / 2);
     case 'G': return rgb(150 + d, 206 + d, 96 + d / 2);

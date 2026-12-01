@@ -10,8 +10,23 @@
 
 static uint32_t s_rng = 0x5EED1u;
 
+/* swd-: id's place in the iron pickaxe's enchanted range (item.h's
+ * ITEM_IRON_ENCH .. ITEM_IRON_ENCH_END), -1 if it is not in it. Every
+ * mapping to and from that range is in this file. */
+static int iron(int id)
+{
+    return id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END ? id - ITEM_IRON_ENCH : -1;
+}
+
+bool ench_can(int id)
+{
+    return tool_variant(id) >= 0 || id == ITEM_IRON_PICKAXE; /* swd-: the iron pickaxe too */
+}
+
 int ench_kind(int id)
 {
+    if (iron(id) >= 0) /* swd- */
+        return id == ITEM_IRON_SILK ? ENCH_SILK_TOUCH : 1 + iron(id) / ENCH_LEVEL_MAX;
     if (id >= ITEM_SILK && id < ITEM_SILK_END) /* Silk Touch's own range, past every item */
         return ENCH_SILK_TOUCH;
     if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
@@ -21,6 +36,8 @@ int ench_kind(int id)
 
 int ench_level(int id)
 {
+    if (iron(id) >= 0) /* swd- */
+        return id == ITEM_IRON_SILK ? 1 : 1 + iron(id) % ENCH_LEVEL_MAX;
     if (id >= ITEM_SILK && id < ITEM_SILK_END)
         return 1;
     if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
@@ -30,6 +47,8 @@ int ench_level(int id)
 
 int ench_strip(int id)
 {
+    if (iron(id) >= 0) /* swd- */
+        return ITEM_IRON_PICKAXE;
     if (id >= ITEM_SILK && id < ITEM_SILK_END)
         return tool_from_variant(id - ITEM_SILK);
     if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
@@ -57,8 +76,11 @@ int ench_apply(int id, int kind, int level)
 {
     int v = tool_variant(id);
 
-    if (v < 0 || !ench_allowed(id, kind) || level < 1 || level > ENCH_LEVEL_MAX)
+    if (!ench_can(id) || !ench_allowed(id, kind) || level < 1 || level > ENCH_LEVEL_MAX)
         return BLOCK_AIR;
+    if (id == ITEM_IRON_PICKAXE) /* swd-: its own range */
+        return kind == ENCH_SILK_TOUCH ? (level == 1 ? ITEM_IRON_SILK : BLOCK_AIR)
+                                       : ITEM_IRON_ENCH + (kind - 1) * ENCH_LEVEL_MAX + level - 1;
     if (kind == ENCH_SILK_TOUCH)
         return level == 1 ? ITEM_SILK + v : BLOCK_AIR;
     return ITEM_ENCH + ((kind - 1) * ENCH_LEVEL_MAX + level - 1) * ENCH_VARIANTS + v;
@@ -97,7 +119,7 @@ int ench_offers(int id, int x, int y, int z, int xp_level, EnchOffer out[ENCH_OF
 
     for (k = 0; k < ENCH_OFFERS; k++)
         out[k].kind = out[k].level = out[k].cost = 0;
-    if (tool_variant(id) < 0)
+    if (!ench_can(id))
         return 0; /* not a tool, a fishing rod, or enchanted already */
     if (!ench_allowed(id, ENCH_EFFICIENCY) && !ench_allowed(id, ENCH_UNBREAKING))
         return 0;

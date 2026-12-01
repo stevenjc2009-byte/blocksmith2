@@ -24,7 +24,7 @@
  * tool_speed() goes up by half the plain tool's), lasts longer
  * (TOOL_UP_USES()) and hits a creature one harder. */
 
-enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
+enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE, TOOL_SWORD };
 
 #define TOOL_WOOD_USES 59   /* as in Minecraft */
 #define TOOL_STONE_USES 131
@@ -34,6 +34,12 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 #define TOOL_IRON_SPEED 6
 #define TOOL_LEVEL_MAX 2 /* row 6-07: upgraded twice at most */
 #define TOOL_ROD_USES 64 /* sto-: a fishing rod (fish.h), a tool of no kind */
+/* swd- group: the wood and stone swords, TOOL_WOOD_USES and TOOL_STONE_USES
+ * uses as Minecraft's, made of two planks or cobblestone on a stick
+ * (recipe.c). A sword digs nothing faster but a cobweb (tool_sword_web()),
+ * and hits a creature harder (creature_damage()). Not upgraded, not
+ * enchanted (tool_variant() is -1 for one). */
+#define TOOL_SWORD_WEB_TIME 0.4f /* seconds a sword takes a cobweb in, as Minecraft's (20 s by hand) */
 /* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
  * tool's: +45% a level (wood 59, 85, 112; stone 131, 189, 248), all under
  * 256, a slot's count byte in world.dat. */
@@ -42,7 +48,8 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 /* Is id one of the tools (item.h)? */
 bool tool_is(int id);
 
-/* What kind of tool id is: TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL or TOOL_HOE;
+/* What kind of tool id is: TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE or
+ * TOOL_SWORD (swd-);
  * TOOL_NONE for anything that is not a tool (a block, an apple, air). */
 int tool_kind(int id);
 
@@ -101,5 +108,10 @@ int tool_tier_needed(int block);
  * item_drop_of())? Always, unless block needs a pickaxe (tool_needed())
  * and id is not one, or not a good enough one (tool_tier_needed()). */
 bool tool_harvests(int block, int id);
+
+/* swd-: is block a cobweb and id a sword? Then it breaks in
+ * TOOL_SWORD_WEB_TIME and drops a string (ITEM_STRING), as Minecraft's;
+ * with anything else it is slow and drops nothing. */
+bool tool_sword_web(int block, int id);
 
 #endif

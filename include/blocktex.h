@@ -308,6 +308,8 @@ enum {
     TILE_PAPER,
     TILE_BOOK,
     TILE_IRON_NUGGET,
+    TILE_WOOD_SWORD, /* swd- group: drawn with the other tools (blocktex_items.c) */
+    TILE_STONE_SWORD,
     TILE_ITM_END
 };
 

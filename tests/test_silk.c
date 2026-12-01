@@ -176,7 +176,7 @@ static void drops(void)
         CHECK_EQ_INT(dropped_one(k_leaves[i], SSHOVEL), k_leaves[i]);
         CHECK_EQ_INT(dropped_one(k_leaves[i], ITEM_STONE_AXE), BLOCK_AIR); /* without it: nothing */
     }
-    /* Diamond ore: the iron pickaxe has no Silk Touch id (it is not one of the eight base tools), a
+    /* Diamond ore: a plain iron pickaxe gives a diamond (swd-: a Silk Touch one the ore, test_swd.c), a
      * stone one cannot take it. */
     CHECK_EQ_INT(dropped_one(BLOCK_DIAMOND_ORE, ITEM_IRON_PICKAXE), ITEM_DIAMOND);
     CHECK_EQ_INT(dropped_one(BLOCK_DIAMOND_ORE, SPICK), BLOCK_AIR);

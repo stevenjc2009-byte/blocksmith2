@@ -41,14 +41,16 @@ static const Recipe RECIPES[] = {
     { 1, 3, { CO, ST, ST }, ITEM_STONE_SHOVEL, TOOL_STONE_USES },
     /* Row 5-09: the special blocks, after the rest so no index moves. */
     { 2, 2, { PL, PL, PL, PL }, BLOCK_CRAFTING_TABLE, 1 },
-    /* sto-: two wheat, one over the other, twist into two string (this
-     * world has no spiders; itm-: a cobweb's string needs a sword, and
-     * there is none yet); a rod, sticks up a slant with string down the
+    /* swd- group: the swords, two planks or cobblestone over a stick, as
+     * Minecraft's, where sto-'s two wheat to two string was (string now
+     * comes from a cobweb a sword breaks, or fishing). sto-: a rod, sticks
+     * up a slant with string down the
      * side; a barrel, planks with a wooden slab top and bottom (itm-:
      * Minecraft's); an enchanting table, a book on two diamonds and four
      * obsidian (fxi-, itm-: Minecraft's). After the crafting table, so
      * its index and every one counted from the end stay put. */
-    { 1, 2, { WH, WH }, ITEM_STRING, 2 },
+    { 1, 3, { PL, PL, ST }, ITEM_WOOD_SWORD, TOOL_WOOD_USES },
+    { 1, 3, { CO, CO, ST }, ITEM_STONE_SWORD, TOOL_STONE_USES },
     { 3, 3, { NO, NO, ST, NO, ST, SR, ST, NO, SR }, ITEM_FISHING_ROD, TOOL_ROD_USES },
     { 3, 3, { PL, BLOCK_OAK_SLAB, PL, PL, NO, PL, PL, BLOCK_OAK_SLAB, PL }, BLOCK_BARREL, 1 },
     { 3, 3, { NO, ITEM_BOOK, NO, DI, OB, DI, OB, OB, OB }, BLOCK_ENCHANT_TABLE, 1 }, /* fxi- */

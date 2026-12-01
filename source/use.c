@@ -46,6 +46,8 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
     achieve_broke(achieve_live(), block); /* row 7-07: survival worlds only (achieve.h) */
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
+    if (tool_sword_web(block, tool)) /* swd-: a cobweb's string */
+        drop = ITEM_STRING;
     if (tool_harvests(block, tool))
         made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, n);
     if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */

@@ -97,6 +97,10 @@ enum {
 #define CREATURE_HAND_DAMAGE 2     /* a hit with a hand, a block or an item: 5 kill a pig */
 #define CREATURE_WOOD_DAMAGE 3     /* with a wood tool: 4 */
 #define CREATURE_STONE_DAMAGE 4    /* with a stone tool: 3 */
+/* swd- group: Minecraft Java's sword attack damage, in the same points as
+ * the healths above (Minecraft's own: a pig's 10), so as it is. */
+#define CREATURE_WOOD_SWORD_DAMAGE 4  /* a wood sword: 3 kill a pig */
+#define CREATURE_STONE_SWORD_DAMAGE 5 /* a stone one: 2 */
 #define CREATURE_HURT_TIME 0.5f    /* seconds it flashes red and takes no hit */
 #define CREATURE_KNOCK_SPEED 5.0f  /* blocks a second it is knocked back */
 #define CREATURE_KNOCK_UP 4.0f     /* and up */

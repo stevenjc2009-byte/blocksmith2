@@ -91,10 +91,10 @@ static void page_list(void)
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
      * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
-    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 3 - 2 - 1 + 7 + 1 + 1); /* bed fix: the bed's white wool and the charcoal make black wool too; bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
+    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 + 7 + 1 + 1); /* swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal make black wool too; bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
-    CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_DOOR); /* sto-: the barrel's before it */
-    CHECK_EQ_INT(list[CRAFT_LIST_MAX + 1]->out, BLOCK_BED);
+    CHECK_EQ_INT(list[CRAFT_LIST_MAX + 2]->out, BLOCK_DOOR); /* sto-: the barrel's before it; swd-: and the two swords' */
+    CHECK_EQ_INT(list[CRAFT_LIST_MAX + 3]->out, BLOCK_BED);
     CHECK_EQ_INT(list[n - 10]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
     CHECK_EQ_INT(list[n - 3]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
     CHECK_EQ_INT(list[n - 2]->out, BLOCK_BOOKSHELF); /* blk-: its own last */
@@ -132,26 +132,30 @@ static void page_press(void)
     CHECK_EQ_INT(c.page, 1);
     CHECK_EQ_INT(c.list, 1);
     CHECK_EQ_INT(craft_list_page(&c, recipe_count()), 1);
-    /* blk-: the bookshelf and black wool on a third page; an empty slot
-     * there makes nothing, and BACK then MORE come round to the second again. */
+    /* blk-: the bookshelf and black wool on a third page (swd-: after two
+     * shaped blocks); an empty slot there makes nothing, and BACK then MORE
+     * come round to the second again. */
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
     CHECK_EQ_INT(c.page, 2);
     hb0 = hb;
     bag0 = bag;
-    craft_list_press(&c, &hb, &bag, lx(2), ly(2));
+    craft_list_press(&c, &hb, &bag, lx(4), ly(4));
     CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
     CHECK_EQ_INT(c.page, 1);
-    /* Its second slot (sto-: the door's first): the bed, from the three wool and three planks. */
-    craft_list_press(&c, &hb, &bag, lx(1), ly(1));
+    /* Its fourth slot (sto-: the door's first; swd-: the torch's and ladder's
+     * before, pushed over by the swords): the bed, from the three wool and three planks. */
+    craft_list_press(&c, &hb, &bag, lx(3), ly(3));
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_BED), 1);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_WOOL_WHITE), 0);
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 61);
     /* The bed made, the door, the hoes, the rail, the minecart, the boat,
      * the sign, shp-'s 7 shaped blocks and blk-'s bookshelf fill page 2:
-     * two pages, the third gone. */
+     * two pages, the third gone (swd-: with no sand or charcoal, the swords' two). */
     CHECK_EQ_INT(c.page, 1);
+    bag.block[2] = bag.block[5] = BLOCK_AIR;
+    bag.count[2] = bag.count[5] = 0;
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL), 2 * CRAFT_LIST_MAX);
     bag.block[3] = BLOCK_AIR; /* row 6-03: and no cobblestone, so no stone hoe either */
     bag.count[3] = 0;
@@ -255,26 +259,32 @@ static void page_draw(void)
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("MORE"), 1);
     CHECK_EQ_INT(slot_is(0, recipe_at(0)->out, recipe_at(0)->n), 1);
-    CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_LADDER, 3), 1); /* sto-: the barrel's before it; no string, rod or enchanting table */
+    CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_FURNACE, 1), 1); /* sto-: the barrel's before it; no rod or enchanting table */
+    CHECK_EQ_INT(slot_is(10, ITEM_WOOD_SWORD, TOOL_WOOD_USES), 1); /* swd-: the swords after the table */
+    CHECK_EQ_INT(slot_is(11, ITEM_STONE_SWORD, TOOL_STONE_USES), 1);
     c.page = 2; /* blk-: the bookshelf and black wool on a third page */
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("BACK"), 1);
-    CHECK_EQ_INT(slot_is(0, BLOCK_BOOKSHELF, 1), 1);
-    CHECK_EQ_INT(slot_is(1, BLOCK_WOOL_BLACK, 1), 1);
-    CHECK_EQ_INT(slot_is(2, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(2, BLOCK_BOOKSHELF, 1), 1); /* swd-: two shaped blocks before them */
+    CHECK_EQ_INT(slot_is(3, BLOCK_WOOL_BLACK, 1), 1);
+    CHECK_EQ_INT(slot_is(4, BLOCK_AIR, 0), 1);
     c.page = 1;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("MORE"), 1);
-    CHECK_EQ_INT(slot_is(0, BLOCK_DOOR, 3), 1); /* sto-: pushed over by the barrel */
-    CHECK_EQ_INT(slot_is(1, BLOCK_BED, 1), 1);
-    CHECK_EQ_INT(slot_is(2, ITEM_WOOD_HOE, TOOL_WOOD_USES), 1); /* row 6-03 */
-    CHECK_EQ_INT(slot_is(4, BLOCK_RAIL, 16), 1); /* row 6-06 */
-    CHECK_EQ_INT(slot_is(5, ITEM_MINECART, 1), 1);
-    CHECK_EQ_INT(slot_is(6, ITEM_BOAT, 1), 1);
-    CHECK_EQ_INT(slot_is(7, BLOCK_SIGN, 3), 1); /* row 7-10 */
-    CHECK_EQ_INT(slot_is(8, BLOCK_OAK_STAIRS, 4), 1); /* shp-: the shaped blocks' after */
+    CHECK_EQ_INT(slot_is(0, BLOCK_TORCH, 4), 1); /* swd-: pushed over by the two swords */
+    CHECK_EQ_INT(slot_is(1, BLOCK_LADDER, 3), 1);
+    CHECK_EQ_INT(slot_is(2, BLOCK_DOOR, 3), 1); /* sto-: pushed over by the barrel */
+    CHECK_EQ_INT(slot_is(3, BLOCK_BED, 1), 1);
+    CHECK_EQ_INT(slot_is(4, ITEM_WOOD_HOE, TOOL_WOOD_USES), 1); /* row 6-03 */
+    CHECK_EQ_INT(slot_is(6, BLOCK_RAIL, 16), 1); /* row 6-06 */
+    CHECK_EQ_INT(slot_is(7, ITEM_MINECART, 1), 1);
+    CHECK_EQ_INT(slot_is(8, ITEM_BOAT, 1), 1);
+    CHECK_EQ_INT(slot_is(9, BLOCK_SIGN, 3), 1); /* row 7-10 */
+    CHECK_EQ_INT(slot_is(10, BLOCK_OAK_STAIRS, 4), 1); /* shp-: the shaped blocks' after */
     bag.count[6] = 0; /* no wool, no bed or black wool: blk-'s bookshelf comes back to page 2's last slot, the last page */
     bag.block[6] = BLOCK_AIR;
+    bag.count[2] = bag.count[5] = 0; /* swd-: and no sand or charcoal (no sandstone, torch), for the swords' two */
+    bag.block[2] = bag.block[5] = BLOCK_AIR;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_BOOKSHELF, 1), 1);
     CHECK_EQ_INT(page_button_is("BACK"), 1);

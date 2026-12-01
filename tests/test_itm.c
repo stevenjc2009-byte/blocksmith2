@@ -22,7 +22,7 @@
  * paper and a leather (shapeless), the bookshelf and enchanting table from
  * books, nuggets from and to an ingot, the lantern from nuggets, the barrel
  * from slabs. The cobweb is not solid, drawn as crossed quads, slow to
- * break and drops nothing (this world has no swords). */
+ * break and drops nothing (swd-: but string to a sword, test_swd.c). */
 
 static Creatures s_cs;
 static Dropped s_d;
@@ -35,7 +35,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_COBWEB, BLOCK_SUGAR_CANE + 1);
     CHECK_EQ_INT(BLOCK_COUNT, BLOCK_COBWEB + 1);
     CHECK_EQ_INT(ITEM_LEATHER, ITEM_SILK_END); /* after Silk Touch's tools: no saved id moves */
-    CHECK_EQ_INT(ITEM_IRON_NUGGET, ITEM_END - 1);
+    CHECK_EQ_INT(ITEM_WOOD_SWORD, ITEM_IRON_NUGGET + 1); /* swd-: the swords after it, test_swd.c */
     /* The tiles: row 13's free columns, clear of the sun's block (206, 207, 222, 223). */
     CHECK_EQ_INT(TILE_ITM_FIRST, 13 * BLOCKTEX_PER_ROW);
     CHECK_EQ_INT(TILE_ITM_END <= 13 * BLOCKTEX_PER_ROW + 14, 1);
@@ -58,7 +58,7 @@ static void check_blocks(void)
     }
     CHECK_EQ_INT(mesh_block(s_v, 0, 0, 0, BLOCK_COBWEB), MESH_PLANT_VERTS); /* crossed quads */
     CHECK_EQ_INT(mesh_block(s_v, 0, 0, 0, BLOCK_SUGAR_CANE), MESH_PLANT_VERTS);
-    /* Breaking: cane at once, a cobweb slowly by hand or any tool here. */
+    /* Breaking: cane at once, a cobweb slowly by hand or any tool but a sword (swd-). */
     CHECK_NEAR(mine_time(BLOCK_SUGAR_CANE), 0.0f, 0.0001f);
     CHECK_NEAR(mine_time(BLOCK_COBWEB), 20.0f, 0.0001f);
     CHECK_NEAR(mine_time_with(BLOCK_COBWEB, ITEM_IRON_PICKAXE), 20.0f, 0.0001f);
@@ -293,10 +293,10 @@ static void check_recipes(void)
         b[1] = b[7] = ITEM_STICK;
         CHECK_EQ_INT(makes(b, &n), BLOCK_AIR);
     }
-    /* Kept, with no sword to get string from a cobweb: two wheat, two string. */
+    /* swd-: gone, now a sword gets string from a cobweb: two wheat make nothing. */
     grid(g, BLOCK_AIR, -1, 0);
     g[1] = g[4] = ITEM_WHEAT;
-    CHECK_EQ_INT(makes(g, &n), ITEM_STRING);
+    CHECK_EQ_INT(makes(g, &n), BLOCK_AIR);
     /* The new recipes at the blk- group's end: 31 then, 35 now. */
     CHECK_EQ_INT(recipe_blk_count(), 35);
     CHECK_EQ_INT(recipe_blk_at(34) != NULL && recipe_blk_at(34)->out == ITEM_IRON_INGOT, 1);

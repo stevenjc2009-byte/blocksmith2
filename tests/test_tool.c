@@ -30,11 +30,13 @@ static void test_table(void)
     for (id = -1; id <= ITEM_END; id++) { /* overnight 11-30: ids, the items from 256 */
         int iron = id == ITEM_IRON_PICKAXE; /* cav- group */
         int is = (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
-                 id == ITEM_STONE_HOE || iron; /* row 6-03: the hoes */
-        int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
+                 id == ITEM_STONE_HOE || iron || id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD; /* row 6-03: the hoes; swd-: the swords */
+        int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE ||
+                    id == ITEM_STONE_SWORD;
 
-        if ((id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END) || (id >= ITEM_SILK && id < ITEM_SILK_END))
-            continue; /* row 6-07's upgrades: test_upgrade.c; sto-'s rod to enchanted tools */
+        if ((id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END) || (id >= ITEM_SILK && id < ITEM_SILK_END) ||
+            (id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END))
+            continue; /* row 6-07's upgrades: test_upgrade.c; sto-'s rod to enchanted tools; swd-: test_swd.c */
 
         CHECK_EQ_INT(tool_is(id), is);
         CHECK_EQ_INT(tool_uses(id), !is ? 0 : iron ? 250 : stone ? 131 : 59);

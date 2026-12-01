@@ -17,7 +17,8 @@ static const int BASES[ITEM_TOOL_BASES] = {
 static bool plain(int id)
 {
     return (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
-           id == ITEM_STONE_HOE; /* row 6-03 */
+           id == ITEM_STONE_HOE || /* row 6-03 */
+           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD; /* swd- */
 }
 
 bool tool_is(int id)
@@ -87,6 +88,9 @@ int tool_kind(int id)
     case ITEM_WOOD_HOE: /* row 6-03 */
     case ITEM_STONE_HOE:
         return TOOL_HOE;
+    case ITEM_WOOD_SWORD: /* swd- */
+    case ITEM_STONE_SWORD:
+        return TOOL_SWORD;
     default:
         return TOOL_NONE;
     }
@@ -96,12 +100,13 @@ int tool_kind(int id)
 static bool stone(int id)
 {
     id = tool_base(id);
-    return (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
+    return (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE ||
+           id == ITEM_STONE_SWORD; /* swd- */
 }
 
 bool tool_wooden(int id)
 {
-    return tool_is(id) && !stone(id) && id != ITEM_IRON_PICKAXE; /* cav- group: iron does not burn */
+    return tool_is(id) && !stone(id) && tool_base(id) != ITEM_IRON_PICKAXE; /* cav- group: iron does not burn (swd-: enchanted either) */
 }
 
 int tool_speed(int id)
@@ -110,8 +115,8 @@ int tool_speed(int id)
 
     if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod digs as a hand */
         return 1;
-    if (id == ITEM_IRON_PICKAXE) /* cav- group */
-        return TOOL_IRON_SPEED;
+    if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
+        return TOOL_IRON_SPEED + ench_speed(id);
     base = stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
     return base * (2 + tool_level(id)) / 2 + ench_speed(id); /* sto-: Efficiency */
 }
@@ -122,7 +127,7 @@ int tool_uses(int id)
         return 0;
     if (id == ITEM_FISHING_ROD) /* sto- */
         return TOOL_ROD_USES;
-    if (id == ITEM_IRON_PICKAXE) /* cav- group */
+    if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
         return TOOL_IRON_USES;
     return TOOL_UP_USES(stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES, tool_level(id));
 }
@@ -204,7 +209,7 @@ int tool_tier(int id)
 {
     if (tool_kind(id) != TOOL_PICKAXE)
         return 0;
-    if (id == ITEM_IRON_PICKAXE)
+    if (tool_base(id) == ITEM_IRON_PICKAXE) /* swd-: enchanted too */
         return 3;
     return stone(id) ? 2 : 1;
 }
@@ -221,4 +226,9 @@ int tool_tier_needed(int block)
 bool tool_harvests(int block, int id)
 {
     return !tool_needed(block) || tool_tier(id) >= tool_tier_needed(block);
+}
+
+bool tool_sword_web(int block, int id)
+{
+    return block == BLOCK_COBWEB && tool_kind(id) == TOOL_SWORD;
 }

@@ -28,7 +28,7 @@ static uint32_t stick(int x, int y)
 
 /* The tools (row 5-08): which part of a tool's picture texel (x, y) is. */
 enum { PART_NONE, PART_HANDLE, PART_HEAD };
-enum { PICKAXE, AXE, SHOVEL, HOE };
+enum { PICKAXE, AXE, SHOVEL, HOE, SWORD };
 
 static int part(int kind, int x, int y)
 {
@@ -54,6 +54,15 @@ static int part(int kind, int x, int y)
         if (v >= 0.6f && v <= 1.8f && u >= 3.2f && u <= 4.8f)
             return PART_HEAD;
         top = 8;
+        break;
+    case SWORD: /* swd-: a short grip, a cross guard, a long blade to a point */
+        if (along >= -5 && along <= -4 && across >= -3 && across <= 3)
+            return PART_HANDLE; /* the guard, wood as the grip */
+        if (along >= -3 && along <= 10 && across >= -1 && across <= 1)
+            return PART_HEAD;
+        if (along == 11 && across == 0)
+            return PART_HEAD;
+        top = -6;
         break;
     case HOE: /* row 6-03: a flat blade at the handle's end, out to the upper left only */
         if (u >= 4.0f && u <= 5.5f && v >= -4.8f && v <= 0.6f)
@@ -134,6 +143,8 @@ uint32_t blocktex_item_texel(int tile, int x, int y)
     case TILE_WOOD_HOE:      return tool(HOE, false, x, y); /* row 6-03 */
     case TILE_STONE_HOE:     return tool(HOE, true, x, y);
     case TILE_IRON_PICKAXE:  return tool(PICKAXE, 2, x, y); /* cav- group */
+    case TILE_WOOD_SWORD:    return tool(SWORD, false, x, y); /* swd- */
+    case TILE_STONE_SWORD:   return tool(SWORD, true, x, y);
     default:                 return rgb(255, 0, 255);
     }
 }

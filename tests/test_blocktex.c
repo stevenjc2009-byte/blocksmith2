@@ -244,11 +244,12 @@ void test_blocktex(void)
 
     /* An unused tile is the magenta and black check. bkt- group: the
      * buckets took 203..205, so TILE_COUNT is the sky's 206; itm- took
-     * 208..213, so 214 is the first tile left unused. */
+     * 208..213 and swd-'s swords 214 and 215, so 216 is the first tile
+     * left unused. */
     CHECK_EQ_INT(TILE_COUNT, 206);
-    CHECK_EQ_INT(TILE_ITM_END, 214);
-    CHECK_EQ_INT((int)texel(214, 0, 0), (int)0xFF00FFFFu);
-    CHECK_EQ_INT((int)texel(214, 8, 0), (int)0x000000FFu);
+    CHECK_EQ_INT(TILE_ITM_END, 216);
+    CHECK_EQ_INT((int)texel(216, 0, 0), (int)0xFF00FFFFu);
+    CHECK_EQ_INT((int)texel(216, 8, 0), (int)0x000000FFu);
 
     /* Tile 0 is the top-left of the picture: u 0..0.0625, v 0.9375..1
      * (row 5-09: 16 tiles a row). */

@@ -17,7 +17,7 @@ int enchant_ui_slot(int cell)
 
 bool enchant_ui_slot_ok(int id)
 {
-    return id == BLOCK_AIR || tool_variant(id) >= 0;
+    return id == BLOCK_AIR || ench_can(id); /* swd-: the iron pickaxe too */
 }
 
 static int offer_y(int k)

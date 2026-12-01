@@ -48,7 +48,7 @@ uint32_t blocktex_mossy_cobble_texel(int x, int y);
 uint32_t blocktex_tree_texel(int tile, int x, int y); /* TILE_BIRCH_LOG_SIDE .. TILE_APPLE */
 
 /* The items' icons from row 5-06 on, in source/blocktex_items.c. */
-uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_STONE_SHOVEL, TILE_CHARCOAL, the hoes */
+uint32_t blocktex_item_texel(int tile, int x, int y); /* TILE_STICK .. TILE_STONE_SHOVEL, TILE_CHARCOAL, the hoes, the swords (swd-) */
 /* Row 5-09's special blocks, in source/blocktex_boxes.c. */
 uint32_t blocktex_box_texel(int tile, int x, int y); /* TILE_TABLE_TOP .. TILE_FURNACE_FRONT */
 /* Row 5-10's blocks, in source/blocktex_house.c. */

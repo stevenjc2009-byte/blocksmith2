@@ -25,6 +25,8 @@ int creature_damage(int id)
 {
     if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod hits as a hand */
         return CREATURE_HAND_DAMAGE;
+    if (tool_kind(id) == TOOL_SWORD) /* swd-: not upgraded or enchanted */
+        return id == ITEM_STONE_SWORD ? CREATURE_STONE_SWORD_DAMAGE : CREATURE_WOOD_SWORD_DAMAGE;
     /* Stone or wood by the plain tool, one harder a level (row 6-07), and
      * Sharpness's (sto-, enchant.h). */
     return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) +
