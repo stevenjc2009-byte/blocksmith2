@@ -103,6 +103,7 @@ void test_mapstore(void);
 void test_mapcolor(void);
 void test_maptab(void);
 void test_compass(void);
+void test_maptouch(void);     /* row 9-11: touch the map to place and break blocks */
 void test_save_map(void);
 void test_stats(void);
 void test_stats_hooks(void);

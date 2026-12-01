@@ -114,6 +114,7 @@ int main(void)
     test_mapcolor();
     test_maptab();
     test_compass();
+    test_maptouch();
     test_save_map();
     test_stats();
     test_stats_hooks();

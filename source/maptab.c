@@ -10,6 +10,10 @@ void maptab_init(MapTab *m)
     m->yaw = 0.0f;
     m->y = 0.0f;
     mapstore_init(&m->store);
+    m->build = m->brk = m->touching = m->hover = false;
+    m->reach = 0.0f;
+    m->last_x = m->last_z = m->hover_x = m->hover_z = 0;
+    m->qn = 0;
 }
 
 void maptab_start(MapTab *m, World *w)

@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "camera.h"
 #include "player.h"
 #include "raycast.h"
 #include "world.h"
@@ -30,6 +31,12 @@ bool place_hits_player(const Player *p, int x, int y, int z);
  * player: it does not stop them; so does a rail (row 6-06), put down as it
  * comes (rail_lay() then shapes it). */
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z);
+
+/* Row 9-11, hand_place()'s rule moved here: put b down against the hit's
+ * face as L does: a shaped block by shape_place(), any other by
+ * place_block() turned to face cam's way, a rail then joined to the rails
+ * round it (rail_lay()). True, with the cell in *x, *y, *z, if it went in. */
+bool place_hit(World *w, const Player *p, const Camera *cam, const RayHit *hit, int b, int *x, int *y, int *z);
 
 /* fxs-: is the whole top of block (x, y, z) there, for a rail, a plant, a
  * door or a bed to stand on, as in Minecraft? A solid block that is not

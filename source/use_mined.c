@@ -1,0 +1,18 @@
+#include "use.h"
+
+#include "sign.h"
+
+int use_mined(Dropped *d, World *w, const GameRules *r, Survival *s, Hotbar *hb, const HandBroke *br,
+              int tool)
+{
+    int n = use_broke_cell(d, r, w->seed, br->x, br->y, br->z, br->block, br->state, br->above,
+                           tool); /* fxs-: a double slab */
+
+    use_broke_xp(s, r, br->block, tool); /* fxi-: ores give experience */
+    use_hung(d, r, br->x, br->y, br->z, br->hung); /* row 5-10 */
+    use_stalk(d, r, br->x, br->y + 2, br->z, br->above_n - 1); /* itm-: cane */
+    use_chest_broke(d, &w->boxes, r, br->x, br->y, br->z, br->block); /* row 5-09: what it held drops */
+    sign_broke(&w->signs, br->x, br->y, br->z, br->block); /* row 7-10: its words go */
+    use_wore(hb, r, br->block);
+    return n;
+}

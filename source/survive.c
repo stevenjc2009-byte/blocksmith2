@@ -84,15 +84,7 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         return false;
     if (broke.block != BLOCK_AIR) /* row 6-04b */
         sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
-    use_broke_cell(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
-                   broke.state, broke.above, tool); /* fxs-: a double slab */
-    use_broke_xp(sp->survival, sp->rules, broke.block, tool); /* fxi-: ores give experience */
-    use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
-    use_stalk(&s_dropped, sp->rules, broke.x, broke.y + 2, broke.z, broke.above_n - 1); /* itm-: cane */
-    use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
-                    broke.block); /* row 5-09: what it held drops */
-    sign_broke(&sp->world->signs, broke.x, broke.y, broke.z, broke.block); /* row 7-10: its words go */
-    use_wore(sp->hotbar, sp->rules, broke.block);
+    use_mined(&s_dropped, sp->world, sp->rules, sp->survival, sp->hotbar, &broke, tool);
     return true;
 }
 
@@ -378,6 +370,12 @@ void survive_exit(void)
     if (s_animal_verts)
         linearFree(s_animal_verts);
     s_animal_verts = NULL;
+}
+
+Dropped *survive_drops(void)
+{
+    start();
+    return &s_dropped;
 }
 
 Creatures *survive_animals(void)

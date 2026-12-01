@@ -49,11 +49,30 @@ bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit)
     return raycast(w, cam->x, cam->y, cam->z, f[0], f[1], f[2], RAY_REACH, hit);
 }
 
+bool hand_broke_after(World *w, const HandBroke *br)
+{
+    int f, x = br->x, y = br->y, z = br->z;
+    float t;
+
+    start();
+    t = light_world_t(w, x, y, z); /* overnight 11-30: torch and sky */
+    particles_burst(&s_bits, x, y, z, br->block, block_emits_light(br->block) ? 1.0f : t);
+    if (br->above != BLOCK_AIR)
+        particles_burst(&s_bits, x, y + 1, z, br->above, block_emits_light(br->above) ? 1.0f : t);
+    for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell (dye-: and cocoa pods) */
+        bool pod = (br->hung >> WORLD_HUNG_COCOA >> f) & 1;
+
+        if (br->hung & ((1 | 1 << WORLD_HUNG_COCOA) << f))
+            particles_burst(&s_bits, x + block_face_dx(f), y, z + block_face_dz(f),
+                            pod ? block_cocoa_facing(f) : block_ladder_facing(f), t);
+    }
+    s_lit_age = HAND_LIGHT_REFRESH;
+    return meshes_rebuild_around(w, x, y, z);
+}
+
 bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 {
     RayHit hit;
-    int b, above, above_n, hung, f;
-    float t;
 
     start();
     broke->block = BLOCK_AIR;
@@ -62,39 +81,9 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->hung = 0;
     broke->state = 0;
     held_swing(&s_held);
-    if (!hand_looked_at(w, cam, &hit))
+    if (!hand_looked_at(w, cam, &hit) || !break_cell(w, hit.x, hit.y, hit.z, broke))
         return true;
-    b = world_get(w, hit.x, hit.y, hit.z);
-    above = world_get(w, hit.x, hit.y + 1, hit.z);
-    above_n = above == BLOCK_SUGAR_CANE ? cane_stalk(w, hit.x, hit.y + 1, hit.z) : 1; /* itm- */
-    hung = world_hung(w, hit.x, hit.y, hit.z);
-    broke->state = world_shape_state(w, hit.x, hit.y, hit.z); /* fxs- */
-    if (!world_break(w, hit.x, hit.y, hit.z))
-        return true;
-    broke->block = b;
-    broke->x = hit.x;
-    broke->y = hit.y;
-    broke->z = hit.z;
-    t = light_world_t(w, hit.x, hit.y, hit.z); /* overnight 11-30: torch and sky */
-    particles_burst(&s_bits, hit.x, hit.y, hit.z, b, block_emits_light(b) ? 1.0f : t);
-    if ((above == BLOCK_TORCH || above == BLOCK_LANTERN || block_is_plant(above) || block_is_rail(above) || /* rails: row 6-06 */
-         (block_is_door(above) && !block_door_upper(above))) &&
-        world_get(w, hit.x, hit.y + 1, hit.z) != above) { /* a door stood on it: row 5-10 */
-        particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, block_emits_light(above) ? 1.0f : t);
-        broke->above = above;
-        broke->above_n = above_n;
-    }
-    for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell (dye-: and cocoa pods) */
-        int lx = hit.x + block_face_dx(f), lz = hit.z + block_face_dz(f);
-        bool pod = (hung >> WORLD_HUNG_COCOA >> f) & 1;
-
-        if ((hung & ((1 | 1 << WORLD_HUNG_COCOA) << f)) && world_get(w, lx, hit.y, lz) == BLOCK_AIR) {
-            particles_burst(&s_bits, lx, hit.y, lz, pod ? block_cocoa_facing(f) : block_ladder_facing(f), t);
-            broke->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA) << f);
-        }
-    }
-    s_lit_age = HAND_LIGHT_REFRESH;
-    return meshes_rebuild_around(w, hit.x, hit.y, hit.z);
+    return hand_broke_after(w, broke);
 }
 
 void hand_splash(const World *w, float x, float y, float z)
@@ -111,6 +100,13 @@ void hand_dig(void)
         held_swing(&s_held);
 }
 
+bool hand_placed_after(World *w, int x, int y, int z)
+{
+    start();
+    s_lit_age = HAND_LIGHT_REFRESH;
+    return meshes_rebuild_around(w, x, y, z);
+}
+
 bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed, int at[3])
 {
     RayHit hit;
@@ -119,18 +115,13 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
     start();
     held_swing(&s_held);
     *placed = false;
-    if (!hand_looked_at(w, cam, &hit) ||
-        !(shape_kind(b) != SHAPE_NONE ? shape_place(w, player, cam, &hit, b, &x, &y, &z) /* shp- */
-                                      : place_block(w, player, &hit, block_turned(b, cam->yaw), &x, &y, &z)))
+    if (!hand_looked_at(w, cam, &hit) || !place_hit(w, player, cam, &hit, b, &x, &y, &z))
         return true; /* row 5-09: a chest faces the player */
-    if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
-        rail_lay(w, x, y, z, cam->yaw);
     *placed = true;
     at[0] = x;
     at[1] = y;
     at[2] = z;
-    s_lit_age = HAND_LIGHT_REFRESH;
-    return meshes_rebuild_around(w, x, y, z);
+    return hand_placed_after(w, x, y, z);
 }
 
 bool hand_door(World *w, const Player *player, int x, int y, int z)

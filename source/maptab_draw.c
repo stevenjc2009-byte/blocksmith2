@@ -5,6 +5,7 @@
 #include "framebuffer.h"
 #include "mapcolor.h"
 #include "maptab.h"
+#include "maptouch.h"
 #include "settings.h"
 #include "world_coords.h"
 
@@ -109,4 +110,5 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
         for (u = -2; u <= 2; u++)
             if (maptab_arrow_pixel(u, v, m->yaw))
                 fb_put_bgr8(buf, w, h, MAP_ARROW_X + u, MAP_ARROW_Y + v, 255, 255, 255);
+    maptouch_draw_bgr8(buf, w, h, m);
 }

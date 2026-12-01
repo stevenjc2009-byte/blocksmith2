@@ -7,6 +7,7 @@
 #include "block.h"
 #include "cane.h"
 #include "item.h"
+#include "rail.h"
 #include "sapling.h"
 #include "shape.h"
 #include "shape_face.h"
@@ -152,5 +153,15 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false; /* fxs-: a rail or a plant on a whole top, as in Minecraft */
     }
     world_set(w, *x, *y, *z, b);
+    return true;
+}
+
+bool place_hit(World *w, const Player *p, const Camera *cam, const RayHit *hit, int b, int *x, int *y, int *z)
+{
+    if (!(shape_kind(b) != SHAPE_NONE ? shape_place(w, p, cam, hit, b, x, y, z) /* shp- */
+                                      : place_block(w, p, hit, block_turned(b, cam->yaw), x, y, z)))
+        return false;
+    if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
+        rail_lay(w, *x, *y, *z, cam->yaw);
     return true;
 }

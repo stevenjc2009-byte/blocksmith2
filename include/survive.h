@@ -9,9 +9,11 @@
 #include "chest.h"
 #include "craft.h"
 #include "creature.h"
+#include "dropped.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "mat4.h"
+#include "maptab.h"
 #include "player.h"
 #include "survival.h"
 #include "world.h"
@@ -69,6 +71,14 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp);
 
 /* Free the drops' and cracks' vertex memory. */
 void survive_exit(void);
+
+/* Row 9-11: make the edits queued by touches on the map (maptouch.h): the
+ * placed block's rebuild, the broken block's bits, drops and sound. A
+ * dead player's are dropped. False only if a rebuild ran out of memory. */
+bool survive_map_edits(const SurviveParts *sp, MapTab *m);
+
+/* The drops lying in the world (row 9-11: the map's breaks add to them). */
+Dropped *survive_drops(void);
 
 /* The world's animals (row 6-01), for loading and saving them
  * (savebg.h): read into before play starts, packed at each save. */

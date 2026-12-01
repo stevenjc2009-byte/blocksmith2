@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "bag.h"
+#include "break.h"
 #include "box.h"
 #include "chest.h"
 #include "craft.h"
@@ -40,6 +41,14 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
  * double stone slab: two stone slabs, not cobblestone). */
 int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
                    int state, int above, int tool);
+
+/* Everything R's break does after the world changed (survive.c's dig(),
+ * and the map's touch build, row 9-11): the drops (use_broke_cell()), the
+ * experience, the ladders, the cane, a chest's or furnace's contents, a
+ * sign's words and the tool's wear, in that order, for what break_cell()
+ * filled into *br, with tool in the hand. Returns use_broke_cell()'s count. */
+int use_mined(Dropped *d, World *w, const GameRules *r, Survival *s, Hotbar *hb, const HandBroke *br,
+              int tool);
 
 /* fxi-: R broke block with id in the hand: in a survival world an ore
  * whose drop that tool gets (tool_harvests()) gives its experience

@@ -46,11 +46,30 @@
 #define MAP_N_X (MAP_PANEL_X + MAP_PANEL_W / 2 - 5) /* the "N" mark (row 7-05), scale 2: x 155, y 68 */
 #define MAP_N_Y (MAP_VIEW_Y + 2)
 
+/* Row 9-11, touch the map to build (maptouch.h): BUILD and BREAK buttons in
+ * the map's bottom left corner, over the columns too far for any reach. */
+#define MAP_BUILD_X (MAP_VIEW_X + 2)
+#define MAP_BUILD_W 40
+#define MAP_BREAK_X (MAP_BUILD_X + MAP_BUILD_W + 4)
+#define MAP_BREAK_W 40
+#define MAP_BTN_H 14
+#define MAP_BTN_Y (MAP_VIEW_Y + MAP_ROWS * MAP_PX - MAP_BTN_H - 2)
+#define MAP_EDIT_MAX 160 /* edits queued between two frames: a full drag across */
+
 typedef struct {
     bool open;
     float x, z, yaw; /* where the player is and faces (maptab_follow()) */
     float y;         /* their feet's height (maptab_height()), for the coordinates (row 7-05) */
     MapStore store;  /* where they have been */
+    bool build;      /* row 9-11: touches edit the world instead of nothing */
+    bool brk;        /* ...and take blocks away rather than put them down */
+    float reach;     /* blocks the edits reach, for the circle (maptouch_reach()) */
+    bool touching;   /* a stylus is down in build mode, last at cell (last_x, last_z) */
+    int last_x, last_z;
+    bool hover;      /* the cell (hover_x, hover_z) is under the stylus */
+    int hover_x, hover_z;
+    int qn;          /* edits waiting for the game to make them: qx[i], qz[i] */
+    int qx[MAP_EDIT_MAX], qz[MAP_EDIT_MAX];
 } MapTab;
 
 /* Shut, nothing seen. */
