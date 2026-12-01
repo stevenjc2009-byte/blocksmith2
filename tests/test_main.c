@@ -143,6 +143,7 @@ int main(void)
     test_worldname();
     test_save_names();
     test_worldlist();
+    test_game_update();
     test_lidsave();
     test_save_backup();
     test_backup_more();

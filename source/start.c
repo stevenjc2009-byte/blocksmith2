@@ -8,6 +8,7 @@
 #include "seed.h"
 #include "start.h"
 #include "title.h"
+#include "update_screen.h"
 #include "worldlist.h"
 #include "worldname.h"
 
@@ -239,6 +240,11 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             hidTouchRead(&touch);
             tx = touch.px;
             ty = touch.py;
+        }
+        if ((down & KEY_SELECT) && screen != SCREEN_ASK) { /* row 7-14: the update screen */
+            if (update_screen_run(fps, paced, kept->fps))
+                return START_QUIT;
+            continue;
         }
         if (screen == SCREEN_LIST) {
             WorldListButton b = worldlist_button_at(tx, ty);

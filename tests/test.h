@@ -129,6 +129,8 @@ void test_saveui(void);
 void test_worldname(void);
 void test_save_names(void);
 void test_worldlist(void);
+void test_game_update(void);    /* row 7-14, test_update.c */
+void test_game_update_ui(void); /* test_update_ui.c, called by test_game_update() */
 void test_worldlist_draw(void); /* test_worldlist_draw.c, called by test_worldlist() */
 void test_worldlist_ask(void); /* test_worldlist_ask.c, called by test_worldlist_draw() */
 void test_lidsave(void);

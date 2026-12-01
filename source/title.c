@@ -10,6 +10,7 @@
 #include "terrain.h"
 #include "title.h"
 #include "title_view.h"
+#include "update_draw.h"
 #include "weather.h"
 #include "world_coords.h"
 
@@ -51,6 +52,7 @@ static void name(void)
     font_draw_bgr8(fb, fh, fw, x + TITLE_SHADOW, TITLE_NAME_Y + TITLE_SHADOW, TITLE_NAME,
                    TITLE_NAME_SCALE, 30, 30, 30);
     font_draw_bgr8(fb, fh, fw, x, TITLE_NAME_Y, TITLE_NAME, TITLE_NAME_SCALE, 255, 255, 255);
+    upd_hint_draw_bgr8(fb, fh, fw); /* row 7-14: the version, SELECT CHECK FOR UPDATE */
     GSPGPU_FlushDataCache(fb, size);
 }
 

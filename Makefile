@@ -86,8 +86,13 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/caves.c source/ores.c source/lava.c source/blocktex_ores.c \
 			source/blk.c source/blocktex_blk.c source/recipe_blk.c source/sapling.c source/mesh_blk.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
-			source/photo.c source/photo_draw.c source/photo_file.c
+			source/photo.c source/photo_draw.c source/photo_file.c \
+			source/update_ver.c source/update_json.c source/update.c source/update_draw.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
+
+# Row 7-14: the game's version, for the update check (update_ver.h).
+VERSION_DEFS	:=	-DVERSION_MAJOR=$(VERSION_MAJOR) -DVERSION_MINOR=$(VERSION_MINOR) \
+			-DVERSION_MICRO=$(VERSION_MICRO)
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -98,7 +103,7 @@ CFLAGS	:=	-g -Wall -O2 -mword-relocations \
 			-ffunction-sections \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -D__3DS__
+CFLAGS	+=	$(INCLUDE) -D__3DS__ $(VERSION_DEFS)
 
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions -std=gnu++11
 
@@ -187,10 +192,10 @@ all: cia
 test: $(HOST_BUILD)/tests.exe
 	@$(HOST_BUILD)/tests.exe
 
-$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(wildcard tests/*.h include/*.h)
+$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(wildcard tests/*.h include/*.h) Makefile
 	@mkdir -p $(HOST_BUILD)
 	@echo host gcc: tests
-	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Itests \
+	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Itests $(VERSION_DEFS) \
 		$(TEST_SOURCES) $(CORE_SOURCES) -o $@
 
 #---------------------------------------------------------------------------------
