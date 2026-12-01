@@ -59,6 +59,19 @@ bool place_needs_top(int b)
     return block_is_rail(b) || block_is_plant(b) || (block_is_door(b) && !block_door_upper(b));
 }
 
+/* fxs-: may plant b (not a crop) go on ground, as in Minecraft? A sapling,
+ * short grass, a fern or a flower on grass, snowy grass, dirt or
+ * farmland (sapling_ground_ok()); a dead bush on sand, red sand,
+ * terracotta, grass, snowy grass or dirt. */
+static bool soil_ok(int b, int ground)
+{
+    if (b == BLOCK_DEAD_BUSH)
+        return ground == BLOCK_SAND || ground == BLOCK_RED_SAND ||
+               (ground >= BLOCK_TERRACOTTA && ground <= BLOCK_TERRACOTTA_BROWN) ||
+               (ground != BLOCK_FARMLAND && sapling_ground_ok(ground));
+    return sapling_ground_ok(ground);
+}
+
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
@@ -117,8 +130,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
             place_hits_player(p, hx, *y, hz))
             return false;
         world_set(w, hx, *y, hz, block_bed_other(b));
-    } else if (block_is_sapling(b) && !sapling_ground_ok(world_get(w, *x, *y - 1, *z))) {
-        return false; /* blk-: on grass, snowy grass, dirt or farmland only */
+    } else if (block_is_plant(b) && !block_is_crop(b) && !soil_ok(b, world_get(w, *x, *y - 1, *z))) {
+        return false; /* blk-: a sapling on its soil; fxs-: every plant */
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
     } else if (place_needs_top(b) && !place_full_top(w, *x, *y - 1, *z)) {

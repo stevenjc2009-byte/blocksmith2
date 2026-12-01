@@ -93,6 +93,12 @@ bool shape_place(World *w, const Player *p, const Camera *cam, const RayHit *hit
     return true;
 }
 
+/* fxs-: a torch or a lantern, which a trapdoor does not open out from under */
+static bool lamp(int b)
+{
+    return b == BLOCK_TORCH || b == BLOCK_LANTERN;
+}
+
 bool shape_toggle(World *w, const Player *p, int x, int y, int z)
 {
     int b = world_get(w, x, y, z), state = world_shape_state(w, x, y, z);
@@ -102,8 +108,9 @@ bool shape_toggle(World *w, const Player *p, int x, int y, int z)
     if (!shape_opens(b) || !world_set_shape(w, x, y, z, b, state ^ SHAPE_OPEN))
         return false;
     if ((fitted && !player_fits(w, p->x, p->y, p->z)) || /* it would swing into the player */
-        (held && !place_full_top(w, x, y, z) && place_needs_top(world_get(w, x, y + 1, z)))) {
-        /* fxs-: or out from under a rail, a plant or a door */
+        (held && !place_full_top(w, x, y, z) && place_needs_top(world_get(w, x, y + 1, z))) ||
+        (shape_kind(b) == SHAPE_TRAPDOOR && !(state & SHAPE_OPEN) && lamp(world_get(w, x, y + 1, z)))) {
+        /* fxs-: or out from under a rail, a plant, a door, a torch or a lantern */
         world_set_shape(w, x, y, z, b, state);
         return false;
     }

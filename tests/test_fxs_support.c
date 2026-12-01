@@ -11,8 +11,9 @@
 /* fxs-: what a rail, a plant, a door and a bed stand on, as in Minecraft:
  * a block whose whole top is there (a top slab, upside-down stairs, a shut
  * trapdoor in its cell's top), never a bottom slab, upright stairs, an
- * open trapdoor, a fence or a pane. A sapling keeps its own soil. A
- * trapdoor under one of them does not swing open out from under it. */
+ * open trapdoor, a fence or a pane. A plant keeps to its own soil. A
+ * trapdoor under one of them, or under a torch or a lantern, does not
+ * swing open out from under it. */
 
 #define L 20 /* the floor's top layer */
 
@@ -65,7 +66,8 @@ static const Under k_under[] = {
 };
 #define UNDERS ((int)(sizeof k_under / sizeof k_under[0]))
 
-/* A rail, a flower, grass and a door each go on a whole top only. */
+/* A rail and a door each go on a whole top only; a flower and grass on
+ * none of these (no soil). */
 static void fxs_support_stands(void)
 {
     static const int k_b[] = { BLOCK_RAIL, BLOCK_DANDELION, BLOCK_SHORT_GRASS, BLOCK_DOOR };
@@ -77,9 +79,34 @@ static void fxs_support_stands(void)
             int x = -18 + 3 * i, z = -18 + 4 * k;
 
             support(x, z, k_under[i].block, k_under[i].state);
-            CHECK_EQ_INT(put_on(k_b[k], x, z), k_under[i].full);
+            CHECK_EQ_INT(put_on(k_b[k], x, z), k_under[i].full && !block_is_plant(k_b[k]));
             if (k_b[k] == BLOCK_DOOR) /* its top half only with its bottom */
                 CHECK_EQ_INT(world_get(&s_w, x, L + 3, z), k_under[i].full ? block_door_other(BLOCK_DOOR) : BLOCK_AIR);
+        }
+}
+
+/* Minecraft's soil: grass, snowy grass, dirt, farmland for a sapling,
+ * grass, a fern or a flower; for a dead bush sand, red sand, terracotta,
+ * grass, snowy grass, dirt. Nothing else, and no shaped block. */
+static void fxs_support_soil(void)
+{
+    static const int k_plant[] = { BLOCK_OAK_SAPLING, BLOCK_SHORT_GRASS, BLOCK_FERN, BLOCK_DANDELION,
+                                   BLOCK_POPPY, BLOCK_OXEYE_DAISY, BLOCK_BLUE_ORCHID, BLOCK_DEAD_BUSH };
+    static const int k_ground[] = { BLOCK_GRASS, BLOCK_SNOWY_GRASS, BLOCK_DIRT, BLOCK_FARMLAND,
+                                    BLOCK_SAND, BLOCK_RED_SAND, BLOCK_TERRACOTTA, BLOCK_TERRACOTTA_BROWN,
+                                    BLOCK_STONE, BLOCK_GRAVEL, BLOCK_COBBLESTONE, BLOCK_PLANKS, BLOCK_GLASS };
+    /* one bit for each ground, in order: bushes, then the dead bush */
+    static const unsigned k_bush = 0x00f, k_dead = 0x0f7;
+    int i, k;
+
+    floor_world();
+    for (k = 0; k < 8; k++)
+        for (i = 0; i < 13; i++) {
+            int x = -18 + 3 * i, z = -18 + 4 * k;
+            unsigned ok = k_plant[k] == BLOCK_DEAD_BUSH ? k_dead : k_bush;
+
+            support(x, z, k_ground[i], 0);
+            CHECK_EQ_INT(put_on(k_plant[k], x, z), (ok >> i) & 1);
         }
 }
 
@@ -125,7 +152,10 @@ static void fxs_support_broken(void)
     for (k = 0; k < 3; k++) {
         int x = -10 + 4 * k;
 
-        support(x, 0, BLOCK_STONE_SLAB, SHAPE_TOP);
+        if (block_is_plant(k_b[k]))
+            support(x, 0, BLOCK_GRASS, 0);
+        else
+            support(x, 0, BLOCK_STONE_SLAB, SHAPE_TOP);
         CHECK_EQ_INT(put_on(k_b[k], x, 0), true);
         CHECK_EQ_INT(world_break(&s_w, x, L + 1, 0), true);
         CHECK_EQ_INT(world_get(&s_w, x, L + 2, 0), BLOCK_AIR);
@@ -133,21 +163,24 @@ static void fxs_support_broken(void)
     }
 }
 
-/* A shut high trapdoor under a rail, a plant or a door stays shut: open,
- * it would leave them on nothing. With nothing on it, it opens. (A bed,
- * like Minecraft's, keeps its place when its floor goes.) */
+/* A shut high trapdoor under a rail, a plant (one an older world kept),
+ * a door, a torch or a lantern stays shut: open, it would leave them on
+ * nothing. With nothing on it, it opens. (A bed, like Minecraft's, keeps
+ * its place when its floor goes.) */
 static void fxs_support_trapdoor(void)
 {
-    static const int k_b[] = { BLOCK_RAIL, BLOCK_DANDELION, BLOCK_DOOR, BLOCK_AIR };
-    static const bool k_opens[] = { false, false, false, true };
+    static const int k_b[] = { BLOCK_RAIL, BLOCK_DANDELION, BLOCK_DOOR, BLOCK_AIR, BLOCK_TORCH, BLOCK_LANTERN };
+    static const bool k_opens[] = { false, false, false, true, false, false };
     int k;
 
     floor_world();
-    for (k = 0; k < 4; k++) {
-        int x = -10 + 4 * k;
+    for (k = 0; k < 6; k++) {
+        int x = -14 + 4 * k;
 
         support(x, 0, BLOCK_OAK_TRAPDOOR, SHAPE_TOP);
-        if (k_b[k] != BLOCK_AIR)
+        if (block_is_plant(k_b[k]))
+            world_set(&s_w, x, L + 2, 0, k_b[k]);
+        else if (k_b[k] != BLOCK_AIR)
             CHECK_EQ_INT(put_on(k_b[k], x, 0), true);
         CHECK_EQ_INT(shape_toggle(&s_w, &k_away, x, L + 1, 0), k_opens[k]);
         CHECK_EQ_INT(world_shape_state(&s_w, x, L + 1, 0), SHAPE_TOP | (k_opens[k] ? SHAPE_OPEN : 0));
@@ -165,11 +198,23 @@ static void fxs_support_trapdoor(void)
     CHECK_EQ_INT(shape_toggle(&s_w, &k_away, 14, L + 1, 0), true);
     CHECK_EQ_INT(shape_toggle(&s_w, &k_away, 14, L + 1, 0), true);
     CHECK_EQ_INT(world_shape_state(&s_w, 14, L + 1, 0), 0);
+    /* a torch or a lantern on a low one: it stays shut; an open one shuts */
+    for (k = 0; k < 2; k++) {
+        support(-14 + 4 * k, 4, BLOCK_OAK_TRAPDOOR, 0);
+        CHECK_EQ_INT(put_on(k ? BLOCK_LANTERN : BLOCK_TORCH, -14 + 4 * k, 4), true);
+        CHECK_EQ_INT(shape_toggle(&s_w, &k_away, -14 + 4 * k, L + 1, 4), false);
+        CHECK_EQ_INT(world_shape_state(&s_w, -14 + 4 * k, L + 1, 4), 0);
+        support(-6 + 4 * k, 4, BLOCK_OAK_TRAPDOOR, SHAPE_OPEN);
+        world_set(&s_w, -6 + 4 * k, L + 2, 4, k ? BLOCK_LANTERN : BLOCK_TORCH);
+        CHECK_EQ_INT(shape_toggle(&s_w, &k_away, -6 + 4 * k, L + 1, 4), true);
+        CHECK_EQ_INT(world_shape_state(&s_w, -6 + 4 * k, L + 1, 4), 0);
+    }
 }
 
 void test_fxs_support(void)
 {
     fxs_support_stands();
+    fxs_support_soil();
     fxs_support_sapling();
     fxs_support_bed();
     fxs_support_broken();

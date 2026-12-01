@@ -242,8 +242,8 @@ static void test_plant(void)
     check_place(&p, 0, 64, 0, FACE_POS_Y, 0, 0, 64, 0, BLOCK_SHORT_GRASS);
 }
 
-/* Row 5-03: a plant (from the creative picker) stands on a solid block
- * like a torch: not on air, a torch or another plant, not under water;
+/* Row 5-03: a plant (from the creative picker) stands on its soil (fxs-:
+ * grass here): not on air, a torch or another plant, not under water;
  * it does not get in the way, so it may go where the player stands. */
 static void test_plant_placed(void)
 {
@@ -252,6 +252,9 @@ static void test_plant_placed(void)
     int x, y, z;
 
     flat(63);
+    world_set(&s_w, 3, 63, 3, BLOCK_GRASS);
+    world_set(&s_w, 0, 63, 0, BLOCK_GRASS);
+    world_set(&s_w, 14, 63, 14, BLOCK_GRASS);
     h = hit_at(3, 63, 3, FACE_POS_Y); /* on the ground */
     CHECK_EQ_INT(place_block(&s_w, &p, &h, BLOCK_POPPY, &x, &y, &z), 1);
     CHECK_EQ_INT(world_get(&s_w, 3, 64, 3), BLOCK_POPPY);

@@ -36,7 +36,9 @@ bool shape_place(World *w, const Player *p, const Camera *cam, const RayHit *hit
 
 /* Open or shut the trapdoor or gate at (x, y, z) (shape_opens()). False,
  * and nothing changes, for anything else, or when it would swing into the
- * player (who fitted before). */
+ * player (who fitted before), or (fxs-) out from under what stands on
+ * it: a rail, a plant or a door on its whole top (place_needs_top()), a
+ * torch or a lantern on a shut trapdoor. */
 bool shape_toggle(World *w, const Player *p, int x, int y, int z);
 
 #endif
