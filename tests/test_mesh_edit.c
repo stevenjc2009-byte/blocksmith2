@@ -261,3 +261,56 @@ void test_mesh_edit(void)
             CHECK_EQ_INT(e_wrong_meshes(), 0);
         }
 }
+
+/* msky- (12-01): sky light carried across a chunk border by an edit. A flat
+ * stone roof over chunks (0,0) and (1,0), low over the ground; a hole broken
+ * in it at x = 18 (chunk 1, 2 cells from the border) pours sky light under
+ * the roof, over the border into chunk 0. meshes_rebuild_around() must leave
+ * chunk 0 stale (stale_box()) and rebuild it to what a fresh build gives.
+ * Then the hole is plugged and the shadow comes back the same way. */
+static void e_sky_roof(void)
+{
+    int x, z, top = 0, roof;
+
+    for (z = -4; z < 20; z++)
+        for (x = 0; x < 2 * CHUNK_SIZE; x++)
+            if (e_top_y(x, z) > top)
+                top = e_top_y(x, z);
+    roof = top + 3;
+    for (z = -4; z < 20; z++)
+        for (x = 0; x < 2 * CHUNK_SIZE; x++)
+            world_set(&s_ew, x, roof, z, BLOCK_STONE);
+    for (z = -VIEW; z <= VIEW; z++)
+        for (x = -VIEW; x <= VIEW; x++)
+            free_mesh(world_slot(x), world_slot(z));
+}
+
+static void e_sky_edit(int x, int y, int z, int block, const char *what)
+{
+    int i0 = world_slot(0), j0 = world_slot(0);
+
+    world_set(&s_ew, x, y, z, block);
+    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+    printf("msky: %s\n", what);
+    CHECK_EQ_INT(s_meshed[j0][i0], 0); /* the next chunk is stale at once */
+    CHECK_EQ_INT(e_settle() >= 0, 1);
+    CHECK_EQ_INT(e_wrong_meshes(), 0); /* and rebuilt with the new light */
+}
+
+void test_mesh_sky_edit(void)
+{
+    uint32_t seed = 0;
+    int roof, x = CHUNK_SIZE + 2, z = 8;
+
+    CHECK_EQ_INT(seed_from_text("2026", &seed), 1);
+    world_init(&s_ew, seed);
+    CHECK_EQ_INT(e_settle() >= 0, 1);
+    e_sky_roof();
+    CHECK_EQ_INT(e_settle() >= 0, 1);
+    CHECK_EQ_INT(e_wrong_meshes(), 0);
+    for (roof = WORLD_HEIGHT - 1; roof > 0; roof--)
+        if (world_get(&s_ew, x, roof, z) == BLOCK_STONE && world_get(&s_ew, x, roof + 1, z) == BLOCK_AIR)
+            break;
+    e_sky_edit(x, roof, z, BLOCK_AIR, "roof broken, sky light into the next chunk");
+    e_sky_edit(x, roof, z, BLOCK_STONE, "roof plugged, shadow back in the next chunk");
+}
