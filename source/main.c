@@ -337,6 +337,8 @@ int main(void)
                 hidTouchRead(&touch); /* a tap, or a drag into the crafting grid */
                 tap = bottom_input(&bp, hidKeysDown() & KEY_TOUCH, hidKeysHeld() & KEY_TOUCH,
                                    touch.px, touch.py);
+                if (!survive_map_edits(&sp, &s_map))
+                    break; /* out of memory for a mesh */
                 if (tap == BOTTOM_SAVE) {
                     wanted = true;
                     saved_at = osGetTime();

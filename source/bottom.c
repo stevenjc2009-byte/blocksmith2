@@ -6,6 +6,7 @@
 #include "fps.h"
 #include "framebuffer.h"
 #include "hud.h"
+#include "maptouch.h"
 
 bool bottom_dead(const BottomParts *bp)
 {
@@ -88,6 +89,13 @@ BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y
         bp->craft->drag = CRAFT_NONE;
     if (bp->map != NULL && bp->map->open && others_open(bp))
         bp->map->open = false; /* a chest or table opened from the world shuts the map */
+    if (bp->map != NULL) { /* row 9-11: touch the map to build */
+        if (!bp->map->open)
+            maptouch_shut(bp->map);
+        bp->map->reach = maptouch_reach(bp->rules);
+        if (!bottom_dead(bp) && maptouch_input(bp->map, down, held, x, y))
+            return BOTTOM_NONE;
+    }
     if (down)
         return bottom_touch(bp, x, y);
     if (held)

@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "break.h"
 #include "camera.h"
 #include "mat4.h"
 #include "player.h"
@@ -23,15 +24,6 @@
 
 #define HAND_LIGHT_REFRESH 0.5f /* seconds */
 
-/* What hand_break() broke (rows 5-04 and 5-05: what it drops, use.h). */
-typedef struct {
-    int block; /* BLOCK_AIR if nothing broke */
-    int x, y, z;
-    int above; /* a torch or plant that stood on it and went too; BLOCK_AIR if none */
-    int above_n; /* itm-: how many of above went (sugar cane: its stalk); 0 if none */
-    int hung;  /* the ladders on its sides that fell with it (world_hung()); 0 if none */
-    int state; /* fxs-: its cell's state (chunk_state.h) before it broke: SHAPE_DOUBLE (use_broke_cell()) */
-} HandBroke;
 
 /* The block under the crosshair, if one is in reach (row 5-05: what R
  * is digging). */
@@ -50,6 +42,16 @@ void hand_dig(void);
  * changes; what broke, and where, in *broke. False only if a rebuild ran
  * out of memory. */
 bool hand_break(World *w, const Camera *cam, HandBroke *broke);
+
+/* Row 9-11: block `broke` (break_cell()) is out of the world: its bits, and
+ * the rebuild of the chunks round it. False only if a rebuild ran out of
+ * memory. */
+bool hand_broke_after(World *w, const HandBroke *broke);
+
+/* Row 9-11: a block went in at (x, y, z): the rebuild round it, and the
+ * held block's light worked out again. False only if a rebuild ran out of
+ * memory. */
+bool hand_placed_after(World *w, int x, int y, int z);
 
 /* L: swing, put block b against the face under the crosshair (not inside
  * the player) and rebuild the chunks round the new block; *placed says
