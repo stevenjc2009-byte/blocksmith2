@@ -218,6 +218,8 @@ int main(void)
     test_net_fuzz();
     test_invite();
     test_netclient();
+    test_server();
+    test_server_admin();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

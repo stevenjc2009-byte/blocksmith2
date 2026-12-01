@@ -293,6 +293,8 @@ void test_net_msg(void);   /* mp-: every multiplayer message there and back */
 void test_net_fuzz(void);  /* mp-: random, cut-short and oversized messages never over-read */
 void test_invite(void);    /* mp-: invite codes, typos refused; name tags */
 void test_netclient(void); /* mp-: the client core: join, players, edits, ping, kick */
+void test_server(void);       /* mp-: three bots on the server: moves and edits in range only, reach, chest */
+void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a restart */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule
