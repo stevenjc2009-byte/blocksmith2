@@ -253,40 +253,33 @@ static void bed_chunk(void)
     CHECK_EQ_INT(dark, 0);
 }
 
-/* Three flowers, any mix, over three planks: one bed, the last recipe;
+/* Three white wool over three planks: one bed, the last recipe;
  * 0.3 s to break, no tool; not fuel. */
 static void bed_recipe(void)
 {
-    static const int k_flowers[4] = { BLOCK_DANDELION, BLOCK_POPPY, BLOCK_OXEYE_DAISY, BLOCK_BLUE_ORCHID };
     int g[CRAFT_CELLS], i, row, b, bad = 0;
     const Recipe *r = NULL;
 
     for (row = 0; row < 2; row++) { /* at the top or one down */
         for (i = 0; i < CRAFT_CELLS; i++)
-            g[i] = i / CRAFT_SIDE == row ? k_flowers[i % 4] : i / CRAFT_SIDE == row + 1 ? BLOCK_PLANKS : BLOCK_AIR;
+            g[i] = i / CRAFT_SIDE == row ? BLOCK_WOOL_WHITE : i / CRAFT_SIDE == row + 1 ? BLOCK_PLANKS : BLOCK_AIR;
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_BED && r->n == 1, 1);
     }
     CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 8) /* row 6-07's 16 upgrades come last */ == r, 1); /* row 6-03's hoes and bread after it, and 7-10's sign: no index moves */
-    for (b = 0; b < 4; b++) { /* each flower on its own */
-        for (i = 0; i < CRAFT_CELLS; i++)
-            g[i] = i < 3 ? k_flowers[b] : i < 6 ? BLOCK_PLANKS : BLOCK_AIR;
-        r = recipe_match(g);
-        bad += r == NULL || r->out != BLOCK_BED;
-    }
-    CHECK_EQ_INT(bad, 0);
-    /* Anything else in a flower's cell: no bed. */
-    for (b = 0; b < 4; b++) {
-        static const int k_not[4] = { BLOCK_SHORT_GRASS, BLOCK_FERN, BLOCK_DEAD_BUSH, BLOCK_PLANKS };
+    /* Anything else in a wool cell (flowers, the old stand-in, and other
+     * colours): no bed. */
+    for (b = 0; b < 5; b++) {
+        static const int k_not[5] = { BLOCK_POPPY, BLOCK_DANDELION, BLOCK_WOOL_ORANGE, BLOCK_SHORT_GRASS, BLOCK_PLANKS };
 
         for (i = 0; i < CRAFT_CELLS; i++)
-            g[i] = i < 3 ? BLOCK_POPPY : i < 6 ? BLOCK_PLANKS : BLOCK_AIR;
+            g[i] = i < 3 ? BLOCK_WOOL_WHITE : i < 6 ? BLOCK_PLANKS : BLOCK_AIR;
         g[1] = k_not[b];
         r = recipe_match(g);
         bad += r != NULL && r->out == BLOCK_BED;
     }
-    for (i = 0; i < CRAFT_CELLS; i++) /* the flowers under the planks */
-        g[i] = i < 3 ? BLOCK_PLANKS : i < 6 ? BLOCK_POPPY : BLOCK_AIR;
+    for (i = 0; i < CRAFT_CELLS; i++) /* the wool under the planks */
+        g[i] = i < 3 ? BLOCK_PLANKS : i < 6 ? BLOCK_WOOL_WHITE : BLOCK_AIR;
     r = recipe_match(g);
     bad += r != NULL && r->out == BLOCK_BED;
     CHECK_EQ_INT(bad, 0);

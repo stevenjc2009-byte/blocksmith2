@@ -13,7 +13,6 @@
 #define ST ITEM_STICK
 #define CH ITEM_CHARCOAL
 #define NO BLOCK_AIR
-#define AF RECIPE_ANY_FLOWER
 #define WH ITEM_WHEAT
 #define SR ITEM_STRING
 #define DI ITEM_DIAMOND   /* fxi- */
@@ -60,9 +59,9 @@ static const Recipe RECIPES[] = {
     { 3, 3, { ST, NO, ST, ST, ST, ST, ST, NO, ST }, BLOCK_LADDER, 3 },
     /* Planks two wide and three high: three doors. */
     { 2, 3, { PL, PL, PL, PL, PL, PL }, BLOCK_DOOR, 3 },
-    /* Three flowers (for Minecraft's wool: this world has no sheep) on
-     * three planks: a bed. */
-    { 3, 2, { AF, AF, AF, PL, PL, PL }, BLOCK_BED, 1 },
+    /* Three white wool (a sheep's drop, itm-) on three planks: a bed, as
+     * Minecraft's. */
+    { 3, 2, { BLOCK_WOOL_WHITE, BLOCK_WOOL_WHITE, BLOCK_WOOL_WHITE, PL, PL, PL }, BLOCK_BED, 1 },
     /* Row 6-03: a hoe, two across the top and two sticks under one end
      * (either way round); bread, three wheat in a row. */
     { 2, 3, { PL, PL, NO, ST, NO, ST }, ITEM_WOOD_HOE, TOOL_WOOD_USES },
@@ -104,7 +103,6 @@ static const Recipe RECIPES[] = {
 #undef ST
 #undef CH
 #undef NO
-#undef AF
 #undef WH
 #undef SR
 #undef BASE
