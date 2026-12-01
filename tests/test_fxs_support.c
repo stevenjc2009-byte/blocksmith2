@@ -12,8 +12,8 @@
  * a block whose whole top is there (a top slab, upside-down stairs, a shut
  * trapdoor in its cell's top), never a bottom slab, upright stairs, an
  * open trapdoor, a fence or a pane. A plant keeps to its own soil. A
- * trapdoor under one of them, or under a torch or a lantern, does not
- * swing open out from under it. */
+ * trapdoor under one of them, or a trapdoor or a fence gate under a torch
+ * or a lantern, does not swing open out from under it. */
 
 #define L 20 /* the floor's top layer */
 
@@ -209,6 +209,20 @@ static void fxs_support_trapdoor(void)
         CHECK_EQ_INT(shape_toggle(&s_w, &k_away, -6 + 4 * k, L + 1, 4), true);
         CHECK_EQ_INT(world_shape_state(&s_w, -6 + 4 * k, L + 1, 4), 0);
     }
+    /* the same on a fence gate: shut, it stays shut; open, it shuts */
+    for (k = 0; k < 2; k++) {
+        support(2 + 4 * k, 4, BLOCK_OAK_FENCE_GATE, 0);
+        CHECK_EQ_INT(put_on(k ? BLOCK_LANTERN : BLOCK_TORCH, 2 + 4 * k, 4), true);
+        CHECK_EQ_INT(shape_toggle(&s_w, &k_away, 2 + 4 * k, L + 1, 4), false);
+        CHECK_EQ_INT(world_shape_state(&s_w, 2 + 4 * k, L + 1, 4), 0);
+        support(2 + 4 * k, 8, BLOCK_OAK_FENCE_GATE, SHAPE_OPEN);
+        world_set(&s_w, 2 + 4 * k, L + 2, 8, k ? BLOCK_LANTERN : BLOCK_TORCH);
+        CHECK_EQ_INT(shape_toggle(&s_w, &k_away, 2 + 4 * k, L + 1, 8), true);
+        CHECK_EQ_INT(world_shape_state(&s_w, 2 + 4 * k, L + 1, 8), 0);
+    }
+    support(14, 8, BLOCK_OAK_FENCE_GATE, 0); /* with nothing on it, it opens */
+    CHECK_EQ_INT(shape_toggle(&s_w, &k_away, 14, L + 1, 8), true);
+    CHECK_EQ_INT(world_shape_state(&s_w, 14, L + 1, 8), SHAPE_OPEN);
 }
 
 void test_fxs_support(void)

@@ -109,7 +109,7 @@ bool shape_toggle(World *w, const Player *p, int x, int y, int z)
         return false;
     if ((fitted && !player_fits(w, p->x, p->y, p->z)) || /* it would swing into the player */
         (held && !place_full_top(w, x, y, z) && place_needs_top(world_get(w, x, y + 1, z))) ||
-        (shape_kind(b) == SHAPE_TRAPDOOR && !(state & SHAPE_OPEN) && lamp(world_get(w, x, y + 1, z)))) {
+        (!(state & SHAPE_OPEN) && lamp(world_get(w, x, y + 1, z)))) { /* a trapdoor or a gate */
         /* fxs-: or out from under a rail, a plant, a door, a torch or a lantern */
         world_set_shape(w, x, y, z, b, state);
         return false;
