@@ -95,7 +95,7 @@ static void test_ids(void)
     CHECK_EQ_INT(ITEM_FIRST, 256);
     CHECK_EQ_INT(BLOCK_COUNT <= 256 && ITEM_END < ITEM_ID_BAD, 1);
     CHECK_EQ_INT(ITEM_END_V7 - ITEM_FIRST_V7, ITEM_CHARCOAL - ITEM_FIRST); /* the same items; charcoal since (row 5-09) */
-    CHECK_EQ_INT(ITEM_END_V9 - ITEM_FIRST_V9, ITEM_FISHING_ROD - ITEM_FIRST); /* every item there was then was saved from 128 (sto-: the rod and after since) */
+    CHECK_EQ_INT(ITEM_END_V9 - ITEM_FIRST_V9, ITEM_END_1130 - ITEM_FIRST);  /* every item there was then was saved from 128 */
     CHECK_EQ_INT(item_slot_ok(ITEM_FIRST_V7), 1); /* 64 is a door's id now (row 5-10); a version 7 save still reads it as the old item */
     CHECK_EQ_INT(item_slot_ok(BLOCK_COUNT), BLOCK_COUNT == ITEM_FIRST);
     CHECK_EQ_INT(item_slot_ok(ITEM_FIRST - 1), ITEM_FIRST - 1 < BLOCK_COUNT);
@@ -103,7 +103,7 @@ static void test_ids(void)
     CHECK_EQ_INT(item_slot_from_byte(BLOCK_DIRT, ITEM_FIRST_V9, ITEM_END_V9), BLOCK_DIRT);
     CHECK_EQ_INT(item_slot_from_byte(127, ITEM_FIRST_V9, ITEM_END_V9), 127);
     CHECK_EQ_INT(item_slot_from_byte(128, ITEM_FIRST_V9, ITEM_END_V9), ITEM_APPLE);
-    CHECK_EQ_INT(item_slot_from_byte(167, ITEM_FIRST_V9, ITEM_END_V9), ITEM_FISHING_ROD - 1);
+    CHECK_EQ_INT(item_slot_from_byte(167, ITEM_FIRST_V9, ITEM_END_V9), ITEM_END_1130 - 1);
     CHECK_EQ_INT(item_slot_from_byte(168, ITEM_FIRST_V9, ITEM_END_V9), ITEM_ID_BAD);
     CHECK_EQ_INT(item_slot_from_byte(255, ITEM_FIRST_V9, ITEM_END_V9), ITEM_ID_BAD);
     CHECK_EQ_INT(item_slot_from_byte(65, ITEM_FIRST_V7, ITEM_END_V7), ITEM_STICK);
@@ -160,7 +160,7 @@ static void test_v9(void)
     uint8_t buf[SAVE_INFO_SIZE], v9[SAVE_INFO_SIZE_V9], v8[SAVE_INFO_SIZE_V8];
 
     sample(&in);
-    in.bag[6] = ITEM_FISHING_ROD - 1; /* the twice-upgraded stone hoe was 167 */
+    in.bag[6] = ITEM_END_1130 - 1; /* the twice-upgraded stone hoe was 167 */
     in.bag_count[6] = 1;
     save_info_pack(&in, buf);
     older(&in, buf, v9, sizeof v9, 9, ITEM_FIRST_V9);

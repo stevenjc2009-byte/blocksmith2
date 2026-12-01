@@ -154,6 +154,21 @@ void map_block_rgb(int block, int rgb[3])
     case BLOCK_FARMLAND:
         set(rgb, 95, 65, 40);
         break;
+    case BLOCK_COAL_ORE: /* cav- group: stone with a hint of the ore */
+        set(rgb, 100, 100, 100);
+        break;
+    case BLOCK_IRON_ORE:
+        set(rgb, 140, 125, 115);
+        break;
+    case BLOCK_GOLD_ORE:
+        set(rgb, 150, 140, 90);
+        break;
+    case BLOCK_DIAMOND_ORE:
+        set(rgb, 110, 150, 150);
+        break;
+    case BLOCK_LAVA:
+        set(rgb, 230, 100, 20);
+        break;
     default:
         set(rgb, 150, 150, 150);
         break;

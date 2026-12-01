@@ -50,6 +50,8 @@ int item_tile(int id)
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
         return b == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
+    if (id == ITEM_IRON_PICKAXE) /* cav- group: past the others */
+        return TILE_IRON_PICKAXE;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
     switch (id) {
@@ -72,6 +74,10 @@ int item_tile(int id)
     case ITEM_STRING:      return TILE_STRING; /* sto- */
     case ITEM_RAW_FISH:    return TILE_RAW_FISH;
     case ITEM_COOKED_FISH: return TILE_COOKED_FISH;
+    case ITEM_COAL:        return TILE_COAL; /* cav- group */
+    case ITEM_IRON_INGOT:  return TILE_IRON_INGOT;
+    case ITEM_GOLD_INGOT:  return TILE_GOLD_INGOT;
+    case ITEM_DIAMOND:     return TILE_DIAMOND;
     default:               return -1;
     }
 }
@@ -122,6 +128,12 @@ int item_drop_of(int block)
         return BLOCK_DIRT;
     case BLOCK_WHEAT_RIPE:
         return ITEM_WHEAT;
+    case BLOCK_COAL_ORE: /* cav- group: iron and gold ore drop themselves */
+        return ITEM_COAL;
+    case BLOCK_DIAMOND_ORE:
+        return ITEM_DIAMOND;
+    case BLOCK_LAVA:
+        return BLOCK_AIR;
     default:
         if (block_is_crop(block)) /* not yet ripe: its seed back */
             return ITEM_SEEDS;

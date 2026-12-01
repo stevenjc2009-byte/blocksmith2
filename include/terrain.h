@@ -72,6 +72,14 @@ int terrain_height(uint32_t seed, int x, int z);
 void terrain_chunk_columns(uint32_t seed, int cx, int cz,
                            TerrainColumn out[CHUNK_SIZE][CHUNK_SIZE]);
 
+/* cav- group: the heights of the columns just past each side of chunk
+ * (cx, cz), by the other local coordinate: out[0] at local x -1 (west),
+ * out[1] at x CHUNK_SIZE (east), out[2] at z -1 (north), out[3] at z
+ * CHUNK_SIZE (south). The same as terrain_height() for each, but quicker.
+ * Only those whose bit (1 << the coordinate) is set in want[side]; the
+ * rest of out is left as it was. */
+void terrain_edge_heights(uint32_t seed, int cx, int cz, const unsigned want[4], int out[4][CHUNK_SIZE]);
+
 /* Fill chunk (cx, cz), which holds world blocks cx * CHUNK_SIZE onwards on
  * x and cz * CHUNK_SIZE onwards on z. Above the ground: water up to
  * TERRAIN_SEA, then air. */

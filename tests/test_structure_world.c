@@ -245,7 +245,8 @@ static void check_seamless(uint32_t seed)
     VillagePlan p;
     Area whole, bare;
     int rx, rz, order, cx, cz, cx0, cz0, nx, nz, diff = 0, changed = 0, i;
-    static Chunk c;
+    static Chunk c, r;
+    static TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE];
 
     if (!find_village(seed, 0, &p, &rx, &rz))
         return;
@@ -267,11 +268,16 @@ static void check_seamless(uint32_t seed)
             if (i == nx * nz / 2)
                 structure_cache_clear(); /* a cold cache half way */
             world_gen_chunk(&c, seed, cx0 + cx, cz0 + cz);
+            for (y = 0; y < WORLD_HEIGHT; y++) /* cav- group: the area's chunk, then its ore and caves */
+                for (z = 0; z < CHUNK_SIZE; z++)
+                    memcpy(r.blocks[y][z],
+                           &whole.cells[((size_t)y * whole.cv.d + cz * CHUNK_SIZE + z) * whole.cv.w + cx * CHUNK_SIZE],
+                           CHUNK_SIZE);
+            terrain_chunk_columns(seed, cx0 + cx, cz0 + cz, col);
+            world_gen_underground(&r, seed, cx0 + cx, cz0 + cz, col);
             for (y = 0; y < WORLD_HEIGHT; y++)
                 for (z = 0; z < CHUNK_SIZE; z++)
-                    diff += memcmp(c.blocks[y][z],
-                                   &whole.cells[((size_t)y * whole.cv.d + cz * CHUNK_SIZE + z) *
-                                                    whole.cv.w + cx * CHUNK_SIZE], CHUNK_SIZE) != 0;
+                    diff += memcmp(c.blocks[y][z], r.blocks[y][z], CHUNK_SIZE) != 0;
         }
     }
     CHECK_EQ_INT(diff, 0);

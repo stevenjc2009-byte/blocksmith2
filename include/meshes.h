@@ -26,7 +26,9 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);
  * out of memory. The other chunks whose torch light it changes (row 3-03,
  * light_touched_box()) are marked stale: their old meshes stay drawn and
  * meshes_stream() rebuilds them like new ones, nearest first, one job at a
- * time, so a torch's pool of light spreads over a few frames. A change to a
+ * time, so a torch's pool of light spreads over a few frames; so do those
+ * whose sky light it changes (light_sky_touched_box(): a shaft into a cave
+ * lights the cave far past the touched chunks). A change to a
  * torch is told by w->torch_edits moving on since the last call. */
 bool meshes_rebuild_around(const World *w, int x, int y, int z);
 

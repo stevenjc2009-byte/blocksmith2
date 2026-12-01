@@ -30,6 +30,8 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 #define TOOL_STONE_USES 131
 #define TOOL_WOOD_SPEED 2   /* how many times faster than a hand, on its blocks */
 #define TOOL_STONE_SPEED 4
+#define TOOL_IRON_USES 250  /* cav- group: the iron pickaxe, as in Minecraft */
+#define TOOL_IRON_SPEED 6
 #define TOOL_LEVEL_MAX 2 /* row 6-07: upgraded twice at most */
 #define TOOL_ROD_USES 64 /* sto-: a fishing rod (fish.h), a tool of no kind */
 /* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
@@ -83,12 +85,21 @@ bool tool_wooden(int id);
 int tool_wants(int block);
 
 /* Does block drop only when a pickaxe breaks it? Stone, cobblestone (mossy
- * too), sandstone and every terracotta. */
+ * too), sandstone, every terracotta and every ore (cav- group). */
 bool tool_needed(int block);
+
+/* cav- group: how good a pickaxe id is: 1 wood, 2 stone, 3 iron (an
+ * upgrade keeps its plain tool's); 0 for anything that is not a pickaxe. */
+int tool_tier(int id);
+
+/* cav- group: the least tool_tier() a pickaxe needs for block to drop:
+ * 3 (iron) for gold and diamond ore, 2 (stone) for iron ore, 1 for every
+ * other block tool_needed() names; 0 for the rest. */
+int tool_tier_needed(int block);
 
 /* Does breaking block with id in the hand drop it (item.h's
  * item_drop_of())? Always, unless block needs a pickaxe (tool_needed())
- * and id is not one. */
+ * and id is not one, or not a good enough one (tool_tier_needed()). */
 bool tool_harvests(int block, int id);
 
 #endif

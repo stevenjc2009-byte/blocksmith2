@@ -59,22 +59,38 @@ enum {
      * hoe, stone hoe), then the same eight upgraded twice. */
     ITEM_TOOL_UP1,
     ITEM_TOOL_UP2 = ITEM_TOOL_UP1 + ITEM_TOOL_BASES,
+    /* The end of the items there were at overnight 11-30's ids (the
+     * twice-upgraded stone hoe the last): every item saved then is under
+     * it. New items go on from here. */
+    ITEM_END_1130 = ITEM_TOOL_UP2 + ITEM_TOOL_BASES,
     /* sto- group: fishing (fish.h) and enchanting (enchant.h). */
-    ITEM_FISHING_ROD = ITEM_TOOL_UP2 + ITEM_TOOL_BASES, /* a tool (tool.h) of no kind: casts a bobber */
+    ITEM_FISHING_ROD = ITEM_END_1130, /* a tool (tool.h) of no kind: casts a bobber */
     ITEM_STRING,             /* two wheat make two; the rod's line */
     ITEM_RAW_FISH,           /* caught with the rod; food */
     ITEM_COOKED_FISH,        /* and a furnace cooks it */
     /* Every tool enchanted (enchant.h): ENCH_KINDS kinds, ENCH_LEVEL_MAX
      * levels each, of each of the 24 tools (plain, upgraded once, twice). */
     ITEM_ENCH,
-    ITEM_END = ITEM_ENCH + 3 * 3 * 3 * ITEM_TOOL_BASES
+    ITEM_ENCH_END = ITEM_ENCH + 3 * 3 * 3 * ITEM_TOOL_BASES,
+    /* cav- group: what the ores give (caves.h, ores.h). Coal ore drops
+     * coal, which burns and lights torches; iron and gold ore drop
+     * themselves, which a furnace smelts into ingots; diamond ore drops a
+     * diamond. The iron pickaxe (tool.h), made from three iron ingots and
+     * two sticks, is the one that digs gold and diamond ore; it is not
+     * upgraded (row 6-07's upgrades stay the eight tools before it). */
+    ITEM_COAL = ITEM_ENCH_END,
+    ITEM_IRON_INGOT,
+    ITEM_GOLD_INGOT,
+    ITEM_DIAMOND,
+    ITEM_IRON_PICKAXE,
+    ITEM_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the
  * items saved from 128 all still exist, and every id fits the 16 bits a
  * save keeps of it, with ITEM_ID_BAD left over. */
 _Static_assert(BLOCK_COUNT <= ITEM_FIRST, "a block id collides with an item's: move ITEM_FIRST up");
-_Static_assert(ITEM_END_V9 - ITEM_FIRST_V9 <= ITEM_END - ITEM_FIRST, "an item saved before overnight 11-30 is gone");
+_Static_assert(ITEM_END_V9 - ITEM_FIRST_V9 == ITEM_END_1130 - ITEM_FIRST, "an item saved before overnight 11-30 is gone");
 _Static_assert(ITEM_END < ITEM_ID_BAD, "slot ids are saved in 16 bits");
 
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */

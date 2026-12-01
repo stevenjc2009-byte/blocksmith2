@@ -241,6 +241,21 @@ enum {
     TILE_RAW_FISH,
     TILE_COOKED_FISH,
     TILE_BOBBER,
+    /* cav- group (blocktex_ores.c): the four ores, stone with flecks of
+     * their own colour in it, and still lava, orange and yellow with dark
+     * crust; all wholly solid. Lava's tile does not move. Then the icons,
+     * see-through round them: coal, the iron and gold ingots, the diamond
+     * and the iron pickaxe. */
+    TILE_COAL_ORE,
+    TILE_IRON_ORE,
+    TILE_GOLD_ORE,
+    TILE_DIAMOND_ORE,
+    TILE_LAVA,
+    TILE_COAL,
+    TILE_IRON_INGOT,
+    TILE_GOLD_INGOT,
+    TILE_DIAMOND,
+    TILE_IRON_PICKAXE,
     TILE_COUNT
 };
 

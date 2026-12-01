@@ -161,6 +161,16 @@ int block_face_tile(int block, int face)
         return face == FACE_POS_Y || face == FACE_NEG_Y ? TILE_BARREL_TOP : TILE_BARREL_SIDE;
     case BLOCK_ENCHANT_TABLE: /* sto-: the cloth and book on top */
         return face == FACE_POS_Y ? TILE_ENCHANT_TOP : TILE_ENCHANT_SIDE;
+    case BLOCK_COAL_ORE: /* cav- group: every face */
+        return TILE_COAL_ORE;
+    case BLOCK_IRON_ORE:
+        return TILE_IRON_ORE;
+    case BLOCK_GOLD_ORE:
+        return TILE_GOLD_ORE;
+    case BLOCK_DIAMOND_ORE:
+        return TILE_DIAMOND_ORE;
+    case BLOCK_LAVA:
+        return TILE_LAVA;
     default:
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
@@ -194,7 +204,8 @@ bool block_solid(int block)
            block == BLOCK_FARMLAND || /* row 6-03 */
            block_is_sign(block) || /* row 7-10 */
            shape_kind(block) != SHAPE_NONE || /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
-           block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE; /* sto- */
+           block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE || /* sto- */
+           block_is_ore(block) || block == BLOCK_LAVA; /* cav- group: lava stops the player too */
 }
 
 bool block_opaque(int block)

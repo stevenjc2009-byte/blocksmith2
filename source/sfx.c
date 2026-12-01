@@ -51,7 +51,8 @@ int sfx_material(int block)
     if (block == BLOCK_STONE || block == BLOCK_COBBLESTONE || block == BLOCK_MOSSY_COBBLESTONE ||
         block == BLOCK_SANDSTONE || block == BLOCK_GLASS || block == BLOCK_ICE ||
         block_is_furnace(block) || (block >= BLOCK_TERRACOTTA && block <= BLOCK_TERRACOTTA_BROWN) ||
-        block == BLOCK_ENCHANT_TABLE) /* sto- */
+        block == BLOCK_ENCHANT_TABLE || /* sto- */
+        block_is_ore(block) || block == BLOCK_LAVA) /* cav- group */
         return SFX_STONE;
     return SFX_SOFT;
 }

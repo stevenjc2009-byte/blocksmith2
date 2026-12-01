@@ -48,7 +48,7 @@ bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, i
             int rx = ry - (dz < 0 ? -dz : dz);
 
             for (dx = -rx; dx <= rx; dx++)
-                if (world_get(w, x + dx, y + dy, z + dz) == BLOCK_TORCH)
+                if (block_emits_light(world_get(w, x + dx, y + dy, z + dz))) /* cav- group: lava too */
                     grow(b, x + dx, z + dz);
         }
     }
@@ -93,13 +93,16 @@ static bool torch_near(const Chunk *at[3][3], int lx, int y, int lz)
 
     for (j = 0; j < 3; j++)
         for (i = 0; i < 3; i++) {
+            static const uint8_t k_emit[2] = { BLOCK_TORCH, BLOCK_LAVA }; /* cav- group */
             const uint8_t *base, *p, *end;
+            int e;
 
             if (at[j][i] == NULL)
                 continue;
-            base = p = &at[j][i]->blocks[y0][0][0];
+            base = &at[j][i]->blocks[y0][0][0];
             end = base + (size_t)(y1 - y0 + 1) * CHUNK_SIZE * CHUNK_SIZE;
-            while ((p = memchr(p, BLOCK_TORCH, (size_t)(end - p))) != NULL) {
+            for (e = 0, p = base; e < 2; e++, p = base)
+            while ((p = memchr(p, k_emit[e], (size_t)(end - p))) != NULL) {
                 size_t off = (size_t)(p - base);
                 int ty = y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
                 int tz = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + (j - 1) * CHUNK_SIZE;
@@ -124,7 +127,7 @@ int light_world_level(const World *w, int x, int y, int z)
     if (c == NULL || y < 0 || y >= WORLD_HEIGHT)
         return 0;
     b = c->blocks[y][lz][lx];
-    if (b == BLOCK_TORCH)
+    if (block_emits_light(b)) /* cav- group: lava too */
         return LIGHT_TORCH;
     if (block_opaque(b)) /* row 5-10: not glass, which light goes through */
         return 0;
@@ -157,7 +160,7 @@ int light_world_level(const World *w, int x, int y, int z)
             s_seen[ny][nz][nx] = s_stamp;
             o = at[dz + 1][dx + 1];
             b = o ? o->blocks[by][bz - dz * CHUNK_SIZE][bx - dx * CHUNK_SIZE] : BLOCK_AIR;
-            if (b == BLOCK_TORCH)
+            if (block_emits_light(b))
                 return LIGHT_TORCH - d;
             if (!block_opaque(b) && d < LIGHT_REACH && tail < NEAR_QUEUE)
                 s_near[tail++] = (uint32_t)d << 15 | (uint32_t)nz << 10 | (uint32_t)ny << 5 |

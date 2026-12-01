@@ -51,10 +51,13 @@ static void test_tables(void)
         }
     }
     CHECK_EQ_INT(logs, 6);
-    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 2 + 9 * 12); /* shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel, the rod, and every enchanted id of the 12 wooden tools (3 kinds by 3 levels);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
-    CHECK_EQ_INT(cooks, 6 + 8); /* sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
+    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 2 + 9 * 12 + 1); /* cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel, the rod, and every enchanted id of the 12 wooden tools (3 kinds by 3 levels);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
+    CHECK_EQ_INT(cooks, 6 + 8 + 2); /* cav- group: iron and gold ore; sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
     CHECK_EQ_INT(furnace_result(ITEM_RAW_FISH), ITEM_COOKED_FISH); /* sto- */
     CHECK_EQ_INT(furnace_result(ITEM_COOKED_FISH), BLOCK_AIR);
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_COAL), FURNACE_FUEL_MAX_MS);
+    CHECK_EQ_INT(furnace_result(BLOCK_IRON_ORE), ITEM_IRON_INGOT);
+    CHECK_EQ_INT(furnace_result(BLOCK_GOLD_ORE), ITEM_GOLD_INGOT);
     CHECK_EQ_INT(furnace_result(ITEM_RAW_CHICKEN), ITEM_COOKED_CHICKEN);
     CHECK_EQ_INT(furnace_result(ITEM_COOKED_CHICKEN), BLOCK_AIR);
     CHECK_EQ_INT(furnace_result(ITEM_RAW_MUTTON), ITEM_COOKED_MUTTON);

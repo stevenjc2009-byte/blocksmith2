@@ -22,7 +22,8 @@ static bool plain(int id)
 bool tool_is(int id)
 {
     return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES) ||
-           id == ITEM_FISHING_ROD || ench_kind(id) != ENCH_NONE; /* sto- */
+           id == ITEM_FISHING_ROD || ench_kind(id) != ENCH_NONE || /* sto- */
+           id == ITEM_IRON_PICKAXE; /* cav- group */
 }
 
 int tool_variant(int id)
@@ -74,6 +75,7 @@ int tool_kind(int id)
     switch (tool_base(id)) {
     case ITEM_WOOD_PICKAXE:
     case ITEM_STONE_PICKAXE:
+    case ITEM_IRON_PICKAXE: /* cav- group */
         return TOOL_PICKAXE;
     case ITEM_WOOD_AXE:
     case ITEM_STONE_AXE:
@@ -98,7 +100,7 @@ static bool stone(int id)
 
 bool tool_wooden(int id)
 {
-    return tool_is(id) && !stone(id);
+    return tool_is(id) && !stone(id) && id != ITEM_IRON_PICKAXE; /* cav- group: iron does not burn */
 }
 
 int tool_speed(int id)
@@ -107,6 +109,8 @@ int tool_speed(int id)
 
     if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod digs as a hand */
         return 1;
+    if (id == ITEM_IRON_PICKAXE) /* cav- group */
+        return TOOL_IRON_SPEED;
     base = stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
     return base * (2 + tool_level(id)) / 2 + ench_speed(id); /* sto-: Efficiency */
 }
@@ -117,6 +121,8 @@ int tool_uses(int id)
         return 0;
     if (id == ITEM_FISHING_ROD) /* sto- */
         return TOOL_ROD_USES;
+    if (id == ITEM_IRON_PICKAXE) /* cav- group */
+        return TOOL_IRON_USES;
     return TOOL_UP_USES(stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES, tool_level(id));
 }
 
@@ -144,6 +150,10 @@ int tool_wants(int block)
     case BLOCK_FURNACE_NORTH:
     case BLOCK_ICE:
     case BLOCK_ENCHANT_TABLE: /* sto-: by hand it drops nothing, like a furnace */
+    case BLOCK_COAL_ORE: /* cav- group */
+    case BLOCK_IRON_ORE:
+    case BLOCK_GOLD_ORE:
+    case BLOCK_DIAMOND_ORE:
         return TOOL_PICKAXE;
     case BLOCK_PLANKS:
     case BLOCK_LOG:
@@ -185,7 +195,25 @@ bool tool_needed(int block)
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 
+int tool_tier(int id)
+{
+    if (tool_kind(id) != TOOL_PICKAXE)
+        return 0;
+    if (id == ITEM_IRON_PICKAXE)
+        return 3;
+    return stone(id) ? 2 : 1;
+}
+
+int tool_tier_needed(int block)
+{
+    if (block == BLOCK_GOLD_ORE || block == BLOCK_DIAMOND_ORE)
+        return 3;
+    if (block == BLOCK_IRON_ORE)
+        return 2;
+    return tool_needed(block) ? 1 : 0;
+}
+
 bool tool_harvests(int block, int id)
 {
-    return !tool_needed(block) || tool_kind(id) == TOOL_PICKAXE;
+    return !tool_needed(block) || tool_tier(id) >= tool_tier_needed(block);
 }

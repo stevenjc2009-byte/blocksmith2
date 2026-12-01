@@ -31,6 +31,7 @@ int furnace_fuel_ms(int id)
     case ITEM_STICK:
         return 5000;
     case ITEM_CHARCOAL:
+    case ITEM_COAL: /* cav- group: as long as charcoal, as in Minecraft */
         return FURNACE_FUEL_MAX_MS;
     default:
         return 0;
@@ -53,6 +54,10 @@ int furnace_result(int id)
         return ITEM_COOKED_CHICKEN; /* row 6-01h */
     if (id == ITEM_RAW_FISH)
         return ITEM_COOKED_FISH; /* sto- */
+    if (id == BLOCK_IRON_ORE)
+        return ITEM_IRON_INGOT; /* cav- group */
+    if (id == BLOCK_GOLD_ORE)
+        return ITEM_GOLD_INGOT;
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

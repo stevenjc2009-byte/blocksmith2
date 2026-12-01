@@ -70,7 +70,7 @@ static int part(int kind, int x, int y)
     return across >= 0 && across <= 1 && along >= -10 && along <= top ? PART_HANDLE : PART_NONE;
 }
 
-static uint32_t tool(int kind, bool stone, int x, int y)
+static uint32_t tool(int kind, int stone, int x, int y) /* stone: 0 wood, 1 stone, 2 iron (cav- group) */
 {
     int p = part(kind, x, y);
     int d = wobble(hash3((uint32_t)x, (uint32_t)y, stone ? 93 : 92), 6);
@@ -84,6 +84,11 @@ static uint32_t tool(int kind, bool stone, int x, int y)
     }
     if (p == PART_HANDLE)
         return x + y == 15 ? rgb(150 + d, 116 + d, 62 + d / 2) : rgb(104 + d, 78 + d, 40 + d / 2);
+    if (stone == 2) { /* cav- group: iron, pale and bright */
+        int g = 176 + lit + d;
+
+        return rgb(g, g, g + 6);
+    }
     if (stone) {
         int g = 136 + lit + d - ((hash3((uint32_t)x, (uint32_t)y, 94) >> 9) % 5 == 0 ? 22 : 0);
 
@@ -128,6 +133,7 @@ uint32_t blocktex_item_texel(int tile, int x, int y)
     case TILE_CHARCOAL:      return charcoal(x, y);
     case TILE_WOOD_HOE:      return tool(HOE, false, x, y); /* row 6-03 */
     case TILE_STONE_HOE:     return tool(HOE, true, x, y);
+    case TILE_IRON_PICKAXE:  return tool(PICKAXE, 2, x, y); /* cav- group */
     default:                 return rgb(255, 0, 255);
     }
 }

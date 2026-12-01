@@ -39,7 +39,7 @@ extern int g_fails;
 
 /* The small test world most tests use: chunks SMALL_MIN to
  * SMALL_MIN + SMALL_CHUNKS - 1 on x and z (blocks -32 to 31) loaded with the
- * seed's ground, nothing else. In test_world.c. */
+ * seed's ground, nothing else. In test_world_small.c. */
 #define SMALL_MIN (-2)
 #define SMALL_CHUNKS 4
 void test_world_small(World *w, uint32_t seed);
@@ -47,13 +47,13 @@ void test_world_small(World *w, uint32_t seed);
 /* The first seed from 2026 up whose small world is all dry grass land
  * (plains or hills, terrain_column()): for tests about walking on, digging
  * and lighting real ground, which a sea or a river would get in the way of.
- * Found once, then kept (test_world.c). */
+ * Found once, then kept (test_world_small.c). */
 uint32_t test_land_seed(void);
 
-/* The small test world with every block air (test_world.c). */
+/* The small test world with every block air (test_world_small.c). */
 void test_world_cleared(World *w);
 
-/* Chunk (cx, cz)'s slot in w, loaded or not (test_world.c). */
+/* Chunk (cx, cz)'s slot in w, loaded or not (test_world_small.c). */
 Chunk *test_slot_chunk(World *w, int cx, int cz);
 
 /* One function per test file, called from test_main.c. */
@@ -236,6 +236,9 @@ void test_xp(void);            /* sto-: experience, world.dat version 11 */
 void test_fish(void);          /* sto-: fishing */
 void test_chest_pair(void);    /* sto-: double chests, barrels, furnace experience */
 void test_enchant_ui(void);    /* sto-: the enchanting table's screen */
+void test_caves(void);         /* cav- group: caves and ore in new chunks */
+void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */
+void test_lava(void);          /* cav- group: lava's touch, burn and light */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

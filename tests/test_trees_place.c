@@ -27,7 +27,9 @@ typedef struct {
 
 static int fdiv(int a, int b) { return structure_floor_div(a, b); }
 
-static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT); }
+/* cav- group: ore and lava are the ground's, not a tree's. */
+static int is_cav(int b) { return block_is_ore(b) || b == BLOCK_LAVA; }
+static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b)); }
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
 /* A box of nx x nz chunks from chunk (cx0, cz0): bare terrain, or what
@@ -114,7 +116,8 @@ static void check_window(uint32_t seed, int cx0, int cz0)
     RefWriter w;
     int n, i, x, y, z, order, cx, cz, bad_plant = 0, bad_write = 0, bad_trunk = 0, changed = 0, plants_here = 0, diff = 0, nx = 5, nz = 5;
     int x0 = cx0 * CHUNK_SIZE, z0 = cz0 * CHUNK_SIZE;
-    static Chunk c;
+    static Chunk c, r;
+    static TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE];
 
     area_make(&bare, seed, cx0, cz0, nx, nz, false);
     area_make(&got, seed, cx0, cz0, nx, nz, false);
@@ -185,10 +188,13 @@ static void check_window(uint32_t seed, int cx0, int cz0)
             if (i == nx * nz / 2)
                 structure_cache_clear();
             world_gen_chunk(&c, seed, cx0 + cx, cz0 + cz);
-            for (y = 0; y < WORLD_HEIGHT; y++)
+            for (y = 0; y < WORLD_HEIGHT; y++) /* cav- group: the box, then its ore and caves */
                 for (z = 0; z < CHUNK_SIZE; z++)
                     for (x = 0; x < CHUNK_SIZE; x++)
-                        diff += c.blocks[y][z][x] != at(&got, x0 + cx * CHUNK_SIZE + x, y, z0 + cz * CHUNK_SIZE + z);
+                        r.blocks[y][z][x] = (uint8_t)at(&got, x0 + cx * CHUNK_SIZE + x, y, z0 + cz * CHUNK_SIZE + z);
+            terrain_chunk_columns(seed, cx0 + cx, cz0 + cz, col);
+            world_gen_underground(&r, seed, cx0 + cx, cz0 + cz, col);
+            diff += memcmp(c.blocks, r.blocks, sizeof c.blocks) != 0;
         }
     }
     CHECK_EQ_INT(diff, 0);
@@ -237,7 +243,7 @@ static int box_trees(const Area *a, int x0, int z0, int x1, int z1, int grow, in
             for (x = x0 - grow; x <= x1 + grow; x++) {
                 int b = at(a, x, y, z);
 
-                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT);
+                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b));
             }
     return n;
 }

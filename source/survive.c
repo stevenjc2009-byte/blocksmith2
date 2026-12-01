@@ -13,6 +13,7 @@
 #include "furnace.h"
 #include "gpu.h"
 #include "hand.h"
+#include "lava.h"
 #include "light.h"
 #include "meshes.h"
 #include "mine.h"
@@ -37,6 +38,7 @@ static Mine s_mine;
 static Creatures s_creatures; /* row 6-01: the animals */
 static Monsters s_monsters;   /* row 6-02b: their tries and random numbers */
 static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
+static float s_lava_wait;     /* cav- group: to lava's next burn (lava.h) */
 static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
@@ -228,6 +230,8 @@ void survive_step(const SurviveParts *sp, float dt)
     furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
     survive_fish_step(sp, dt);                            /* sto-: the bobber */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
+    survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */
+                  lava_burn(&s_lava_wait, lava_touching(sp->world, sp->player), dt));
     dropped_step(&s_dropped, sp->world, dt);
     creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
     { /* row 6-02b: monsters come in the dark and fade in the sun */

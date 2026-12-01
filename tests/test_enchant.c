@@ -22,7 +22,7 @@ static void ids(void)
                     continue;
                 }
                 seen++;
-                ok &= e >= ITEM_ENCH && e < ITEM_END && item_is(e) && item_slot_ok(e);
+                ok &= e >= ITEM_ENCH && e < ITEM_ENCH_END && item_is(e) && item_slot_ok(e);
                 ok &= ench_kind(e) == kind && ench_level(e) == level && ench_strip(e) == id;
                 ok &= tool_is(e) && tool_kind(e) == tool_kind(id) && tool_uses(e) == tool_uses(id);
                 ok &= tool_level(e) == tool_level(id) && tool_variant(e) < 0; /* no second enchanting */

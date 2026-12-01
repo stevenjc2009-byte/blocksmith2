@@ -285,7 +285,7 @@ static void door_recipe(void)
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_DOOR && r->n == 3, 1);
     }
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_shape_count() - 16 - 9) /* row 6-07's 16 upgrades come last */ == r, 1); /* the bed's, row 6-03's and 7-10's after it: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_shape_count() - 16 - 2 - 9) /* row 6-07's 16 upgrades come last */ == r, 1); /* the bed's, row 6-03's and 7-10's after it: no index moves */
     for (i = 0; i < CRAFT_CELLS; i++) /* 3 wide, 2 high: not a door */
         g[i] = i < 6 ? BLOCK_PLANKS : BLOCK_AIR;
     r = recipe_match(g);

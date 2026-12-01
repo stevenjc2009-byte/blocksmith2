@@ -27,16 +27,17 @@ static void test_table(void)
     int id, b, wants[4] = { 0, 0, 0, 0 }, needed = 0;
 
     for (id = -1; id <= ITEM_END; id++) { /* overnight 11-30: ids, the items from 256 */
+        int iron = id == ITEM_IRON_PICKAXE; /* cav- group */
         int is = (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
-                 id == ITEM_STONE_HOE; /* row 6-03: the hoes */
+                 id == ITEM_STONE_HOE || iron; /* row 6-03: the hoes */
         int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
 
-        if (id >= ITEM_TOOL_UP1 && id < ITEM_END)
-            continue; /* row 6-07's upgrades: test_upgrade.c */
+        if (id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END)
+            continue; /* row 6-07's upgrades: test_upgrade.c; sto-'s rod to enchanted tools */
 
         CHECK_EQ_INT(tool_is(id), is);
-        CHECK_EQ_INT(tool_uses(id), !is ? 0 : stone ? 131 : 59);
-        CHECK_EQ_INT(tool_speed(id), !is ? 1 : stone ? 4 : 2);
+        CHECK_EQ_INT(tool_uses(id), !is ? 0 : iron ? 250 : stone ? 131 : 59);
+        CHECK_EQ_INT(tool_speed(id), !is ? 1 : iron ? 6 : stone ? 4 : 2);
         CHECK_EQ_INT(item_count_max(id), is ? tool_uses(id) : STACK_MAX);
         if (!is)
             CHECK_EQ_INT(tool_kind(id), TOOL_NONE);
@@ -64,13 +65,15 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, BLOCK_STONE), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_AXE), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_SHOVEL), !tool_needed(b));
-        CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), 1);
-        CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), 1);
+        /* cav- group: iron ore wants stone or better, gold and diamond iron */
+        CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), b != BLOCK_IRON_ORE && b != BLOCK_GOLD_ORE && b != BLOCK_DIAMOND_ORE);
+        CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), b != BLOCK_GOLD_ORE && b != BLOCK_DIAMOND_ORE);
+        CHECK_EQ_INT(tool_harvests(b, ITEM_IRON_PICKAXE), 1);
     }
-    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24 + 6 + 1); /* sto-: the enchanting table */ /* shp-: the cobblestone, stone and sandstone stairs and slabs;  row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
+    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24 + 6 + 1 + 4); /* sto-: the enchanting table; cav- the 4 ores */ /* shp-: the cobblestone, stone and sandstone stairs and slabs;  row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
     CHECK_EQ_INT(wants[TOOL_AXE], 36 + 5 + 1); /* sto-: the barrel */ /* shp-: the oak stairs, slab, trapdoor, fence and gate;  row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16; row 7-10 the sign's 4 */
     CHECK_EQ_INT(wants[TOOL_SHOVEL], 7);
-    CHECK_EQ_INT(needed, 13 + 6 + 1); /* sto-: the enchanting table */ /* shp-: the stone kinds' stairs and slabs */
+    CHECK_EQ_INT(needed, 13 + 6 + 1 + 4); /* sto-: the enchanting table; cav- the 4 ores */ /* shp-: the stone kinds' stairs and slabs */
     CHECK_EQ_INT(tool_wants(BLOCK_STONE), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_TERRACOTTA_RED), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_JUNGLE_LOG), TOOL_AXE);

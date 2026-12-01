@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "chunk_mesh.h"
+#include "light_sky.h"
 #include "terrain.h"
 #include "test.h"
 #include "world.h"
@@ -147,11 +148,23 @@ static int s_off_world; /* listed chunks that are not in the world */
  * past the cache). */
 static void break_and_rebuild(int x, int y, int z)
 {
-    int out[WORLD_TOUCHED_MAX][2];
-    int n, k;
+    int out[WORLD_TOUCHED_MAX][2], box[4];
+    int n, k, cx, cz;
 
     if (!world_break(&s_w, x, y, z))
         return;
+    /* The chunks whose sky light it changed, as meshes_rebuild_around()
+     * marks them stale (a shaft into a cave lights it far off). */
+    if (light_sky_touched_box(&s_w, x, y, z, box))
+        for (cz = box[1]; cz <= box[3]; cz++)
+            for (cx = box[0]; cx <= box[2]; cx++) {
+                int i = cx - SMALL_MIN, j = cz - SMALL_MIN;
+
+                if (i >= 0 && i < SMALL_CHUNKS && j >= 0 && j < SMALL_CHUNKS) {
+                    free(s_cache[j][i].v);
+                    s_cache[j][i] = build(i, j);
+                }
+            }
     n = world_touched_chunks(&s_w, x, z, out);
     for (k = 0; k < n; k++) {
         int i = out[k][0] - SMALL_MIN, j = out[k][1] - SMALL_MIN;

@@ -147,7 +147,7 @@ void world_set(World *w, int x, int y, int z, int block)
         slot_of(w, cx, cz)->changed = true;
         if (w->map) /* row 7-04: the one place every block change goes through */
             mapstore_set_column(w->map, c, cx, cz, lx, y, lz);
-        if (before == BLOCK_TORCH || block == BLOCK_TORCH)
+        if (block_emits_light(before) || block_emits_light(block)) /* cav- group: lava too */
             w->torch_edits++;
         if (w->watch && w->watch->set)
             w->watch->set(w->watch->ctx, w, x, y, z);

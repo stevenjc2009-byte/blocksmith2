@@ -28,7 +28,7 @@ enum { ENCH_NONE, ENCH_EFFICIENCY, ENCH_UNBREAKING, ENCH_SHARPNESS };
 #define ENCH_VARIANTS (3 * ITEM_TOOL_BASES) /* plain, upgraded once, twice */
 #define ENCH_OFFERS 3                       /* offer k: level k + 1, costing k + 1 levels */
 
-_Static_assert(ITEM_END - ITEM_ENCH == ENCH_KINDS * ENCH_LEVEL_MAX * ENCH_VARIANTS, "item.h's range");
+_Static_assert(ITEM_ENCH_END - ITEM_ENCH == ENCH_KINDS * ENCH_LEVEL_MAX * ENCH_VARIANTS, "item.h's range");
 
 typedef struct {
     int kind;  /* ENCH_* */

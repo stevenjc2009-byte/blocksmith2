@@ -62,5 +62,6 @@ uint32_t blocktex_ride_texel(int tile, int x, int y);    /* TILE_RAIL .. TILE_CA
 uint32_t blocktex_sign_texel(int tile, int x, int y);    /* TILE_SIGN .. TILE_GLYPHS_END (row 7-10) */
 uint32_t blocktex_shape_texel(int tile, int x, int y);   /* TILE_TRAPDOOR (shp-) */
 uint32_t blocktex_sto_texel(int tile, int x, int y);     /* TILE_BARREL_SIDE .. TILE_BOBBER (sto-) */
+uint32_t blocktex_ore_texel(int tile, int x, int y);     /* TILE_COAL_ORE .. TILE_IRON_PICKAXE (cav- group) */
 
 #endif

@@ -164,6 +164,16 @@ enum {
      * Box's slot 0 the tool put in it, enchant.h). Plain cubes, not turned. */
     BLOCK_BARREL,
     BLOCK_ENCHANT_TABLE,
+    /* cav- group: caves, ores and lava (world gen, caves.h and ores.h).
+     * Ores are solid stone with flecks in it; lava is still, solid (the
+     * player cannot walk into it), lights the cells round it like a torch
+     * and hurts the player touching it (lava.h). All below 128, so the
+     * fluid SWAR paths that test ids against 128 are safe. */
+    BLOCK_COAL_ORE,
+    BLOCK_IRON_ORE,
+    BLOCK_GOLD_ORE,
+    BLOCK_DIAMOND_ORE,
+    BLOCK_LAVA,
     BLOCK_COUNT
 };
 
@@ -171,6 +181,7 @@ enum {
  * chunk file and map.dat, so every id from 0 to 255 may be a block's, and
  * no more. (The items start past them, item.h.) */
 _Static_assert(BLOCK_COUNT <= 256, "a block id must fit a chunk's byte");
+_Static_assert(BLOCK_LAVA < 128, "cav- group: lava and the ores stay under the SWAR fluid test");
 
 /* Is id a block's (0 up to BLOCK_COUNT)? Takes an int, so a saved byte
  * can be checked with no warning once BLOCK_COUNT reaches 256 (overnight
@@ -269,96 +280,7 @@ int block_ladder_face(int block);
  * anything not a sign. */
 int block_sign_face(int block);
 
-/* shp-: every kind of door by its first id, sixteen ids each laid out as
- * BLOCK_DOOR's. A door of another wood is one more X() here (its sixteen
- * ids in the block list, its tiles a line in block.c's k_doors). */
-#define BLOCK_DOOR_IDS 16
-#define BLOCK_DOORS(X) X(BLOCK_DOOR)
-
-/* The first id of the door kind block is a half of; -1 for anything not a
- * door. */
-static inline int block_door_first(int block)
-{
-#define BLOCK_DOOR_IS(first) if (block >= (first) && block < (first) + BLOCK_DOOR_IDS) return (first);
-    BLOCK_DOORS(BLOCK_DOOR_IS)
-#undef BLOCK_DOOR_IS
-    return -1;
-}
-
-/* Row 5-10: a door, either half, shut or open, whichever way it faces. */
-static inline bool block_is_door(int block)
-{
-    return block_door_first(block) >= 0;
-}
-
-/* Is it a door standing open? A door's upper half? A shut door? (Each
- * false for anything not a door.) */
-static inline bool block_door_open(int block)
-{
-    return block_is_door(block) && ((block - block_door_first(block)) & 4) != 0;
-}
-
-static inline bool block_door_upper(int block)
-{
-    return block_is_door(block) && ((block - block_door_first(block)) & 8) != 0;
-}
-
-static inline bool block_door_shut(int block)
-{
-    return block_is_door(block) && ((block - block_door_first(block)) & 4) == 0;
-}
-
-/* A door half, open or shut as asked, the same half facing the same way. */
-static inline int block_door_with_open(int block, bool open)
-{
-    int first = block_door_first(block);
-
-    return first + (((block - first) & ~4) | (open ? 4 : 0));
-}
-
-/* A door half's other half (the upper one for the lower, and back), open
- * or shut the same and facing the same way. */
-static inline int block_door_other(int block)
-{
-    int first = block_door_first(block);
-
-    return first + ((block - first) ^ 8);
-}
-
-/* The side FACE_* of its cell a door's panel is against: shut, the side
- * toward the player who put it down; open, the next side round from that
- * (k_front order), having swung on the corner the two share. -1 for
- * anything not a door. */
-int block_door_face(int block);
-
-/* shp-: a door's tile (TILE_*, blocktex.h) for its hotbar picture, or for
- * its upper or lower half; -1 for anything not a door. */
-int block_door_icon(int block);
-int block_door_tile(int block);
-
-/* Row 5-10: a bed, either half, whichever way it faces. */
-static inline bool block_is_bed(int block)
-{
-    return block >= BLOCK_BED && block <= BLOCK_BED_END;
-}
-
-/* Is it a bed's head half (false for anything not a bed)? */
-static inline bool block_bed_head(int block)
-{
-    return block_is_bed(block) && ((block - BLOCK_BED) & 4) != 0;
-}
-
-/* A bed half's other half (the head for the foot, and back), facing the
- * same way. */
-static inline int block_bed_other(int block)
-{
-    return BLOCK_BED + ((block - BLOCK_BED) ^ 4);
-}
-
-/* The side FACE_* of its cell a bed half's other half is on: from the
- * foot, away from the player who put it down; from the head, back toward
- * them. -1 for anything not a bed. */
-int block_bed_face(int block);
+#include "block_door.h" /* doors and beds, kept apart for block.h's length */
 
 /* Row 6-06: a rail, whatever its shape (rail.h). */
 static inline bool block_is_rail(int block)
@@ -385,6 +307,20 @@ int block_turned(int block, float yaw);
  * open or shut, BLOCK_BED for either half of a bed, BLOCK_SIGN for a sign,
  * anything else itself. */
 int block_unturned(int block);
+
+/* cav- group: an ore, coal up to diamond. */
+static inline bool block_is_ore(int block)
+{
+    return block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE;
+}
+
+/* Does the block give off light of its own (light.h): a torch, or lava
+ * (cav- group)? Both shine at LIGHT_TORCH, the brightest the light grid
+ * holds. */
+static inline bool block_emits_light(int block)
+{
+    return block == BLOCK_TORCH || block == BLOCK_LAVA;
+}
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
  * (row 4-04)? Everything that treats water as water asks this, never

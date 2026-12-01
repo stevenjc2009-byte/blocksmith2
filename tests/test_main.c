@@ -123,6 +123,9 @@ int main(void)
     test_fish();
     test_chest_pair();
     test_enchant_ui();
+    test_caves();
+    test_ores();
+    test_lava();
     test_settings();
     test_settings_draw();
     test_seed();

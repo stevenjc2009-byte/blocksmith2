@@ -19,56 +19,6 @@ static const uint32_t k_seeds[] = { 2026u, 0xFFFFFFFFu };
 
 #define C(cx, cz) test_slot_chunk(&s_w, (cx), (cz))
 
-void test_world_small(World *w, uint32_t seed)
-{
-    int cx, cz;
-
-    memset(w, 0xA5, sizeof *w); /* whatever was there before must not matter */
-    world_init(w, seed);
-    for (cz = SMALL_MIN; cz < SMALL_MIN + SMALL_CHUNKS; cz++)
-        for (cx = SMALL_MIN; cx < SMALL_MIN + SMALL_CHUNKS; cx++)
-            world_load(w, cx, cz);
-}
-
-uint32_t test_land_seed(void)
-{
-    static uint32_t s_land;
-    static bool s_found;
-    uint32_t seed;
-    int x, z;
-
-    for (seed = 2026u; !s_found; seed++) {
-        bool dry = true;
-
-        for (z = LO; z < HI && dry; z++)
-            for (x = LO; x < HI && dry; x++) {
-                TerrainKind k = terrain_column(seed, x, z).kind;
-
-                dry = k == TERRAIN_PLAINS || k == TERRAIN_HILLS;
-            }
-        if (dry) {
-            s_land = seed;
-            s_found = true;
-        }
-    }
-    return s_land;
-}
-
-void test_world_cleared(World *w)
-{
-    int cx, cz;
-
-    test_world_small(w, 0u);
-    for (cz = SMALL_MIN; cz < SMALL_MIN + SMALL_CHUNKS; cz++)
-        for (cx = SMALL_MIN; cx < SMALL_MIN + SMALL_CHUNKS; cx++)
-            chunk_clear(test_slot_chunk(w, cx, cz));
-}
-
-Chunk *test_slot_chunk(World *w, int cx, int cz)
-{
-    return &w->slots[world_slot(cz)][world_slot(cx)].chunk;
-}
-
 static void test_slots(void)
 {
     CHECK_EQ_INT(WORLD_SLOTS, 13);
@@ -105,13 +55,13 @@ static void test_load(void)
     CHECK_EQ_INT(world_break(&s_w, 3, 5, 3), 0);
 
     world_load(&s_w, 5, -3);
-    terrain_fill_chunk(&c, 77u, 5, -3);
+    world_gen_chunk(&c, 77u, 5, -3); /* cav- group: the ground, its ore and caves */
     CHECK_EQ_INT(world_chunk(&s_w, 5, -3) == C(5, -3), 1);
     CHECK_EQ_INT(memcmp(world_chunk(&s_w, 5, -3), &c, sizeof c), 0);
     CHECK_EQ_INT(world_get(&s_w, 5 * CHUNK_SIZE, 0, -3 * CHUNK_SIZE), BLOCK_STONE);
     /* Chunk (18, -3) shares the slot: loading it puts (5, -3) away. */
     world_load(&s_w, 18, -3);
-    terrain_fill_chunk(&c, 77u, 18, -3);
+    world_gen_chunk(&c, 77u, 18, -3);
     CHECK_EQ_INT(world_chunk(&s_w, 5, -3) == NULL, 1);
     CHECK_EQ_INT(world_chunk(&s_w, 18, -3) == C(5, -3), 1);
     CHECK_EQ_INT(memcmp(world_chunk(&s_w, 18, -3), &c, sizeof c), 0);
@@ -153,7 +103,7 @@ static void test_load(void)
 static void test_generate(uint32_t seed)
 {
     static Chunk c;
-    int x, z, cx, cz, wrong = 0, chunks_wrong = 0;
+    int x, z, cx, cz, wrong = 0, chunks_wrong = 0, dug = 0;
 
     test_world_small(&s_w, seed);
     CHECK_EQ_INT((int)(s_w.seed == seed), 1);
@@ -165,11 +115,16 @@ static void test_generate(uint32_t seed)
             /* The top block, water over it up to the sea, dirt under grass (sand under sand, stone under stone). */
             wrong += world_get(&s_w, x, 0, z) != BLOCK_STONE;
             if (world_get(&s_w, x, h + 1, z) != BLOCK_AIR && world_get(&s_w, x, h + 1, z) != BLOCK_WATER) continue; /* tree or plant, row 4-03 */
+            if (world_get(&s_w, x, h, z) == BLOCK_AIR || world_get(&s_w, x, h - 1, z) == BLOCK_AIR || block_is_ore(world_get(&s_w, x, h - 1, z))) {
+                dug++; /* cav- group: a cave mouth, or ore in the stone */
+                continue;
+            }
             wrong += world_get(&s_w, x, h, z) != col.surface;
             wrong += world_get(&s_w, x, h + 1, z) != (h < TERRAIN_SEA ? BLOCK_WATER : BLOCK_AIR);
             wrong += world_get(&s_w, x, h - 1, z) != (col.depth == 0 ? BLOCK_STONE : col.under == BLOCK_TERRACOTTA ? terrain_band_block(h - 1) : col.under);
         }
     CHECK_EQ_INT(wrong, 0);
+    CHECK_EQ_INT(dug < (HI - LO) * (HI - LO) / 8, 1); /* some columns (seed 0xFFFFFFFF: 316 of 4096), not the ground's every one */
     for (cz = SMALL_MIN; cz < SMALL_MIN + SMALL_CHUNKS; cz++)
         for (cx = SMALL_MIN; cx < SMALL_MIN + SMALL_CHUNKS; cx++) {
             const Chunk *got = world_chunk(&s_w, cx, cz);
@@ -325,27 +280,25 @@ static int ref_build(int cx, int cz, MeshVertex *out)
     return n;
 }
 
-static int min_int(int a, int b)
-{
-    return a < b ? a : b;
-}
-
 /* The faces a chunk draws at an inside seam without its neighbour but not
  * with it, for the column pair (x0, z0) and (x1, z1) on either side: on both
  * sides one per block that has a block across from it, 2 * (lower column +
- * 1). Water over the lower column is not in these meshes (water_mesh.h),
- * and ground facing water draws its face either way: water is not solid. */
-static int seam_faces(uint32_t seed, int x0, int z0, int x1, int z1)
+ * 1) on bare ground, less where a cave (cav- group) opens on either side.
+ * Water over the lower column is not in these meshes (water_mesh.h), and
+ * ground facing water draws its face either way: water is not solid. */
+static int seam_faces(int x0, int z0, int x1, int z1)
 {
-    int a = terrain_height(seed, x0, z0), b = terrain_height(seed, x1, z1);
+    int y, n = 0;
 
-    return 2 * (min_int(a, b) + 1);
+    for (y = 0; y < WORLD_HEIGHT; y++)
+        n += 2 * (block_opaque(world_get(&s_w, x0, y, z0)) && block_opaque(world_get(&s_w, x1, y, z1)));
+    return n;
 }
 
-static void test_meshes(uint32_t seed)
+static void test_meshes(void)
 {
     static const Chunk *const k_none[NB_COUNT] = { NULL };
-    int cx, cz, x, z, wrong = 0, with_nb = 0, alone = 0, seam = 0;
+    int cx, cz, x, z, i, wrong = 0, with_nb = 0, alone = 0, seam = 0;
 
     for (cz = SMALL_MIN; cz < SMALL_MIN + SMALL_CHUNKS; cz++)
         for (cx = SMALL_MIN; cx < SMALL_MIN + SMALL_CHUNKS; cx++) {
@@ -365,6 +318,8 @@ static void test_meshes(uint32_t seed)
             n = chunk_mesh_build(c, nb, (float)(cx * CHUNK_SIZE), (float)(cz * CHUNK_SIZE), got,
                                  faces * MESH_FACE_VERTS);
             rn = ref_build(cx, cz, ref);
+            for (i = 0; i < n; i++)
+                got[i].t = 0.0f; /* cav- group: lava lights a cave; the light is test_light's, not this */
             wrong += n != rn || n != faces * MESH_FACE_VERTS ||
                      memcmp(got, ref, (size_t)(n > 0 ? n : 0) * sizeof *got) != 0;
             with_nb += faces;
@@ -377,10 +332,10 @@ static void test_meshes(uint32_t seed)
      * inside seam (seam_faces()). */
     for (x = LO + CHUNK_SIZE; x < HI; x += CHUNK_SIZE)
         for (z = LO; z < HI; z++)
-            seam += seam_faces(seed, x - 1, z, x, z);
+            seam += seam_faces(x - 1, z, x, z);
     for (z = LO + CHUNK_SIZE; z < HI; z += CHUNK_SIZE)
         for (x = LO; x < HI; x++)
-            seam += seam_faces(seed, x, z - 1, x, z);
+            seam += seam_faces(x, z - 1, x, z);
     CHECK_EQ_INT(alone - with_nb, seam);
 }
 
@@ -394,7 +349,7 @@ void test_world(void)
         test_generate(k_seeds[i]);
         test_edges();
         test_neighbours();
-        test_meshes(k_seeds[i]);
+        test_meshes();
         test_set();
     }
 }

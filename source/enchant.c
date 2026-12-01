@@ -11,21 +11,21 @@ static uint32_t s_rng = 0x5EED1u;
 
 int ench_kind(int id)
 {
-    if (id < ITEM_ENCH || id >= ITEM_END)
+    if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
         return ENCH_NONE;
     return 1 + (id - ITEM_ENCH) / ENCH_VARIANTS / ENCH_LEVEL_MAX;
 }
 
 int ench_level(int id)
 {
-    if (id < ITEM_ENCH || id >= ITEM_END)
+    if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
         return 0;
     return 1 + (id - ITEM_ENCH) / ENCH_VARIANTS % ENCH_LEVEL_MAX;
 }
 
 int ench_strip(int id)
 {
-    if (id < ITEM_ENCH || id >= ITEM_END)
+    if (id < ITEM_ENCH || id >= ITEM_ENCH_END) /* cav- group: its items after */
         return id;
     return tool_from_variant((id - ITEM_ENCH) % ENCH_VARIANTS);
 }

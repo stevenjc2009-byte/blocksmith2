@@ -194,7 +194,7 @@ static void test_boxes_v2(void)
     uint8_t *slot3 = s_old + 12 + 12 + 3;
 
     sample(&s_a, BLOCK_COUNT > 127 ? 127 : BLOCK_COUNT - 1); /* version 2 had no block past 127 */
-    s_a.box[0].block[BOX_SLOTS - 1] = ITEM_FISHING_ROD - 1; /* nor an item past the hoe (sto-) */
+    s_a.box[0].block[BOX_SLOTS - 1] = ITEM_END_1130 - 1; /* cav- group: nor any item since */
     make_v2(&s_a);
     CHECK_EQ_INT((int)sizeof s_old, SAVE_BOXES_SIZE_V2(2));
     CHECK_EQ_INT(s_old[12 + 12 + 10], ITEM_STONE_PICKAXE - ITEM_FIRST + 128); /* 133 */
@@ -211,7 +211,7 @@ static void test_boxes_v2(void)
     CHECK_EQ_INT(save_boxes_ok(s_old, (long)sizeof s_old), 0);
     *slot3 = 167; /* the last old item: the twice-upgraded stone hoe */
     reseal(s_old, sizeof s_old);
-    CHECK_EQ_INT(save_boxes_unpack(s_old, (long)sizeof s_old, &s_b) && s_b.box[0].block[3] == ITEM_FISHING_ROD - 1, 1);
+    CHECK_EQ_INT(save_boxes_unpack(s_old, (long)sizeof s_old, &s_b) && s_b.box[0].block[3] == ITEM_END_1130 - 1, 1);
     put32(s_old + 4, 3);
     reseal(s_old, sizeof s_old);
     CHECK_EQ_INT(save_boxes_ok(s_old, (long)sizeof s_old), 0);

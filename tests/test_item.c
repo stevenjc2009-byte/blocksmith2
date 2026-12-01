@@ -58,6 +58,11 @@ static void test_ids(void)
                                     : tool_base(id) == ITEM_STONE_HOE ? TILE_STONE_HOE
                                     : id == ITEM_BOAT ? TILE_BOAT /* row 6-06 */
                                     : id == ITEM_MINECART ? TILE_MINECART
+                                    : id == ITEM_COAL ? TILE_COAL /* cav- group */
+                                    : id == ITEM_IRON_INGOT ? TILE_IRON_INGOT
+                                    : id == ITEM_GOLD_INGOT ? TILE_GOLD_INGOT
+                                    : id == ITEM_DIAMOND ? TILE_DIAMOND
+                                    : id == ITEM_IRON_PICKAXE ? TILE_IRON_PICKAXE
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

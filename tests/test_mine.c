@@ -42,7 +42,7 @@ static void test_times(void)
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++) {
         float t = mine_time(b);
 
-        if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b))
+        if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b) || b == BLOCK_LAVA) /* cav- group: lava never breaks */
             continue;
         bad += !(t > 0.0f && t <= 5.25f);
     }

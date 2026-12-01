@@ -4,6 +4,7 @@
 #include "chunk_mesh.h"
 #include "gpu.h"
 #include "light.h"
+#include "light_sky.h"
 #include "mesh.h"
 #include "meshes.h"
 #include "stream.h"
@@ -141,10 +142,22 @@ static bool in_list(const int touched[WORLD_TOUCHED_MAX][2], int n, int cx, int 
     return false;
 }
 
+/* Mark box's loaded chunks not in touched (n of them) stale: kept, drawn,
+ * rebuilt by meshes_stream(). */
+static void stale_box(const World *w, const int box[4], const int touched[WORLD_TOUCHED_MAX][2], int n)
+{
+    int cx, cz;
+
+    for (cz = box[1]; cz <= box[3]; cz++)
+        for (cx = box[0]; cx <= box[2]; cx++)
+            if (world_chunk(w, cx, cz) && !in_list(touched, n, cx, cz))
+                s_meshed[world_slot(cz)][world_slot(cx)] = false;
+}
+
 bool meshes_rebuild_around(const World *w, int x, int y, int z)
 {
     int touched[WORLD_TOUCHED_MAX][2], box[4];
-    int n, k, cx, cz;
+    int n, k;
     bool torch = w->torch_edits != s_torch_edits;
 
     s_torch_edits = w->torch_edits;
@@ -154,10 +167,9 @@ bool meshes_rebuild_around(const World *w, int x, int y, int z)
             !build_mesh(w, touched[k][0], touched[k][1]))
             return false;
     if (light_touched_box(w, x, y, z, torch, box))
-        for (cz = box[1]; cz <= box[3]; cz++)
-            for (cx = box[0]; cx <= box[2]; cx++)
-                if (world_chunk(w, cx, cz) && !in_list(touched, n, cx, cz))
-                    s_meshed[world_slot(cz)][world_slot(cx)] = false; /* stale: kept, drawn */
+        stale_box(w, box, touched, n);
+    if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */
+        stale_box(w, box, touched, n);
     return true;
 }
 

@@ -7,7 +7,8 @@
 
 float mine_time(int block)
 {
-    if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
+    if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block) ||
+        block == BLOCK_LAVA) /* cav- group: lava, like water, is never dug */
         return -1.0f;
     if (block == BLOCK_TORCH || block_is_plant(block))
         return 0.0f;
@@ -74,6 +75,11 @@ float mine_time(int block)
     case BLOCK_FURNACE_NORTH:
     case BLOCK_ENCHANT_TABLE: /* sto-: as long as a furnace, the longest there is */
         return 5.25f; /* 3.5 */
+    case BLOCK_COAL_ORE: /* cav- group */
+    case BLOCK_IRON_ORE:
+    case BLOCK_GOLD_ORE:
+    case BLOCK_DIAMOND_ORE:
+        return 4.5f; /* 3 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;
     }
@@ -85,8 +91,11 @@ float mine_time_with(int block, int tool)
 
     if (t <= 0.0f)
         return t;
-    if (tool_kind(tool) != TOOL_NONE && tool_kind(tool) == tool_wants(block))
+    if (tool_kind(tool) != TOOL_NONE && tool_kind(tool) == tool_wants(block)) {
+        if (!tool_harvests(block, tool)) /* cav- group: a pickaxe too weak for an ore */
+            return t / (float)tool_speed(tool) * 10.0f / 3.0f;
         return t / (float)tool_speed(tool);
+    }
     if (tool_needed(block))
         return t * 10.0f / 3.0f; /* Minecraft's 1/30 a tick when it may, 1/100 when not */
     return t;

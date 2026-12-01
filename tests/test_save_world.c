@@ -20,6 +20,7 @@
 #include "terrain.h"
 #include "test.h"
 #include "world.h"
+#include "worldgen.h"
 
 /* Row 2-04: saving and loading, the world handing chunks to a store (a fake
  * one, then real files in a folder of its own under build-host, wiped
@@ -252,9 +253,9 @@ static void test_world_files(void)
     world_load(&s_w, 1, 0);
     CHECK_EQ_INT(world_get(&s_w, x, y, z), BLOCK_AIR);
     CHECK_EQ_INT(world_get(&s_w, x + 2, y, z), BLOCK_AIR);
-    terrain_fill_chunk(&s_a, 2026, 1, 0);
+    world_gen_chunk(&s_a, 2026, 1, 0); /* cav- group: with its ore and caves */
     CHECK_EQ_INT(chunks_equal(world_chunk(&s_w, 1, 0), &s_a), 1);
-    terrain_fill_chunk(&s_a, 2026, 0, 0);
+    world_gen_chunk(&s_a, 2026, 0, 0);
     s_a.blocks[y][6][5] = BLOCK_AIR;
     s_a.blocks[y][6][7] = BLOCK_AIR;
     CHECK_EQ_INT(chunks_equal(world_chunk(&s_w, 0, 0), &s_a), 1);

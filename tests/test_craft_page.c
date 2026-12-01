@@ -88,7 +88,7 @@ static void page_list(void)
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
      * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
-    CHECK_EQ_INT(n, recipe_count() - recipe_shape_count() - 16 - 1 - 3 + 7); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; sto-: no string or rod, one charcoal (no enchanting table) */
+    CHECK_EQ_INT(n, recipe_count() - recipe_shape_count() - 16 - 1 - 3 - 2 + 7); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_DOOR); /* sto-: the barrel's before it */
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 1]->out, BLOCK_BED);

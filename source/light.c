@@ -182,10 +182,13 @@ static void settle(void)
  * there was one. */
 static bool seed_chunk(const Chunk *o, int dx, int dz, bool any, unsigned *tail)
 {
-    const uint8_t *base = &o->blocks[s_y0][0][0], *p = base;
+    static const uint8_t k_emit[2] = { BLOCK_TORCH, BLOCK_LAVA }; /* cav- group: block_emits_light() */
+    const uint8_t *base = &o->blocks[s_y0][0][0], *p;
     const uint8_t *end = base + (size_t)(s_y1 - s_y0 + 1) * CHUNK_SIZE * CHUNK_SIZE;
+    int e;
 
-    while ((p = memchr(p, BLOCK_TORCH, (size_t)(end - p))) != NULL) {
+    for (e = 0, p = base; e < 2; e++, p = base)
+    while ((p = memchr(p, k_emit[e], (size_t)(end - p))) != NULL) {
         size_t off = (size_t)(p - base);
         int y = s_y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
         int z = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + dz * CHUNK_SIZE;

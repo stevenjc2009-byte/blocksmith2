@@ -4,11 +4,17 @@
 #include <stdint.h>
 
 #include "chunk.h"
+#include "terrain.h"
 
-/* Make a new chunk (cx, cz) from the seed: the ground (terrain.h), the trees
- * and plants on it (trees.h, row 4-03), then the
- * villages and ruins that reach it (structure.h, roadmap row 4-05). What
+/* Make a new chunk (cx, cz) from the seed: the ground (terrain.h), the
+ * trees and plants on it (trees.h, row 4-03), the villages and ruins that
+ * reach it (structure.h, roadmap row 4-05), then world_gen_underground(). What
  * world_load() calls for a chunk that was never saved. */
 void world_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz);
+
+/* cav- group: the last step of world_gen_chunk(), on chunk (cx, cz) whose
+ * ground terrain_chunk_columns() gave as col: the ore in its stone (ores.h),
+ * then the caves (caves.h). The tests run it on a chunk made another way. */
+void world_gen_underground(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE]);
 
 #endif
