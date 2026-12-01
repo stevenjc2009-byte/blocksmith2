@@ -6,7 +6,9 @@
 CC	?=	cc
 OUT	:=	build
 TOP	:=	..
-CORE	:=	$(filter source/%.c,$(shell sed -n '/^CORE_SOURCES/,/[^\\]$$/p' $(TOP)/Makefile))
+# seedqr_read.c reads a QR from the camera through lib/quirc: the server has
+# no camera and nothing on it calls the reader, so it is left out.
+CORE	:=	$(filter-out source/seedqr_read.c,$(filter source/%.c,$(shell sed -n '/^CORE_SOURCES/,/[^\\]$$/p' $(TOP)/Makefile)))
 VER	:=	$(shell awk '/^VERSION_(MAJOR|MINOR|MICRO)[ \t]*:=/{printf "-D%s=%s ", $$1, $$3}' $(TOP)/Makefile)
 SRV	:=	$(wildcard srv_*.c) sock.c server_admin.c
 FLAGS	:=	-std=c11 -O2 -Wall -Wextra -Werror -I$(TOP)/include -I. $(VER)
