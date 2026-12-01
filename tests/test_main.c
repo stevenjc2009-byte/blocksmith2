@@ -219,6 +219,7 @@ int main(void)
     test_dye();
     test_dye_use();
     test_dye_gen();
+    test_qr();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

@@ -25,9 +25,9 @@ include $(DEVKITARM)/3ds_rules
 #---------------------------------------------------------------------------------
 TARGET		:=	blocksmith2
 BUILD		:=	build
-SOURCES		:=	source
+SOURCES		:=	source lib/quirc
 DATA		:=	data
-INCLUDES	:=	include
+INCLUDES	:=	include lib/quirc
 GRAPHICS	:=	gfx
 GFXBUILD	:=	$(BUILD)
 
@@ -92,8 +92,13 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/mesh_job.c source/stream_work.c source/gen_job.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
-			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c
+			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c \
+			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
+
+# Row 9-13: quirc (ISC licence, lib/quirc), the QR reader. Built apart from our own
+# code: our flags (-Wextra -Werror) are not its.
+QUIRC_OBJS	:=	$(patsubst lib/quirc/%.c,$(HOST_BUILD)/quirc_%.o,$(wildcard lib/quirc/*.c))
 
 # Row 7-14: the game's version, for the update check (update_ver.h).
 VERSION_DEFS	:=	-DVERSION_MAJOR=$(VERSION_MAJOR) -DVERSION_MINOR=$(VERSION_MINOR) \
@@ -197,11 +202,15 @@ all: cia
 test: $(HOST_BUILD)/tests.exe
 	@$(HOST_BUILD)/tests.exe
 
-$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(wildcard tests/*.h include/*.h) Makefile
+$(HOST_BUILD)/quirc_%.o: lib/quirc/%.c $(wildcard lib/quirc/*.h) Makefile
+	@mkdir -p $(HOST_BUILD)
+	@$(HOSTCC) -std=c11 -O1 -Wall -c $< -o $@
+
+$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(QUIRC_OBJS) $(wildcard tests/*.h include/*.h) Makefile
 	@mkdir -p $(HOST_BUILD)
 	@echo host gcc: tests
-	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Itests $(VERSION_DEFS) \
-		$(TEST_SOURCES) $(CORE_SOURCES) -o $@
+	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Ilib/quirc -Itests $(VERSION_DEFS) \
+		$(TEST_SOURCES) $(CORE_SOURCES) $(QUIRC_OBJS) -o $@
 
 #---------------------------------------------------------------------------------
 # Art drawn in code (kickoff answer F-4): icon, Home Menu banner, banner sound.
