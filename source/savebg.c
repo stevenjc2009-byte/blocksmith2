@@ -32,7 +32,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
         save_map_read(sw, w->map); /* row 7-04: likewise; a bad one is an empty map */
     save_stats_read(sw, stats_live()); /* row 7-06: likewise; a bad one is all 0 */
     save_signs_read(sw, &w->signs); /* row 7-10: likewise; a bad one leaves every sign blank */
-    save_achieve_read(sw, achieve_live()); /* row 7-07: likewise; a bad one has none earned */
+    save_achieve_load(sw, achieve_live()); /* row 7-07: likewise; none = an old world, counts met earn quietly */
 }
 
 bool savebg_start(World *w, const Creatures *cs, SaveWorld *sw, const SaveInfo *info,

@@ -113,6 +113,7 @@ void test_sign_mesh(void);  /* row 7-10: the words drawn */
 void test_achieve(void);       /* row 7-07: achievements */
 void test_achieve_hooks(void); /* row 7-07: where each is earned */
 void test_save_achieve(void);  /* row 7-07: achievements.dat */
+void test_achieve_seed(void);  /* row 7-07: an old world earns its met counts quietly */
 void test_achieve_page(void);  /* row 7-07: the page and the banner */
 void test_settings(void);
 void test_settings_draw(void);
@@ -149,6 +150,7 @@ void test_weather_drops(void);
 void test_weather_climate(void); /* test_weather_climate.c, called by test_weather_drops() */
 void test_weather_save(void);
 void test_save_job(void);
+void test_save_job_store(void); /* the store that waits for a job */
 void test_water(void);
 void test_water_ref(void);
 void test_biome(void);
@@ -209,6 +211,7 @@ void test_bed_sleep(void);     /* row 5-10: sleeping, the bed spawn, world.dat v
 void test_sneak(void);         /* row 5-11: sneaking: slow, the eye lower, never off an edge */
 void test_craft_page(void);    /* row 5-10: the recipe list's second page */
 void test_creature(void);      /* row 6-01: animals made with the land, falling, light */
+void test_creature_mesh_farm(void); /* row 6-01: a cow, a sheep, a chicken */
 void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are drawn */
 void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */

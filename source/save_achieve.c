@@ -52,6 +52,15 @@ bool save_achieve_read(const SaveWorld *sw, Achieve *a)
     return n >= 0 && save_achieve_unpack(buf, n, a);
 }
 
+bool save_achieve_load(const SaveWorld *sw, Achieve *a)
+{
+    bool ok = save_achieve_read(sw, a);
+
+    if (!ok)
+        achieve_seed(a);
+    return ok;
+}
+
 bool save_achieve_job_add(SaveJob *j, const Achieve *a, const SaveWorld *sw)
 {
     SaveJobFile *f;

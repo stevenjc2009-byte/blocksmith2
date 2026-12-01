@@ -81,6 +81,8 @@ typedef struct {
     float last_time;   /* ...this time of day */
     bool watching;     /* night fell with the player alive, and... */
     uint32_t deaths;   /* ...this many deaths so far then */
+    bool seed;         /* a world with no achievements.dat: its first survival frame
+                          records the counts already met as earned, no banner */
 } Achieve;
 
 /* What achieve_step() looks at besides the stats, each frame. */
@@ -111,6 +113,12 @@ int achieve_count(const Achieve *a);
 void achieve_broke(Achieve *a, int block);
 void achieve_placed(Achieve *a, int block);
 void achieve_crafted(Achieve *a, int id);
+
+/* Mark a as read from a world that has no achievements.dat (one made before
+ * row 7-07): its next achieve_step() with survival on records the goals the
+ * stats (eaten, kills, walked, broken) already meet as earned, with no
+ * banner, once. Goals met after that show their banner as usual. */
+void achieve_seed(Achieve *a);
 
 /* A frame of dt seconds: on is f->survival; the goals st and f show are
  * earned; SURVIVE THE NIGHT watches from the frame night falls (the time

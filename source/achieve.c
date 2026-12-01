@@ -140,19 +140,42 @@ static void banner(Achieve *a, float dt)
         }
 }
 
+/* The goals the stats alone show, as a bit for each. */
+static uint32_t stat_goals(const Stats *st)
+{
+    uint32_t m = 0;
+
+    if (st->n[STATS_EATEN] > 0)
+        m |= 1u << ACHIEVE_EAT;
+    if (st->n[STATS_ANIMALS] > 0)
+        m |= 1u << ACHIEVE_ANIMAL;
+    if (st->n[STATS_MONSTERS] > 0)
+        m |= 1u << ACHIEVE_MONSTER;
+    if (st->n[STATS_WALKED] >= ACHIEVE_WALK_BLOCKS)
+        m |= 1u << ACHIEVE_WALK;
+    if (st->n[STATS_BROKEN] >= ACHIEVE_DIG_BLOCKS)
+        m |= 1u << ACHIEVE_DIG;
+    return m;
+}
+
+void achieve_seed(Achieve *a)
+{
+    a->seed = true;
+}
+
 void achieve_step(Achieve *a, const Stats *st, const AchieveFrame *f, float dt)
 {
+    uint32_t m = stat_goals(st);
+    int g;
+
     a->on = f->survival;
-    if (st->n[STATS_EATEN] > 0)
-        achieve_earn(a, ACHIEVE_EAT);
-    if (st->n[STATS_ANIMALS] > 0)
-        achieve_earn(a, ACHIEVE_ANIMAL);
-    if (st->n[STATS_MONSTERS] > 0)
-        achieve_earn(a, ACHIEVE_MONSTER);
-    if (st->n[STATS_WALKED] >= ACHIEVE_WALK_BLOCKS)
-        achieve_earn(a, ACHIEVE_WALK);
-    if (st->n[STATS_BROKEN] >= ACHIEVE_DIG_BLOCKS)
-        achieve_earn(a, ACHIEVE_DIG);
+    if (a->seed && a->on) { /* an old world: what it already did is earned, quietly */
+        a->earned |= m;
+        a->seed = false;
+    }
+    for (g = 0; g < ACHIEVE_COUNT; g++)
+        if (m & (1u << g))
+            achieve_earn(a, g);
     if (f->riding == VEHICLE_BOAT)
         achieve_earn(a, ACHIEVE_BOAT);
     if (f->riding == VEHICLE_CART)

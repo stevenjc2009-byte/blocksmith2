@@ -4,6 +4,7 @@
 #include "save.h"
 #include "save_internal.h"
 #include "save_signs.h"
+#include "save_stats.h"
 #include "test.h"
 #include "test_backup_files.h"
 #include "weather.h"
@@ -19,6 +20,8 @@
 static Signs s_a, s_b;
 static SaveWorld s_sw;
 static SaveJob s_job;
+static Stats s_st;
+static uint8_t s_stat[SAVE_STATS_SIZE];
 static uint8_t s_buf[SAVE_SIGNS_MAX + SAVE_SIGN_BYTES], s_got[SAVE_SIGNS_MAX + SAVE_SIGN_BYTES];
 
 static void fill(Signs *ss)
@@ -60,7 +63,7 @@ static void test_pack(void)
     n = save_signs_size(&s_a);
     CHECK_EQ_INT((int)n, 12 + 3 * (12 + 48) + 4);
     CHECK_EQ_INT((int)save_signs_pack(&s_a, s_buf), (int)n);
-    CHECK_EQ_INT(memcmp(s_buf, "BS2T", 4), 0); /* its own: settings.dat is "BS2S" */
+    CHECK_EQ_INT(memcmp(s_buf, "BS2X", 4), 0); /* its own: stats.dat is "BS2T" */
     CHECK_EQ_INT((int)get32(s_buf + 4), 1); /* version 1 */
     CHECK_EQ_INT((int)get32(s_buf + 8), 3);
     CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 1);
@@ -86,7 +89,7 @@ static void test_pack(void)
 
 static void reseal(size_t n)
 {
-    seal_as(s_buf, n, "BS2T", 1);
+    seal_as(s_buf, n, "BS2X", 1);
 }
 
 static void test_bad(void)
@@ -107,13 +110,21 @@ static void test_bad(void)
     save_signs_pack(&s_a, s_buf);
     s_buf[4] = 2; /* another version */
     CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 0);
-    seal_as(s_buf, n, "BS2T", 2); /* sealed as version 2: still not this one */
+    seal_as(s_buf, n, "BS2X", 2); /* sealed as version 2: still not this one */
     CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 0);
     save_signs_pack(&s_a, s_buf);
     s_buf[0] = 'X'; /* another file */
     CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 0);
     save_signs_pack(&s_a, s_buf);
     seal_as(s_buf, n, "BS2M", 1); /* map.dat's mark */
+    CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 0);
+    /* An old file carries stats.dat's mark "BS2T" and is still taken; as version 2 it is not. */
+    save_signs_pack(&s_a, s_buf);
+    seal_as(s_buf, n, "BS2T", 1);
+    CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 1);
+    CHECK_EQ_INT(save_signs_unpack(s_buf, (long)n, &s_b), 1);
+    CHECK_EQ_INT(same(&s_a, &s_b), 1);
+    seal_as(s_buf, n, "BS2T", 2);
     CHECK_EQ_INT(save_signs_ok(s_buf, (long)n), 0);
     /* Re-sealed (so the CRC fits) each time: a count that is not the size... */
     save_signs_pack(&s_a, s_buf);
@@ -208,6 +219,27 @@ static void test_files(void)
     CHECK_EQ_INT(save_job_end(&s_job, NULL), 1);
     CHECK_EQ_INT(save_signs_read(&s_sw, &s_b), 1);
     CHECK_EQ_INT(strcmp(sign_at(&s_b, 1, 64, -2)->line[0], "HELLO"), 0);
+    /* An old signs.dat (stats.dat's mark "BS2T") still gives its words back. */
+    fill(&s_a);
+    n = save_signs_pack(&s_a, s_buf);
+    seal_as(s_buf, n, "BS2T", 1);
+    file_put(path, s_buf, n);
+    sign_init(&s_b);
+    CHECK_EQ_INT(save_signs_read(&s_sw, &s_b), 1);
+    CHECK_EQ_INT(same(&s_a, &s_b), 1);
+    /* A stats.dat's bytes in its place are not signs; and signs are not stats. */
+    stats_init(&s_st);
+    s_st.n[STATS_WALKED] = 5;
+    save_stats_pack(&s_st, s_stat);
+    file_put(path, s_stat, SAVE_STATS_SIZE);
+    fill(&s_b);
+    CHECK_EQ_INT(save_signs_read(&s_sw, &s_b), 0);
+    CHECK_EQ_INT(sign_used(&s_b), 0);
+    CHECK_EQ_INT(save_signs_ok(s_stat, SAVE_STATS_SIZE), 0);
+    CHECK_EQ_INT(save_stats_ok(s_buf, (long)n), 0);
+    sign_init(&s_a); /* no signs: its 16 bytes, new mark */
+    n = save_signs_pack(&s_a, s_buf);
+    CHECK_EQ_INT(save_stats_ok(s_buf, (long)n), 0);
     /* A damaged file on disk: every sign blank. */
     fill(&s_a);
     n = save_signs_pack(&s_a, s_buf);
@@ -217,7 +249,7 @@ static void test_files(void)
     CHECK_EQ_INT(save_signs_read(&s_sw, &s_b), 0);
     CHECK_EQ_INT(sign_used(&s_b), 0);
     /* A short file, then an empty one, then one far too big. */
-    file_put(path, (const uint8_t *)"BS2T", 4);
+    file_put(path, (const uint8_t *)"BS2X", 4);
     fill(&s_b);
     CHECK_EQ_INT(save_signs_read(&s_sw, &s_b), 0);
     CHECK_EQ_INT(sign_used(&s_b), 0);

@@ -38,6 +38,11 @@ bool save_achieve_unpack(const uint8_t *in, long n, Achieve *a);
  * that reads whole: none earned then. */
 bool save_achieve_read(const SaveWorld *sw, Achieve *a);
 
+/* save_achieve_read(), and when the world has none that reads whole (a new
+ * world, or one made before row 7-07), a is marked achieve_seed(): its
+ * counts already met are then earned quietly on the first frame. */
+bool save_achieve_load(const SaveWorld *sw, Achieve *a);
+
 /* Pack a as the world folder sw's achievements.dat onto the end of job j,
  * after save_job_take(). False (and the job counts a failure) if the job
  * is full or there is no memory. Nothing is done with no a or no folder. */

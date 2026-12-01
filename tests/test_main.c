@@ -65,6 +65,7 @@ int main(void)
     test_craft_page();
     test_creature();
     test_creature_mesh();
+    test_creature_mesh_farm();
     test_creature_walk();
     test_save_creatures();
     test_creature_hit();
@@ -121,6 +122,7 @@ int main(void)
     test_achieve();
     test_achieve_hooks();
     test_save_achieve();
+    test_achieve_seed();
     test_achieve_page();
     test_camview();
     test_figure();
@@ -162,6 +164,7 @@ int main(void)
     test_weather_drops();
     test_weather_save();
     test_save_job();
+    test_save_job_store();
     test_water();
     test_water_ref();
     test_structure();

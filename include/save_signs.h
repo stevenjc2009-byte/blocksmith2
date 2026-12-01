@@ -10,7 +10,8 @@
 #include "sign.h"
 
 /* signs.dat (roadmap row 7-10): the words on a world's signs (sign.h),
- * next to its world.dat. Its mark "BS2T" (settings.dat has "BS2S"),
+ * next to its world.dat. Its mark "BS2X" (files written before it carry
+ * stats.dat's "BS2T" and still read),
  * version 1, how many signs, then each sign's x, y and z (4 bytes each)
  * and its SIGN_LINES lines of
  * SIGN_LINE_MAX bytes (a line's letters, then 0s to the end of it), and a

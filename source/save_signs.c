@@ -10,6 +10,8 @@
 /* signs.dat's packing and reading (save_signs.h, row 7-10). */
 
 #define SIGNS_VERSION 1u
+#define SIGNS_MARK "BS2X"     /* its own mark; no other file has it */
+#define SIGNS_MARK_OLD "BS2T" /* files written before it shared stats.dat's mark: still read */
 
 size_t save_signs_size(const Signs *ss)
 {
@@ -39,7 +41,7 @@ size_t save_signs_pack(const Signs *ss, uint8_t *out)
         }
         p += SAVE_SIGN_BYTES;
     }
-    seal_as(out, size, "BS2T", SIGNS_VERSION);
+    seal_as(out, size, SIGNS_MARK, SIGNS_VERSION);
     return size;
 }
 
@@ -80,7 +82,8 @@ bool save_signs_ok(const uint8_t *in, long n)
         return false;
     count = get32(in + 8);
     if (count > SIGN_MAX || n != (long)SAVE_SIGNS_SIZE(count) ||
-        !sealed_as(in, (size_t)n, "BS2T", SIGNS_VERSION))
+        !(sealed_as(in, (size_t)n, SIGNS_MARK, SIGNS_VERSION) ||
+          sealed_as(in, (size_t)n, SIGNS_MARK_OLD, SIGNS_VERSION)))
         return false;
     for (i = 0; i < count; i++) {
         if (!sign_ok(sign_bytes(in, i)))
