@@ -22,11 +22,11 @@
 
 #define ITEMMODEL_THICK (1.0f / 16.0f)
 /* Every tile of the atlas, past TILE_COUNT too: item art lives in the later rows. */
-#define ITEMMODEL_TILES (BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW)
+#define ITEMMODEL_TILES BLOCKTEX_TILES
 #define ITEMMODEL_MAX_VERTS 1536
 #define ITEMMODEL_EDGE_SHADE 0.8f
 
-/* Build tile `tile` of atlas (BLOCKTEX_SIZE square, 0xRRGGBBAA; a texel
+/* Build tile `tile` of atlas (BLOCKTEX_SIZE x BLOCKTEX_HEIGHT, 0xRRGGBBAA; a texel
  * with alpha under 0x80 is see-through) into out, room for max vertices.
  * Returns the vertices written: 0 for a tile with nothing opaque. */
 int itemmodel_build(const uint32_t *atlas, int tile, MeshVertex *out, int max);

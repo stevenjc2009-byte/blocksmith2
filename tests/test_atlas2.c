@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "blocktex.h"
+#include "itemmodel.h"
 #include "png.h"
 #include "save_io.h"
 #include "test.h"
@@ -189,10 +190,23 @@ static void check_packs(void)
     wipe(ROOT);
 }
 
+/* Held item models reach page-2 tiles (new item art goes there). */
+static void check_itemmodel(void)
+{
+    int n = -1;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    CHECK_EQ_INT(itemmodel_get(TILE_SPARE_FIRST, &n) != NULL && n > 0, 1);
+    CHECK_EQ_INT(itemmodel_get(BLOCKTEX_TILES - 1, &n) != NULL && n > 0, 1);
+    CHECK_EQ_INT(itemmodel_get(BLOCKTEX_TILES, &n) == NULL && n == 0, 1);
+}
+
 void test_atlas2(void)
 {
     check_sizes();
     check_uvs();
     check_draw();
     check_packs();
+    check_itemmodel();
 }

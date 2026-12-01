@@ -18,8 +18,8 @@
 #define H (ITEMMODEL_THICK * 0.5f)
 #define TILE 5 /* any tile: the tests draw their own atlas */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
-static uint32_t s_real[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
+static uint32_t s_real[BLOCKTEX_TEXELS];
 static MeshVertex s_v[ITEMMODEL_MAX_VERTS];
 static MeshVertex s_w[HELD_VERTS_MAX];
 
