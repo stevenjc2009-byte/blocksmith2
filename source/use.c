@@ -179,7 +179,7 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
 
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
 {
-    int got = creature_hit(cs, i, creature_damage(hotbar_block(hb)), dx, dz);
+    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)), dx, dz);
     const Creature *c;
 
     if (got == CREATURE_HIT_KILLED) /* row 7-06, in either mode */

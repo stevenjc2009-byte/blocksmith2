@@ -56,7 +56,7 @@ static void powers(void)
 
     CHECK_EQ_INT(tool_speed(eff), tool_speed(ITEM_STONE_AXE) + 5);
     CHECK_EQ_INT(tool_speed(sharp), tool_speed(ITEM_STONE_AXE));
-    CHECK_EQ_INT(creature_damage(sharp), creature_damage(ITEM_STONE_AXE) + 3);
+    CHECK_EQ_INT(creature_damage(sharp), creature_damage(ITEM_STONE_AXE) + 2); /* III: +2 (half points: test_sharp.c) */
     CHECK_EQ_INT(creature_damage(eff), creature_damage(ITEM_STONE_AXE));
     CHECK_EQ_INT(ench_speed(ITEM_STONE_AXE) + ench_damage(ITEM_STONE_AXE), 0);
     ench_seed(12345u);

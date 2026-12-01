@@ -259,6 +259,7 @@ void test_silk(void);          /* Silk Touch: ids, offers, drops, no ore experie
 void test_fix2(void);          /* fix2-: cane on snowy grass and red sand, Silk Touch snowy grass */
 void test_swd(void);           /* swd- group: wood and stone swords, cobweb string */
 void test_swd_iron(void);      /* swd- group: the iron pickaxe enchanted; saves of the new ids */
+void test_sharp(void);         /* row 9-01: Sharpness in half points, a creature keeps the half */
 void test_swd_ench(void);      /* swd- group 2: the swords enchanted, two uses a block */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
 void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */

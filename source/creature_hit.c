@@ -23,17 +23,22 @@ int creature_health(int kind)
     }
 }
 
-int creature_damage(int id)
+int creature_damage_half(int id)
 {
     if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod hits as a hand */
-        return CREATURE_HAND_DAMAGE;
+        return CREATURE_HAND_DAMAGE * 2;
     if (tool_kind(id) == TOOL_SWORD) /* swd-: not upgraded; Sharpness as the other tools' */
-        return (tool_base(id) == ITEM_STONE_SWORD ? CREATURE_STONE_SWORD_DAMAGE : CREATURE_WOOD_SWORD_DAMAGE) +
-               ench_damage(id);
+        return (tool_base(id) == ITEM_STONE_SWORD ? CREATURE_STONE_SWORD_DAMAGE : CREATURE_WOOD_SWORD_DAMAGE) * 2 +
+               ench_damage_half(id);
     /* Stone or wood by the plain tool, one harder a level (row 6-07), and
      * Sharpness's (sto-, enchant.h). */
-    return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) +
-           tool_level(id) + ench_damage(id);
+    return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) * 2 +
+           tool_level(id) * 2 + ench_damage_half(id);
+}
+
+int creature_damage(int id)
+{
+    return creature_damage_half(id) / 2;
 }
 
 /* Where along the ray (o + d * s) it enters the slab lo..hi of one axis:
@@ -88,6 +93,11 @@ int creature_ray(const Creatures *cs, float ox, float oy, float oz, float dx, fl
 
 int creature_hit(Creatures *cs, int i, int damage, float dx, float dz)
 {
+    return creature_hit_half(cs, i, damage * 2, dx, dz);
+}
+
+int creature_hit_half(Creatures *cs, int i, int half, float dx, float dz)
+{
     Creature *c;
     float len = sqrtf(dx * dx + dz * dz);
 
@@ -96,7 +106,9 @@ int creature_hit(Creatures *cs, int i, int damage, float dx, float dz)
     c = &cs->c[i];
     if (!c->live || c->hurt > 0.0f)
         return CREATURE_HIT_NONE;
-    c->harm += damage;
+    half += c->half; /* the half point left from its last hit */
+    c->harm += half / 2;
+    c->half = half % 2;
     if (c->harm >= creature_health(c->kind)) {
         c->live = false;
         return CREATURE_HIT_KILLED;

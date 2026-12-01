@@ -153,6 +153,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         c->aim = c->yaw;
         c->walking = false;
         c->harm = 0; /* row 6-01d */
+        c->half = 0;
         c->hurt = 0.0f;
         at[made][0] = x;
         at[made][1] = z;

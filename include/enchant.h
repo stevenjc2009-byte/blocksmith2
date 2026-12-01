@@ -94,6 +94,9 @@ void ench_seed(uint32_t seed);
  * hurt a hit does (Sharpness); 0 for anything else. */
 int ench_speed(int id);
 int ench_damage(int id);
+/* Sharpness's hurt in half points, as Minecraft's 0.5 * level + 0.5:
+ * 2, 3, 4 for levels I, II, III; ench_damage() is it in whole points, rounded down. */
+int ench_damage_half(int id);
 
 /* The kind's name in the font's letters ("EFFICIENCY"); "" for none. */
 const char *ench_name(int kind);

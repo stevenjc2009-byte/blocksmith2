@@ -67,7 +67,7 @@ static void ids(void)
                 ok &= !ench_can(id) && !enchant_ui_slot_ok(id) && ench_apply(id, ENCH_UNBREAKING, 1) == BLOCK_AIR;
                 ok &= tool_sword_web(BLOCK_COBWEB, id);
                 ok &= ench_speed(id) == 0;
-                ok &= ench_damage(id) == (kind == ENCH_SHARPNESS ? level : 0);
+                ok &= ench_damage(id) == (kind == ENCH_SHARPNESS ? (level + 1) / 2 : 0);
                 /* as an enchanted wood pickaxe: not fuel */
                 ok &= furnace_fuel_ms(id) == furnace_fuel_ms(ench_apply(ITEM_WOOD_PICKAXE, ENCH_UNBREAKING, 1));
             }
@@ -152,7 +152,7 @@ static void damage(void)
         int base = s ? CREATURE_STONE_SWORD_DAMAGE : CREATURE_WOOD_SWORD_DAMAGE;
 
         for (level = 1; level <= ENCH_LEVEL_MAX; level++) {
-            CHECK_EQ_INT(creature_damage(SW(s, ENCH_SHARPNESS, level)), base + level);
+            CHECK_EQ_INT(creature_damage(SW(s, ENCH_SHARPNESS, level)), base + (level + 1) / 2); /* whole points; half points: test_sharp.c */
             CHECK_EQ_INT(creature_damage(SW(s, ENCH_UNBREAKING, level)), base);
         }
     }

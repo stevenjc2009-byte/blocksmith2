@@ -187,9 +187,14 @@ int ench_speed(int id)
     return ench_kind(id) == ENCH_EFFICIENCY ? l * l + 1 : 0;
 }
 
+int ench_damage_half(int id)
+{
+    return ench_kind(id) == ENCH_SHARPNESS ? ench_level(id) + 1 : 0; /* Minecraft: 0.5 * level + 0.5 */
+}
+
 int ench_damage(int id)
 {
-    return ench_kind(id) == ENCH_SHARPNESS ? ench_level(id) : 0;
+    return ench_damage_half(id) / 2;
 }
 
 const char *ench_name(int kind)

@@ -128,6 +128,7 @@ typedef struct {
     float aim;           /* radians: the way it walks */
     bool walking;        /* else it stands */
     int harm;            /* row 6-01d: damage taken so far */
+    int half;            /* 0 or 1: a half point of harm still owed (Sharpness); not saved, as harm is not */
     float hurt;          /* seconds left of its red flash */
     float speed;         /* row 6-02c: blocks a second it walks while it chases; 0 wanders */
     float strike;        /* row 6-02c: seconds before a monster can hit again */
@@ -209,6 +210,8 @@ int creature_health(int kind);
 
 /* The damage a hit does with id in the hand (a hotbar slot's id). */
 int creature_damage(int id);
+/* The same in half points (Sharpness adds 1, 1.5, 2); creature_damage() rounds it down. */
+int creature_damage_half(int id);
 
 /* The nearest live animal whose body the ray from (ox, oy, oz) along
  * (dx, dy, dz) (any length but zero) meets within reach blocks: its index
@@ -224,6 +227,8 @@ enum { CREATURE_HIT_NONE, CREATURE_HIT_HURT, CREATURE_HIT_KILLED };
  * (dx, dz) and CREATURE_HIT_HURT, or, its damage reaching its health,
  * it is gone and CREATURE_HIT_KILLED. */
 int creature_hit(Creatures *cs, int i, int damage, float dx, float dz);
+/* The same with the damage in half points; an odd one leaves c->half to join the next hit. */
+int creature_hit_half(Creatures *cs, int i, int half, float dx, float dz);
 
 /* What a dead one of kind drops (ITEM_RAW_PORK for a pig, ITEM_RAW_BEEF
  * for a cow, ITEM_RAW_MUTTON for a sheep, ITEM_RAW_CHICKEN for a chicken;
