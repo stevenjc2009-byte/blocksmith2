@@ -96,6 +96,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
 			source/invite.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
+# mp-: the dedicated server's world and rules (no sockets), tested on the PC
+SERVER_CORE	:=	$(wildcard server/srv_*.c)
 
 # Row 7-14: the game's version, for the update check (update_ver.h).
 VERSION_DEFS	:=	-DVERSION_MAJOR=$(VERSION_MAJOR) -DVERSION_MINOR=$(VERSION_MINOR) \
@@ -188,7 +190,7 @@ export APP_ICON := $(TOPDIR)/$(ICON)
 
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
 
-.PHONY: all test 3dsx cia art clean
+.PHONY: all test 3dsx cia art clean server
 
 #---------------------------------------------------------------------------------
 all: cia
@@ -199,11 +201,18 @@ all: cia
 test: $(HOST_BUILD)/tests.exe
 	@$(HOST_BUILD)/tests.exe
 
-$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(wildcard tests/*.h include/*.h) Makefile
+$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(SERVER_CORE) $(wildcard tests/*.h include/*.h server/*.h) Makefile
 	@mkdir -p $(HOST_BUILD)
 	@echo host gcc: tests
-	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Itests $(VERSION_DEFS) \
-		$(TEST_SOURCES) $(CORE_SOURCES) -o $@
+	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Itests -Iserver $(VERSION_DEFS) \
+		$(TEST_SOURCES) $(CORE_SOURCES) $(SERVER_CORE) -o $@
+
+#---------------------------------------------------------------------------------
+# The dedicated server and its PC test bots (server/Makefile, plain gcc;
+# on the server box itself: make -C server). tools/mp-bots.sh runs them.
+#---------------------------------------------------------------------------------
+server:
+	@$(MAKE) --no-print-directory -C server CC=$(HOSTCC)
 
 #---------------------------------------------------------------------------------
 # Art drawn in code (kickoff answer F-4): icon, Home Menu banner, banner sound.

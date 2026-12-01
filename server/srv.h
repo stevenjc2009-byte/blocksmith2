@@ -1,0 +1,282 @@
+#ifndef SRV_H
+#define SRV_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "creature.h"
+#include "dropped.h"
+#include "farm.h"
+#include "gamemode.h"
+#include "monster.h"
+#include "net_frame.h"
+#include "net_list.h"
+#include "net_msg.h"
+#include "water_flow.h"
+#include "weather.h"
+#include "world.h"
+
+/* mp-: the dedicated server (docs/multiplayer.md). This part is pure C
+ * with no sockets and no clock: server_main.c owns the sockets and hands
+ * every connection's bytes in (srv_input()), sends what srv_output()
+ * gives, and calls srv_tick() with the time. So the PC tests run a whole
+ * server in one process with clients joined by plain byte copies.
+ *
+ * The server owns the world: blocks (kept as edits on top of the land the
+ * seed makes; clients make that land themselves), chests and furnaces,
+ * signs, drops, creatures, time of day and weather. Each player gets only
+ * what is near it, and only what changed. */
+
+#define SRV_CONNS 40           /* connections at once, joined or joining */
+#define SRV_OUT_CAP (256 * 1024) /* a connection that falls this far behind is dropped */
+#define SRV_TICK 0.05f         /* seconds a world step (20 a second) */
+#define SRV_SEND_EVERY 0.1f    /* players and things lists, 10 a second */
+#define SRV_PING_EVERY 1.0f
+#define SRV_TIME_EVERY 10.0f
+#define SRV_SAVE_EVERY 120.0f  /* autosave */
+#define SRV_HELLO_WAIT 10.0f   /* seconds a new connection has to say hello */
+#define SRV_QUIET_WAIT 30.0f   /* seconds with no pong before a player is dropped */
+#define SRV_PER_IP 8           /* connections from one address */
+#define SRV_SIM 2              /* chunks round each player the world runs (5 x 5) */
+#define SRV_PLAYER_RANGE 96.0f /* blocks across the ground other players are seen */
+#define SRV_THING_RANGE 48.0f  /* and creatures and drops */
+#define SRV_REACH 8.0f         /* blocks from the eye to a cell's middle a player may touch */
+#define SRV_EDIT_RATE 40.0f    /* cells a second a player may change, */
+#define SRV_EDIT_BURST 120.0f  /* this many at once */
+#define SRV_SPEED_MAX 40.0f    /* blocks a second a player may move (falls, carts) */
+#define SRV_DIRTY_MAX 4096     /* cells changed in a step, waiting to go out */
+#define SRV_BANS_MAX 256
+#define SRV_LOG_LINES 8
+#define SRV_LOG_LEN 72
+#define SRV_HIDE_MAX 256
+
+enum { SRV_FREE, SRV_HELLO, SRV_PLAYING };
+
+typedef struct {
+    int port;
+    uint32_t seed;
+    GameRules rules;
+    int max_players; /* 1 .. NET_SLOTS */
+    int view;        /* chunks either way edits are sent (1 .. 16) */
+    char motd[NET_MOTD_MAX + 1];
+    char dir[200];   /* the world's folder */
+} SrvConfig;
+
+/* What one player has been sent of another player, creature or drop. */
+typedef struct {
+    bool seen;
+    NetPos pos;
+    uint8_t yaw, flags, hits, health;
+    int8_t pitch;
+    uint16_t held;
+} SrvSentP;
+
+typedef struct {
+    bool seen;
+    uint16_t kind;
+    uint8_t yaw, flags;
+    NetPos pos;
+} SrvSentT;
+
+typedef struct {
+    int phase; /* SRV_* */
+    uint32_t ip;
+    double since; /* when it connected */
+    NetRx rx;
+    uint8_t *out; /* SRV_OUT_CAP bytes, malloc()ed */
+    int out_n;
+    bool close; /* close once the output is sent */
+    bool broken; /* its output filled up: dropped at the next tick */
+    unsigned long bytes_in, bytes_out;
+    /* the player */
+    int slot;
+    NetHello hello;
+    char name[NET_NAME_MAX + 1];
+    double joined;
+    NetState st;
+    double st_at; /* when st came */
+    float x, y, z;
+    bool dead;
+    NetSlot inv[NET_INV_SLOTS];
+    float tokens;   /* edits it may still make (SRV_EDIT_RATE) */
+    unsigned refused; /* edits turned away */
+    bool tele;      /* sent a teleport: moves wait until one comes near it */
+    float tele_x, tele_y, tele_z;
+    double tele_at;
+    /* ping */
+    uint32_t ping_token;
+    double ping_at, pong_at;
+    unsigned rtt_ms;
+    /* edits sent: the square of chunks round (scx, scz) */
+    bool sub;
+    int scx, scz;
+    /* what it was sent of others */
+    SrvSentP sp[NET_SLOTS];
+    SrvSentT sc[CREATURE_MAX];
+    SrvSentT sd[DROPPED_MAX];
+    uint16_t tick;
+    /* an open box */
+    bool box_open;
+    int bx, by, bz;
+    NetBox box_sent;
+    double box_sent_at;
+    /* its own monsters and crops */
+    Monsters mon;
+    FarmClock farm;
+} SrvConn;
+
+/* A cell changed this step, to go to the players whose square holds it. */
+typedef struct {
+    int32_t cx, cz;
+    NetCellEdit e;
+    int8_t from; /* the connection that said so (it has it already), -1 none */
+} SrvDirty;
+
+typedef struct {
+    int32_t cx, cz;
+    int n, cap;
+    NetCellEdit *e; /* sorted by cell */
+    bool dirty;     /* not saved yet */
+} SrvChunk;
+
+/* Every edit ever made, a chunk at a time, in a growing hash. Kept in
+ * region files of 32 x 32 chunks, read when first wanted. */
+typedef struct {
+    SrvChunk *c;
+    int cap, used;
+    int32_t *regions; /* rx, rz pairs read (or found missing) so far */
+    int regions_n, regions_cap;
+    char dir[220];
+    unsigned long cells; /* edits held */
+    bool failed;         /* a region file could not be written */
+} SrvEdits;
+
+typedef struct {
+    uint8_t id[NET_ID_BYTES];
+    uint32_t ip;
+    char name[NET_NAME_MAX + 1];
+} SrvBan;
+
+/* Where a player was, and what it held, by its lasting id. */
+typedef struct {
+    uint8_t id[NET_ID_BYTES];
+    char name[NET_NAME_MAX + 1];
+    float x, y, z;
+    uint8_t yaw;
+    NetSlot inv[NET_INV_SLOTS];
+} SrvSeen;
+
+typedef struct Server {
+    SrvConfig cfg;
+    World world;
+    WaterFlow flow;
+    WorldStore store;
+    WorldWatch watch;
+    Creatures cs;
+    Dropped drops;
+    Weather weather;
+    float daytime;
+    SrvEdits edits;
+    SrvConn conn[SRV_CONNS];
+    SrvConn *player[NET_SLOTS];
+    SrvDirty dirty[SRV_DIRTY_MAX];
+    int dirty_n;
+    int dirty_from; /* the connection whose edit is being applied, -1 none */
+    SrvBan bans[SRV_BANS_MAX];
+    int bans_n;
+    SrvSeen *seen;
+    int seen_n, seen_cap;
+    uint32_t gen_crc;
+    int spawn_x, spawn_z;
+    Creature hide[SRV_HIDE_MAX]; /* other players' monsters, kept aside (srv_sim.c) */
+    int hide_at[SRV_HIDE_MAX];
+    double now, last_tick, step_left, send_left, ping_left, time_left, save_left;
+    double started; /* the first tick's time, for the uptime */
+    uint32_t ping_next;
+    /* numbers for the dashboard */
+    unsigned long bytes_in, bytes_out, edits_total, edits_refused;
+    float tick_ms; /* how long the last world step took (server_main.c measures) */
+    double rate_left;              /* a second's clock for: */
+    unsigned long rate_in_at, rate_out_at;
+    float rate_in, rate_out;       /* bytes a second in and out, the last second */
+    char log[SRV_LOG_LINES][SRV_LOG_LEN];
+    int log_n;
+    bool quit;
+    bool echo;          /* log lines to stdout too */
+    uint32_t addrs[4];  /* this machine's addresses, for invites (server_main.c) */
+    int addrs_n;
+} Server;
+
+/* Read cfg's world (or start it) into s, which must be malloc()ed (a
+ * World is big). False if the folder cannot be made or read. */
+bool srv_init(Server *s, const SrvConfig *cfg);
+void srv_free(Server *s);
+/* The config file (server.cfg: key = value lines) over the defaults. */
+void srv_config_default(SrvConfig *cfg);
+bool srv_config_read(SrvConfig *cfg, const char *path);
+
+/* A connection came from ip (a.b.c.d as invite.h): its number, or -1 to
+ * close it at once (banned address, too many). */
+int srv_accept(Server *s, uint32_t ip, double now);
+/* Bytes it sent. */
+void srv_input(Server *s, int id, const uint8_t *data, int n);
+/* Its socket closed. */
+void srv_closed(Server *s, int id);
+/* Bytes waiting for it, and how many went. */
+int srv_output(Server *s, int id, const uint8_t **data);
+void srv_sent(Server *s, int id, int k);
+/* Should its socket close (kicked, broken, slow) once its output is out? */
+bool srv_closing(const Server *s, int id);
+/* Time passes: world steps, lists go out, pings, autosave. */
+void srv_tick(Server *s, double now);
+
+/* The admin's keys (srv_dash.c). slot is a player's. */
+bool srv_kick(Server *s, int slot, const char *why);
+bool srv_ban(Server *s, int slot);
+bool srv_unban(Server *s, int index);
+bool srv_save(Server *s);
+void srv_log(Server *s, const char *fmt, ...);
+
+/* Internal, across the server's files. */
+SrvConn *srv_conn(Server *s, int id);
+bool srv_send_begin(SrvConn *c, NetW *w);
+void srv_send_end(SrvConn *c, const NetW *w);
+void srv_drop_conn(Server *s, SrvConn *c, const char *why);
+bool srv_handle(Server *s, SrvConn *c, const uint8_t *p, int n); /* srv_play.c */
+void srv_join(Server *s, SrvConn *c, const NetHello *h);
+void srv_leave(Server *s, SrvConn *c);
+void srv_send_all(Server *s);                 /* srv_send.c */
+void srv_send_square(Server *s, SrvConn *c);
+void srv_flush_dirty(Server *s);
+void srv_send_box(SrvConn *c, const Box *b);
+void srv_send_cell(SrvConn *c, int x, int y, int z, int block, int state);
+void srv_sim_attach(Server *s);               /* srv_sim.c */
+void srv_sim_step(Server *s, float dt);
+void srv_sim_load(Server *s);
+void srv_record(Server *s, int x, int y, int z, int block, int state);
+int srv_spawn_y(Server *s, int x, int z);
+bool srv_box_block(int block);
+void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n); /* srv_use.c */
+bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n);
+void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z);
+/* srv_dash.c: the console's screen, and an admin's typed line. */
+int srv_dash_text(const Server *s, char *out, int cap);
+bool srv_admin(Server *s, const char *line, char *reply, int cap);
+int srv_players(const Server *s);
+SrvChunk *srv_edits_find(SrvEdits *e, int32_t cx, int32_t cz, bool make); /* srv_edits.c */
+bool srv_edits_init(SrvEdits *e, const char *dir);
+void srv_edits_free(SrvEdits *e);
+bool srv_edits_put(SrvEdits *e, int x, int y, int z, int block, int state);
+void srv_edits_apply(SrvEdits *e, Chunk *c, int cx, int cz);
+bool srv_edits_save(SrvEdits *e);
+bool srv_bans_read(Server *s);                /* srv_files.c */
+bool srv_bans_write(const Server *s);
+bool srv_banned(const Server *s, const uint8_t id[NET_ID_BYTES], uint32_t ip);
+bool srv_world_read(Server *s);
+bool srv_world_write(Server *s);
+SrvSeen *srv_seen(Server *s, const uint8_t id[NET_ID_BYTES], bool make);
+bool srv_write_file(const char *path, const void *data, long n);
+void *srv_read_file(const char *path, long *n);
+bool srv_mkdir(const char *path);
+
+#endif
