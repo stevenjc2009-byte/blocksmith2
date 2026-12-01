@@ -6,6 +6,7 @@
 #include "light.h"
 #include "light_sky.h"
 #include "mesh_pack.h"
+#include "n3ds_budget.h"
 #include "seed.h"
 #include "stream.h"
 #include "test.h"
@@ -190,6 +191,7 @@ void test_mesh_pack(void)
 {
     static const int spot[4][2] = { { 8, 8 }, { 300, -200 }, { -600, 450 }, { 1500, 1500 } };
     uint32_t seed = 0;
+    int v;
     size_t now, old;
     int k;
 
@@ -202,12 +204,22 @@ void test_mesh_pack(void)
     CHECK_EQ_INT(now * 3 < old, 1);
     view_meshes(STREAM_VIEW_MAX, &now, &old);
     CHECK_EQ_INT(now <= MESH_BUDGET, 1);
-    /* The New 3DS's longest view (view- 12-01), the forest and other spots. */
-    view_meshes(STREAM_VIEW_MAX_NEW, &now, &old);
+    /* The New 3DS's view 6 (view- 12-01), the forest and other spots. */
+    view_meshes(STREAM_VIEW_MAX + 1, &now, &old);
     CHECK_EQ_INT(now <= MESH_BUDGET_BIG, 1);
     CHECK_EQ_INT(now > MESH_BUDGET, 1); /* it really needs the extended memory */
     for (k = 0; k < 4; k++) {
-        view_meshes_at(spot[k][0], spot[k][1], STREAM_VIEW_MAX_NEW, &now, &old);
+        view_meshes_at(spot[k][0], spot[k][1], STREAM_VIEW_MAX + 1, &now, &old);
         CHECK_EQ_INT(now <= MESH_BUDGET_BIG, 1);
+    }
+    /* Row 9-10: views 7 and 8 never take more than n3ds_budget.h says per
+     * mesh, which is what n3ds_view_fit() sizes them by. */
+    for (v = STREAM_VIEW_MAX + 2; v <= STREAM_VIEW_MAX_NEW; v++) {
+        view_meshes(v, &now, &old);
+        CHECK_EQ_INT(now <= n3ds_mesh_need(v), 1);
+        for (k = 0; k < 4; k++) {
+            view_meshes_at(spot[k][0], spot[k][1], v, &now, &old);
+            CHECK_EQ_INT(now <= n3ds_mesh_need(v), 1);
+        }
     }
 }

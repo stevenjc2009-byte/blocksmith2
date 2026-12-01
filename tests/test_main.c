@@ -87,6 +87,7 @@ int main(void)
     test_keymap();
     test_n3ds();
     test_n3ds_save();
+    test_n3ds_budget();
     test_vehicle_mesh();
     test_save_vehicles();
     test_inflate();

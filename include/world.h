@@ -13,7 +13,7 @@
 /* The endless world (roadmap row 2-01, kickoff answer W-1). Pure C, so the
  * PC tests can run it.
  *
- * It holds up to WORLD_SLOTS x WORLD_SLOTS chunks at once (15 x 15).
+ * It holds up to WORLD_SLOTS x WORLD_SLOTS chunks at once (19 x 19).
  * Each chunk lives in the slot its position picks: slot
  * [world_slot(cz)][world_slot(cx)], the chunk position's remainder after
  * dividing by WORLD_SLOTS, rounded down for negative chunks. Any WORLD_SLOTS
@@ -30,7 +30,7 @@
  * world_save_changed() is called. With no store, changes to a chunk are
  * lost when it is put away. */
 
-#define WORLD_SLOTS 15
+#define WORLD_SLOTS 19
 
 /* view- (12-01): the chunks themselves are 33 KB each, so only the 13 x 13
  * an old 3DS ever holds (view 5) sit in the World; one more, for a New

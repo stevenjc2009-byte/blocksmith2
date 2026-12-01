@@ -21,18 +21,18 @@ static const uint32_t k_seeds[] = { 2026u, 0xFFFFFFFFu };
 
 static void test_slots(void)
 {
-    CHECK_EQ_INT(WORLD_SLOTS, 15);
+    CHECK_EQ_INT(WORLD_SLOTS, 19);
     CHECK_EQ_INT(world_slot(0), 0);
-    CHECK_EQ_INT(world_slot(14), 14);
-    CHECK_EQ_INT(world_slot(15), 0);
-    CHECK_EQ_INT(world_slot(16), 1);
-    CHECK_EQ_INT(world_slot(-1), 14);
-    CHECK_EQ_INT(world_slot(-15), 0);
-    CHECK_EQ_INT(world_slot(-16), 14);
-    CHECK_EQ_INT(world_slot(62501), 11);  /* 62501 = 4166 x 15 + 11 */
-    CHECK_EQ_INT(world_slot(-62501), 4);   /* -62501 = -4167 x 15 + 4 */
-    CHECK_EQ_INT(world_slot(-2147483647 - 1), 7);
-    CHECK_EQ_INT(world_slot(2147483647), 7);
+    CHECK_EQ_INT(world_slot(18), 18);
+    CHECK_EQ_INT(world_slot(15), 15);
+    CHECK_EQ_INT(world_slot(16), 16);
+    CHECK_EQ_INT(world_slot(-1), 18);
+    CHECK_EQ_INT(world_slot(-15), 4);
+    CHECK_EQ_INT(world_slot(-16), 3);
+    CHECK_EQ_INT(world_slot(62501), 10);  /* 62501 = 3289 x 19 + 10 */
+    CHECK_EQ_INT(world_slot(-62501), 9);  /* -62501 = -3290 x 19 + 9 */
+    CHECK_EQ_INT(world_slot(-2147483647 - 1), 16);
+    CHECK_EQ_INT(world_slot(2147483647), 2);
 }
 
 /* Loading, putting away, a chunk taking another's slot, and what reads and
@@ -59,30 +59,30 @@ static void test_load(void)
     CHECK_EQ_INT(world_chunk(&s_w, 5, -3) == C(5, -3), 1);
     CHECK_EQ_INT(memcmp(world_chunk(&s_w, 5, -3), &c, sizeof c), 0);
     CHECK_EQ_INT(world_get(&s_w, 5 * CHUNK_SIZE, 0, -3 * CHUNK_SIZE), BLOCK_STONE);
-    /* Chunk (20, -3) shares the slot: loading it puts (5, -3) away. */
-    world_load(&s_w, 20, -3);
-    world_gen_chunk(&c, 77u, 20, -3);
+    /* Chunk (24, -3) shares the slot: loading it puts (5, -3) away. */
+    world_load(&s_w, 24, -3);
+    world_gen_chunk(&c, 77u, 24, -3);
     CHECK_EQ_INT(world_chunk(&s_w, 5, -3) == NULL, 1);
-    CHECK_EQ_INT(world_chunk(&s_w, 20, -3) == C(5, -3), 1);
-    CHECK_EQ_INT(memcmp(world_chunk(&s_w, 20, -3), &c, sizeof c), 0);
+    CHECK_EQ_INT(world_chunk(&s_w, 24, -3) == C(5, -3), 1);
+    CHECK_EQ_INT(memcmp(world_chunk(&s_w, 24, -3), &c, sizeof c), 0);
     CHECK_EQ_INT(world_get(&s_w, 5 * CHUNK_SIZE, 0, -3 * CHUNK_SIZE), BLOCK_AIR);
     /* Putting away a chunk that is not there leaves the slot alone. */
     world_unload(&s_w, 5, -3);
-    world_unload(&s_w, 20, 6);
-    CHECK_EQ_INT(world_chunk(&s_w, 20, -3) != NULL, 1);
-    world_unload(&s_w, 20, -3);
-    CHECK_EQ_INT(world_chunk(&s_w, 20, -3) == NULL, 1);
-    CHECK_EQ_INT(world_get(&s_w, 20 * CHUNK_SIZE, 0, -3 * CHUNK_SIZE), BLOCK_AIR);
-    world_set(&s_w, 20 * CHUNK_SIZE, 100, -3 * CHUNK_SIZE, BLOCK_STONE);
-    world_load(&s_w, 20, -3); /* the write above went nowhere */
-    CHECK_EQ_INT(memcmp(world_chunk(&s_w, 20, -3), &c, sizeof c), 0);
+    world_unload(&s_w, 24, 6);
+    CHECK_EQ_INT(world_chunk(&s_w, 24, -3) != NULL, 1);
+    world_unload(&s_w, 24, -3);
+    CHECK_EQ_INT(world_chunk(&s_w, 24, -3) == NULL, 1);
+    CHECK_EQ_INT(world_get(&s_w, 24 * CHUNK_SIZE, 0, -3 * CHUNK_SIZE), BLOCK_AIR);
+    world_set(&s_w, 24 * CHUNK_SIZE, 100, -3 * CHUNK_SIZE, BLOCK_STONE);
+    world_load(&s_w, 24, -3); /* the write above went nowhere */
+    CHECK_EQ_INT(memcmp(world_chunk(&s_w, 24, -3), &c, sizeof c), 0);
 
     /* A neighbour's slot holding some other chunk is not a neighbour. */
     world_load(&s_w, 0, 0);
-    world_load(&s_w, 16, 0); /* slot of chunk (1, 0) */
+    world_load(&s_w, 20, 0); /* slot of chunk (1, 0) */
     world_load(&s_w, -1, 0);
-    world_load(&s_w, 0, 16); /* slot of chunk (0, 1) */
-    world_load(&s_w, 16, 16); /* slot of chunk (1, 1), across a corner */
+    world_load(&s_w, 0, 20); /* slot of chunk (0, 1) */
+    world_load(&s_w, 20, 20); /* slot of chunk (1, 1), across a corner */
     world_load(&s_w, -1, -1);
     CHECK_EQ_INT(world_chunk(&s_w, 0, 0) == C(0, 0), 1);
     world_neighbours(&s_w, 0, 0, nb);
@@ -95,13 +95,13 @@ static void test_load(void)
     CHECK_EQ_INT(nb[NB_NEG_X_POS_Z] == NULL, 1);
     CHECK_EQ_INT(nb[NB_POS_X_NEG_Z] == NULL, 1);
     CHECK_EQ_INT(world_get(&s_w, CHUNK_SIZE, 0, 0), BLOCK_AIR);
-    CHECK_EQ_INT(world_get(&s_w, 16 * CHUNK_SIZE, 0, 0), BLOCK_STONE);
+    CHECK_EQ_INT(world_get(&s_w, 20 * CHUNK_SIZE, 0, 0), BLOCK_STONE);
     CHECK_EQ_INT(world_get(&s_w, 0, 0, CHUNK_SIZE), BLOCK_AIR);
-    CHECK_EQ_INT(world_get(&s_w, 0, 0, 16 * CHUNK_SIZE), BLOCK_STONE);
+    CHECK_EQ_INT(world_get(&s_w, 0, 0, 20 * CHUNK_SIZE), BLOCK_STONE);
 }
 
 /* view- (12-01): the chunks sit in the World's pool of 169, then come from
- * malloc(), all 15 x 15 slots at once; each goes back where it came from. */
+ * malloc(), all 19 x 19 slots at once; each goes back where it came from. */
 static void test_pool(void)
 {
     int cx, cz, n = 0, extra = 0;
@@ -109,12 +109,12 @@ static void test_pool(void)
     memset(&s_w, 0xA5, sizeof s_w);
     world_init(&s_w, 31u);
     CHECK_EQ_INT(s_w.spares, WORLD_POOL);
-    for (cz = -7; cz <= 7; cz++)
-        for (cx = -7; cx <= 7; cx++)
+    for (cz = -9; cz <= 9; cz++)
+        for (cx = -9; cx <= 9; cx++)
             world_load(&s_w, cx, cz);
     CHECK_EQ_INT(s_w.spares, 0);
-    for (cz = -7; cz <= 7; cz++)
-        for (cx = -7; cx <= 7; cx++) {
+    for (cz = -9; cz <= 9; cz++)
+        for (cx = -9; cx <= 9; cx++) {
             const Chunk *c = world_chunk(&s_w, cx, cz);
 
             n += c != NULL;
@@ -123,12 +123,12 @@ static void test_pool(void)
     CHECK_EQ_INT(n, WORLD_SLOTS * WORLD_SLOTS);
     CHECK_EQ_INT(extra, WORLD_SLOTS * WORLD_SLOTS - WORLD_POOL);
     world_unload(&s_w, 0, 0); /* a pool chunk or a malloc()ed one: either way the count is right */
-    world_unload(&s_w, 7, 7);
+    world_unload(&s_w, 9, 9);
     world_load(&s_w, 0, 0);
     world_load(&s_w, 0, 0); /* put away and loaded again, no leak of the pool */
     CHECK_EQ_INT(s_w.spares >= 0 && s_w.spares <= 2, 1);
-    for (cz = -7; cz <= 7; cz++)
-        for (cx = -7; cx <= 7; cx++)
+    for (cz = -9; cz <= 9; cz++)
+        for (cx = -9; cx <= 9; cx++)
             world_unload(&s_w, cx, cz);
     CHECK_EQ_INT(s_w.spares, WORLD_POOL);
     world_release(&s_w);

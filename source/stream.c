@@ -7,6 +7,15 @@ int stream_view(int view)
     return view < STREAM_VIEW_MIN ? STREAM_VIEW_MIN : view > STREAM_VIEW_MAX_NEW ? STREAM_VIEW_MAX_NEW : view;
 }
 
+static int s_cache; /* stream_cache_ring() */
+
+void stream_cache_ring(int ring)
+{
+    int most = (WORLD_SLOTS - 1) / 2;
+
+    s_cache = ring < 0 ? 0 : ring > most ? most : ring;
+}
+
 int stream_ring(int cx, int cz, int pcx, int pcz)
 {
     int dx = abs(cx - pcx), dz = abs(cz - pcz);
@@ -18,6 +27,8 @@ void stream_put_away(World *w, int pcx, int pcz, int view)
 {
     int i, j, keep = stream_view(view) + 1;
 
+    if (s_cache > keep)
+        keep = s_cache;
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {
             const WorldSlot *s = &w->slots[j][i];

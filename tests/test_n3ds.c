@@ -5,6 +5,7 @@
 #include "keymap.h"
 #include "n3ds.h"
 #include "settings.h"
+#include "stream.h"
 #include "test.h"
 
 /* Row 7-13: the New 3DS's speed (n3ds.h) and the settings' NEW 3DS SPEED
@@ -32,7 +33,18 @@ static bool stub_big(void)
     return s_is_big;
 }
 
-static const N3dsHw STUB = { stub_is_new, stub_speedup, stub_big };
+/* Row 9-10: plenty of heap and linear memory, so view 8 fits. */
+static size_t stub_heap(void)
+{
+    return 64u * 1024u * 1024u;
+}
+
+static size_t stub_linear(void)
+{
+    return 60u * 1024u * 1024u;
+}
+
+static const N3dsHw STUB = { stub_is_new, stub_speedup, stub_big, stub_heap, stub_linear };
 
 /* A New 3DS (or an old one), nothing asked yet. */
 static void hw(bool is_new)
@@ -133,7 +145,7 @@ static void test_view_per_model(void)
     for (k = 0; k < 10; k++)
         settings_step(&s, 1);
     settings_value_text(&s, SETTINGS_VIEW, text);
-    CHECK_EQ_INT(strcmp(text, "6"), 0);
+    CHECK_EQ_INT(strcmp(text, "8"), 0);
     for (k = 0; k < 10; k++)
         settings_step(&s, -1);
     CHECK_EQ_INT(s.view, STREAM_VIEW_MIN);
@@ -305,4 +317,5 @@ void test_n3ds(void)
     test_settings_old();
     test_hotbar_keys();
     n3ds_use(NULL); /* leave no stub behind */
+    stream_cache_ring(0); /* settings_hardware() set it */
 }

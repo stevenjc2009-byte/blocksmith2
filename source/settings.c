@@ -25,6 +25,7 @@ void settings_init(Settings *s)
     s->speed = true; /* row 7-13 */
     s->new3ds = false;
     s->bigmem = false;
+    s->view_max = STREAM_VIEW_MAX;
     keymap_default(&s->keys);
     s->key_row = 0;
     s->waiting = false;
@@ -82,7 +83,7 @@ bool settings_step(Settings *s, int by)
         return false;
     switch (s->row) {
     case SETTINGS_VIEW:
-        return nudge(&s->view, by, STREAM_VIEW_MIN, s->bigmem ? STREAM_VIEW_MAX_NEW : STREAM_VIEW_MAX);
+        return nudge(&s->view, by, STREAM_VIEW_MIN, s->view_max);
     case SETTINGS_MUSIC:
         return nudge(&s->music, by, 0, SETTINGS_VOLUME_MAX);
     case SETTINGS_SOUND:
@@ -229,8 +230,10 @@ bool settings_hardware(Settings *s)
 {
     s->new3ds = n3ds_new();
     s->bigmem = n3ds_big_memory();
-    if (!s->bigmem && s->view > STREAM_VIEW_MAX) /* kept where the memory was bigger */
-        s->view = STREAM_VIEW_MAX;
+    s->view_max = s->bigmem ? n3ds_view_max() : STREAM_VIEW_MAX; /* row 9-10 */
+    if (s->view > s->view_max) /* kept where the memory was bigger */
+        s->view = s->view_max;
+    stream_cache_ring(s->bigmem ? n3ds_keep_ring() : 0);
     return n3ds_speed(s->speed);
 }
 
