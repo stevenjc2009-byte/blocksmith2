@@ -33,7 +33,7 @@ static void test_table(void)
                  id == ITEM_STONE_HOE || iron; /* row 6-03: the hoes */
         int stone = (id >= ITEM_STONE_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_STONE_HOE;
 
-        if (id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END)
+        if ((id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END) || (id >= ITEM_SILK && id < ITEM_SILK_END))
             continue; /* row 6-07's upgrades: test_upgrade.c; sto-'s rod to enchanted tools */
 
         CHECK_EQ_INT(tool_is(id), is);

@@ -90,7 +90,11 @@ enum {
     ITEM_BUCKET,
     ITEM_WATER_BUCKET,
     ITEM_LAVA_BUCKET,
-    ITEM_END
+    /* Every tool with Silk Touch (enchant.h, silk.h), after every other item
+     * so that no saved id moves: ITEM_SILK + the tool's place among the 24. */
+    ITEM_SILK,
+    ITEM_SILK_END = ITEM_SILK + 3 * ITEM_TOOL_BASES,
+    ITEM_END = ITEM_SILK_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

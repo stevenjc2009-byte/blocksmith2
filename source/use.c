@@ -10,6 +10,7 @@
 #include "monster.h"
 #include "sapling.h"
 #include "shape.h"
+#include "silk.h"
 #include "stats.h"
 #include "tool.h"
 #include "xp.h"
@@ -38,6 +39,7 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
                  int n, int above, int tool)
 {
     int made = 0;
+    bool silk = silk_works(block, tool) && drop == item_drop_of(block); /* not a double slab's two slabs */
 
     if (block != BLOCK_AIR)
         stats_bump(STATS_BROKEN, 1); /* row 7-06: in either mode */
@@ -45,10 +47,10 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
     if (tool_harvests(block, tool))
-        made += pop(d, x, y, z, drop, n);
-    if (item_apple_drops(seed, x, y, z, block))
+        made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, n);
+    if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */
         made += pop(d, x, y, z, ITEM_APPLE, 1);
-    if (sapling_drops(seed, x, y, z, block)) /* blk- */
+    if (!silk && sapling_drops(seed, x, y, z, block)) /* blk- */
         made += pop(d, x, y, z, blk_sapling_of(block), 1);
     made += pop(d, x, y + 1, z, item_drop_of(above), 1);
     made += seeds(d, seed, x, y, z, block);
@@ -76,8 +78,8 @@ int use_broke_xp(Survival *s, const GameRules *r, int block, int tool)
 {
     int n = xp_for_block(block);
 
-    if (r->mode != GAMEMODE_SURVIVAL || n <= 0 || !tool_harvests(block, tool))
-        return 0;
+    if (r->mode != GAMEMODE_SURVIVAL || n <= 0 || !tool_harvests(block, tool) || ench_kind(tool) == ENCH_SILK_TOUCH)
+        return 0; /* Silk Touch takes the ore whole: no experience (as Minecraft's) */
     xp_add(s, n);
     return n;
 }

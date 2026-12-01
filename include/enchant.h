@@ -2,6 +2,7 @@
 #define ENCHANT_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 #include "item.h"
@@ -19,16 +20,25 @@
  * Efficiency digs faster (tool_speed() + level * level + 1), Unbreaking
  * wears it only one use in level + 1 (ench_wears()), Sharpness hits a
  * creature level harder (creature_damage()). One enchantment a tool: an
- * enchanted one gets no offers, and cannot be upgraded. */
+ * enchanted one gets no offers, and cannot be upgraded.
+ *
+ * Silk Touch (silk.h) has one level and ids of its own, ITEM_SILK + v (item.h,
+ * after every other item, so no saved id moves); a pickaxe, shovel or axe
+ * may have it, and it is offered only as a table's top offer, rarely (as
+ * Minecraft's "very rare", and costing the most). There is no Fortune here,
+ * and one enchantment a tool is what keeps the two apart as Minecraft does. */
 
-enum { ENCH_NONE, ENCH_EFFICIENCY, ENCH_UNBREAKING, ENCH_SHARPNESS };
+enum { ENCH_NONE, ENCH_EFFICIENCY, ENCH_UNBREAKING, ENCH_SHARPNESS, ENCH_SILK_TOUCH };
 
-#define ENCH_KINDS 3
+#define ENCH_KINDS 4
+#define ENCH_KINDS_LEVELLED 3 /* the first three come at 1 .. ENCH_LEVEL_MAX; Silk Touch at 1 only */
+#define ENCH_SILK_COST 3      /* levels of experience Silk Touch costs */
 #define ENCH_LEVEL_MAX 3
 #define ENCH_VARIANTS (3 * ITEM_TOOL_BASES) /* plain, upgraded once, twice */
 #define ENCH_OFFERS 3                       /* offer k: level k + 1, costing k + 1 levels */
 
-_Static_assert(ITEM_ENCH_END - ITEM_ENCH == ENCH_KINDS * ENCH_LEVEL_MAX * ENCH_VARIANTS, "item.h's range");
+_Static_assert(ITEM_ENCH_END - ITEM_ENCH == ENCH_KINDS_LEVELLED * ENCH_LEVEL_MAX * ENCH_VARIANTS, "item.h's range");
+_Static_assert(ITEM_SILK_END - ITEM_SILK == ENCH_VARIANTS, "item.h's Silk Touch range");
 
 typedef struct {
     int kind;  /* ENCH_* */
@@ -48,15 +58,18 @@ int ench_strip(int id);
  * have it (ench_allowed()), is enchanted already, or level is out of range. */
 int ench_apply(int id, int kind, int level);
 
-/* May tool id have kind? Efficiency and Unbreaking on a pickaxe, a shovel
- * or an axe, Sharpness on an axe, Unbreaking alone on a hoe; nothing on a
+/* May tool id have kind? Efficiency, Unbreaking and Silk Touch on a pickaxe,
+ * a shovel or an axe, Sharpness on an axe, Unbreaking alone on a hoe; nothing on a
  * fishing rod or anything not a tool. */
 bool ench_allowed(int id, int kind);
 
 /* The table at (x, y, z)'s three offers for id, with the player at
  * xp_level: offer k at level k + 1 for k + 1 levels, its kind picked from
  * those allowed by a hash of id, the table's place, xp_level and k (the
- * same each time, new after an enchanting). Returns ENCH_OFFERS, or 0 (out
+ * same each time, new after an enchanting), weighted as Minecraft's
+ * rarities are (Efficiency 10, Sharpness 10, Unbreaking 5). The top offer
+ * (k = 2) may instead be Silk Touch (weight 4), level 1 for ENCH_SILK_COST
+ * levels; no other offer is. Returns ENCH_OFFERS, or 0 (out
  * cleared) for anything that cannot be enchanted. */
 int ench_offers(int id, int x, int y, int z, int xp_level, EnchOffer out[ENCH_OFFERS]);
 
@@ -72,5 +85,12 @@ int ench_damage(int id);
 
 /* The kind's name in the font's letters ("EFFICIENCY"); "" for none. */
 const char *ench_name(int kind);
+
+/* Is kind shown with a level's numeral (I, II, III)? Not Silk Touch. */
+bool ench_has_levels(int kind);
+
+/* kind at level as the table's offer reads, into out (size bytes):
+ * "EFFICIENCY II", but "SILK TOUCH" with no numeral. */
+void ench_label(int kind, int level, char *out, size_t size);
 
 #endif

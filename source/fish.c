@@ -137,7 +137,7 @@ int fish_step(Fish *f, const World *w, float px, float py, float pz, float dt)
 int fish_catch(int roll, uint32_t pick, int *count)
 {
     static const int k_tools[3] = { ITEM_STONE_PICKAXE, ITEM_STONE_AXE, ITEM_STONE_SHOVEL };
-    int tool, kinds[ENCH_KINDS], n = 0, k, id;
+    int tool, kinds[ENCH_KINDS_LEVELLED], n = 0, k, id;
 
     *count = 1;
     if (roll < 85)
@@ -147,7 +147,7 @@ int fish_catch(int roll, uint32_t pick, int *count)
     if (roll < 95)
         return ITEM_STRING;
     tool = k_tools[pick % 3u];
-    for (k = 1; k <= ENCH_KINDS; k++)
+    for (k = 1; k <= ENCH_KINDS_LEVELLED; k++) /* the sea gives no Silk Touch */
         if (ench_allowed(tool, k))
             kinds[n++] = k;
     id = ench_apply(tool, kinds[pick / 3u % (uint32_t)n], 1 + (int)(pick / 9u % ENCH_LEVEL_MAX));

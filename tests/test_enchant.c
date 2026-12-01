@@ -13,7 +13,7 @@ static void ids(void)
     int v, kind, level, id, e, seen = 0, ok = 1;
 
     for (v = 0; v < ENCH_VARIANTS; v++)
-        for (kind = 1; kind <= ENCH_KINDS; kind++)
+        for (kind = 1; kind <= ENCH_KINDS_LEVELLED; kind++) /* Silk Touch: test_silk.c */
             for (level = 1; level <= ENCH_LEVEL_MAX; level++) {
                 id = tool_from_variant(v);
                 e = ench_apply(id, kind, level);

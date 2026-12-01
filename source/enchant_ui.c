@@ -60,7 +60,6 @@ bool enchant_ui_touch(Chest *c, Boxes *bs, Survival *s, int x, int y)
 void enchant_ui_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs,
                           const Survival *s, const uint32_t *atlas)
 {
-    static const char *const k_roman[ENCH_LEVEL_MAX + 1] = { "", "I", "II", "III" };
     const Box *b = table_box(c, bs);
     EnchOffer o[ENCH_OFFERS];
     char text[32];
@@ -90,7 +89,7 @@ void enchant_ui_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxe
                           ENCHANT_UI_NO_R, ENCHANT_UI_NO_G, ENCHANT_UI_NO_B);
         if (k >= n)
             continue;
-        snprintf(text, sizeof text, "%s %s", ench_name(o[k].kind), k_roman[o[k].level]);
+        ench_label(o[k].kind, o[k].level, text, sizeof text);
         font_draw_bgr8(buf, w, h, ENCHANT_UI_X + 6, offer_y(k) + 3, text, 2, 255, 255,
                        255);
         snprintf(text, sizeof text, "COST %d", o[k].cost);

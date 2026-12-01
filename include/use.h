@@ -23,7 +23,8 @@
 /* R broke block (x, y, z) of the world with this seed (BLOCK_AIR: nothing
  * broke), and with it `above`, a torch or plant that stood on it
  * (BLOCK_AIR: none), with tool in the hand (row 5-08: the chosen slot's
- * id). In a survival world it drops what item_drop_of() says from the
+ * id). In a survival world it drops what item_drop_of() says (silk_drop_of(),
+ * silk.h, for a tool with Silk Touch) from the
  * middle of the block, if tool may take it (tool_harvests(): stone and
  * the like need a pickaxe), oak and dark oak leaves sometimes an apple
  * too (item_apple_drops()), and `above` drops what it drops from the cell
@@ -42,7 +43,8 @@ int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, 
 
 /* fxi-: R broke block with id in the hand: in a survival world an ore
  * whose drop that tool gets (tool_harvests()) gives its experience
- * (xp_for_block()) to s. Returns the points given. */
+ * (xp_for_block()) to s, unless the tool has Silk Touch (silk.h). Returns
+ * the points given. */
 int use_broke_xp(Survival *s, const GameRules *r, int block, int tool);
 
 /* The ladders hung on the sides of the block R broke at (x, y, z) fell

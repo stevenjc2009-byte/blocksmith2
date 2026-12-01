@@ -1,0 +1,34 @@
+#include "silk.h"
+
+#include "block.h"
+#include "enchant.h"
+
+/* Silk Touch's drops (silk.h). */
+
+int silk_drop_of(int block)
+{
+    switch (block) {
+    case BLOCK_GRASS:
+    case BLOCK_SNOWY_GRASS:
+    case BLOCK_STONE:
+    case BLOCK_ICE:
+    case BLOCK_GLASS:
+    case BLOCK_GLASS_PANE:
+    case BLOCK_OAK_LEAVES:
+    case BLOCK_BIRCH_LEAVES:
+    case BLOCK_SPRUCE_LEAVES:
+    case BLOCK_DARK_OAK_LEAVES:
+    case BLOCK_JUNGLE_LEAVES:
+    case BLOCK_ACACIA_LEAVES:
+    case BLOCK_COAL_ORE:
+    case BLOCK_DIAMOND_ORE:
+        return block;
+    default:
+        return BLOCK_AIR;
+    }
+}
+
+bool silk_works(int block, int id)
+{
+    return ench_kind(id) == ENCH_SILK_TOUCH && silk_drop_of(block) != BLOCK_AIR;
+}

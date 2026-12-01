@@ -131,6 +131,7 @@ int main(void)
     test_fish();
     test_chest_pair();
     test_enchant_ui();
+    test_silk();
     test_caves();
     test_ores();
     test_gen_golden();
