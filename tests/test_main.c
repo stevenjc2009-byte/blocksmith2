@@ -70,6 +70,7 @@ int main(void)
     test_save_creatures();
     test_creature_hit();
     test_creature_squid(); /* sq- */
+    test_creature_squid_keep(); /* sq-fix */
     test_monster();
     test_farm();
     test_farm_use();

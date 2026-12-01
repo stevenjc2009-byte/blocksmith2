@@ -61,8 +61,8 @@ enum {
 /* Row 6-02: the kinds before this are animals, made with the land
  * (creature_group()) and saved (save_creatures.h); the monsters from here
  * up to the squid come in the dark and are never saved. sq-: the squid
- * (CREATURE_SQUID, after them) is an animal too, made with the water and
- * saved (creature_animal()). */
+ * (CREATURE_SQUID, after them) is an animal too, made in the water near
+ * the player (creature_squids_keep()) and saved (creature_animal()). */
 #define CREATURE_ANIMALS CREATURE_GHOUL
 
 /* sq-: is kind an animal (a land one, or the squid): saved, never a monster? */
@@ -153,6 +153,7 @@ typedef struct {
         bool loaded;
     } seen[WORLD_SLOTS][WORLD_SLOTS]; /* each world slot as creatures_watch() last saw it */
     int lit_next; /* where the next step starts looking for a stale torch light */
+    unsigned squid_turn; /* sq-fix: creature_squids_keep() calls since creatures_init() */
 } Creatures;
 
 /* Half the width and depth of kind's body, and its height, blocks. */

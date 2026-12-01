@@ -11,15 +11,18 @@
  * (CREATURE_SQUID, creature.h). Plain C, no 3DS calls, so the PC tests
  * run it.
  *
- * Made with the water (creature_squid_make(), from creatures_make_chunk(),
- * so a chunk makes its squid once, with its animals): one chunk in
- * CREATURE_SQUID_ONE_IN, by the seed's own numbers, gets a group of
+ * Made in the water near the player (sq-fix: creature_squids_keep(), each
+ * frame after creatures_watch(); never once a chunk, so a whole view loaded
+ * at once or land made before squid were still gets them near): one chunk
+ * in CREATURE_SQUID_ONE_IN, by the seed's own numbers, has a group of
  * CREATURE_GROUP_MIN to CREATURE_GROUP_MAX round a column the seed picks,
  * each in the middle of a column whose top is water at or under the sea
  * (TERRAIN_SEA, a sea or a river) at least CREATURE_SQUID_DEPTH blocks
  * deep, its feet one block under the water's top. Never more than
  * CREATURE_SQUID_MAX live at once: past that a new one takes the place of
  * the squid farthest from it whose chunk is not loaded, or is not made.
+ * One farther than CREATURE_SQUID_FAR from the player goes, as Minecraft's
+ * far mobs despawn.
  *
  * In water it floats, never sinking or rising by itself, and swims slowly
  * (CREATURE_SQUID_SPEED) a way it chooses, up or down as well, or drifts
@@ -42,6 +45,11 @@
 #define CREATURE_SQUID_AIR 15.0f    /* seconds out of water before it is hurt */
 #define CREATURE_SQUID_DRY_EVERY 1.0f
 #define CREATURE_SQUID_DRY_DAMAGE 2
+#define CREATURE_SQUID_RING 3          /* sq-fix: chunks each way round the player's the keeper looks at */
+#define CREATURE_SQUID_MAKE_FAR 48.0f  /* sq-fix: blocks across, a group's column from the player at most */
+#define CREATURE_SQUID_NEAR 24.0f      /* sq-fix: ... and at least, once the first look round is done */
+#define CREATURE_SQUID_FAR 80.0f       /* sq-fix: blocks across: a squid farther goes */
+#define CREATURE_SQUID_GROUP_ROOM 16.0f /* sq-fix: a squid this near a group's column: it is there */
 
 /* The squid group of chunk (cx, cz) for a world of seed: how many (0, or
  * CREATURE_GROUP_MIN to CREATURE_GROUP_MAX), and the column (*mx, *mz) it
@@ -56,9 +64,19 @@ bool creature_squid_spot(const World *w, int x, int z, float *feet);
 /* How many squid are live. */
 int creature_squids(const Creatures *cs);
 
-/* Make chunk (cx, cz)'s squid in w (creatures_make_chunk() calls it once
- * a chunk). Returns how many were made. */
+/* Make chunk (cx, cz)'s squid in w (creature_squids_keep() calls it).
+ * Returns how many were made. */
 int creature_squid_make(Creatures *cs, const World *w, int cx, int cz);
+
+/* sq-fix: keep squid near the player at (px, pz), once a frame: those
+ * farther than CREATURE_SQUID_FAR go; then one chunk of the
+ * (2 * CREATURE_SQUID_RING + 1) square round the player's, in turn, makes
+ * its group if it is loaded, has one, its column is within
+ * CREATURE_SQUID_MAKE_FAR (and, after the first look round the square,
+ * CREATURE_SQUID_NEAR or more away, so none come in under the player's
+ * nose) and no squid is within CREATURE_SQUID_GROUP_ROOM of it. Returns
+ * how many were made. */
+int creature_squids_keep(Creatures *cs, const World *w, float px, float pz);
 
 /* A squid chooses, swims, floats or dries for the next dt seconds
  * (creatures_think() calls it for each one in a loaded chunk). Its drying

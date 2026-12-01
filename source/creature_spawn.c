@@ -2,7 +2,6 @@
 
 #include "block.h"
 #include "creature.h"
-#include "creature_squid.h"
 #include "terrain_noise.h"
 #include "world_coords.h"
 
@@ -159,7 +158,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         at[made][1] = z;
         made++;
     }
-    return made + creature_squid_make(cs, w, cx, cz); /* sq-: and its squid */
+    return made; /* sq-fix: squid come near the player instead (creature_squids_keep()) */
 }
 
 int creatures_watch(Creatures *cs, const World *w)

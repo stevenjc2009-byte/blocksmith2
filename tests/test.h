@@ -217,6 +217,7 @@ void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges,
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
 void test_creature_hit(void);  /* row 6-01d: R hits animals, they die and drop raw pork */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
+void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_monster(void);       /* row 6-02b/c: monsters come in the dark, fade in the sun, chase and hit */
 void test_farm(void);          /* row 6-03: farmland, wheat, seeds, bread and hoes */
 void test_farm_use(void);      /* row 6-03b: a hoe tills, seeds plant */

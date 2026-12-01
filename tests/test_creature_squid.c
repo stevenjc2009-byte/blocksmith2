@@ -117,7 +117,8 @@ static void test_made(void)
 
     sea_world(seed);
     creatures_init(&s_cs);
-    n = creatures_make_chunk(&s_cs, &s_w, 0, 0);
+    CHECK_EQ_INT(creatures_make_chunk(&s_cs, &s_w, 0, 0), 0); /* sq-fix: none as it loads */
+    n = creature_squid_make(&s_cs, &s_w, 0, 0); /* as creature_squids_keep() makes them */
     CHECK_EQ_INT(n >= CREATURE_GROUP_MIN && n <= CREATURE_GROUP_MAX, 1);
     for (k = 0; k < CREATURE_MAX; k++) {
         const Creature *c = &s_cs.c[k];
@@ -131,7 +132,6 @@ static void test_made(void)
     CHECK_EQ_INT(made, n);
     CHECK_EQ_INT(other, 0); /* the sea makes no land animals */
     CHECK_EQ_INT(dry, 0);   /* every one wholly in water */
-    CHECK_EQ_INT(creatures_make_chunk(&s_cs, &s_w, 0, 0), 0); /* once a chunk */
 
     /* Land, the same seed: none. */
     test_world_cleared(&s_w);

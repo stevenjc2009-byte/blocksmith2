@@ -8,6 +8,7 @@
 #include "chunk.h"
 #include "creature.h"
 #include "creature_mesh.h"
+#include "creature_squid.h"
 #include "dropped.h"
 #include "farm.h"
 #include "furnace.h"
@@ -241,6 +242,7 @@ void survive_step(const SurviveParts *sp, float dt)
                   lava_burn(&s_lava_wait, lava_touching(sp->world, sp->player), dt));
     dropped_step(&s_dropped, sp->world, dt);
     creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
+    creature_squids_keep(&s_creatures, sp->world, sp->player->x, sp->player->z); /* sq-fix */
     { /* row 6-02b: monsters come in the dark and fade in the sun */
         SkyLook look;
 

@@ -121,6 +121,50 @@ int creature_squid_make(Creatures *cs, const World *w, int cx, int cz)
     return made;
 }
 
+/* sq-fix: a live squid within r blocks across of (x, z)? */
+static bool squid_near(const Creatures *cs, float x, float z, float r)
+{
+    int k;
+
+    for (k = 0; k < CREATURE_MAX; k++) {
+        const Creature *c = &cs->c[k];
+
+        if (c->live && c->kind == CREATURE_SQUID && (c->x - x) * (c->x - x) + (c->z - z) * (c->z - z) <= r * r)
+            return true;
+    }
+    return false;
+}
+
+int creature_squids_keep(Creatures *cs, const World *w, float px, float pz)
+{
+    int side = 2 * CREATURE_SQUID_RING + 1, cell, cx, cz, mx, mz, k;
+    bool first = cs->squid_turn < (unsigned)(side * side);
+    float dx, dz, d2;
+
+    for (k = 0; k < CREATURE_MAX; k++) { /* far off: gone, room for ones nearer */
+        Creature *c = &cs->c[k];
+
+        dx = c->x - px;
+        dz = c->z - pz;
+        if (c->live && c->kind == CREATURE_SQUID && dx * dx + dz * dz > CREATURE_SQUID_FAR * CREATURE_SQUID_FAR)
+            c->live = false;
+    }
+    cell = (int)(cs->squid_turn % (unsigned)(side * side));
+    cs->squid_turn++;
+    cx = block_to_chunk((int)floorf(px)) + cell % side - CREATURE_SQUID_RING;
+    cz = block_to_chunk((int)floorf(pz)) + cell / side - CREATURE_SQUID_RING;
+    if (world_chunk(w, cx, cz) == NULL || creature_squid_group(w->seed, cx, cz, &mx, &mz) == 0)
+        return 0;
+    dx = (float)mx + 0.5f - px;
+    dz = (float)mz + 0.5f - pz;
+    d2 = dx * dx + dz * dz;
+    if (d2 > CREATURE_SQUID_MAKE_FAR * CREATURE_SQUID_MAKE_FAR ||
+        (!first && d2 < CREATURE_SQUID_NEAR * CREATURE_SQUID_NEAR) ||
+        squid_near(cs, (float)mx + 0.5f, (float)mz + 0.5f, CREATURE_SQUID_GROUP_ROOM))
+        return 0;
+    return creature_squid_make(cs, w, cx, cz);
+}
+
 /* The next of c's own random numbers, 0 to 65535 (as creature_walk.c's). */
 static unsigned next(Creature *c)
 {
