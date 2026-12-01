@@ -215,6 +215,7 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_FISHING_ROD && tile_of(i) <= TILE_BOBBER) && /* sto-: its items */
             !(tile_of(i) >= TILE_COAL && tile_of(i) <= TILE_IRON_PICKAXE) && /* cav- group: its items */
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */
+            !(tile_of(i) >= TILE_IRON_SWORD && tile_of(i) < TILE_SWORDS_END) && /* 9-08: the new swords */
             !(tile_of(i) >= TILE_EMPTY_BUCKET && tile_of(i) <= TILE_LAVA_BUCKET) && /* bkt- group: the buckets */
             !(tile_of(i) >= TILE_ITM_FIRST && tile_of(i) < TILE_ITM_END) && /* itm- group: cane, web and the items */
             !(tile_of(i) >= TILE_DYE_FIRST && tile_of(i) <= TILE_LILY_OF_THE_VALLEY) && /* dye- group: all but the ore */

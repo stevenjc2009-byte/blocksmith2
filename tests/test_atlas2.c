@@ -104,7 +104,7 @@ static void check_draw(void)
         int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
         uint32_t c = s_atlas[ty * BLOCKTEX_SIZE + tx]; /* the border's first texel */
 
-        if (t >= TILE_SPARE_FIRST)
+        if (t >= TILE_SWORDS_END) /* 9-08: the three swords took the first spare tiles */
             wrong_spare += c != SPARE_EDGE || s_atlas[(ty + 5) * BLOCKTEX_SIZE + tx + 9] == SPARE_EDGE;
         else
             spare_in_page1 += c == SPARE_EDGE;

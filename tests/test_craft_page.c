@@ -91,7 +91,7 @@ static void page_list(void)
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
      * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
-    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 + 7 + 1); /* swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal made black wool too (dye-: no longer: black wool is an ink sac's dye's); bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
+    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 - 3 + 7 + 1); /* 9-08: the iron, gold and diamond swords not made (no iron, gold or gem); swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal made black wool too (dye-: no longer: black wool is an ink sac's dye's); bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 2]->out, BLOCK_DOOR); /* sto-: the barrel's before it; swd-: and the two swords' */
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 3]->out, BLOCK_BED);

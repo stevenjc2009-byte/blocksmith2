@@ -264,6 +264,8 @@ void test_fix2(void);          /* fix2-: cane on snowy grass and red sand, Silk 
 void test_swd(void);           /* swd- group: wood and stone swords, cobweb string */
 void test_swd_iron(void);      /* swd- group: the iron pickaxe enchanted; saves of the new ids */
 void test_sharp(void);         /* row 9-01: Sharpness in half points, a creature keeps the half */
+void test_swd_more(void);      /* row 9-08: iron, gold and diamond swords, old saves still load */
+void test_sweep(void);          /* row 9-08: a sword's sweep hits the creatures beside the target */
 void test_swd_ench(void);      /* swd- group 2: the swords enchanted, two uses a block */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
 void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */

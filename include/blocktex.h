@@ -348,7 +348,13 @@ enum {
     TILE_LAPIS,
     TILE_LILY_OF_THE_VALLEY,
     TILE_LAPIS_ORE,
-    TILE_DYE_END
+    TILE_DYE_END,
+    /* Row 9-08: the iron, gold and diamond swords, the first three spare
+     * tiles (drawn with the other tools, blocktex_items.c). */
+    TILE_IRON_SWORD = TILE_SPARE_FIRST,
+    TILE_GOLD_SWORD,
+    TILE_DIAMOND_SWORD,
+    TILE_SWORDS_END
 };
 
 /* How solid the water tiles are (0xFF would hide what is behind it). Every

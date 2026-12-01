@@ -56,6 +56,8 @@ int item_tile(int id)
         return TILE_IRON_PICKAXE;
     if (b == ITEM_WOOD_SWORD || b == ITEM_STONE_SWORD) /* swd-: in the itm- group's row, enchanted too */
         return b == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD : TILE_STONE_SWORD;
+    if (b >= ITEM_IRON_SWORD && b <= ITEM_DIAMOND_SWORD) /* row 9-08: spare tiles, enchanted too */
+        return TILE_IRON_SWORD + (b - ITEM_IRON_SWORD);
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
     if (dye_item_tile(id) >= 0) /* dye- group */

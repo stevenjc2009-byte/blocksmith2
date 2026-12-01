@@ -35,7 +35,8 @@ static void test_table(void)
                     id == ITEM_STONE_SWORD;
 
         if ((id >= ITEM_TOOL_UP1 && id < ITEM_ENCH_END) || (id >= ITEM_SILK && id < ITEM_SILK_END) ||
-            (id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END) || (id >= ITEM_SWORD_ENCH && id < ITEM_SWORD_ENCH_END))
+            (id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END) || (id >= ITEM_SWORD_ENCH && id < ITEM_SWORD_ENCH_END) ||
+            (id >= ITEM_IRON_SWORD && id < ITEM_END)) /* 9-08: the new swords */
             continue; /* row 6-07's upgrades: test_upgrade.c; sto-'s rod to enchanted tools; swd-: test_swd*.c */
 
         CHECK_EQ_INT(tool_is(id), is);

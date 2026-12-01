@@ -23,13 +23,24 @@ int creature_health(int kind)
     }
 }
 
+/* swd-: a plain sword's attack points (row 9-08: iron, gold, diamond too). */
+static int sword_damage(int sword)
+{
+    switch (sword) {
+    case ITEM_STONE_SWORD:   return CREATURE_STONE_SWORD_DAMAGE;
+    case ITEM_IRON_SWORD:    return CREATURE_IRON_SWORD_DAMAGE;
+    case ITEM_GOLD_SWORD:    return CREATURE_GOLD_SWORD_DAMAGE;
+    case ITEM_DIAMOND_SWORD: return CREATURE_DIAMOND_SWORD_DAMAGE;
+    default:                 return CREATURE_WOOD_SWORD_DAMAGE;
+    }
+}
+
 int creature_damage_half(int id)
 {
     if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod hits as a hand */
         return CREATURE_HAND_DAMAGE * 2;
     if (tool_kind(id) == TOOL_SWORD) /* swd-: not upgraded; Sharpness as the other tools' */
-        return (tool_base(id) == ITEM_STONE_SWORD ? CREATURE_STONE_SWORD_DAMAGE : CREATURE_WOOD_SWORD_DAMAGE) * 2 +
-               ench_damage_half(id);
+        return sword_damage(tool_base(id)) * 2 + ench_damage_half(id);
     /* Stone or wood by the plain tool, one harder a level (row 6-07), and
      * Sharpness's (sto-, enchant.h). */
     return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) * 2 +

@@ -112,7 +112,7 @@ static void test_recipes(void)
         CHECK_EQ_INT(match(NO, NO, NO, m, b, m, NO, m, NO) == NULL, 1); /* a plank short */
     }
     /* Every recipe fits the list's pages. */
-    CHECK_EQ_INT(recipe_count() - recipe_blk_count() - recipe_shape_count(), 47); /* swd-: two swords, string gone; bkt-: the bucket; blk-: its own last; shp-: the shaped blocks' after; cav- group: coal's torches and the iron pickaxe */ /* row 7-10: the sign; sto-: the rod, the barrel, the enchanting table */
+    CHECK_EQ_INT(recipe_count() - recipe_blk_count() - recipe_shape_count(), 50); /* 9-08: three swords; swd-: two swords, string gone; bkt-: the bucket; blk-: its own last; shp-: the shaped blocks' after; cav- group: coal's torches and the iron pickaxe */ /* row 7-10: the sign; sto-: the rod, the barrel, the enchanting table */
     CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_ALL, 1);
 }
 
