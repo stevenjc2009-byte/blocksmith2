@@ -1,0 +1,224 @@
+# Multiplayer
+
+Blocksmith 2 multiplayer is one dedicated server (`bs2server`) that many
+3DS players join over TCP. The server owns the world. Each client builds
+the land itself from the seed and only hears about what is different.
+
+| Part | Where |
+|---|---|
+| Message format, frames, lists | `include/net_msg.h`, `net_list.h`, `net_frame.h`, `net_buf.h` |
+| Client core (3DS and PC bots) | `include/netclient.h`, `source/netclient*.c` |
+| Invite codes, player names | `include/invite.h`, `include/netname.h` |
+| Server world and rules (no sockets) | `server/srv.h`, `server/srv_*.c` |
+| Server program, sockets, console | `server/server_main.c`, `server/sock.c`, `server/server_admin.c` |
+| PC test players | `server/bsbot.c`, `server/bsbot_play.c`, `tools/mp-bots.sh` |
+| Debian install | `server/deploy/` |
+
+## Running a server
+
+### On a Debian 12 or 13 box (for example a Proxmox VM)
+
+Copy the game's code to the box, then run this as root:
+
+    sh server/deploy/install.sh
+
+The script does the following:
+
+- Builds the server and makes two users. `bs2` runs the service. `bs2console` is logged in on tty1 automatically.
+- Puts the world in `/var/lib/bs2server/world` and writes `server.cfg` there with a random seed.
+- Starts `bs2server.service`. tty1, the Proxmox console, shows the live console screen.
+
+If you run it again, it updates the program and keeps the world, the settings and the bans.
+
+`server.cfg` keys:
+
+| Key | Values |
+|---|---|
+| `port` | default 25570 |
+| `seed` | any number |
+| `mode` | `survival` or `creative` |
+| `death` | `normal`, `keep` or `one` |
+| `max_players` | 1 to 32 |
+| `view` | chunks each way that edits are sent, 2 to 16 |
+| `motd` | up to 32 characters |
+
+Restart the server to apply changes: `systemctl restart bs2server`.
+
+### By hand, on any PC
+
+    make -C server              # or, on this Windows PC: sh tools/dkp-make.sh server
+    server/build/bs2server --dir world --port 25570
+
+Stop it with Ctrl+C. It saves first. It also autosaves every 2 minutes. Every
+file is written to a temporary file and then renamed, so a crash never leaves
+half a file.
+
+## The console
+
+`bs2server --dash` shows the console screen. On the box, tty1 shows it already.
+The screen has three parts:
+
+- The header: port, uptime, players, seed, mode, day and weather.
+- Tick time, bytes a second in and out, and edits (refused and kept).
+- A players table and the last 8 log lines.
+
+The players table has these columns: slot, name, ping, position, time online, address.
+
+Type a key, then Enter:
+
+| Key | Does |
+|---|---|
+| `K 3` or `K STEVE` | Kick slot 3, or the player named STEVE. They can join again. |
+| `B 3` | Ban: kick them, then turn away their id and their address. Kept in `bans.txt`. |
+| `U` | List bans. |
+| `U 0` | Lift ban 0. |
+| `I` | Invite codes for this machine's addresses, and how to set up port forwarding. |
+| `I 81.2.3.4` | The invite code for that address. Use the router's public address. |
+| `S` | Save now. |
+| `Q` | Save and stop the server. |
+| `P` | Players: slot, name, ping and position, one line each. |
+
+The same lines work from a shell on the box: `bs2server --admin "k 3"`.
+The admin socket listens only on 127.0.0.1, on port+1.
+
+## Inviting players
+
+- **Same home network:** players type the box's LAN address, for example `192.168.0.50`. They can also type the LAN invite code that `I` shows.
+- **Over the internet:**
+  1. On the router, forward TCP port 25570 to the box. The install does not touch the router or any firewall.
+  2. Find the router's public address on its status page.
+  3. Type `I` and that address on the console.
+  4. Send the code to your friends.
+
+Codes look like `ABCD-EFGH` for the usual port, or `ABCD-EFGH-JKMN` for any other port.
+
+Codes use Crockford base 32, so letters that look alike are read as the same.
+Every code ends in a CRC, so a mistyped letter is turned away rather than
+sent to a wrong address. The join screen also accepts a plain address, `a.b.c.d` or `a.b.c.d:port`.
+
+## Protocol (version 1)
+
+### Frames and numbers
+
+- Every frame is a little-endian `u16` length (1 to 4096), then that many bytes.
+- The first byte of a frame is its type.
+- Positions are `i32` fixed point, with 32 units to a block.
+- Yaw is a `u8`, 256 to a turn.
+- Both sides check every field. A broken frame closes the connection.
+
+### Server rate and range
+
+- The server steps the world 20 times a second.
+- It sends the players, creatures and drops lists 10 times a second. Each list has only what changed for that player since its last one.
+- It sends other players within 96 blocks.
+- It sends creatures and drops within 48 blocks.
+- It sends block edits for the chunks within `view` of the player.
+
+### Client to server
+
+| Type | Name | Carries |
+|---|---|---|
+| 1 | HELLO | magic `BS2M`, version, 8-byte lasting id, name, outfit (7 bytes) |
+| 2 | STATE | seq, feet position, yaw, pitch, flags (walk, sneak, ride, sleep, ground, water, dead, respawn), swing count, held id, health. Sent 10 a second, and only when it changed. |
+| 3 | EDIT | up to 32 cells (x, y, z, block, state). Checked for reach (8 blocks from the eye), rate (40 a second, burst 120) and game mode. A refused cell is sent back as it really is. |
+| 4 | CHAT | text, up to 80 characters |
+| 5 | PONG | the ping's token |
+| 6, 7, 8 | BOX_OPEN, BOX_SLOT, BOX_CLOSE | open a chest or furnace, set one of its slots, close it |
+| 9 | HIT | creature number |
+| 10 | INV | the 36 bag and hotbar slots. At most once a second, when they changed. Kept by id. |
+| 11 | DROP | item, count, position |
+| 12 | SIGN | position, text |
+| 13 | BYE | leaving |
+
+### Server to client
+
+| Type | Name | Carries |
+|---|---|---|
+| 64 | WELCOME | slot, unique name, seed, mode, death rule, view, time, weather, position, CRC of the seed's land, saved bag, motd |
+| 65 | REJECT | code (version, banned, full, bad) and reason |
+| 66 | ROSTER | a player came or went: slot, name, outfit |
+| 67 | PLAYERS | per player in range: a mask, then only the changed fields. Fields: step `i16`×3, or a whole position; look; flags; swings; held; health; gone. |
+| 68 | EDITS | one chunk's cells. The first frame on entering a chunk carries CLEAR. |
+| 69 | FORGET | a chunk went out of range |
+| 70 | CHAT | from a slot or the server, and the text |
+| 71 | PING | token, and the last round trip in ms |
+| 72 | KICK | reason. Then the socket closes. |
+| 73, 77 | CREATURES, DROPS | the same delta lists as PLAYERS: new (kind, count, position), step, yaw, flags, gone |
+| 74 | TIME | time of day and weather, every 10 s |
+| 75, 76 | BOX, BOX_SLOT | the open box's 27 slots and furnace progress, or one changed slot |
+| 78 | GIVE | an item picked up |
+| 79 | HURT | damage and knockback |
+| 80 | TELEPORT | the server moved you, for example after a respawn or a refused move |
+| 81 | SIGN | a sign's text |
+
+### Names
+
+A name is 1 to 16 characters. The server cleans it: capital letters, digits
+and a few marks. An empty name gets a default. A name already in use gets a
+number on the end, so `ALICE` becomes `ALICE2`.
+
+### Saved on the server
+
+| Saved | File |
+|---|---|
+| Block edits, by region | `regions/` |
+| Seed, time, weather, chests, signs, creatures, and each player's position and bag by id | `world.dat` |
+| Bans | `bans.txt` |
+
+## Client API (for the 3DS side)
+
+`netclient.h` has no sockets and no clock of its own. The 3DS side does this:
+
+1. Connect a non-blocking TCP socket (`invite_parse()` turns what the player typed into an address).
+2. Call `netclient_init(&nc, id, name, outfit)`, then `netclient_start(&nc)`.
+3. Every frame:
+   - Pass the bytes the socket read to `netclient_feed()`. If it returns false, close the socket.
+   - Call `netclient_tick(&nc, dt)`.
+   - Write the bytes from `netclient_out()` to the socket.
+   - Call `netclient_sent(&nc, k)` with how many bytes were written.
+4. Tell the server what the player does:
+   - `netclient_set_state()` each frame, with position, look, flags, swing count, held item and health.
+   - `netclient_edit()`, `netclient_chat()`.
+   - `netclient_box_open()`, `netclient_box_slot()`, `netclient_box_close()`.
+   - `netclient_hit()`, `netclient_set_inv()`, `netclient_drop()`, `netclient_sign()`, `netclient_bye()`.
+5. Read what happened with `netclient_event()`:
+
+   | Event | What to do |
+   |---|---|
+   | WELCOME | Check `welcome.gen_crc` against `net_gen_crc(seed)`. If they differ, the game versions differ. |
+   | REJECTED, KICKED | Show the reason. |
+   | ROSTER | A player came or went. |
+   | EDIT | Set the cell if its chunk is loaded. |
+   | CHUNK | Re-apply that chunk's edits. |
+   | FORGET | The chunk's edits are dropped. |
+   | CHAT, BOX, BOX_SLOT, GIVE, HURT, TELEPORT, SIGN, TIME | Handle each in the game. |
+
+6. When a chunk loads from the seed, call `netclient_apply(&nc, chunk, cx, cz)` to put the server's edits on it.
+7. Draw the other players with `netclient_remote_pose(&nc, slot, &pose)`.
+   - The pose is smoothed over 0.1 s.
+   - It carries the walk, sneak, swing and held item that `figure.h` needs.
+   - The name tag is `nc.remote[slot].name`.
+8. Draw creatures and drops with `netclient_thing_pose()`.
+
+## Testing
+
+| What | Where | Runs |
+|---|---|---|
+| Unit tests | `tests/test_net_*.c`, `test_invite.c`, `test_netclient.c`, `test_server*.c` | in the PC suite (`make test`) |
+
+The `test_server*.c` tests run the real server code and three clients in one
+process, with a memcpy standing in for the wire.
+
+Over real sockets:
+
+    make -C server && sh tools/mp-bots.sh [work dir] [port]
+
+`tools/mp-bots.sh` checks these, in about a minute:
+
+- Three bots see each other move, dig, fill a chest and chat.
+- A fourth bot 150 blocks away hears none of it.
+- A kick closes the socket.
+- A chest survives a restart.
+- A ban survives a restart, and an unban lets the player back in.
+
+It prints bytes a second for each bot, idle and walking.
