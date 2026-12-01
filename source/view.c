@@ -21,7 +21,7 @@
  * last frame's gpu_frame_end() has waited for the GPU). With no memory
  * for them the figure is not drawn and the game goes on. */
 static MeshVertex *s_fig;
-static MeshVertex s_block[MESH_ITEM_VERTS]; /* the held block before it goes in the hand */
+static MeshVertex s_block[HELD_VERTS_MAX]; /* the held block before it goes in the hand */
 static FigureWalk s_walk;
 static float s_was[2];  /* where the feet were last frame */
 static bool s_have_was; /* s_was set */
@@ -37,10 +37,10 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
 {
     FigurePose pose;
     bool riding = survive_riding();
-    int n;
+    int n, m, held;
 
     if (!s_fig)
-        s_fig = linearAlloc((FIGURE_VERTS + MESH_ITEM_VERTS) * sizeof *s_fig);
+        s_fig = linearAlloc((FIGURE_VERTS + HELD_VERTS_MAX) * sizeof *s_fig);
     if (!s_fig)
         return;
     pose.x = sp->player->x;
@@ -54,7 +54,10 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
     pose.sit = riding;
     pose.t = hand_light(sp->world, sp->cam);
     n = figure_build(s_fig, &pose);
-    n += figure_held(s_fig + n, s_block, held_build(hotbar_block(sp->hotbar), pose.t, s_block), &pose);
+    held = hotbar_block(sp->hotbar);
+    m = held_build(held, pose.t, s_block);
+    n += held_flat(held) ? figure_held_item(s_fig + n, s_block, m, &pose) /* row 9-05 */
+                         : figure_held(s_fig + n, s_block, m, &pose);
     GSPGPU_FlushDataCache(s_fig, n * sizeof *s_fig);
     gpu_draw(s_fig, n, mvp);
 }
