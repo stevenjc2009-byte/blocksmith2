@@ -289,6 +289,10 @@ void test_gen_job(void);      /* hitch- group: a new chunk's plans a piece at a 
 void test_dye(void);          /* dye- group: dye ids, sources, mixes, wool, the new blocks' looks */
 void test_dye_use(void);      /* dye- group: lapis, cocoa and lily drops, planting, saving */
 void test_dye_gen(void);      /* dye- group: lapis depth, cocoa on jungle logs, lily biomes */
+void test_net_msg(void);   /* mp-: every multiplayer message there and back */
+void test_net_fuzz(void);  /* mp-: random, cut-short and oversized messages never over-read */
+void test_invite(void);    /* mp-: invite codes, typos refused; name tags */
+void test_netclient(void); /* mp-: the client core: join, players, edits, ping, kick */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

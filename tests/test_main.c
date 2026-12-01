@@ -214,6 +214,10 @@ int main(void)
     test_dye();
     test_dye_use();
     test_dye_gen();
+    test_net_msg();
+    test_net_fuzz();
+    test_invite();
+    test_netclient();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {
