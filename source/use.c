@@ -9,6 +9,7 @@
 #include "mine.h"
 #include "monster.h"
 #include "sapling.h"
+#include "shape.h"
 #include "stats.h"
 #include "tool.h"
 
@@ -31,8 +32,9 @@ static int seeds(Dropped *d, uint32_t seed, int x, int y, int z, int block)
     return n > 0 ? pop(d, x, y, z, ITEM_SEEDS, n) : 0;
 }
 
-int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
-              int above, int tool)
+/* use_broke(), block dropping n of drop if tool takes it (fxs-). */
+static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block, int drop,
+                 int n, int above, int tool)
 {
     int made = 0;
 
@@ -42,7 +44,7 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
     if (r->mode != GAMEMODE_SURVIVAL || block == BLOCK_AIR)
         return 0;
     if (tool_harvests(block, tool))
-        made += pop(d, x, y, z, item_drop_of(block), 1);
+        made += pop(d, x, y, z, drop, n);
     if (item_apple_drops(seed, x, y, z, block))
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     if (sapling_drops(seed, x, y, z, block)) /* blk- */
@@ -51,6 +53,22 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
     made += seeds(d, seed, x, y, z, block);
     made += seeds(d, seed, x, y + 1, z, above);
     return made;
+}
+
+int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
+              int above, int tool)
+{
+    return broke(d, r, seed, x, y, z, block, item_drop_of(block), 1, above, tool);
+}
+
+int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
+                   int state, int above, int tool)
+{
+    int slab = (state & SHAPE_DOUBLE) ? shape_slab_of(block) : -1;
+
+    if (slab < 0)
+        return use_broke(d, r, seed, x, y, z, block, above, tool);
+    return broke(d, r, seed, x, y, z, block, item_drop_of(slab), 2, above, tool);
 }
 
 int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)

@@ -33,6 +33,13 @@
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool);
 
+/* fxs-: use_broke() for a cell whose state (chunk_state.h) was `state`:
+ * a base block two slabs made (SHAPE_DOUBLE, shape.h) drops two of its
+ * slabs, if tool takes the base block, not what the base block drops (a
+ * double stone slab: two stone slabs, not cobblestone). */
+int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
+                   int state, int above, int tool);
+
 /* The ladders hung on the sides of the block R broke at (x, y, z) fell
  * with it (row 5-10: hung, world_hung()'s bits): in a survival world each
  * drops a ladder from its own cell, whatever is in the hand. Returns how

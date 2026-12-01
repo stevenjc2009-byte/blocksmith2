@@ -311,8 +311,8 @@ static void test_decay(void)
     CHECK_EQ_INT(wet, 0);
 }
 
-/* Water washes a torch (blk-: or a lantern) away, along the floor or
- * falling on it. */
+/* Water washes a torch away, along the floor or falling on it (fxs-: a
+ * lantern stands, test_torch()). */
 static void wash(int lit)
 {
     unsigned edits;
@@ -347,7 +347,13 @@ static void wash(int lit)
 static void test_torch(void)
 {
     wash(BLOCK_TORCH);
-    wash(BLOCK_LANTERN);
+    scene(); /* fxs-: a lantern stands in water, as in Minecraft */
+    channel();
+    put(3, AT, 0, BLOCK_LANTERN);
+    put(0, AT, 0, BLOCK_WATER);
+    start(0, AT, 0);
+    steps(6);
+    CHECK_EQ_INT(at(3, AT, 0) * 10 + s_washed, BLOCK_LANTERN * 10);
 }
 
 /* Row 4-03: water washes a plant away like a torch, but no light changes;

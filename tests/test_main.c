@@ -179,6 +179,7 @@ int main(void)
     test_trees_mesh();
     test_shaped();
     test_shape_world();
+    test_fxs_shape();
     test_blk();
     test_sapling();
     test_blk_light();

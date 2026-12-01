@@ -23,6 +23,11 @@
 int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z, int hide,
                     MeshVertex *out, float ox, float oz, float t);
 
+/* fxs-: the height a torch or lantern at local (x, y, z) of chunk c is
+ * drawn from: y, less what the top of the block under it is short of
+ * full height (shape_rest_top(): on a bottom slab, y - 0.5). */
+float shape_mesh_rest_y(const Chunk *c, int x, int y, int z);
+
 /* The hide bits of the cell at p: bit 1 << FACE_* set when the cell at
  * p + step[FACE_*] is opaque (chunk_mesh.c's cell table). */
 int shape_mesh_hide(const uint8_t *p, const int step[FACE_COUNT], int opaque);

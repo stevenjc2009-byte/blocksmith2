@@ -324,7 +324,7 @@ int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
                 if (b == BLOCK_TORCH || b == BLOCK_LANTERN) { /* blk-: the lantern */
                     if (n + (b == BLOCK_TORCH ? MESH_TORCH_VERTS : MESH_LANTERN_VERTS) > max_verts)
                         return -1;
-                    n += (b == BLOCK_TORCH ? mesh_torch : mesh_lantern)(out + n, ox + (float)x, (float)y, oz + (float)z);
+                    n += (b == BLOCK_TORCH ? mesh_torch : mesh_lantern)(out + n, ox + (float)x, shape_mesh_rest_y(c, x, y, z), oz + (float)z); /* fxs- */
                     continue;
                 }
                 if (block_is_plant(b)) { /* crossed quads (row 4-03) */

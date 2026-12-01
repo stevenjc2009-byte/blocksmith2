@@ -1,16 +1,16 @@
 #include <math.h>
 #include <string.h>
 
+#include "body.h"
 #include "creature.h"
 #include "light.h"
-#include "player.h"
 #include "world_coords.h"
 
 /* Animals' bodies (row 6-01): falling, walls, landing, and torch light.
  * Making them with the land is creature_spawn.c. */
 
 #define STEP_MAX 0.2f  /* blocks one may move in one go, so none passes through a block */
-#define EPS 0.001f
+#define FEET 0.05f /* fxs-: how high up its body a block put on it is looked for */
 
 /* pig, cow (row 6-01f), sheep (6-01g), chicken (6-01h), ghoul and
  * crawler (6-02: the ghoul fits a door, the crawler a one-block hole) */
@@ -51,25 +51,27 @@ static int cell(float v)
     return (int)floorf(v);
 }
 
-bool creature_hits(const Creature *c, const World *w, float x, float y, float z)
+/* fxs-: c's body from height y to y + high at (x, z) against the blocks
+ * as the player's meets them (body.h: a shaped block's own boxes); with
+ * edge, as body_box_hits(). */
+static bool box_hits(const Creature *c, const World *w, float x, float y, float z, float high, int dir,
+                     float *edge)
 {
     float h = creature_half(c->kind);
-    int x0 = cell(x - h + EPS), x1 = cell(x + h - EPS), y0 = cell(y + EPS);
-    int y1 = cell(y + creature_height(c->kind) - EPS), z0 = cell(z - h + EPS), z1 = cell(z + h - EPS);
-    int i, j, k;
+    float lo[3] = { x - h, y, z - h }, hi[3] = { x + h, y + high, z + h };
 
-    for (j = y0; j <= y1; j++)
-        for (k = z0; k <= z1; k++)
-            for (i = x0; i <= x1; i++)
-                if (player_solid(w, i, j, k))
-                    return true;
-    return false;
+    return body_box_hits(w, lo, hi, 1, dir, edge);
+}
+
+bool creature_hits(const Creature *c, const World *w, float x, float y, float z)
+{
+    return box_hits(c, w, x, y, z, creature_height(c->kind), 0, NULL);
 }
 
 /* One short move of c: x, then z, then y, each stopped by a block. */
 static void move(Creature *c, const World *w, float dt)
 {
-    float nx, nz, ny;
+    float nx, nz, ny, top = 0.0f;
 
     c->vy -= CREATURE_GRAVITY * dt;
     c->vy = c->vy < -creature_fall_max(c->kind) ? -creature_fall_max(c->kind) : c->vy;
@@ -84,11 +86,11 @@ static void move(Creature *c, const World *w, float dt)
     else
         c->z = nz;
     ny = c->y + c->vy * dt;
-    if (!creature_hits(c, w, c->x, ny, c->z)) {
+    if (!box_hits(c, w, c->x, ny, c->z, creature_height(c->kind), -1, &top)) {
         c->y = ny;
     } else {
-        if (c->vy < 0.0f) /* landed on the top of a block; else its head hit a ceiling */
-            c->y = floorf(ny + EPS) + 1.0f;
+        if (c->vy < 0.0f) /* landed on the top of a block (fxs-: or a slab's); else its head hit a ceiling */
+            c->y = top;
         c->vy = 0.0f;
     }
 }
@@ -130,7 +132,7 @@ void creatures_step(Creatures *cs, const World *w, float dt)
 
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
-        float fast, sub;
+        float fast, sub, top = 0.0f;
         int n, s;
 
         if (!c->live)
@@ -139,8 +141,8 @@ void creatures_step(Creatures *cs, const World *w, float dt)
         if (!world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
             continue; /* its chunk is not loaded: it waits */
         c->lit_age += dt;
-        if (player_solid(w, cell(c->x), cell(c->y + EPS), cell(c->z))) { /* a block put on it: up out of it */
-            c->y = floorf(c->y + EPS) + 1.0f;
+        if (box_hits(c, w, c->x, c->y, c->z, FEET, -1, &top)) { /* a block put on it: up out of it */
+            c->y = top; /* fxs-: onto the top of what its feet are in */
             c->vy = 0.0f;
         }
         /* Short enough moves that none passes through a block. */

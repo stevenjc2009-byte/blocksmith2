@@ -4,6 +4,7 @@
 #include "blk.h"
 #include "block.h"
 #include "blocktex.h"
+#include "body.h"
 #include "dropped.h"
 #include "item.h"
 #include "light.h"
@@ -91,9 +92,11 @@ static int cell(float v)
     return (int)floorf(v);
 }
 
+/* fxs-: a solid block's cell, or a shaped block's boxes (body.h), so a
+ * drop rests on a slab at its top (body_point_solid() says where). */
 static bool solid_at(const World *w, float x, float y, float z)
 {
-    return block_solid(world_get(w, cell(x), cell(y), cell(z)));
+    return body_point_solid(w, x, y, z, NULL);
 }
 
 /* A solid block level with the foot or the top of a drop with its foot at
@@ -109,7 +112,7 @@ static void move(DroppedItem *p, const World *w, float dt)
 {
     const float r = DROPPED_SIZE * 0.5f;
     bool wet = block_is_water(world_get(w, cell(p->x), cell(p->y + r), cell(p->z)));
-    float nx, nz, ny;
+    float nx, nz, ny, top = 0.0f;
 
     if (wet) { /* settles slowly, and the water holds it still sideways */
         float keep = 1.0f - DROPPED_GROUND_STOP * dt;
@@ -139,11 +142,11 @@ static void move(DroppedItem *p, const World *w, float dt)
             p->vy = 0.0f;
         else
             p->y = ny;
-    } else if (solid_at(w, p->x, ny, p->z)) {
+    } else if (body_point_solid(w, p->x, ny, p->z, &top)) {
         /* Landed on the top of a block: slide to a stop. */
         float keep = 1.0f - DROPPED_GROUND_STOP * dt;
 
-        p->y = floorf(ny) + 1.0f;
+        p->y = top;
         keep = keep < 0.0f ? 0.0f : keep;
         p->vx *= keep;
         p->vz *= keep;
@@ -189,7 +192,7 @@ void dropped_step(Dropped *d, const World *w, float dt)
 
     for (k = 0; k < DROPPED_MAX; k++) {
         DroppedItem *p = &d->d[k];
-        float fast, sub;
+        float fast, sub, top = 0.0f;
         int n, s;
 
         if (!p->live)
@@ -202,8 +205,8 @@ void dropped_step(Dropped *d, const World *w, float dt)
             p->live = false;
             continue;
         }
-        if (solid_at(w, p->x, p->y + EPS, p->z)) { /* a block put on it: up out of it */
-            p->y = floorf(p->y + EPS) + 1.0f;
+        if (body_point_solid(w, p->x, p->y + EPS, p->z, &top)) { /* a block put on it: up out of it */
+            p->y = top;
             p->vy = 0.0f;
         }
         /* Short enough moves that none passes through a block. */

@@ -44,21 +44,30 @@ bool world_set_shape(World *w, int x, int y, int z, int block, int state)
     return true;
 }
 
-/* Fill cell (x, y, z), holding slab b, up to its base: false when the
- * player is in it. */
+/* Fill cell (x, y, z), holding slab b, up to its base, marked
+ * SHAPE_DOUBLE (fxs-): false when the player is in it, or when the chunk
+ * has no room for the mark (the slab is put back as it was: its own
+ * state's room, if it had one, was what the mark failed to get). */
 static bool fill_slab(World *w, const Player *p, int b, int x, int y, int z)
 {
+    int state = world_shape_state(w, x, y, z);
+
     if (place_hits_player(p, x, y, z))
         return false;
-    world_set(w, x, y, z, shape_base(b));
-    return true;
+    if (world_set_shape(w, x, y, z, shape_base(b), SHAPE_DOUBLE))
+        return true;
+    world_set_shape(w, x, y, z, b, state);
+    return false;
 }
 
 bool shape_place(World *w, const Player *p, const Camera *cam, const RayHit *hit, int b, int *x, int *y,
                  int *z)
 {
     float f[3], fy;
+    int was_hit = world_get(w, hit->x, hit->y, hit->z), was_spot, sx, sy, sz; /* fxs-: to put back */
 
+    place_spot(hit, &sx, &sy, &sz);
+    was_spot = world_get(w, sx, sy, sz);
     if (shape_kind(b) == SHAPE_SLAB) {
         bool top = (world_shape_state(w, hit->x, hit->y, hit->z) & SHAPE_TOP) != 0;
 
@@ -76,7 +85,11 @@ bool shape_place(World *w, const Player *p, const Camera *cam, const RayHit *hit
         return false;
     camera_forward(cam, f);
     fy = cam->y + f[1] * hit->dist - (float)hit->y; /* up the face the aim met */
-    world_set_shape(w, *x, *y, *z, b, shape_place_state(b, cam->yaw, hit->face, fy));
+    if (!world_set_shape(w, *x, *y, *z, b, shape_place_state(b, cam->yaw, hit->face, fy))) {
+        /* fxs-: no room in the chunk for its state: undone, the item kept */
+        world_set(w, *x, *y, *z, *x == hit->x && *y == hit->y && *z == hit->z ? was_hit : was_spot);
+        return false;
+    }
     return true;
 }
 

@@ -107,7 +107,7 @@ static void shape_putting(void)
     CHECK_EQ_INT(put(BLOCK_OAK_SLAB, 0, L + 1, -5, FACE_POS_Y, 0.0f, L + 1.6f, &x, &y, &z), 1);
     CHECK_EQ_INT(x == 0 && y == L + 1 && z == -5, 1);
     CHECK_EQ_INT(world_get(&s_w, 0, L + 1, -5), BLOCK_PLANKS);
-    CHECK_EQ_INT(world_shape_state(&s_w, 0, L + 1, -5), 0);
+    CHECK_EQ_INT(world_shape_state(&s_w, 0, L + 1, -5), SHAPE_DOUBLE); /* fxs-: breaks into two slabs */
     CHECK_EQ_INT(world_set_shape(&s_w, 3, L + 1, -5, BLOCK_STONE_SLAB, SHAPE_TOP), 1);
     world_set(&s_w, 4, L + 1, -5, BLOCK_STONE);
     CHECK_EQ_INT(put(BLOCK_STONE_SLAB, 4, L + 1, -5, FACE_NEG_X, 0.0f, L + 1.2f, &x, &y, &z), 1);

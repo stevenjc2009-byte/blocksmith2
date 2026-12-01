@@ -58,12 +58,14 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->block = BLOCK_AIR;
     broke->above = BLOCK_AIR;
     broke->hung = 0;
+    broke->state = 0;
     held_swing(&s_held);
     if (!hand_looked_at(w, cam, &hit))
         return true;
     b = world_get(w, hit.x, hit.y, hit.z);
     above = world_get(w, hit.x, hit.y + 1, hit.z);
     hung = world_hung(w, hit.x, hit.y, hit.z);
+    broke->state = world_shape_state(w, hit.x, hit.y, hit.z); /* fxs- */
     if (!world_break(w, hit.x, hit.y, hit.z))
         return true;
     broke->block = b;

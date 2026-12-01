@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "chunk_state.h"
+#include "shape_face.h"
 
 /* shp-: the shaped blocks' triangles (shape_mesh.h). */
 
@@ -26,6 +27,13 @@ static void tile_at(int face, const float q[3], float *u, float *v)
     case FACE_POS_Y: *u = q[0];        *v = 1.0f - q[2]; break;
     default:         *u = q[0];        *v = q[2]; break; /* the bottom */
     }
+}
+
+float shape_mesh_rest_y(const Chunk *c, int x, int y, int z)
+{
+    if (y <= 0 || y > WORLD_HEIGHT)
+        return (float)y;
+    return (float)y - 1.0f + shape_rest_top(c->blocks[y - 1][z][x], chunk_state(c, x, y - 1, z));
 }
 
 /* Does face f of box b lie on its cell's side? */

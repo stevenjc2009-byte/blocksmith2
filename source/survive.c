@@ -82,8 +82,8 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         return false;
     if (broke.block != BLOCK_AIR) /* row 6-04b */
         sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
-    use_broke(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
-              broke.above, tool);
+    use_broke_cell(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
+                   broke.state, broke.above, tool); /* fxs-: a double slab */
     use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
     use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                     broke.block); /* row 5-09: what it held drops */

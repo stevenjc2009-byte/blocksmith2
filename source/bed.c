@@ -4,6 +4,7 @@
 
 #include "achieve.h"
 #include "block.h"
+#include "body.h"
 #include "sky.h"
 
 bool bed_night(float t)
@@ -27,17 +28,25 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z)
 }
 
 /* Can the player stand with their feet in cell (x, y, z): it and the cell
- * over it free and not water, something solid under it? */
-static bool stand_ok(const World *w, int x, int y, int z)
+ * over it not water, something under it within the block below, and the
+ * body fitting there (fxs-: as the player meets blocks, body.h, so a slab
+ * or a stair under it is stood on at its top, not as a whole cell)? The
+ * feet's height in *feet. */
+static bool stand_ok(const World *w, int x, int y, int z, float *feet)
 {
-    return !player_solid(w, x, y, z) && !player_solid(w, x, y + 1, z) &&
-           world_get(w, x, y, z) != BLOCK_WATER && world_get(w, x, y + 1, z) != BLOCK_WATER &&
-           player_solid(w, x, y - 1, z);
+    float cx = (float)x + 0.5f, cz = (float)z + 0.5f;
+    float lo[3] = { cx - PLAYER_HALF, (float)(y - 1), cz - PLAYER_HALF };
+    float hi[3] = { cx + PLAYER_HALF, (float)y, cz + PLAYER_HALF };
+
+    if (world_get(w, x, y, z) == BLOCK_WATER || world_get(w, x, y + 1, z) == BLOCK_WATER ||
+        !body_box_hits(w, lo, hi, 1, -1, feet))
+        return false;
+    return player_fits(w, cx, *feet, cz);
 }
 
 /* The first spot beside the bed half at (x, y, z), or on top of it if
- * top: the feet cell in *at. */
-static bool spot_by(const World *w, int x, int y, int z, bool top, int at[3])
+ * top: the feet cell in *at, the feet's height in *feet. */
+static bool spot_by(const World *w, int x, int y, int z, bool top, int at[3], float *feet)
 {
     static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
     int k;
@@ -47,7 +56,7 @@ static bool spot_by(const World *w, int x, int y, int z, bool top, int at[3])
         int cy = top ? y + 1 : y;
         int cz = top ? z : z + block_face_dz(k_sides[k]);
 
-        if (stand_ok(w, cx, cy, cz)) {
+        if (stand_ok(w, cx, cy, cz, feet)) {
             at[0] = cx;
             at[1] = cy;
             at[2] = cz;
@@ -60,6 +69,7 @@ static bool spot_by(const World *w, int x, int y, int z, bool top, int at[3])
 bool bed_spawn(Survival *s, const World *w, Player *p)
 {
     int b, f, half[2][3], at[3], h, top;
+    float feet = 0.0f;
 
     if (!s->bed)
         return false;
@@ -77,9 +87,9 @@ bool bed_spawn(Survival *s, const World *w, Player *p)
     half[1][2] = s->bed_z + block_face_dz(f);
     for (top = 0; top < 2; top++)
         for (h = 0; h < 2; h++)
-            if (spot_by(w, half[h][0], half[h][1], half[h][2], top != 0, at)) {
+            if (spot_by(w, half[h][0], half[h][1], half[h][2], top != 0, at, &feet)) {
                 p->x = (float)at[0] + 0.5f;
-                p->y = (float)at[1];
+                p->y = feet;
                 p->z = (float)at[2] + 0.5f;
                 p->vy = 0.0f;
                 p->on_ground = false;

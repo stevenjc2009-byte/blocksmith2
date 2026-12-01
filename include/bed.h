@@ -34,9 +34,10 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z);
 
 /* Respawning (survive.c), the chunks round s's bed loaded: stand p beside
  * the bed, on its first free spot. A spot is a cell beside either half
- * (the half L was pressed on first), on the bed's level, with it and the
- * cell over it free (player_solid()) and not water, and something solid
- * under it; failing all of those, on top of either half. False, with p as
+ * (the half L was pressed on first), on the bed's level, with the body
+ * fitting there (fxs-: body.h, a shaped block's own boxes) and its cells
+ * not water, stood on what is under it within a block (a slab at its top);
+ * failing all of those, on top of either half. False, with p as
  * it was and s's bed forgotten, if s has no bed, the bed is gone (no bed
  * at its cell) or there is no such spot: the player then goes to the
  * world's spawn. */

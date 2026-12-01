@@ -6,6 +6,9 @@
 #include "blocktex.h"
 #include "light.h"
 #include "light_sky.h"
+#include "chunk_state.h"
+#include "shape.h"
+#include "shape_face.h"
 #include "water.h"
 #include "water_look.h"
 #include "water_mesh.h"
@@ -13,7 +16,7 @@
 /* What a cell is to a water face beside it (water_mesh.h): open, solid or
  * water, water being K_WATER plus its level (water_level(): K_WATER a
  * source, then flowing levels 1 to 7, K_FALL falling). */
-enum { K_OPEN, K_SOLID, K_WATER, K_FALL = K_WATER + WATER_FALLING, K_KINDS };
+enum { K_OPEN, K_SOLID, K_SHAPED, K_WATER, /* fxs-: K_SHAPED, a shaped block (shape_face_full()) */ K_FALL = K_WATER + WATER_FALLING, K_KINDS };
 
 /* The cells the water looks at, judged once: local x and z from -1 to
  * CHUNK_SIZE (past the chunk: the four sides and, for the corners' heights,
@@ -45,6 +48,20 @@ static uint8_t kind_in(const Chunk *o, int x, int y, int z)
     return o ? s_kind_of[o->blocks[y][z][x]] : K_OPEN;
 }
 
+/* fxs-: does the shaped block one step out of face f of local cell
+ * (x, y, z) fill the face it turns to the water (shape_face_full())? */
+static bool shaped_hides(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z, int f)
+{
+    int ox = x + block_face_dx(f), oy = y + (f == FACE_POS_Y) - (f == FACE_NEG_Y), oz = z + block_face_dz(f);
+
+    if (ox < 0 || ox >= CHUNK_SIZE || oz < 0 || oz >= CHUNK_SIZE) {
+        c = nb == NULL ? NULL : nb[ox < 0 ? NB_NEG_X : ox >= CHUNK_SIZE ? NB_POS_X : oz < 0 ? NB_NEG_Z : NB_POS_Z];
+        ox = (ox + CHUNK_SIZE) % CHUNK_SIZE;
+        oz = (oz + CHUNK_SIZE) % CHUNK_SIZE;
+    }
+    return c != NULL && shape_face_full(c->blocks[oy][oz][ox], chunk_state(c, ox, oy, oz), f ^ 1);
+}
+
 /* Judge rows ylo to yhi of s_kind (-1 <= ylo, yhi <= WORLD_HEIGHT). */
 static void fill_kinds(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
 {
@@ -57,6 +74,7 @@ static void fill_kinds(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo,
     if (!s_tables) {
         for (i = 0; i < 256; i++)
             s_kind_of[i] = block_is_water(i) ? K_WATER + water_level(i)
+                           : shape_kind(i) != SHAPE_NONE ? K_SHAPED /* fxs- */
                            : block_solid(i)  ? K_SOLID
                                              : K_OPEN;
         for (i = K_WATER; i < K_KINDS; i++)
@@ -242,7 +260,8 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                 for (f = 0; f < FACE_COUNT; f++) {
                     int k = p[k_pad_step[f]];
 
-                    if (f == FACE_POS_Y ? k >= K_WATER : k != K_OPEN)
+                    if (f == FACE_POS_Y ? k >= K_WATER
+                                        : k != K_OPEN && (k != K_SHAPED || shaped_hides(c, nb, x, y, z, f)))
                         continue;
                     if (out) {
                         if (n + MESH_FACE_VERTS > max_verts)

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "body.h"
 #include "chunk.h"
 #include "player.h"
 #include "vehicle_internal.h"
@@ -43,18 +44,19 @@ int vehicles_live(const Vehicles *vs)
 }
 
 /* Does the vehicle's box, bottom middle at (x, y, z), touch anything the
- * player could not walk through (player_solid())? */
+ * player could not walk through (fxs-: as the player meets it, body.h: a
+ * shaped block's own boxes)? With edge, as body_box_hits(). */
+static bool hits_edge(const World *w, int kind, float x, float y, float z, int axis, int dir, float *edge)
+{
+    float h = vehicle_half(kind);
+    float lo[3] = { x - h, y, z - h }, hi[3] = { x + h, y + vehicle_high(kind), z + h };
+
+    return body_box_hits(w, lo, hi, axis, dir, edge);
+}
+
 static bool hits(const World *w, int kind, float x, float y, float z)
 {
-    float h = vehicle_half(kind), top = y + vehicle_high(kind);
-    int i, j, k;
-
-    for (j = down(y + EPS); j <= down(top - EPS); j++)
-        for (k = down(z - h + EPS); k <= down(z + h - EPS); k++)
-            for (i = down(x - h + EPS); i <= down(x + h - EPS); i++)
-                if (player_solid(w, i, j, k))
-                    return true;
-    return false;
+    return hits_edge(w, kind, x, y, z, 0, 0, NULL);
 }
 
 /* Move along one axis (0 x, 1 y, 2 z) by d, in pieces; stops short of
@@ -64,14 +66,15 @@ static bool move_axis(Vehicle *v, const World *w, int axis, float d)
     while (d != 0.0f) {
         float s = d > PIECE ? PIECE : d < -PIECE ? -PIECE : d;
         float x = v->x + (axis == 0 ? s : 0.0f), y = v->y + (axis == 1 ? s : 0.0f), z = v->z + (axis == 2 ? s : 0.0f);
+        float edge = 0.0f;
 
-        if (hits(w, v->kind, x, y, z)) {
-            /* Stop flush against the cell in the way: the box's near
-             * side on that cell's face. */
+        if (hits_edge(w, v->kind, x, y, z, axis, s > 0.0f ? 1 : -1, &edge)) {
+            /* Stop flush against what is in the way: the box's near side
+             * on its face (fxs-: a cell's, or a slab's top). */
             float *p = axis == 0 ? &v->x : axis == 1 ? &v->y : &v->z;
             float lo = axis == 1 ? 0.0f : -vehicle_half(v->kind);
             float hi = axis == 1 ? vehicle_high(v->kind) : vehicle_half(v->kind);
-            float f = s > 0.0f ? (float)down(*p + hi + s - EPS) - hi : (float)down(*p + lo + s + EPS) + 1.0f - lo;
+            float f = s > 0.0f ? edge - hi : edge - lo;
             float was = *p;
 
             if (s > 0.0f ? f >= was && f <= was + s : f <= was && f >= was + s) {

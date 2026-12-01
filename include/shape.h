@@ -34,6 +34,9 @@ enum {
 #define SHAPE_TURN 3
 #define SHAPE_TOP 4  /* upside-down stairs, an upper slab, a trapdoor in the cell's top */
 #define SHAPE_OPEN 8 /* a trapdoor or a gate standing open */
+/* fxs-: on a base block (shape_slab_of() not -1) two slabs made: it
+ * breaks into two of its slabs, not into what the base block drops. */
+#define SHAPE_DOUBLE 16
 
 /* A box in a cell, from lo to hi, each 0 to 1 across the cell (a fence's
  * and a shut gate's go up to SHAPE_FENCE_HIGH, into the cell above). */

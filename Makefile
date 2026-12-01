@@ -51,7 +51,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/look.c source/camera.c source/chunk.c source/chunk_mesh.c \
 			source/terrain.c source/terrain_ground.c source/terrain_fill.c source/biome.c \
 			source/terrain_noise.c source/terrain_spawn.c source/terrain_grid.c source/world.c \
-			source/walk.c source/player.c source/raycast.c source/place.c source/hotbar.c source/bag.c source/picker.c source/playsave.c \
+			source/walk.c source/player.c source/body.c source/raycast.c source/shape_face.c source/place.c source/hotbar.c source/bag.c source/picker.c source/playsave.c \
 			source/font.c source/fps.c source/stream.c source/settings.c source/settings_draw.c source/settings_keys.c \
 			source/seed.c source/gamemode.c source/newworld.c source/save.c source/save_crc.c source/save_set.c source/save_info.c source/save_files.c source/saveui.c \
 			source/worldname.c source/save_worlds.c source/worldlist.c source/lidsave.c \

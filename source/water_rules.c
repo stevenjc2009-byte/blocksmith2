@@ -13,10 +13,11 @@ static const int k_side[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
 
 /* Can water run into block b: air, or a torch or a plant (washed away, as
  * in Minecraft; plants: row 4-03)? Water never runs into water; a flowing
- * cell changes only on its own turn. */
+ * cell changes only on its own turn. fxs-: not a lantern, which stands in
+ * water as in Minecraft (a wall to it: passable(), drop_under()). */
 static bool takes(int b)
 {
-    return b == BLOCK_AIR || b == BLOCK_TORCH || b == BLOCK_LANTERN || block_is_plant(b) || block_is_ladder(b) || /* ladder: row 5-10 */
+    return b == BLOCK_AIR || b == BLOCK_TORCH || block_is_plant(b) || block_is_ladder(b) || /* ladder: row 5-10 */
            block_is_rail(b); /* row 6-06 */
 }
 
@@ -24,14 +25,16 @@ static bool takes(int b)
  * canPassThrough()): anything not solid and not a source. */
 static bool passable(int b)
 {
-    return !block_solid(b) && b != BLOCK_WATER;
+    return !block_solid(b) && b != BLOCK_WATER && b != BLOCK_LANTERN; /* fxs- */
 }
 
 /* Is (x, y - 1, z) something water would run down into: anything not
  * solid (air, a torch, water)? The floor of the world is solid. */
 static bool drop_under(const World *w, int x, int y, int z)
 {
-    return y > 0 && !block_solid(world_get(w, x, y - 1, z));
+    int b = y > 0 ? world_get(w, x, y - 1, z) : BLOCK_STONE;
+
+    return y > 0 && !block_solid(b) && b != BLOCK_LANTERN; /* fxs- */
 }
 
 int water_rules_new(const World *w, int x, int y, int z)

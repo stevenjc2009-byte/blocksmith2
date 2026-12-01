@@ -4,8 +4,7 @@
 #include "player.h"
 
 #include "block.h"
-#include "shape.h"
-#include "shape_world.h"
+#include "body.h"
 #include "water.h"
 
 /* Touching is not overlapping: a box face exactly on a block face, or a
@@ -34,70 +33,14 @@ bool player_solid(const World *w, int x, int y, int z)
     return block_solid(b) || block_door_shut(b) || block_is_bed(b); /* row 5-10: a shut door, a bed, fill the cell */
 }
 
-/* The boxes of cell (i, j, k) the body meets, in world units: a shaped
- * block's (shp-: shape_boxes(), a fence's reaching into the cell above),
- * the whole cell for anything else player_solid(), else none. */
-static int cell_boxes(const World *w, int i, int j, int k, ShapeBox out[SHAPE_BOXES_MAX])
-{
-    int b = j >= 0 && j < WORLD_HEIGHT ? world_get(w, i, j, k) : BLOCK_AIR, n, m, a;
-    float at[3] = { (float)i, (float)j, (float)k };
-
-    if (shape_kind(b) == SHAPE_NONE || world_chunk(w, block_to_chunk(i), block_to_chunk(k)) == NULL) {
-        if (!player_solid(w, i, j, k))
-            return 0;
-        for (a = 0; a < 3; a++) {
-            out[0].lo[a] = at[a];
-            out[0].hi[a] = at[a] + 1.0f;
-        }
-        return 1;
-    }
-    n = shape_boxes(b, world_shape_state(w, i, j, k), world_shape_links(w, i, j, k), out);
-    for (m = 0; m < n; m++)
-        for (a = 0; a < 3; a++) {
-            out[m].lo[a] += at[a];
-            out[m].hi[a] += at[a];
-        }
-    return n;
-}
-
-/* Does the box from lo to hi overlap a solid one? If so and edge is not
- * NULL, *edge is how far along axis a move that way (dir +1 or -1) can go:
- * the nearest face of what it overlaps, seen from where it came. One cell
- * lower is looked at too, for a fence's top half. */
-static bool box_hits(const World *w, const float lo[3], const float hi[3], int axis, int dir, float *edge)
-{
-    ShapeBox b[SHAPE_BOXES_MAX];
-    bool hit = false;
-    int i, j, k, n, m, a;
-
-    for (j = down(lo[1] + EPS) - 1; j <= down(hi[1] - EPS); j++)
-        for (k = down(lo[2] + EPS); k <= down(hi[2] - EPS); k++)
-            for (i = down(lo[0] + EPS); i <= down(hi[0] - EPS); i++) {
-                n = cell_boxes(w, i, j, k, b);
-                for (m = 0; m < n; m++) {
-                    for (a = 0; a < 3; a++)
-                        if (b[m].lo[a] >= hi[a] - EPS || b[m].hi[a] <= lo[a] + EPS)
-                            break;
-                    if (a < 3)
-                        continue; /* apart, or only touching */
-                    if (edge == NULL)
-                        return true;
-                    if (!hit || (dir > 0 ? b[m].lo[axis] < *edge : b[m].hi[axis] > *edge))
-                        *edge = dir > 0 ? b[m].lo[axis] : b[m].hi[axis];
-                    hit = true;
-                }
-            }
-    return hit;
-}
-
 /* Does the body standing at (x, y, z) overlap anything solid? With edge,
- * as box_hits(). */
+ * as body_box_hits(). */
 static bool body_hits(const World *w, float x, float y, float z, int axis, int dir, float *edge)
 {
     float lo[3] = { x - PLAYER_HALF, y, z - PLAYER_HALF };
     float hi[3] = { x + PLAYER_HALF, y + PLAYER_HEIGHT, z + PLAYER_HALF };
 
-    return box_hits(w, lo, hi, axis, dir, edge);
+    return body_box_hits(w, lo, hi, axis, dir, edge); /* fxs-: body.h */
 }
 
 bool player_fits(const World *w, float x, float y, float z)
