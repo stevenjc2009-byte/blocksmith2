@@ -33,6 +33,21 @@ static inline bool block_is_sapling(int block)
  * chunk's blocks. */
 const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end);
 
+/* Every block that gives light from p up to end, first to last: the same
+ * finds as calling blk_find_light() again from just past each, but each
+ * kind's memchr() picks up where its last find was, so a run of lava (or
+ * of any kind) costs each byte one look per kind, not one per find (fxp-
+ * 12-01: blk_find_light() looked through the rest for torches at every
+ * lava cell). Start with blk_light_scan_start(), then call
+ * blk_light_scan_next() until it gives NULL. */
+typedef struct {
+    const uint8_t *next[4]; /* each kind's next find at or past the last, or end */
+    const uint8_t *end;
+} BlkLightScan;
+
+void blk_light_scan_start(BlkLightScan *s, const uint8_t *p, const uint8_t *end);
+const uint8_t *blk_light_scan_next(BlkLightScan *s);
+
 /* Planks of any wood: oak (BLOCK_PLANKS) or the group's five. */
 static inline bool blk_is_planks(int id)
 {

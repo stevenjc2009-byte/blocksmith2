@@ -62,6 +62,7 @@ typedef struct {
     uint32_t seed;
     int cx, cz;
     const TerrainColumn (*col)[CHUNK_SIZE];
+    TerrainGrid *grid;                   /* the chunk's grid (terrain_grid.h), or NULL */
     int s[FIELDS][NXS][NYS][NXS];        /* the noises at the grid points, [x][y][z] */
     int cap[CHUNK_SIZE][CHUNK_SIZE];     /* the highest cell each column may carve, [z][x] */
     int row_cap[CHUNK_SIZE][NXS - 1];    /* the highest of a box's row of them, [z][x / SX] */
@@ -122,7 +123,10 @@ static void dry_edges(Carve *k)
         want[2] |= (unsigned)(k->cap[0][t] > 0) << t;
         want[3] |= (unsigned)(k->cap[CHUNK_SIZE - 1][t] > 0) << t;
     }
-    terrain_edge_heights(k->seed, k->cx, k->cz, want, edge);
+    if (k->grid != NULL)
+        terrain_grid_edge_heights(k->grid, want, edge);
+    else
+        terrain_edge_heights(k->seed, k->cx, k->cz, want, edge);
     for (side = 0; side < 4; side++)
         for (t = 0; t < CHUNK_SIZE; t++)
             if (want[side] >> t & 1u && edge[side][t] <= TERRAIN_SEA) {
@@ -257,7 +261,10 @@ static void walk_box(Carve *k, int i, int j, int n, int top, bool tunnel, bool c
     }
 }
 
-void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+/* caves_apply(), the heights past the chunk's sides from grid when it is
+ * not NULL. */
+static void apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE],
+                  TerrainGrid *grid)
 {
     Carve k;
     int x, z, i, j, n, sx = 0, sz = 0, top = 0, box_top[NXS - 1][NXS - 1] = { { 0 } };
@@ -268,6 +275,7 @@ void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn co
     k.cx = cx;
     k.cz = cz;
     k.col = col;
+    k.grid = grid;
     for (z = 0; z < CHUNK_SIZE; z++)
         for (x = 0; x < CHUNK_SIZE; x++) {
             int wx = cx * CHUNK_SIZE + x, wz = cz * CHUNK_SIZE + z;
@@ -306,4 +314,14 @@ void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn co
                 if (tunnel || cheese)
                     walk_box(&k, i, j, n, box_top[i][n], tunnel, cheese);
             }
+}
+
+void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+{
+    apply(c, seed, cx, cz, col, NULL);
+}
+
+void caves_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+{
+    apply(c, g->seed, g->cx, g->cz, col, g);
 }

@@ -183,16 +183,16 @@ static void settle(void)
  * there was one. */
 static bool seed_chunk(const Chunk *o, int dx, int dz, bool any, unsigned *tail)
 {
-    const uint8_t *base = &o->blocks[s_y0][0][0], *p = base;
-    const uint8_t *end = base + (size_t)(s_y1 - s_y0 + 1) * CHUNK_SIZE * CHUNK_SIZE;
+    const uint8_t *base = &o->blocks[s_y0][0][0], *p;
+    BlkLightScan scan; /* fxp-: each byte looked at once a kind, however much lava */
 
-    while ((p = blk_find_light(p, end)) != NULL) { /* blk-: lanterns; cav- group: lava (block_emits_light()) */
+    blk_light_scan_start(&scan, base, base + (size_t)(s_y1 - s_y0 + 1) * CHUNK_SIZE * CHUNK_SIZE);
+    while ((p = blk_light_scan_next(&scan)) != NULL) { /* blk-: lanterns; cav- group: lava (block_emits_light()) */
         size_t off = (size_t)(p - base);
         int y = s_y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
         int z = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + dz * CHUNK_SIZE;
         int x = (int)(off % CHUNK_SIZE) + dx * CHUNK_SIZE;
 
-        p++;
         if (sample_distance(x, y, z) > LIGHT_REACH)
             continue;
         if (!any) {

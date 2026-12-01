@@ -89,6 +89,7 @@ int main(void)
     test_inflate();
     test_png();
     test_png_bad();
+    test_save_crc();
     test_texpack();
     test_photo();
     test_photo_file();
@@ -130,6 +131,7 @@ int main(void)
     test_enchant_ui();
     test_caves();
     test_ores();
+    test_gen_golden();
     test_lava();
     test_settings();
     test_settings_draw();

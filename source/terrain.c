@@ -5,6 +5,7 @@
 
 #include "block.h"
 #include "terrain_ground.h"
+#include "terrain_inputs.h"
 #include "terrain_noise.h"
 
 /* Noise values are fractions written as whole numbers out of ONE. Heights
@@ -88,10 +89,6 @@
 #define SWAMP_SWELL PCT(35)          /* swamps only where the plains swell is below this */
 #define SOFT_TOP BLK(105 - TERRAIN_SEA - 1) /* above this, peaks grow half as fast */
 
-enum { IN_CONT, IN_EROS, IN_HILL, IN_SWELL, IN_RIVER, IN_MOUNT, IN_PHASE, IN_CRAG,
-       IN_TEMP, IN_HUMID, /* the climate (biome.h), only for the blocks, never the height */
-       IN_BLEND,
-       IN_COAST_SLOPE = IN_BLEND, IN_COUNT };
 
 /* The slow layers: { id, a, b, shift } (terrain_noise.h). */
 static const NoiseLayer k_cont1 = { 11, 1, 5, 12 };  /* 803 blocks, slope noise */
@@ -130,7 +127,7 @@ static int floor_div(int a, int size)
 
 /* The slow inputs at one grid point but the climate (never needed for the
  * height). Continents and rivers -0.71..0.71 of ONE, the rest 0..ONE-1. */
-static void slow_shape(uint32_t seed, int x, int z, int in[IN_COUNT])
+void terrain_slow_shape(uint32_t seed, int x, int z, int in[IN_COUNT])
 {
     in[IN_CONT] = (7 * noise_slope(seed, &k_cont1, x, z) + 3 * noise_slope(seed, &k_cont2, x, z)) / 10;
     in[IN_EROS] = noise_value(seed, &k_eros, x, z);
@@ -143,9 +140,9 @@ static void slow_shape(uint32_t seed, int x, int z, int in[IN_COUNT])
 }
 
 /* The slow inputs at one grid point, the climate too. */
-static void slow_inputs(uint32_t seed, int x, int z, int in[IN_COUNT])
+void terrain_slow_inputs(uint32_t seed, int x, int z, int in[IN_COUNT])
 {
-    slow_shape(seed, x, z, in);
+    terrain_slow_shape(seed, x, z, in);
     biome_climate_point(seed, x, z, &in[IN_TEMP], &in[IN_HUMID]);
 }
 
@@ -153,8 +150,8 @@ static void slow_inputs(uint32_t seed, int x, int z, int in[IN_COUNT])
  * north), g10 (east), g01 (south) and g11. Also how fast `cont` changes
  * there, per block (the bigger of the two ways plus half the smaller: a
  * little over the true rate), so beaches can be measured in blocks. */
-static void blend(const int *g00, const int *g10, const int *g01, const int *g11,
-                  int fx, int fz, int in[IN_COUNT])
+void terrain_blend(const int *g00, const int *g10, const int *g01, const int *g11,
+                   int fx, int fz, int in[IN_COUNT])
 {
     int i, dx, dz;
 
@@ -206,7 +203,7 @@ static int mountain_raise(uint32_t seed, int x, int z, const int in[IN_COUNT], i
     return raise;
 }
 
-static TerrainColumn make_column(uint32_t seed, int x, int z, const int in[IN_COUNT])
+TerrainColumn terrain_make_column(uint32_t seed, int x, int z, const int in[IN_COUNT])
 {
     TerrainColumn col;
     GroundIn gi;
@@ -259,12 +256,12 @@ TerrainColumn terrain_column(uint32_t seed, int x, int z)
     int gx = floor_div(x, CELL) * CELL, gz = floor_div(z, CELL) * CELL;
     int g[4][IN_COUNT], in[IN_COUNT];
 
-    slow_inputs(seed, gx, gz, g[0]);
-    slow_inputs(seed, gx + CELL, gz, g[1]);
-    slow_inputs(seed, gx, gz + CELL, g[2]);
-    slow_inputs(seed, gx + CELL, gz + CELL, g[3]);
-    blend(g[0], g[1], g[2], g[3], x - gx, z - gz, in);
-    return make_column(seed, x, z, in);
+    terrain_slow_inputs(seed, gx, gz, g[0]);
+    terrain_slow_inputs(seed, gx + CELL, gz, g[1]);
+    terrain_slow_inputs(seed, gx, gz + CELL, g[2]);
+    terrain_slow_inputs(seed, gx + CELL, gz + CELL, g[3]);
+    terrain_blend(g[0], g[1], g[2], g[3], x - gx, z - gz, in);
+    return terrain_make_column(seed, x, z, in);
 }
 
 int terrain_height(uint32_t seed, int x, int z)
@@ -286,60 +283,14 @@ void terrain_chunk_columns(uint32_t seed, int cx, int cz,
 
     for (j = 0; j < N; j++)
         for (i = 0; i < N; i++)
-            slow_inputs(seed, x0 + i * CELL, z0 + j * CELL, g[j][i]);
+            terrain_slow_inputs(seed, x0 + i * CELL, z0 + j * CELL, g[j][i]);
     for (z = 0; z < CHUNK_SIZE; z++)
         for (x = 0; x < CHUNK_SIZE; x++) {
             int in[IN_COUNT];
 
             i = x / CELL;
             j = z / CELL;
-            blend(g[j][i], g[j][i + 1], g[j + 1][i], g[j + 1][i + 1], x % CELL, z % CELL, in);
-            out[z][x] = make_column(seed, x0 + x, z0 + z, in);
+            terrain_blend(g[j][i], g[j][i + 1], g[j + 1][i], g[j + 1][i + 1], x % CELL, z % CELL, in);
+            out[z][x] = terrain_make_column(seed, x0 + x, z0 + z, in);
         }
-}
-
-/* One side's line of columns for terrain_edge_heights(): the columns at
- * `fixed` on one axis (x when on_x) and start .. start + CHUNK_SIZE - 1 on
- * the other, from the grid points either side of the line; only those
- * whose bits are set in want, and only the grid points they need. */
-static void edge_line(uint32_t seed, bool on_x, int fixed, int start, unsigned want, int out[CHUNK_SIZE])
-{
-    enum { N = CHUNK_SIZE / CELL + 1 };
-    int g[2][N][IN_COUNT];
-    int gf = floor_div(fixed, CELL) * CELL, a, t, v;
-    bool got[N] = { false };
-
-    for (v = 0; v < CHUNK_SIZE; v++) {
-        int in[IN_COUNT], t0 = v / CELL;
-
-        if (!(want >> v & 1u))
-            continue;
-        for (t = t0; t <= t0 + 1; t++) {
-            for (a = 0; a < 2 && !got[t]; a++) {
-                if (on_x)
-                    slow_shape(seed, gf + a * CELL, start + t * CELL, g[a][t]);
-                else
-                    slow_shape(seed, start + t * CELL, gf + a * CELL, g[a][t]);
-                g[a][t][IN_TEMP] = g[a][t][IN_HUMID] = 0; /* the height never reads them */
-            }
-            got[t] = true;
-        }
-        if (on_x) {
-            blend(g[0][t0], g[1][t0], g[0][t0 + 1], g[1][t0 + 1], fixed - gf, v % CELL, in);
-            out[v] = make_column(seed, fixed, start + v, in).height;
-        } else {
-            blend(g[0][t0], g[0][t0 + 1], g[1][t0], g[1][t0 + 1], v % CELL, fixed - gf, in);
-            out[v] = make_column(seed, start + v, fixed, in).height;
-        }
-    }
-}
-
-void terrain_edge_heights(uint32_t seed, int cx, int cz, const unsigned want[4], int out[4][CHUNK_SIZE])
-{
-    int x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
-
-    edge_line(seed, true, x0 - 1, z0, want[0], out[0]);
-    edge_line(seed, true, x0 + CHUNK_SIZE, z0, want[1], out[1]);
-    edge_line(seed, false, z0 - 1, x0, want[2], out[2]);
-    edge_line(seed, false, z0 + CHUNK_SIZE, x0, want[3], out[3]);
 }

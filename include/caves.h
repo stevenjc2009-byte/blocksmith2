@@ -6,6 +6,7 @@
 
 #include "chunk.h"
 #include "terrain.h"
+#include "terrain_grid.h"
 
 /* cav- group: caves, carved out of a new chunk's ground (worldgen.h) last
  * of all, after its trees, structures and ore. Winding tunnels
@@ -31,5 +32,9 @@
 
 /* Carve chunk (cx, cz), whose ground terrain_chunk_columns() gave as col. */
 void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE]);
+
+/* fxp- group: the same for the chunk of grid g (terrain_grid.h), which
+ * already holds most of what the look past its sides needs: quicker. */
+void caves_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE]);
 
 #endif

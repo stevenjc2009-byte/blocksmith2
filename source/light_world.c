@@ -94,19 +94,19 @@ static bool torch_near(const Chunk *at[3][3], int lx, int y, int lz)
 
     for (j = 0; j < 3; j++)
         for (i = 0; i < 3; i++) {
-            const uint8_t *base, *p, *end;
+            const uint8_t *base, *p;
+            BlkLightScan scan; /* fxp-: each byte looked at once a kind, however much lava */
 
             if (at[j][i] == NULL)
                 continue;
-            base = p = &at[j][i]->blocks[y0][0][0];
-            end = base + (size_t)(y1 - y0 + 1) * CHUNK_SIZE * CHUNK_SIZE;
-            while ((p = blk_find_light(p, end)) != NULL) { /* blk-: lanterns; cav- group: lava */
+            base = &at[j][i]->blocks[y0][0][0];
+            blk_light_scan_start(&scan, base, base + (size_t)(y1 - y0 + 1) * CHUNK_SIZE * CHUNK_SIZE);
+            while ((p = blk_light_scan_next(&scan)) != NULL) { /* blk-: lanterns; cav- group: lava */
                 size_t off = (size_t)(p - base);
                 int ty = y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
                 int tz = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + (j - 1) * CHUNK_SIZE;
                 int tx = (int)(off % CHUNK_SIZE) + (i - 1) * CHUNK_SIZE;
 
-                p++;
                 if (abs(tx - lx) + abs(ty - y) + abs(tz - lz) <= LIGHT_REACH)
                     return true;
             }

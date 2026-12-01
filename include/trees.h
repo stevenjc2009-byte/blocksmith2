@@ -7,6 +7,7 @@
 #include "chunk.h"
 #include "structure.h"
 #include "terrain.h"
+#include "terrain_grid.h"
 
 /* Trees and plants (roadmap row 4-03). Pure C, whole numbers only, so the
  * PC tests and the 3DS grow exactly the same ones from the same seed.
@@ -80,6 +81,10 @@ void trees_apply_canvas(const StructCanvas *cv, uint32_t seed);
 /* The same for chunk (cx, cz) after terrain_fill_chunk_columns() made it;
  * cols are its columns (terrain_fill_chunk_columns()), which saves finding them again. */
 void trees_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE]);
+
+/* fxp- group: the same for the chunk of grid g (terrain_grid.h), whose grid
+ * points also give the columns of the trees next door: much quicker. */
+void trees_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE]);
 
 /* Is column (x, z) within `grow` columns of the spawn column, or of a
  * planned village's box or ruin's footprint? Trees use TREES_REACH, plants 1. */

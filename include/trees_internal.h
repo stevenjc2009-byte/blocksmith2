@@ -3,14 +3,17 @@
 
 /* Shared by source/trees.c, trees_shape.c and trees_plants.c. */
 
+#include "terrain_grid.h"
 #include "trees.h"
 
 /* Where a column's TerrainColumn comes from: the 16 x 16 columns of the chunk
- * at (x0, z0) when cols is not NULL (much quicker), else terrain_column(). */
+ * at (x0, z0) when cols is not NULL (much quicker), else the chunk's grid
+ * when grid is not NULL (quicker, fxp- group), else terrain_column(). */
 typedef struct {
     uint32_t seed;
     const TerrainColumn *cols; /* [z * CHUNK_SIZE + x], or NULL */
     int x0, z0;                /* world column of cols[0] */
+    TerrainGrid *grid;         /* the grid round that chunk, or NULL */
 } TreeCols;
 
 TerrainColumn tree_col(const TreeCols *s, int x, int z);

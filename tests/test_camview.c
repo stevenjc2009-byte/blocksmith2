@@ -174,6 +174,9 @@ static void test_kept(void)
     SaveSettings kept, back;
     uint8_t buf[SAVE_SETTINGS_SIZE], old[SAVE_SETTINGS_SIZE_V3];
 
+    /* settings_keep() leaves kept.last alone: a stack's leftovers there
+     * (over SAVE_WORLDS_MAX) made the file unreadable (fxp- 12-01). */
+    memset(&kept, 0, sizeof kept);
     settings_init(&s);
     CHECK_EQ_INT(s.camera, CAMVIEW_FIRST);
     CHECK_EQ_INT(s.keys.button[KEYMAP_CAMERA], KEYMAP_DUP); /* out of the box */

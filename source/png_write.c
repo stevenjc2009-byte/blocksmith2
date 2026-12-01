@@ -15,8 +15,12 @@ typedef struct {
     uint8_t *p;      /* where the next byte goes */
     size_t left;     /* raw bytes still to come */
     size_t in_block; /* raw bytes the open block still takes */
-    uint32_t adler;
+    uint32_t a, b;   /* the Adler-32's two sums, brought under 65521 ... */
+    uint32_t run;    /* ... once every ADLER_RUN bytes (fxp- 12-01) */
 } Zout;
+
+/* inflate.c's ADLER_RUN: bytes the sums can take before b could pass 2^32. */
+#define ADLER_RUN 5552u
 
 static void be32_put(uint8_t *p, uint32_t v)
 {
@@ -63,7 +67,13 @@ static void zput(Zout *z, uint8_t b)
     *z->p++ = b;
     z->in_block--;
     z->left--;
-    z->adler = inflate_adler32(z->adler, &b, 1);
+    z->a += b; /* the same sums inflate_adler32() makes */
+    z->b += z->a;
+    if (++z->run == ADLER_RUN) {
+        z->a %= 65521u;
+        z->b %= 65521u;
+        z->run = 0;
+    }
 }
 
 /* A chunk's length, type and data (already at p + 8, len bytes) sealed
@@ -110,7 +120,9 @@ static void idat_open(Zout *z, uint8_t *p, size_t raw_n)
     z->p = p + 10;
     z->left = raw_n;
     z->in_block = 0;
-    z->adler = 1;
+    z->a = 1;
+    z->b = 0;
+    z->run = 0;
     if (raw_n == 0) { /* one empty last block */
         memcpy(z->p, "\x01\x00\x00\xFF\xFF", 5);
         z->p += 5;
@@ -120,7 +132,7 @@ static void idat_open(Zout *z, uint8_t *p, size_t raw_n)
 /* Close the zlib data and IDAT that starts at idat, then IEND. */
 static void idat_close(Zout *z, uint8_t *idat)
 {
-    be32_put(z->p, z->adler);
+    be32_put(z->p, (z->b % 65521u) << 16 | (z->a % 65521u));
     z->p = seal(idat, "IDAT", (size_t)(z->p + 4 - (idat + 8)));
     seal(z->p, "IEND", 0);
 }

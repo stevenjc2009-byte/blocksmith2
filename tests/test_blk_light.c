@@ -61,6 +61,43 @@ static void find(void)
     CHECK_EQ_INT((int)(blk_find_light(buf + 3, buf + 64) - buf), 5);
 }
 
+/* fxp- (12-01): blk_light_scan_next() gives every light in order, each once,
+ * as a byte-by-byte scan does: random mixes, long runs of lava (the case
+ * that was slow), lights at both ends, and none at all. */
+static void scan(void)
+{
+    static uint8_t buf[600];
+    static const uint8_t k_kind[5] = { BLOCK_TORCH, BLOCK_LAVA, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN, BLOCK_STONE };
+    uint32_t seed = 99u;
+    int round, i, bad = 0, finds = 0;
+
+    for (round = 0; round < 300; round++) {
+        BlkLightScan s;
+        const uint8_t *p;
+        int len = round % 7 == 0 ? 0 : 1 + round * 37 % (int)sizeof buf, want = 0;
+
+        for (i = 0; i < (int)sizeof buf; i++) {
+            seed = seed * 1103515245u + 12345u;
+            /* every 4th round: lava runs; else mostly stone with some of each */
+            buf[i] = round % 4 == 1 && (i / 50) % 2 ? BLOCK_LAVA
+                     : (seed >> 16) % 9 < (unsigned)(round % 5) ? k_kind[(seed >> 8) % 4] : BLOCK_STONE;
+        }
+        if (len > 0 && round % 3 == 0)
+            buf[0] = buf[len - 1] = k_kind[round % 4];
+        blk_light_scan_start(&s, buf, buf + len);
+        for (i = 0; i < len; i++)
+            if (block_emits_light(buf[i])) {
+                p = blk_light_scan_next(&s);
+                bad += p != &buf[i];
+                want++;
+            }
+        bad += blk_light_scan_next(&s) != NULL;
+        finds += want;
+    }
+    CHECK_EQ_INT(bad, 0);
+    CHECK_EQ_INT(finds > 5000, 1);
+}
+
 /* Light round each: the same as round a torch, in a mesh's light and in
  * light_world_level(); putting or taking one counts as a torch edit. */
 static void glow(void)
@@ -188,6 +225,7 @@ static void shape(void)
 void test_blk_light(void)
 {
     find();
+    scan();
     glow();
     near();
     shape();

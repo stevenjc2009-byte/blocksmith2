@@ -235,6 +235,7 @@ void test_moon(void);         /* overnight 11-30: the moon's phases and night li
 void test_inflate(void);       /* row 7-12: unpacking zlib data */
 void test_png(void);           /* row 7-12: reading PNG pictures */
 void test_png_bad(void);       /* row 7-12: PNGs turned down, and the writer */
+void test_save_crc(void);      /* fxp-: the table CRC-32 and Adler-32 against the old loops */
 void test_texpack(void);       /* row 7-12: texture packs from the SD card */
 void test_pack_page(void);     /* row 7-12: the textures page, settings.dat v6 */
 void test_shaped(void);        /* shp-: the shaped blocks (stairs, slabs, trapdoor, fence, gate, pane) */
@@ -246,6 +247,7 @@ void test_chest_pair(void);    /* sto-: double chests, barrels, furnace experien
 void test_enchant_ui(void);    /* sto-: the enchanting table's screen */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
 void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */
+void test_gen_golden(void);    /* fxp- group: world_gen_chunk() pinned bit for bit */
 void test_lava(void);          /* cav- group: lava's touch, burn and light */
 void test_blk(void);           /* blk- group: wood, saplings and decor blocks */
 void test_sapling(void);       /* blk- group: saplings drop, go down and grow */

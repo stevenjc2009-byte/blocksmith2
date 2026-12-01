@@ -20,22 +20,7 @@
 
 #define VERSION 1u      /* every file but world.dat */
 
-/* --- Packing --- */
-
-uint32_t save_crc32(const void *data, size_t n)
-{
-    const uint8_t *p = data;
-    uint32_t crc = 0xFFFFFFFFu;
-    size_t i;
-    int k;
-
-    for (i = 0; i < n; i++) {
-        crc ^= p[i];
-        for (k = 0; k < 8; k++)
-            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-    }
-    return ~crc;
-}
+/* --- Packing --- (save_crc32() is in save_crc.c) */
 
 static void seal(uint8_t *p, size_t size, const char *mark)
 {

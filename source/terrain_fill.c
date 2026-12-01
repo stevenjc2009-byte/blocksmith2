@@ -3,6 +3,7 @@
 #include "block.h"
 #include "chunk_state.h"
 #include "terrain.h"
+#include "terrain_grid.h"
 
 /* Filling a chunk with the blocks of its columns (terrain.h says how a
  * column is layered). */
@@ -25,12 +26,11 @@ void terrain_fill_chunk(Chunk *c, uint32_t seed, int cx, int cz)
     terrain_fill_chunk_columns(c, seed, cx, cz, col);
 }
 
-void terrain_fill_chunk_columns(Chunk *c, uint32_t seed, int cx, int cz,
-                                TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+/* Fill chunk c with the blocks of its columns col. */
+static void fill_columns(Chunk *c, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
 {
     int x, y, z, low = WORLD_HEIGHT;
 
-    terrain_chunk_columns(seed, cx, cz, col);
     for (z = 0; z < CHUNK_SIZE; z++)
         for (x = 0; x < CHUNK_SIZE; x++) {
             int under_from = col[z][x].height - col[z][x].depth;
@@ -63,4 +63,17 @@ void terrain_fill_chunk_columns(Chunk *c, uint32_t seed, int cx, int cz,
             if (h < TERRAIN_SEA && biome_frozen((Biome)k->biome))
                 c->blocks[TERRAIN_SEA][z][x] = BLOCK_ICE;
         }
+}
+
+void terrain_fill_chunk_columns(Chunk *c, uint32_t seed, int cx, int cz,
+                                TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+{
+    terrain_chunk_columns(seed, cx, cz, col);
+    fill_columns(c, col);
+}
+
+void terrain_fill_chunk_grid(Chunk *c, TerrainGrid *g, TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
+{
+    terrain_grid_chunk_columns(g, col);
+    fill_columns(c, col);
 }

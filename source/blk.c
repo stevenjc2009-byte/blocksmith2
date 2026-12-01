@@ -159,3 +159,37 @@ const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end)
     l = memchr(p, BLOCK_LANTERN, (size_t)(end - p));
     return l != NULL ? l : j != NULL ? j : v != NULL ? v : t;
 }
+
+static const uint8_t k_lights[4] = { BLOCK_TORCH, BLOCK_LAVA, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN };
+
+/* Kind k's first find from p, or s->end. */
+static const uint8_t *light_from(const BlkLightScan *s, int k, const uint8_t *p)
+{
+    const uint8_t *f = p < s->end ? memchr(p, k_lights[k], (size_t)(s->end - p)) : NULL;
+
+    return f != NULL ? f : s->end;
+}
+
+void blk_light_scan_start(BlkLightScan *s, const uint8_t *p, const uint8_t *end)
+{
+    int k;
+
+    s->end = end;
+    for (k = 0; k < 4; k++)
+        s->next[k] = light_from(s, k, p);
+}
+
+const uint8_t *blk_light_scan_next(BlkLightScan *s)
+{
+    const uint8_t *f;
+    int k, first = 0;
+
+    for (k = 1; k < 4; k++)
+        if (s->next[k] < s->next[first])
+            first = k;
+    f = s->next[first];
+    if (f == s->end)
+        return NULL;
+    s->next[first] = light_from(s, first, f + 1);
+    return f;
+}

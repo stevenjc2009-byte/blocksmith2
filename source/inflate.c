@@ -264,14 +264,25 @@ static void dynamic(Stream *s)
     codes(s, &lens, &dists);
 }
 
+/* fxp- (12-01): the two sums are brought back under 65521 once every
+ * ADLER_RUN bytes, not every byte; the most bytes after which b cannot
+ * pass 2^32 (zlib's NMAX), so the sums come out the same. */
+#define ADLER_RUN 5552u
+
 uint32_t inflate_adler32(uint32_t adler, const uint8_t *p, size_t n)
 {
     uint32_t a = adler & 0xFFFF, b = adler >> 16;
-    size_t i;
 
-    for (i = 0; i < n; i++) {
-        a = (a + p[i]) % 65521u;
-        b = (b + a) % 65521u;
+    while (n > 0) {
+        size_t run = n < ADLER_RUN ? n : ADLER_RUN;
+
+        n -= run;
+        while (run--) {
+            a += *p++;
+            b += a;
+        }
+        a %= 65521u;
+        b %= 65521u;
     }
     return b << 16 | a;
 }

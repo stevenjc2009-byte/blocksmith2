@@ -18,6 +18,8 @@ TerrainColumn tree_col(const TreeCols *s, int x, int z)
 
     if (s->cols != NULL && lx >= 0 && lx < CHUNK_SIZE && lz >= 0 && lz < CHUNK_SIZE)
         return s->cols[lz * CHUNK_SIZE + lx];
+    if (s->grid != NULL)
+        return terrain_grid_column(s->grid, x, z);
     return terrain_column(s->seed, x, z);
 }
 
@@ -199,7 +201,7 @@ static int collect(const TreeCols *s, int xlo, int zlo, int xhi, int zhi, Tree *
 
 int trees_in_area(uint32_t seed, int x0, int z0, int w, int d, Tree *out, int max)
 {
-    TreeCols s = { seed, NULL, 0, 0 };
+    TreeCols s = { seed, NULL, 0, 0, NULL };
 
     return collect(&s, x0, z0, x0 + w - 1, z0 + d - 1, out, max);
 }
@@ -240,12 +242,14 @@ static void apply(const StructCanvas *cv, const TreeCols *s)
 
 void trees_apply_canvas(const StructCanvas *cv, uint32_t seed)
 {
-    TreeCols s = { seed, NULL, 0, 0 };
+    TreeCols s = { seed, NULL, 0, 0, NULL };
 
     apply(cv, &s);
 }
 
-void trees_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE])
+/* trees_apply(), the columns past the chunk from grid when it is not NULL. */
+static void apply_chunk(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE],
+                        TerrainGrid *grid)
 {
     StructCanvas cv;
     TreeCols s;
@@ -256,5 +260,16 @@ void trees_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn co
     cv.w = cv.d = CHUNK_SIZE;
     s.seed = seed;
     s.cols = &cols[0][0];
+    s.grid = grid;
     apply(&cv, &s);
+}
+
+void trees_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE])
+{
+    apply_chunk(c, seed, cx, cz, cols, NULL);
+}
+
+void trees_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn cols[CHUNK_SIZE][CHUNK_SIZE])
+{
+    apply_chunk(c, g->seed, g->cx, g->cz, cols, g);
 }
