@@ -60,7 +60,7 @@ void dropped_pop(Dropped *d, float x, float y, float z, int id, int n)
         DroppedItem *p = &d->d[k];
         float dx = p->x - x, dy = p->y - y, dz = p->z - z;
 
-        if (p->live && p->id == id && !tool_is(id) && p->count + n <= STACK_MAX &&
+        if (p->live && p->id == id && !tool_is(id) && p->count + n <= item_count_max(id) /* bkt- */ &&
             dx * dx + dy * dy + dz * dz <= DROPPED_MERGE * DROPPED_MERGE) {
             p->count += n;
             return;

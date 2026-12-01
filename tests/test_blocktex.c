@@ -215,6 +215,7 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_FISHING_ROD && tile_of(i) <= TILE_BOBBER) && /* sto-: its items */
             !(tile_of(i) >= TILE_COAL && tile_of(i) <= TILE_IRON_PICKAXE) && /* cav- group: its items */
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */
+            !(tile_of(i) >= TILE_EMPTY_BUCKET && tile_of(i) <= TILE_LAVA_BUCKET) && /* bkt- group: the buckets */
             (s_atlas[i] & 0xFF) != 0xFF)
             bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) and cooked (6-01e), beef (6-01f), wheat and the farm items (6-03) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);
@@ -240,9 +241,12 @@ void test_blocktex(void)
     CHECK_NEAR(uv[0], 0.4375 + BLOCKTEX_INSET, TOL);
     CHECK_NEAR(uv[1], 0.9375 + BLOCKTEX_INSET, TOL);
 
-    /* An unused tile is the magenta and black check. */
-    CHECK_EQ_INT((int)texel(TILE_COUNT, 0, 0), (int)0xFF00FFFFu);
-    CHECK_EQ_INT((int)texel(TILE_COUNT, 8, 0), (int)0x000000FFu);
+    /* An unused tile is the magenta and black check. bkt- group: the
+     * buckets took 203..205, so TILE_COUNT is the sky's 206; 208 is the
+     * first tile left unused. */
+    CHECK_EQ_INT(TILE_COUNT, 206);
+    CHECK_EQ_INT((int)texel(208, 0, 0), (int)0xFF00FFFFu);
+    CHECK_EQ_INT((int)texel(208, 8, 0), (int)0x000000FFu);
 
     /* Tile 0 is the top-left of the picture: u 0..0.0625, v 0.9375..1
      * (row 5-09: 16 tiles a row). */

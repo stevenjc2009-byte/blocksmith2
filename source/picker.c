@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "font.h"
+#include "item.h"
 #include "saveui.h"
 #include "settings.h"
 
@@ -22,7 +23,7 @@ int picker_count(void)
             !block_is_crop(b) && /* row 6-03: seeds plant wheat */
             (!block_is_lava(b) || b == BLOCK_LAVA)) /* fxi-: still lava only */
             n++;
-    return n;
+    return n + PICKER_BUCKETS;
 }
 
 int picker_pages(void)
@@ -40,7 +41,7 @@ int picker_block(int i)
         if (!block_is_water(b) && block_unturned(b) == b && !block_is_crop(b) &&
             (!block_is_lava(b) || b == BLOCK_LAVA) && i-- == 0)
             return b;
-    return BLOCK_AIR;
+    return i < PICKER_BUCKETS ? ITEM_BUCKET + i : BLOCK_AIR; /* bkt-: then the buckets, in item.h's order */
 }
 
 void picker_label(int page, char *out)

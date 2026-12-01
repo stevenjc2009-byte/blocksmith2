@@ -3,6 +3,7 @@
 
 #include "bag.h"
 #include "block.h"
+#include "bucket.h"
 #include "dropped.h"
 #include "hotbar.h"
 #include "item.h"
@@ -38,7 +39,9 @@ static void test_table(void)
         CHECK_EQ_INT(tool_is(id), is);
         CHECK_EQ_INT(tool_uses(id), !is ? 0 : iron ? 250 : stone ? 131 : 59);
         CHECK_EQ_INT(tool_speed(id), !is ? 1 : iron ? 6 : stone ? 4 : 2);
-        CHECK_EQ_INT(item_count_max(id), is ? tool_uses(id) : STACK_MAX);
+        CHECK_EQ_INT(item_count_max(id), is ? tool_uses(id) : id == ITEM_BUCKET ? BUCKET_STACK /* bkt- group */
+                                                   : bucket_is(id)     ? 1
+                                                                       : STACK_MAX);
         if (!is)
             CHECK_EQ_INT(tool_kind(id), TOOL_NONE);
     }

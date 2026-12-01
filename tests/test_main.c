@@ -189,6 +189,8 @@ int main(void)
     test_blk_light();
     test_light_touch();
     test_water_reuse();
+    test_bucket();
+    test_bucket_flow();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

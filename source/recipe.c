@@ -83,6 +83,9 @@ static const Recipe RECIPES[] = {
     { 1, 2, { ITEM_COAL, ST }, BLOCK_TORCH, 4 },
     { 3, 3, { ITEM_IRON_INGOT, ITEM_IRON_INGOT, ITEM_IRON_INGOT, NO, ST, NO, NO, ST, NO }, ITEM_IRON_PICKAXE,
       TOOL_IRON_USES },
+    /* bkt- group: three iron ingots in a V, the empty bucket. Before the
+     * upgrades too. */
+    { 3, 2, { ITEM_IRON_INGOT, NO, ITEM_IRON_INGOT, NO, ITEM_IRON_INGOT, NO }, ITEM_BUCKET, 1 },
     /* Row 6-07: upgrades, at a crafting table only. A tool ringed by four
      * of what it is made of (planks or cobblestone) goes up a level; an
      * upgraded one ringed again, with charcoal in the corners, goes up the

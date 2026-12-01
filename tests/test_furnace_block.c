@@ -181,7 +181,7 @@ static void test_recipes(void)
         g[i] = i == 4 ? BLOCK_AIR : BLOCK_COBBLESTONE; /* a ring of cobblestone */
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_FURNACE && r->n == 1, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 12) /* row 6-07's upgrades come last */ == r, 1);
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 12) /* row 6-07's upgrades come last */ == r, 1);
     g[4] = BLOCK_COBBLESTONE; /* full */
     r = recipe_match(g);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_FURNACE, 1);
@@ -196,7 +196,7 @@ static void test_recipes(void)
     g[5] = ITEM_STICK;
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_TORCH && r->n == 4, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 11) == r, 1); /* row 5-10: the ladder's, the door's and the bed's after it; 6-03's three; 7-10's sign */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 11) == r, 1); /* row 5-10: the ladder's, the door's and the bed's after it; 6-03's three; 7-10's sign */
     g[2] = ITEM_STICK; /* the wrong way up */
     g[5] = ITEM_CHARCOAL;
     r = recipe_match(g);

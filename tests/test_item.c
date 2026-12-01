@@ -63,6 +63,9 @@ static void test_ids(void)
                                     : id == ITEM_GOLD_INGOT ? TILE_GOLD_INGOT
                                     : id == ITEM_DIAMOND ? TILE_DIAMOND
                                     : id == ITEM_IRON_PICKAXE ? TILE_IRON_PICKAXE
+                                    : id == ITEM_BUCKET ? TILE_EMPTY_BUCKET /* bkt- group */
+                                    : id == ITEM_WATER_BUCKET ? TILE_WATER_BUCKET
+                                    : id == ITEM_LAVA_BUCKET ? TILE_LAVA_BUCKET
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

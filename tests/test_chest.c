@@ -223,7 +223,7 @@ static void test_chest_recipe(void)
         g[i] = i == 4 ? BLOCK_AIR : BLOCK_PLANKS; /* a ring of planks */
     r = recipe_match(g);
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_CHEST && r->n == 1 && r->w == 3 && r->h == 3, 1);
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 13) /* row 6-07's 16 upgrades come last */ == r, 1); /* the furnace's, charcoal's torches, the ladder's, the door's, the bed's, the hoes' and bread's after it (and row 7-10's sign) */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 13) /* row 6-07's 16 upgrades come last */ == r, 1); /* the furnace's, charcoal's torches, the ladder's, the door's, the bed's, the hoes' and bread's after it (and row 7-10's sign) */
     g[4] = BLOCK_PLANKS; /* full: not a chest */
     r = recipe_match(g);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_CHEST, 1);

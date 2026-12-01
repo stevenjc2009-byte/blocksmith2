@@ -98,7 +98,8 @@ static void test_alpha(void)
             (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END) ||
             (t >= TILE_FISHING_ROD && t <= TILE_BOBBER) ||
             (t >= TILE_COAL && t <= TILE_IRON_PICKAXE) ||
-            (t >= TILE_OAK_SAPLING && t <= TILE_ACACIA_SAPLING) || t == TILE_LANTERN) { /* row 6-03; row 7-10 the letters; sto-'s and cav- group's items; blk- */
+            (t >= TILE_OAK_SAPLING && t <= TILE_ACACIA_SAPLING) || t == TILE_LANTERN ||
+            (t >= TILE_EMPTY_BUCKET && t <= TILE_LAVA_BUCKET)) { /* bkt- group: the buckets; row 6-03; row 7-10 the letters; sto-'s and cav- group's items; blk- */
             /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER && t != TILE_WATER_FLOW) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */

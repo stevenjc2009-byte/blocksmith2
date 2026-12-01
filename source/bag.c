@@ -3,6 +3,7 @@
 #include "block.h"
 #include "font.h"
 #include "framebuffer.h"
+#include "item.h"
 #include "settings.h"
 #include "tool.h"
 
@@ -61,7 +62,7 @@ void bag_move_stack(int *p, int *pn, int *q, int *qn)
     int t;
 
     if (*p == *q && *p != BLOCK_AIR && !tool_is(*p)) {
-        t = STACK_MAX - *qn < *pn ? STACK_MAX - *qn : *pn;
+        t = item_count_max(*q) - *qn < *pn ? item_count_max(*q) - *qn : *pn; /* bkt-: a bucket's own limit */
         *qn += t;
         *pn -= t;
         if (*pn <= 0) {

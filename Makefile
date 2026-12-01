@@ -85,6 +85,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/chest_pair.c source/enchant_ui.c \
 			source/caves.c source/ores.c source/lava.c source/blocktex_ores.c \
 			source/blk.c source/blocktex_blk.c source/recipe_blk.c source/sapling.c source/mesh_blk.c \
+			source/bucket.c source/blocktex_bucket.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
 			source/photo.c source/photo_draw.c source/photo_file.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c

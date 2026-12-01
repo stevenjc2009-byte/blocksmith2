@@ -67,4 +67,7 @@ uint32_t blocktex_ore_texel(int tile, int x, int y);     /* TILE_COAL_ORE .. TIL
 /* The blk- group's tiles, in source/blocktex_blk.c. */
 uint32_t blocktex_blk_texel(int tile, int x, int y);     /* TILE_BIRCH_PLANKS .. TILE_LANTERN */
 
+/* The bkt- group's bucket icons, in source/blocktex_bucket.c. */
+uint32_t blocktex_bucket_texel(int tile, int x, int y);  /* TILE_EMPTY_BUCKET .. TILE_LAVA_BUCKET */
+
 #endif

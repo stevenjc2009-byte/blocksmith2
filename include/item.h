@@ -83,6 +83,13 @@ enum {
     ITEM_GOLD_INGOT,
     ITEM_DIAMOND,
     ITEM_IRON_PICKAXE,
+    /* bkt- group: buckets (bucket.h), as Minecraft's. Three iron ingots in
+     * a V make an empty one; it takes up a water or lava source and holds
+     * it, and pours it out again. Empty ones stack to BUCKET_STACK, full
+     * ones one to a slot. */
+    ITEM_BUCKET,
+    ITEM_WATER_BUCKET,
+    ITEM_LAVA_BUCKET,
     ITEM_END
 };
 
@@ -141,8 +148,9 @@ int item_food(int id);
 int item_tile(int id);
 
 /* The most a slot holding id may count (row 5-08): a tool's uses
- * (tool_uses(), its count being the uses it has left), STACK_MAX for
- * anything else. */
+ * (tool_uses(), its count being the uses it has left), BUCKET_STACK for
+ * an empty bucket and 1 for a full one (bkt- group, bucket.h), STACK_MAX
+ * for anything else. */
 int item_count_max(int id);
 
 /* Does breaking block (x, y, z) of the world with this seed drop an apple?

@@ -219,7 +219,8 @@ void craft_release(Craft *c, Hotbar *hb)
             hb->count[k] = 0;
             return;
         }
-        if ((c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) || c->count[i] >= STACK_MAX)
+        if ((c->cell[i] != BLOCK_AIR && c->cell[i] != hb->block[k]) ||
+            c->count[i] >= item_count_max(hb->block[k])) /* bkt-: a bucket's own limit */
             return;
         c->cell[i] = hb->block[k];
         c->count[i]++;

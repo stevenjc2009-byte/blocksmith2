@@ -25,4 +25,15 @@ typedef struct {
 bool raycast(const World *w, float ox, float oy, float oz,
              float dx, float dy, float dz, float reach, RayHit *hit);
 
+/* bkt- group: a bucket's ray (bucket.h), raycast() but for what stops it:
+ * RAY_PAST_WATER is raycast()'s own (through all water, at lava as at any
+ * block: a water bucket's); RAY_SOURCES through flowing water and lava but
+ * at a source of either, BLOCK_WATER or BLOCK_LAVA (an empty bucket's);
+ * RAY_PAST_LAVA through all lava but at water of any kind (a lava
+ * bucket's). Every other block stops each, as in raycast(). */
+enum { RAY_PAST_WATER, RAY_SOURCES, RAY_PAST_LAVA };
+
+bool raycast_fluid(const World *w, float ox, float oy, float oz, float dx, float dy, float dz,
+                   float reach, int mode, RayHit *hit);
+
 #endif

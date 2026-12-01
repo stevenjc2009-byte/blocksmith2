@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "bucket.h"
 #include "tool.h"
 
 bool item_is(int id)
@@ -78,12 +79,19 @@ int item_tile(int id)
     case ITEM_IRON_INGOT:  return TILE_IRON_INGOT;
     case ITEM_GOLD_INGOT:  return TILE_GOLD_INGOT;
     case ITEM_DIAMOND:     return TILE_DIAMOND;
+    case ITEM_BUCKET:       return TILE_EMPTY_BUCKET; /* bkt- group */
+    case ITEM_WATER_BUCKET: return TILE_WATER_BUCKET;
+    case ITEM_LAVA_BUCKET:  return TILE_LAVA_BUCKET;
     default:               return -1;
     }
 }
 
 int item_count_max(int id)
 {
+    if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
+        return BUCKET_STACK;
+    if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET)
+        return 1;
     return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }
 
@@ -155,7 +163,7 @@ static int put(int *block, int *count, int id, int n, bool fill)
 
     if (fill ? *block != id : *block != BLOCK_AIR)
         return 0;
-    room = STACK_MAX - (fill ? *count : 0);
+    room = item_count_max(id) - (fill ? *count : 0); /* bkt-: a bucket's own limit */
     room = room < n ? room : n;
     if (room <= 0)
         return 0;

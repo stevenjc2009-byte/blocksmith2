@@ -26,6 +26,7 @@
  * the left, y 0..239 from the top. */
 
 #define PICKER_PER_PAGE BAG_SLOTS /* 27, laid out like the bag's slots */
+#define PICKER_BUCKETS 3 /* bkt- group: the empty, water and lava buckets, after the blocks */
 #define PICKER_PAGE_BUTTONS 2     /* back a page, on a page */
 #define PICKER_PAGE_W 28          /* an arrow button: square, the tab's height */
 #define PICKER_PAGE_GAP 4
@@ -48,8 +49,9 @@ void picker_init(Picker *pk);
 int picker_count(void);
 int picker_pages(void);
 
-/* Its i-th block (0 .. picker_count() - 1), in block.h's order; BLOCK_AIR
- * for any other i. */
+/* Its i-th block (0 .. picker_count() - 1), in block.h's order, then the
+ * three buckets (bkt- group: ITEM_BUCKET, ITEM_WATER_BUCKET,
+ * ITEM_LAVA_BUCKET); BLOCK_AIR for any other i. */
 int picker_block(int i);
 
 /* The arrow button under (x, y): 0 back a page, 1 on a page, or -1 if

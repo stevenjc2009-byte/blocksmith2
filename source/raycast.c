@@ -77,8 +77,26 @@ static bool shape_hit(const World *w, int b, int x, int y, int z, const float o[
     return hit;
 }
 
+/* bkt- group: does block b stop a ray of this mode (raycast_fluid())? */
+static bool stops(int b, int mode)
+{
+    if (b == BLOCK_AIR)
+        return false;
+    if (mode == RAY_SOURCES && (block_is_water(b) || block_is_lava(b)))
+        return b == BLOCK_WATER || b == BLOCK_LAVA; /* past flowing, at a source */
+    if (mode == RAY_PAST_LAVA)
+        return !block_is_lava(b);
+    return !block_is_water(b); /* rows 4-01, 4-04: through water */
+}
+
 bool raycast(const World *w, float ox, float oy, float oz,
              float dx, float dy, float dz, float reach, RayHit *hit)
+{
+    return raycast_fluid(w, ox, oy, oz, dx, dy, dz, reach, RAY_PAST_WATER, hit);
+}
+
+bool raycast_fluid(const World *w, float ox, float oy, float oz, float dx, float dy, float dz,
+                   float reach, int mode, RayHit *hit)
 {
     float len = sqrtf(dx * dx + dy * dy + dz * dz);
     int x, y, z, sx, sy, sz, face, b;
@@ -125,7 +143,7 @@ bool raycast(const World *w, float ox, float oy, float oz,
         if (t > reach)
             return false;
         b = world_get(w, x, y, z);
-        if (b != BLOCK_AIR && !block_is_water(b) && /* rows 4-01, 4-04: through water */
+        if (stops(b, mode) &&
             (shape_kind(b) == SHAPE_NONE || shape_hit(w, b, x, y, z, o, d, reach, &face, &t))) {
             hit->x = x;
             hit->y = y;

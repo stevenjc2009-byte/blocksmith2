@@ -25,6 +25,7 @@
 #include "sky.h"
 #include "stats.h"
 #include "survive.h"
+#include "survive_bucket.h"
 #include "survive_fish.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
@@ -110,7 +111,7 @@ static int animal_looked_at(const SurviveParts *sp, float f[3])
 bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float dt)
 {
     HandBroke broke;
-    bool placed;
+    bool placed, ok;
     float f[3];
     int animal, put[3];
 
@@ -188,6 +189,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     }
     if (survive_fish_use(sp, &s_dropped)) /* sto-: the fishing rod casts or reels in */
         return true;
+    if (survive_bucket_use(sp, &s_dropped, &ok)) /* bkt- group: a bucket takes up or pours */
+        return ok;
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {

@@ -262,7 +262,8 @@ enum {
      * lantern's tile is cut out round its parts (mesh_lantern()). The
      * pumpkins and the melon wear their side tile on top too: 45 tiles,
      * after the cav- group's (158..202), inside the free 138..205 (206/207
-     * and 222.. are the sky's). */
+     * and 222.. are the sky's; the bkt- group's buckets then take 203..205,
+     * the last of them). */
     TILE_BIRCH_PLANKS,
     TILE_SPRUCE_PLANKS,
     TILE_DARK_OAK_PLANKS,
@@ -294,6 +295,9 @@ enum {
     TILE_PACKED_ICE,
     TILE_OBSIDIAN,
     TILE_LANTERN,
+    TILE_EMPTY_BUCKET, /* bkt- group: the buckets' icons (blocktex_bucket.c) */
+    TILE_WATER_BUCKET,
+    TILE_LAVA_BUCKET,
     TILE_COUNT
 };
 
