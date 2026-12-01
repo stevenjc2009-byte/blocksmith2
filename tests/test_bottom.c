@@ -243,6 +243,13 @@ static void test_draw(void)
     fps_draw_bgr8(s_ref, BW, BH, 30);
     CHECK_EQ_INT(unlike(), 0);
     CHECK_EQ_INT(is_rgb(hud_heart_x(0) + 2, HUD_Y + 4, 220, 30, 40), 0);
+    /* Row 7-11, photo mode: its how-to and boxes instead, and the frames. */
+    p.settings.photo.on = true;
+    p.settings.photo.frozen = true;
+    draw(&p, SAVEUI_SAVED, 30);
+    photo_draw_bgr8(s_ref, BW, BH, &p.settings.photo, &p.settings.keys);
+    fps_draw_bgr8(s_ref, BW, BH, 30);
+    CHECK_EQ_INT(unlike(), 0);
     /* Dead: the death screen and the frames, nothing else. */
     parts_new(&p, GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS);
     p.survival.health = 0;

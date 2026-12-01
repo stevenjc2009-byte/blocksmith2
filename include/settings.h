@@ -6,6 +6,7 @@
 
 #include "keymap.h"
 #include "outfit.h"
+#include "photo.h"
 #include "save.h"
 #include "stats.h"
 #include "stream.h"
@@ -39,8 +40,9 @@
  * step down, the right one a step up (an ON/OFF row flips). A tap on a row
  * chooses it; the D-pad's up and down choose too, its left and right step
  * the chosen row, A flips an ON/OFF row or opens CONTROLS, STATS or
- * TEXTURES, B shuts the page. The choices are kept on the SD card with the game's saves
- * (settings.dat, save.h). Pure C, no 3DS calls, so the PC tests run it.
+ * TEXTURES, B shuts the page, Y (or the PHOTO box) asks for photo mode
+ * (row 7-11, photo.h). The choices are kept on the SD card with the
+ * game's saves (settings.dat, save.h). Pure C, no 3DS calls, so the PC tests run it.
  *
  * Bottom-screen points are as the touch screen reports them: x 0..319 from
  * the left, y 0..239 from the top. */
@@ -184,6 +186,7 @@ typedef struct {
     int outfit_row;                /* its chosen row, 0 .. OUTFIT_PARTS - 1 */
     uint8_t outfit[OUTFIT_PARTS];  /* the look chosen (outfit.h); kept */
     bool outfit_changed;           /* not yet painted (settings_outfit_apply()) */
+    Photo photo; /* row 7-11: photo mode (photo.h) */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
@@ -280,6 +283,19 @@ void settings_outfit_paint(const Settings *s, uint32_t *atlas);
 bool settings_outfit_apply(Settings *s, uint32_t *atlas);
 /* The page (outfit_draw.c), as settings_draw_bgr8() draws the rest. */
 void settings_outfit_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
+
+/* Row 7-11, photo mode (photo.h). Y on the list, or a tap on its PHOTO
+ * box, asks for it (nothing with a page up); settings_photo_step() starts
+ * it on the next frame, the screen shut. */
+void settings_photo(Settings *s);
+
+/* SELECT: ends photo mode if it is up; else settings_toggle(). */
+void settings_select(Settings *s);
+
+/* Each frame while playing, before anything else: asked for and the player
+ * alive, the screen shuts and photo mode starts with its camera at at;
+ * EXIT tapped or the player dead (dead), it ends. True while it is up. */
+bool settings_photo_step(Settings *s, const Camera *at, bool dead);
 
 /* What the settings mean for the game. */
 float settings_look_deg(const Settings *s); /* degrees a second at full turn */

@@ -60,6 +60,7 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
     int r;
 
     centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "SETTINGS", 255, 255, 255);
+    photo_tab_draw_bgr8(buf, w, h); /* row 7-11 */
     for (r = 0; r < SETTINGS_ROWS; r++) {
         int y0 = SETTINGS_ROW_Y0 + r * SETTINGS_ROW_H;
         int ty = y0 + (SETTINGS_ROW_H - FONT_H * TEXT_SCALE) / 2;

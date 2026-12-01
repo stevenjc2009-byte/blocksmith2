@@ -21,7 +21,8 @@
  * so the PC tests run it.
  *
  * With the settings screen open it shows that (settings.h). Else, once a
- * survival player is dead, the death screen (deathui.h). Else grass green
+ * survival player is dead, the death screen (deathui.h). Else in photo
+ * mode its how-to and boxes (photo.h, row 7-11). Else grass green
  * with the hotbar along its foot, the bag's tab (the block picker's in a
  * creative world, picker.h) and the bag while open, the hearts and food in
  * a survival world (hud.h), CRAFT and the crafting grid while open in a

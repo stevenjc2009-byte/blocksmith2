@@ -84,6 +84,8 @@ void read_settings(Settings *s)
         settings_step(s, 1);
     if (down & KEY_A)
         settings_press(s);
+    if (down & KEY_Y) /* row 7-11 */
+        settings_photo(s);
     settings_live(s);
 }
 

@@ -251,6 +251,8 @@ void test_blk_light(void);     /* blk- group: lanterns light and their shape */
 void test_outfit(void);        /* row 7-09: the look's choices, painted */
 void test_outfit_page(void);   /* row 7-09: the character page */
 void test_outfit_save(void);   /* row 7-09: the look in settings.dat v7 */
+void test_photo(void);         /* row 7-11: photo mode */
+void test_photo_file(void);    /* row 7-11: a photo's PNG file */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

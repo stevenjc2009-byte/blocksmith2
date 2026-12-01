@@ -9,6 +9,7 @@
 #include "hand.h"
 #include "held.h"
 #include "meshes.h"
+#include "photo_play.h"
 #include "skydraw.h"
 #include "survive_ride.h"
 #include "view.h"
@@ -59,12 +60,18 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
 }
 
 void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const Weather *weather,
-               const Settings *s, bool sneak, float dt)
+               Settings *s, bool sneak, float dt)
 {
     Camera at;
     SurviveParts seen = *sp; /* the same, but culled from where the camera is */
     Mat4 view, mvp;
     float dist = camview_place(sp->world, sp->cam, s->camera, &at);
+    bool photo = s->photo.on; /* row 7-11: its camera, nothing over the picture */
+
+    if (photo) {
+        at = s->photo.cam;
+        dist = hypotf(hypotf(at.x - sp->cam->x, at.y - sp->cam->y), at.z - sp->cam->z);
+    }
 
     figure_walk(&s_walk, s_have_was ? hypotf(sp->player->x - s_was[0], sp->player->z - s_was[1]) : 0.0f,
                 dt, survive_riding());
@@ -79,15 +86,17 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     meshes_draw(&mvp);
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);
-    if (camview_figure(s->camera, dist))
+    if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
         draw_figure(sp, &mvp, sneak);
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
-    if (camview_third(s->camera))
+    if (photo || camview_third(s->camera))
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
     else
         hand_draw_held(sp->world, sp->cam, proj, hotbar_block(sp->hotbar));
     gpu_frame_end();
-    if (camview_crosshair(s->camera))
+    if (photo)
+        photo_capture(&s->photo);
+    else if (camview_crosshair(s->camera))
         frame_crosshair();
 }
 

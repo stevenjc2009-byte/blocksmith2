@@ -39,6 +39,7 @@ void settings_init(Settings *s)
     s->outfit_row = 0;
     outfit_default(s->outfit);
     s->outfit_changed = false;
+    photo_init(&s->photo); /* row 7-11 */
 }
 
 int settings_row_at(int y)
@@ -151,6 +152,10 @@ bool settings_touch(Settings *s, int x, int y)
             s->stats_page = false;
         return false;
     }
+    if (photo_tab_hit(x, y)) { /* row 7-11 */
+        settings_photo(s);
+        return false;
+    }
     if (r < 0)
         return false;
     s->row = r;
@@ -174,6 +179,34 @@ void settings_toggle(Settings *s)
     s->pack_page = false;
     s->outfit_page = false;
     s->waiting = false;
+}
+
+void settings_photo(Settings *s)
+{
+    if (!paged(s))
+        s->photo.ask = true;
+}
+
+void settings_select(Settings *s)
+{
+    if (s->photo.on)
+        photo_leave(&s->photo);
+    else
+        settings_toggle(s);
+}
+
+bool settings_photo_step(Settings *s, const Camera *at, bool dead)
+{
+    Photo *p = &s->photo;
+
+    if (p->ask && !dead) {
+        if (s->open)
+            settings_toggle(s);
+        photo_enter(p, at); /* the ask cleared */
+    }
+    if (p->quit || dead)
+        photo_leave(p);
+    return p->on;
 }
 
 float settings_look_deg(const Settings *s)

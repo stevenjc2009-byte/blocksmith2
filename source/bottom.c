@@ -104,6 +104,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         settings_draw_bgr8(buf, w, h, bp->settings);
     } else if (bottom_dead(bp)) {
         deathui_draw_bgr8(buf, w, h, bp->rules->death);
+    } else if (bp->settings->photo.on) { /* row 7-11: its how-to and boxes */
+        photo_draw_bgr8(buf, w, h, &bp->settings->photo, &bp->settings->keys);
     } else {
         fb_fill_bgr8(buf, w * h, 80, 150, 60);
         hotbar_draw_bgr8(buf, w, h, bp->hotbar, bp->atlas);

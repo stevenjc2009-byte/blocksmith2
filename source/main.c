@@ -19,6 +19,7 @@
 #include "maptab.h"
 #include "mat4.h"
 #include "meshes.h"
+#include "photo_play.h"
 #include "picker.h"
 #include "player.h"
 #include "playsave.h"
@@ -172,17 +173,15 @@ int main(void)
     SurviveParts sp = { &s_world, &cam, &player, &hotbar, &s_bag, &s_rules, &s_survival, &s_craft,
                         &s_chest, &s_daytime };
     FpsCounter fps;
-    int grown[3]; /* the crop farm_grow() grew */
     Mat4 proj;
     SaveInfo info;
     u64 last, paced, saved_at;
-    uint32_t seed;
+    uint32_t seed, stale;
     GameRules rules; /* a new world's, from the new-world screen */
-    u32 stale;
     StartChoice start;
     bool cont = false, ok, wanted = false; /* wanted: SAVE or the autosave, to start */
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
-    int world = 0, pcx = 0, pcz = 0, sx = 0, sz = 0;
+    int world = 0, pcx = 0, pcz = 0, sx = 0, sz = 0, grown[3]; /* grown: farm_grow()'s crop */
 
     gfxInitDefault();
     hotbar_init(&hotbar);
@@ -287,7 +286,7 @@ int main(void)
         if (hidKeysDown() & KEY_START)
             break;
         if (hidKeysDown() & KEY_SELECT)
-            settings_toggle(&s_settings);
+            settings_select(&s_settings); /* row 7-11: in photo mode, leaves it */
 
         /* Turn and walk by time passed, so the speed is the same at any
          * frame rate. A long pause (the Home Menu) counts as at most a tenth
@@ -297,10 +296,11 @@ int main(void)
         last = now;
         if (dt > 0.1f)
             dt = 0.1f;
-        s_daytime = sky_advance(s_daytime, dt);
+        s_daytime = sky_advance(s_daytime, photo_time(&s_settings.photo, dt)); /* frozen? */
         weather_step(&s_weather, dt);
         hand_step(&s_world, dt);
-        if (s_settings.open) {
+        if (photo_step(&sp, &s_settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
+        } else if (s_settings.open) {
             /* The settings screen: the player stands still; a drag into
              * the crafting grid ends. */
             s_craft.drag = CRAFT_NONE;
@@ -326,7 +326,7 @@ int main(void)
         if (!meshes_stream(&s_world, block_to_chunk((int)floorf(player.x)),
                            block_to_chunk((int)floorf(player.z)), s_settings.view, 1))
             break; /* out of memory for a mesh */
-        if (!s_settings.open) {
+        if (!s_settings.open && !s_settings.photo.on) {
             if (!bottom_dead(&bp) && !survive_hands(&sp, keys_down(), keys_held() & ~stale, dt))
                 break; /* out of memory for a mesh */
             {

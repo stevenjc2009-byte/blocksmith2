@@ -90,6 +90,8 @@ int main(void)
     test_png();
     test_png_bad();
     test_texpack();
+    test_photo();
+    test_photo_file();
     test_pack_page();
     test_outfit();
     test_outfit_page();
