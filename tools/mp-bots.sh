@@ -20,7 +20,8 @@ W=${1:-build-host/mp-bots}
 P=${2:-25590}
 [ -x "$SRV" ] && [ -x "$BOT" ] || { echo "mp-bots: build first: make -C server"; exit 2; }
 rm -rf "$W"
-mkdir -p "$W"
+mkdir -p "$W/world"
+echo "seed = 0" > "$W/world/server.cfg" # the same land every run: bytes/s compare
 FAIL=0
 SPID=""
 

@@ -40,6 +40,7 @@
 #define SRV_SIM 2              /* chunks round each player the world runs (5 x 5) */
 #define SRV_PLAYER_RANGE 96.0f /* blocks across the ground other players are seen */
 #define SRV_THING_RANGE 48.0f  /* and creatures and drops */
+#define SRV_THING_NEAR 32.0f   /* creatures past this go every other send (5 Hz) */
 #define SRV_REACH 8.0f         /* blocks from the eye to a cell's middle a player may touch */
 #define SRV_EDIT_RATE 40.0f    /* cells a second a player may change, */
 #define SRV_EDIT_BURST 120.0f  /* this many at once */
@@ -55,6 +56,7 @@ enum { SRV_FREE, SRV_HELLO, SRV_PLAYING };
 typedef struct {
     int port;
     uint32_t seed;
+    bool seed_set;   /* server.cfg named it (else srv_seed.c keeps it there) */
     GameRules rules;
     int max_players; /* 1 .. NET_SLOTS */
     int view;        /* chunks either way edits are sent (1 .. 16) */
@@ -214,6 +216,12 @@ void srv_free(Server *s);
 /* The config file (server.cfg: key = value lines) over the defaults. */
 void srv_config_default(SrvConfig *cfg);
 bool srv_config_read(SrvConfig *cfg, const char *path);
+/* srv_seed.c: the defaults, then dir/server.cfg; with no seed there, the
+ * new world's seed is fresh (a random number from the caller). */
+void srv_config_load(SrvConfig *cfg, const char *dir, uint32_t fresh);
+/* srv_init(): a seed server.cfg did not name (fresh, or world.dat's) is
+ * added to it, so every restart makes the same land. */
+bool srv_seed_keep(Server *s);
 
 /* A connection came from ip (a.b.c.d as invite.h): its number, or -1 to
  * close it at once (banned address, too many). */

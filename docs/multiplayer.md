@@ -35,7 +35,7 @@ If you run it again, it updates the program and keeps the world, the settings an
 | Key | Values |
 |---|---|
 | `port` | default 25570 |
-| `seed` | any number |
+| `seed` | any number. If it is missing, the server picks a random one (or the saved world's) and writes it into `server.cfg`, so a restart keeps the same land. |
 | `mode` | `survival` or `creative` |
 | `death` | `normal`, `keep` or `one` |
 | `max_players` | 1 to 32 |
@@ -112,6 +112,7 @@ sent to a wrong address. The join screen also accepts a plain address, `a.b.c.d`
 - It sends the players, creatures and drops lists 10 times a second. Each list has only what changed for that player since its last one.
 - It sends other players within 96 blocks.
 - It sends creatures and drops within 48 blocks.
+- A creature goes to a player only when it moved, turned or changed state since that player's last list. Creatures more than 32 blocks from the player go 5 times a second, nearer ones 10 times.
 - It sends block edits for the chunks within `view` of the player.
 
 ### Client to server

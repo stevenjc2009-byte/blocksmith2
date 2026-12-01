@@ -80,6 +80,8 @@ bool srv_init(Server *s, const SrvConfig *cfg)
     s->ping_left = SRV_PING_EVERY;
     s->time_left = SRV_TIME_EVERY;
     s->save_left = SRV_SAVE_EVERY;
+    if (!srv_seed_keep(s))
+        srv_log(s, "could not write the seed into server.cfg");
     srv_log(s, "world %s, seed %lu, port %d", s->cfg.dir, (unsigned long)s->cfg.seed, s->cfg.port);
     return true;
 }

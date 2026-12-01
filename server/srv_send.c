@@ -335,6 +335,8 @@ static void things_to(Server *s, SrvConn *c, int type)
             uint8_t flags = (uint8_t)((k->walking ? NET_T_WALK : 0) | (k->hurt > 0.0f ? NET_T_HURT : 0) |
                                       (k->afloat ? NET_T_AFLOAT : 0));
 
+            if ((c->tick & 1) && far_apart(k->x, k->z, c->x, c->z, SRV_THING_NEAR))
+                continue; /* far ones at 5 Hz, near ones at 10 */
             ok = thing_entry(&c->sc[i], k->live && !far_apart(k->x, k->z, c->x, c->z, SRV_THING_RANGE),
                              k->kind, 0, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
         } else {

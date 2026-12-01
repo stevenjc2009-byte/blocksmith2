@@ -220,6 +220,8 @@ int main(void)
     test_netclient();
     test_server();
     test_server_admin();
+    test_server_seed();
+    test_server_things();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

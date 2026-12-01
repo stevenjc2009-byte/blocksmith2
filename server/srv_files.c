@@ -120,7 +120,7 @@ bool srv_config_read(SrvConfig *cfg, const char *path)
         if (!strcmp(key, "port"))
             cfg->port = clamp(atoi(value), 1, 65534);
         else if (!strcmp(key, "seed"))
-            cfg->seed = (uint32_t)strtoul(value, NULL, 10);
+            cfg->seed = (uint32_t)strtoul(value, NULL, 10), cfg->seed_set = true;
         else if (!strcmp(key, "mode"))
             cfg->rules.mode = !strcmp(value, "creative") ? GAMEMODE_CREATIVE : GAMEMODE_SURVIVAL;
         else if (!strcmp(key, "death"))

@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "invite.h"
 #include "server_net.h"
@@ -64,6 +65,20 @@ static bool write_conn(Server *s, Sock k, int id)
     return !(srv_closing(s, id) && srv_output(s, id, &p) == 0);
 }
 
+/* A new world's seed when server.cfg names none: the time, the clock's
+ * fraction and where the stack is, mixed. */
+static uint32_t fresh_seed(void)
+{
+    uint32_t h = (uint32_t)time(NULL) * 2654435761u;
+    int here;
+
+    h ^= (uint32_t)(sock_now() * 1000000.0);
+    h ^= (uint32_t)(uintptr_t)&here;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    return h ^ (h >> 13);
+}
+
 static int run(const char *dir, int port, double for_secs)
 {
     static Sock socks[SRV_CONNS];
@@ -71,16 +86,12 @@ static int run(const char *dir, int port, double for_secs)
     Server *s = malloc(sizeof *s);
     SrvAdmin admin;
     Sock l;
-    char path[260];
     double now, next_tick, stop_at;
     int i;
 
     if (!s)
         return 1;
-    srv_config_default(&cfg);
-    snprintf(cfg.dir, sizeof cfg.dir, "%s", dir);
-    snprintf(path, sizeof path, "%s/server.cfg", dir);
-    srv_config_read(&cfg, path);
+    srv_config_load(&cfg, dir, fresh_seed());
     if (port > 0)
         cfg.port = port;
     if (!srv_init(s, &cfg)) {

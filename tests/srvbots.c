@@ -44,7 +44,7 @@ bool bots_server(bool wipe)
     if (wipe)
         bots_wipe();
     srv_config_default(&cfg);
-    cfg.seed = 2026;
+    cfg.seed = 2026, cfg.seed_set = true; /* no server.cfg written here */
     cfg.view = 3;
     snprintf(cfg.dir, sizeof cfg.dir, "%s", BOTS_ROOT);
     if (!g_srv)
