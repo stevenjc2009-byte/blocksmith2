@@ -5,6 +5,7 @@
 #include "blocktex.h"
 #include "gpu.h"
 #include "gpu_state.h"
+#include "mesh_pack.h"
 #include "texswizzle.h"
 #include "vshader_shbin.h"
 #include "water_anim.h"
@@ -28,6 +29,10 @@ static s8 s_light_reg;
 static s8 s_eye_reg; /* row 3-04: the fog's eye and its start and slope */
 static s8 s_fog_reg;
 static s8 s_axes_reg; /* overnight 11-30: water: which ways the fog counts */
+static s8 s_packk_reg; /* oom- (12-01): packed meshes' scales and corner */
+static s8 s_packoff_reg;
+static bool s_packed_on; /* packk and packoff set for packed meshes */
+static u16 *s_quads; /* linear memory: mesh_pack_indices() for the most a draw takes */
 static u32 s_clear = CLEAR_RGBA; /* gpu_set_clear() */
 static u32 *s_color_buf; /* VRAM bank A, RGBA8, GPU_TOP_W x GPU_TOP_H */
 static u32 *s_depth_buf; /* VRAM bank B, depth 24 + stencil 8 */
@@ -51,8 +56,11 @@ bool gpu_init(void)
     s_depth_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_B);
     s_cmd_buf = linearAlloc(CMD_WORDS * 4);
     s_tex = linearAlloc(BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4);
-    if (!s_color_buf || !s_depth_buf || !s_cmd_buf || !s_tex)
+    s_quads = linearAlloc(MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
+    if (!s_color_buf || !s_depth_buf || !s_cmd_buf || !s_tex || !s_quads)
         return false;
+    mesh_pack_indices(s_quads, MESH_PACK_DRAW_FACES);
+    GSPGPU_FlushDataCache(s_quads, MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
     memset(s_tex, 0, BLOCKTEX_SIZE * BLOCKTEX_SIZE * 4); /* until gpu_upload_atlas() */
 
     s_dvlb = DVLB_ParseFile((u32 *)vshader_shbin, vshader_shbin_size);
@@ -66,8 +74,26 @@ bool gpu_init(void)
     s_eye_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "eye");
     s_fog_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fog");
     s_axes_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fogaxes");
+    s_packk_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "packk");
+    s_packoff_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "packoff");
     return s_mvp_reg >= 0 && s_light_reg >= 0 && s_eye_reg >= 0 && s_fog_reg >= 0 &&
-           s_axes_reg >= 0;
+           s_axes_reg >= 0 && s_packk_reg >= 0 && s_packoff_reg >= 0;
+}
+
+/* oom-: the shader's scales for packed meshes (mesh_pack.h), or 1s and no
+ * corner for MeshVertex. */
+static void packed_scales(bool on)
+{
+    if (on == s_packed_on)
+        return;
+    s_packed_on = on;
+    if (on) {
+        gpu_state_uniform_vec4(s_packk_reg, 1.0f / MESH_PACK_POS, 1.0f / MESH_PACK_UV,
+                               1.0f / MESH_PACK_RGB, 1.0f / MESH_PACK_T);
+    } else {
+        gpu_state_uniform_vec4(s_packk_reg, 1.0f, 1.0f, 1.0f, 1.0f);
+        gpu_state_uniform_vec4(s_packoff_reg, 0.0f, 0.0f, 0.0f, 0.0f);
+    }
 }
 
 void gpu_frame_begin(void)
@@ -81,15 +107,35 @@ void gpu_frame_begin(void)
     gpu_state_texenv();
     gpu_set_light(1.0f);
     gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f);
+    s_packed_on = true;
+    packed_scales(false);
 }
 
 void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp)
 {
     if (count <= 0)
         return;
+    packed_scales(false);
     gpu_state_vertex_input(verts, sizeof *verts);
     gpu_state_uniform(s_mvp_reg, mvp);
     gpu_state_draw_triangles(count);
+}
+
+void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp)
+{
+    const PackedVertex *v = verts;
+    int k, n;
+
+    if (faces <= 0 || !v)
+        return;
+    packed_scales(true);
+    gpu_state_uniform_vec4(s_packoff_reg, ox, 0.0f, oz, 0.0f);
+    gpu_state_uniform(s_mvp_reg, mvp);
+    for (k = 0; k < faces; k += n) {
+        n = faces - k < MESH_PACK_DRAW_FACES ? faces - k : MESH_PACK_DRAW_FACES;
+        gpu_state_draw_elements(n * MESH_QUAD_INDICES,
+                                gpu_state_packed_input(v + k * MESH_QUAD_VERTS, s_quads));
+    }
 }
 
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp)
@@ -204,6 +250,9 @@ void gpu_exit(void)
         DVLB_Free(s_dvlb);
     if (s_tex)
         linearFree(s_tex);
+    if (s_quads)
+        linearFree(s_quads);
+    s_quads = NULL;
     if (s_cmd_buf)
         linearFree(s_cmd_buf);
     if (s_depth_buf)

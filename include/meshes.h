@@ -17,13 +17,14 @@
 
 /* Keep world w round the player's chunk (pcx, pcz) out to view distance
  * view (stream.h): put away the far chunks and the meshes that should go,
- * then run up to jobs jobs (MESHES_ALL: until none are left). False if out
- * of memory for a mesh. */
+ * then run up to jobs jobs (MESHES_ALL: until none are left). False only if
+ * a mesh was built wrong (its count and build disagree, a bug); oom-
+ * (12-01): short of memory, far chunks go undrawn for now (mesh_pool.h). */
 bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);
 
 /* Rebuild the built meshes a change to block (x, y, z) touches (a chunk
- * still waiting for its mesh gets the change when it is built). False if
- * out of memory. The other chunks whose torch light it changes (row 3-03,
+ * still waiting for its mesh gets the change when it is built). False only
+ * if built wrong. The other chunks whose torch light it changes (row 3-03,
  * light_touched_box()) are marked stale: their old meshes stay drawn and
  * meshes_stream() rebuilds them like new ones, nearest first, one job at a
  * time, so a torch's pool of light spreads over a few frames; so do those
@@ -34,16 +35,16 @@ bool meshes_rebuild_around(const World *w, int x, int y, int z);
 
 /* After farm_grow() changed (x, y, z): wheat as meshes_rebuild_around();
  * a tree grown from a sapling (sapling.h) rebuilds every built mesh it can
- * touch, and marks stale those within torch light's reach of it. False if
- * out of memory. */
+ * touch, and marks stale those within torch light's reach of it. False only
+ * if built wrong. */
 bool meshes_rebuild_grown(const World *w, const int at[3]);
 
 /* Rebuild the built meshes the n changes the flowing water just made touch
  * (water_flow.h: f->changed after water_flow_update()), each once: only a
  * chunk's water mesh, as the blocks' mesh treats water as air, but both
  * where a torch was washed away, and the chunks round a washed-away torch
- * marked stale for its light as meshes_rebuild_around() does. False if out
- * of memory. */
+ * marked stale for its light as meshes_rebuild_around() does. False only if
+ * built wrong. */
 bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n);
 
 /* Every mesh, drawn with mvp (between gpu_frame_begin() and gpu_frame_end()). */

@@ -191,6 +191,8 @@ int main(void)
     test_water_reuse();
     test_bucket();
     test_bucket_flow();
+    test_mesh_pack();
+    test_mesh_pool();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

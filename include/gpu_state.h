@@ -40,6 +40,16 @@ void gpu_state_fog_color(u32 abgr);
  * `stride` bytes apart (MeshVertex). */
 void gpu_state_vertex_input(const void *verts, unsigned stride);
 
+/* oom- (12-01): vertices come packed from `verts` (mesh_pack.h's
+ * PackedVertex), their corner numbers from `indices` (16-bit); returns the
+ * corner numbers' place for gpu_state_draw_elements(). Both in linear
+ * memory (gpu_state_pack.c). */
+u32 gpu_state_packed_input(const void *verts, const void *indices);
+
+/* Draw count corner numbers as separate triangles, from index_offset
+ * (gpu_state_packed_input()). */
+void gpu_state_draw_elements(int count, u32 index_offset);
+
 /* Load a 4x4 matrix into the float uniform at register `reg`. */
 void gpu_state_uniform(int reg, const Mat4 *m);
 

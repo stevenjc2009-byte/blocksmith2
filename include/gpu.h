@@ -33,6 +33,11 @@ void gpu_frame_begin(void);
  * flushed, and must stay put until gpu_frame_end() returns. */
 void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp);
 
+/* oom- (12-01): like gpu_draw(), for a packed chunk mesh (mesh_pack.h):
+ * faces faces (MESH_QUAD_VERTS vertices each) of the chunk whose corner is
+ * (ox, oz), drawn through the shared corner numbers. */
+void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp);
+
 /* Like gpu_draw(), but behind everything: no depth test and no depth
  * written, so whatever is drawn after it covers it. */
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp);

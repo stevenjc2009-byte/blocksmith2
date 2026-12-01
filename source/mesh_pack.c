@@ -1,0 +1,90 @@
+#include <string.h>
+
+#include "mesh_pack.h"
+
+/* oom- (12-01): packed chunk meshes (mesh_pack.h). */
+
+_Static_assert(sizeof(PackedVertex) == 16, "the GPU reads a packed vertex as 16 bytes");
+
+/* v times scale, rounded to the nearest whole, into *out if it lies in
+ * lo .. hi. Rounded by hand: floorf is a library call on the 3DS, nine
+ * times a vertex. */
+static int whole(float v, float scale, int lo, int hi, int *out)
+{
+    float s = v * scale;
+
+    if (!(s > (float)lo - 0.5f && s < (float)hi + 0.5f)) /* a NaN fails too */
+        return 0;
+    *out = (int)(s >= 0.0f ? s + 0.5f : s - 0.5f);
+    return 1;
+}
+
+static int pack_one(const MeshVertex *m, float ox, float oz, PackedVertex *p)
+{
+    int x, y, z, t, u, v, r, g, b;
+
+    if (!whole(m->x - ox, MESH_PACK_POS, INT16_MIN, INT16_MAX, &x) ||
+        !whole(m->y, MESH_PACK_POS, INT16_MIN, INT16_MAX, &y) ||
+        !whole(m->z - oz, MESH_PACK_POS, INT16_MIN, INT16_MAX, &z) ||
+        !whole(m->t, MESH_PACK_T, INT16_MIN, INT16_MAX, &t) ||
+        !whole(m->u, MESH_PACK_UV, INT16_MIN, INT16_MAX, &u) ||
+        !whole(m->v, MESH_PACK_UV, INT16_MIN, INT16_MAX, &v) ||
+        !whole(m->r, MESH_PACK_RGB, 0, 255, &r) || !whole(m->g, MESH_PACK_RGB, 0, 255, &g) ||
+        !whole(m->b, MESH_PACK_RGB, 0, 255, &b))
+        return 0;
+    p->x = (int16_t)x;
+    p->y = (int16_t)y;
+    p->z = (int16_t)z;
+    p->t = (int16_t)t;
+    p->u = (int16_t)u;
+    p->v = (int16_t)v;
+    p->r = (uint8_t)r;
+    p->g = (uint8_t)g;
+    p->b = (uint8_t)b;
+    p->a = 255;
+    return 1;
+}
+
+int mesh_pack(const MeshVertex *in, int n, float ox, float oz, PackedVertex *out)
+{
+    int f, k;
+    static const int corner[MESH_QUAD_VERTS] = { 0, 1, 2, 5 };
+
+    if (n < 0 || n % MESH_FACE_VERTS != 0)
+        return -1;
+    for (f = 0; f < n / MESH_FACE_VERTS; f++) {
+        const MeshVertex *face = in + f * MESH_FACE_VERTS;
+
+        /* The second triangle must reuse the first's corners 0 and 2. */
+        if (memcmp(&face[3], &face[0], sizeof *face) != 0 ||
+            memcmp(&face[4], &face[2], sizeof *face) != 0)
+            return -1;
+        for (k = 0; k < MESH_QUAD_VERTS; k++)
+            if (!pack_one(&face[corner[k]], ox, oz, &out[f * MESH_QUAD_VERTS + k]))
+                return -1;
+    }
+    return n / MESH_FACE_VERTS * MESH_QUAD_VERTS;
+}
+
+void mesh_unpack(const PackedVertex *p, float ox, float oz, MeshVertex *out)
+{
+    out->x = (float)p->x / MESH_PACK_POS + ox;
+    out->y = (float)p->y / MESH_PACK_POS;
+    out->z = (float)p->z / MESH_PACK_POS + oz;
+    out->u = (float)p->u / MESH_PACK_UV;
+    out->v = (float)p->v / MESH_PACK_UV;
+    out->r = (float)p->r / MESH_PACK_RGB;
+    out->g = (float)p->g / MESH_PACK_RGB;
+    out->b = (float)p->b / MESH_PACK_RGB;
+    out->t = (float)p->t / MESH_PACK_T;
+}
+
+void mesh_pack_indices(uint16_t *out, int faces)
+{
+    static const int order[MESH_QUAD_INDICES] = { 0, 1, 2, 0, 2, 3 };
+    int f, k;
+
+    for (f = 0; f < faces; f++)
+        for (k = 0; k < MESH_QUAD_INDICES; k++)
+            out[f * MESH_QUAD_INDICES + k] = (uint16_t)(f * MESH_QUAD_VERTS + order[k]);
+}

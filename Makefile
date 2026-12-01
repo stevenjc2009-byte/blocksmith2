@@ -88,7 +88,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/bucket.c source/blocktex_bucket.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
 			source/photo.c source/photo_draw.c source/photo_file.c \
-			source/update_ver.c source/update_json.c source/update.c source/update_draw.c
+			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
+			source/mesh_pack.c source/mesh_pool.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 # Row 7-14: the game's version, for the update check (update_ver.h).

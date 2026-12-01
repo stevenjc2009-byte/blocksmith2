@@ -6,7 +6,10 @@
 #include "light.h"
 #include "light_sky.h"
 #include "mesh.h"
+#include "mesh_pack.h"
+#include "mesh_pool.h"
 #include "meshes.h"
+#include "meshes_build.h"
 #include "sapling.h"
 #include "stream.h"
 #include "water_look.h"
@@ -16,23 +19,33 @@
 
 /* One mesh per world slot, for the chunk in that slot (world.h);
  * s_meshed[j][i] says slot [j][i]'s chunk has its mesh built, which can be
- * empty (s_mesh NULL). */
-static MeshVertex *s_mesh[WORLD_SLOTS][WORLD_SLOTS];
+ * empty (s_mesh NULL). oom- (12-01): packed (mesh_pack.h) when s_packed,
+ * else MeshVertex (a mesh that would not pack); s_verts vertices. */
+static void *s_mesh[WORLD_SLOTS][WORLD_SLOTS];
 static int s_verts[WORLD_SLOTS][WORLD_SLOTS];
+static bool s_packed[WORLD_SLOTS][WORLD_SLOTS];
 static bool s_meshed[WORLD_SLOTS][WORLD_SLOTS];
+/* oom-: built (s_meshed) without a mesh, as there was no room for it
+ * (mesh_pool.h); tried again once the player's chunk or the view changes. */
+static bool s_missing[WORLD_SLOTS][WORLD_SLOTS];
 /* Row 4-01: each chunk's water (water_mesh.h), built and freed with its
  * mesh; NULL when it has none. */
 static MeshVertex *s_water[WORLD_SLOTS][WORLD_SLOTS];
 static int s_water_verts[WORLD_SLOTS][WORLD_SLOTS];
 /* Overnight 11-30: water: the chunk (cx, cz) each slot's water is from,
- * for drawing the farthest first. */
+ * for drawing the farthest first; oom-: and its blocks' mesh, for where to
+ * draw it and which to free first for room. */
 static int s_water_at[WORLD_SLOTS][WORLD_SLOTS][2];
+/* oom-: the player's chunk and the view at the last meshes_stream(). */
+static int s_pcx, s_pcz, s_view;
 /* w->torch_edits when meshes.c last relit round a change (row 3-03): a
  * change to a torch is told by it moving on. */
 static unsigned s_torch_edits;
 
-static void free_verts(MeshVertex **v, int *n)
+static void free_verts(void *vp, int *n)
 {
+    void **v = vp;
+
     if (*v) {
         linearFree(*v);
         *v = NULL;
@@ -45,6 +58,8 @@ static void free_mesh(int i, int j)
     free_verts(&s_mesh[j][i], &s_verts[j][i]);
     free_verts(&s_water[j][i], &s_water_verts[j][i]);
     s_meshed[j][i] = false;
+    s_missing[j][i] = false;
+    s_packed[j][i] = false;
 }
 
 void meshes_free(void)
@@ -56,39 +71,61 @@ void meshes_free(void)
             free_mesh(i, j);
 }
 
-typedef int (*CountFn)(const Chunk *c, const Chunk *const nb[NB_COUNT]);
-typedef int (*BuildFn)(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                       MeshVertex *out, int max_verts);
-
-/* Count and build one of chunk (cx, cz)'s meshes into *v (left NULL when
- * it has no faces), *n vertices. False if out of memory. */
-static bool build_verts(MeshVertex **v, int *n, const Chunk *c, const Chunk *const nb[NB_COUNT],
-                        int cx, int cz, CountFn count, BuildFn build)
+/* oom-: linear memory for the meshes through mesh_pool.h. */
+static void *pool_alloc(void *ctx, size_t bytes)
 {
-    int faces = count(c, nb);
+    (void)ctx;
+    return linearAlloc(bytes);
+}
 
-    if (faces == 0)
+static size_t pool_space(void *ctx)
+{
+    (void)ctx;
+    return linearSpaceFree();
+}
+
+static bool pool_holds(void *ctx, int i, int j, int *cx, int *cz)
+{
+    (void)ctx;
+    *cx = s_water_at[j][i][0];
+    *cz = s_water_at[j][i][1];
+    return s_mesh[j][i] || s_water[j][i];
+}
+
+static void pool_evict(void *ctx, int i, int j)
+{
+    (void)ctx;
+    free_mesh(i, j); /* rebuilt by meshes_stream() when its turn comes */
+}
+
+static const MeshPoolOps s_pool = { NULL, pool_alloc, pool_space, pool_holds, pool_evict };
+
+static void *room(size_t bytes, int cx, int cz)
+{
+    return mesh_pool_alloc(&s_pool, bytes, s_pcx, s_pcz, cx, cz);
+}
+
+/* oom-: what a build came to: true unless built wrong; with no room, the
+ * slot is left meshed with no mesh, so it is not tried every frame. */
+static bool settle(int i, int j, int r)
+{
+    if (r == MESHES_BUILT)
         return true;
-    *v = linearAlloc(faces * MESH_FACE_VERTS * sizeof(MeshVertex));
-    if (!*v)
-        return false;
-    *n = build(c, nb, (float)(cx * CHUNK_SIZE), (float)(cz * CHUNK_SIZE), *v,
-               faces * MESH_FACE_VERTS);
-    if (*n <= 0)
-        return false;
-    GSPGPU_FlushDataCache(*v, *n * sizeof(MeshVertex));
-    return true;
+    free_mesh(i, j);
+    s_meshed[j][i] = s_missing[j][i] = r == MESHES_NO_ROOM;
+    return r == MESHES_NO_ROOM;
 }
 
 /* (Re)build the meshes of loaded chunk (cx, cz), its blocks' and its
  * water's, in linear memory for the GPU. Only between frames:
  * gpu_frame_end() has waited for the GPU, so the old meshes are no longer
- * being read. False if out of memory. */
+ * being read. False only if built wrong (oom-: no room leaves it undrawn). */
 static bool build_mesh(const World *w, int cx, int cz)
 {
     int i = world_slot(cx), j = world_slot(cz);
     const Chunk *c = world_chunk(w, cx, cz);
     const Chunk *nb[NB_COUNT];
+    int r;
 
     free_mesh(i, j);
     if (c == NULL)
@@ -102,14 +139,11 @@ static bool build_mesh(const World *w, int cx, int cz)
      * have no faces and build none. */
     light_forget();
     light_sky_forget();
-    if (!build_verts(&s_mesh[j][i], &s_verts[j][i], c, nb, cx, cz, chunk_mesh_count,
-                     chunk_mesh_build) ||
-        !build_verts(&s_water[j][i], &s_water_verts[j][i], c, nb, cx, cz, water_mesh_count,
-                     water_mesh_build_after)) {
-        free_mesh(i, j);
-        return false;
-    }
-    return true;
+    r = meshes_build_blocks(&s_mesh[j][i], &s_verts[j][i], &s_packed[j][i], c, nb, cx, cz, room);
+    if (r == MESHES_BUILT)
+        r = meshes_build_verts(&s_water[j][i], &s_water_verts[j][i], c, nb, cx, cz,
+                               water_mesh_count, water_mesh_build_after, room);
+    return settle(i, j, r);
 }
 
 bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
@@ -119,6 +153,14 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
 
     if (w->map) /* row 7-04: the map drops the farthest chunk first */
         mapstore_center(w->map, pcx, pcz);
+    if (pcx != s_pcx || pcz != s_pcz || view != s_view) /* oom-: room may be found now */
+        for (j = 0; j < WORLD_SLOTS; j++)
+            for (i = 0; i < WORLD_SLOTS; i++)
+                if (s_missing[j][i])
+                    s_meshed[j][i] = s_missing[j][i] = false;
+    s_pcx = pcx;
+    s_pcz = pcz;
+    s_view = view;
     stream_put_away(w, pcx, pcz, view);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
@@ -221,7 +263,7 @@ bool meshes_rebuild_grown(const World *w, const int at[3])
 
 /* Rebuild only the water mesh of loaded chunk (cx, cz), whose blocks' mesh
  * a change of water does not touch (the blocks' mesh treats water as air).
- * False if out of memory. */
+ * False only if built wrong. */
 static bool build_water(const World *w, int cx, int cz)
 {
     int i = world_slot(cx), j = world_slot(cz);
@@ -231,12 +273,9 @@ static bool build_water(const World *w, int cx, int cz)
     world_neighbours(w, cx, cz, nb);
     s_water_at[j][i][0] = cx; /* overnight 11-30: water */
     s_water_at[j][i][1] = cz;
-    if (!build_verts(&s_water[j][i], &s_water_verts[j][i], world_chunk(w, cx, cz), nb, cx, cz,
-                     water_mesh_count, water_mesh_build)) {
-        free_mesh(i, j);
-        return false;
-    }
-    return true;
+    return settle(i, j, meshes_build_verts(&s_water[j][i], &s_water_verts[j][i],
+                                           world_chunk(w, cx, cz), nb, cx, cz, water_mesh_count,
+                                           water_mesh_build, room));
 }
 
 /* What meshes_water_changed() redoes in each slot's chunk: REDO_WATER its
@@ -301,7 +340,12 @@ void meshes_draw(const Mat4 *mvp)
 
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
-            gpu_draw(s_mesh[j][i], s_verts[j][i], mvp);
+            if (s_packed[j][i])
+                gpu_draw_packed(s_mesh[j][i], s_verts[j][i] / MESH_QUAD_VERTS,
+                                (float)(s_water_at[j][i][0] * CHUNK_SIZE),
+                                (float)(s_water_at[j][i][1] * CHUNK_SIZE), mvp);
+            else
+                gpu_draw(s_mesh[j][i], s_verts[j][i], mvp);
 }
 
 void meshes_draw_water(const Mat4 *mvp, float ex, float ez)

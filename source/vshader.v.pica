@@ -17,12 +17,19 @@
 ; evenly to 0 at fog.x + 1 / fog.y. fog.y 0 is no fog.
 ; Overnight 11-30: water. fogaxes picks which ways count: (1, 0, 1, 0)
 ; across the ground, (1, 1, 1, 0) up and down too (under water).
+;
+; oom- (12-01): packed chunk meshes (mesh_pack.h) come as whole numbers:
+; packk scales them back (x position, y texture coordinates, z brightness,
+; w t) and packoff is added to the position (the chunk's corner). For
+; everything else (gpu.c) packk is all 1 and packoff 0.
 
 .fvec mvp[4]
 .fvec light
 .fvec eye
 .fvec fog
 .fvec fogaxes
+.fvec packk
+.fvec packoff
 
 .constf ones(1.0, 1.0, 1.0, 1.0)
 .constf warm(1.0, 0.85, 0.6, 1.0)
@@ -40,7 +47,8 @@
 .alias intorch v3
 
 .proc main
-	mov r0.xyz, inpos
+	mul r0.xyz, packk.xxxx, inpos
+	add r0.xyz, packoff, r0
 	mov r0.w, ones
 
 	dp4 outpos.x, mvp[0], r0
@@ -48,14 +56,17 @@
 	dp4 outpos.z, mvp[2], r0
 	dp4 outpos.w, mvp[3], r0
 
-	mov outtc0, intc0
+	mul outtc0, packk.yyyy, intc0
+	; r7.x: t, r8: the brightness, scaled back
+	mul r7.x, packk.wwww, intorch.xxxx
+	mul r8, packk.zzzz, inclr
 
 	; r5.x: d (never under 0), r5.y: torch, r5.z: the sky's share
-	mul r5.x, skyk.xxxx, intorch.xxxx
+	mul r5.x, skyk.xxxx, r7.xxxx
 	flr r5.x, r5.xxxx
 	max r5.x, zeros, r5.xxxx
 	mul r5.y, skyk.yyyy, r5.xxxx
-	add r5.y, intorch.xxxx, -r5.yyyy
+	add r5.y, r7.xxxx, -r5.yyyy
 	mul r5.z, skyk.zzzz, r5.xxxx
 	add r5.z, ones, -r5.zzzz
 	; r6: the sky's light here, at least the cave's
@@ -63,7 +74,7 @@
 	max r6, skyk.wwww, r6
 	mul r2, warm, r5.yyyy
 	max r2, r6, r2
-	mul r1.xyz, r2, inclr
+	mul r1.xyz, r2, r8
 
 	; r4.x: the distance from the eye (across the ground, or all ways)
 	add r3, -eye, r0
