@@ -1,6 +1,9 @@
 #ifndef HELD_H
 #define HELD_H
 
+#include <stdbool.h>
+
+#include "itemmodel.h"
 #include "mat4.h"
 #include "mesh.h"
 
@@ -20,6 +23,14 @@
 #define HELD_Z -1.3f
 #define HELD_TURN 0.7853982f  /* 45 degrees: a corner towards the eye */
 #define HELD_SIZE 0.45f
+/* Row 9-05: a flat item (itemmodel.h) is bigger, turned a little to show
+ * its face and tilted so a tool's blade points up. */
+#define HELD_FLAT_X 0.62f
+#define HELD_FLAT_Y -0.22f
+#define HELD_FLAT_TURN -0.35f /* radians about the vertical */
+#define HELD_FLAT_TILT 0.4f   /* radians about the view axis, anticlockwise */
+#define HELD_FLAT_SIZE 0.75f
+#define HELD_VERTS_MAX ITEMMODEL_MAX_VERTS /* the most held_build() writes: a block's 108 at most, else an item's model */
 #define HELD_SWING_TIME 0.25f /* seconds */
 #define HELD_SWING_TIP 0.6f   /* radians it tips forward at the swing's deepest */
 #define HELD_SWING_DIP 0.16f  /* how far it dips down and in then */
@@ -46,7 +57,16 @@ float held_dip(const Held *h);
  * least t on every vertex (a torch keeps its own glow) and t's sky light
  * (overnight 11-30: light.h packs both in t). Returns the number
  * of vertices written: 0 for air or a value that is no block. */
-int held_build(int block, float t, MeshVertex out[MESH_ITEM_VERTS]);
+int held_build(int block, float t, MeshVertex *out);
+
+/* Row 9-05: is `block` drawn as a flat item model (itemmodel.h)? True for
+ * every item with a tile; blocks are cubes. held_build() then writes its
+ * cached model (up to HELD_VERTS_MAX vertices), tinted if a dye, with t on
+ * every vertex; out needs room for HELD_VERTS_MAX. */
+bool held_flat(int block);
+
+/* held_place() for a flat item's model. */
+void held_place_flat(Mat4 *out, const Held *h);
 
 /* Where held_build()'s vertices go in view space, swing and all. Put a
  * projection in front of it to draw. */

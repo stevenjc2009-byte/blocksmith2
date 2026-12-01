@@ -1,6 +1,7 @@
 #include "texpack_glue.h"
 
 #include "gpu.h"
+#include "itemmodel.h"
 #include "save.h"
 
 /* Row 7-12's texture packs on the 3DS (texpack_glue.h). */
@@ -9,6 +10,7 @@ static uint32_t *s_atlas; /* main.c's, which the hotbar draws from too */
 
 bool texpack_glue_start(uint32_t *atlas, Settings *s)
 {
+    itemmodel_use_atlas(atlas); /* row 9-05: held items are built from it */
     s_atlas = atlas;
     settings_pack_scan(s, SAVE_ROOT);
     s->pack_status = texpack_build(SAVE_ROOT, s->pack, atlas);
@@ -27,6 +29,8 @@ void texpack_glue_poll(Settings *s)
         return;
     up = settings_pack_apply(s, SAVE_ROOT, s_atlas);
     up |= settings_outfit_apply(s, s_atlas); /* row 7-09: a new look */
-    if (up)
+    if (up) {
+        itemmodel_flush(); /* the pictures changed: build the models again */
         gpu_upload_atlas(s_atlas);
+    }
 }

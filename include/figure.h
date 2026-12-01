@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "itemmodel.h"
 #include "mesh.h"
 #include "skin.h"
 
@@ -35,6 +36,8 @@
 #define FIGURE_LEAN 0.5f         /* radians forward when sneaking */
 #define FIGURE_SIT_ARMS 0.6f     /* radians the arms go forward when sitting */
 #define FIGURE_HELD_PX 5.0f      /* the held block's size, in skin pixels */
+#define FIGURE_ITEM_PX 9.0f      /* a flat item's size (itemmodel.h), in skin pixels */
+#define FIGURE_ITEM_FWD 2.0f     /* and how far in front of the held block's place its middle is */
 
 typedef struct {
     float x, y, z;  /* the feet's middle (the player's feet) */
@@ -71,5 +74,11 @@ int figure_build(MeshVertex out[FIGURE_VERTS], const FigurePose *pose);
  * origin, n at most MESH_ITEM_VERTS) shrunk into the right hand at pose,
  * swinging with the arm. Returns n. */
 int figure_held(MeshVertex *out, const MeshVertex *block, int n, const FigurePose *pose);
+
+/* Row 9-05: the same for a flat item's model (held_build() of an item,
+ * n at most ITEMMODEL_MAX_VERTS): FIGURE_ITEM_PX across, its plane
+ * turned to run forward and up from the fist, so a tool's tip points out
+ * in front. Swings with the arm. Returns n. */
+int figure_held_item(MeshVertex *out, const MeshVertex *model, int n, const FigurePose *pose);
 
 #endif

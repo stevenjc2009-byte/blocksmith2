@@ -84,6 +84,7 @@ void test_place(void);
 void test_hotbar(void);
 void test_bag(void);
 void test_picker(void);
+void test_picker_items(void); /* row 9-06: every item in the creative picker */
 void test_item(void);
 void test_survival(void);
 void test_hud(void);
@@ -144,6 +145,7 @@ void test_cloud(void);
 void test_cloud_cells(void); /* test_cloud_cells.c, called by test_cloud() */
 void test_particles(void);
 void test_held(void);
+void test_itemmodel(void); /* row 9-05: flat item models held in the hand and the figure */
 void test_light_world(void);
 void test_weather(void);
 void test_weather_drops(void);

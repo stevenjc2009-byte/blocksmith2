@@ -182,3 +182,25 @@ int figure_held(MeshVertex *out, const MeshVertex *block, int n, const FigurePos
     }
     return n;
 }
+
+int figure_held_item(MeshVertex *out, const MeshVertex *model, int n, const FigurePose *pose)
+{
+    Frame f;
+    float q[3];
+    int k;
+
+    if (n < 0)
+        n = 0;
+    if (n > ITEMMODEL_MAX_VERTS)
+        n = ITEMMODEL_MAX_VERTS;
+    frame_for(&f, pose, SKIN_ARM_R);
+    for (k = 0; k < n; k++) { /* the sprite's plane turned to run forward and up, its tip out front */
+        out[k] = model[k];
+        place(&f, k_hand[0] + model[k].z * FIGURE_ITEM_PX, k_hand[1] + model[k].y * FIGURE_ITEM_PX,
+              k_hand[2] - FIGURE_ITEM_FWD - model[k].x * FIGURE_ITEM_PX, q);
+        out[k].x = q[0];
+        out[k].y = q[1];
+        out[k].z = q[2];
+    }
+    return n;
+}

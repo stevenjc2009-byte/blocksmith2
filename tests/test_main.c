@@ -28,6 +28,7 @@ int main(void)
     test_hotbar();
     test_bag();
     test_picker();
+    test_picker_items();
     test_item();
     test_survival();
     test_hud();
@@ -165,6 +166,7 @@ int main(void)
     test_cloud();
     test_particles();
     test_held();
+    test_itemmodel();
     test_light_world();
     test_light_sky();
     test_moon();

@@ -25,7 +25,7 @@ static bool s_started;
  * has waited for the GPU, so it is no longer reading them. Made on first
  * use; with no memory for them nothing is drawn but breaking still works. */
 static MeshVertex *s_bit_verts;  /* PARTICLES_VERTS_MAX */
-static MeshVertex *s_held_verts; /* MESH_ITEM_VERTS */
+static MeshVertex *s_held_verts; /* HELD_VERTS_MAX */
 /* The held block's torch light, and what it was worked out for. */
 static float s_lit;
 static int s_lit_at[3];
@@ -197,12 +197,15 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
 
     start();
     if (!s_held_verts)
-        s_held_verts = linearAlloc(MESH_ITEM_VERTS * sizeof *s_held_verts);
+        s_held_verts = linearAlloc(HELD_VERTS_MAX * sizeof *s_held_verts);
     if (s_held_verts) {
         n = held_build(held, eye_light(w, cam), s_held_verts);
         if (n > 0) {
             GSPGPU_FlushDataCache(s_held_verts, n * sizeof *s_held_verts);
-            held_place(&place, &s_held);
+            if (held_flat(held)) /* row 9-05: an item is a flat model */
+                held_place_flat(&place, &s_held);
+            else
+                held_place(&place, &s_held);
             mat4_mul(&m, proj, &place);
             gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* its place is not in the world */
             gpu_draw_front(s_held_verts, n, &m);
