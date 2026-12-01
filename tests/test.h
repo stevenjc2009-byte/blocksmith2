@@ -297,6 +297,14 @@ void test_dye(void);          /* dye- group: dye ids, sources, mixes, wool, the 
 void test_dye_use(void);      /* dye- group: lapis, cocoa and lily drops, planting, saving */
 void test_dye_gen(void);      /* dye- group: lapis depth, cocoa on jungle logs, lily biomes */
 void test_qr(void);            /* qr- group: the QR writer, the seed code, reading it back */
+void test_net_msg(void);   /* mp-: every multiplayer message there and back */
+void test_net_fuzz(void);  /* mp-: random, cut-short and oversized messages never over-read */
+void test_invite(void);    /* mp-: invite codes, typos refused; name tags */
+void test_netclient(void); /* mp-: the client core: join, players, edits, ping, kick */
+void test_server(void);       /* mp-: three bots on the server: moves and edits in range only, reach, chest */
+void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a restart */
+void test_server_seed(void);  /* mp-: a missing seed is picked and written into server.cfg */
+void test_server_things(void); /* mp-: creatures sent only on change, far ones at 5 Hz */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

@@ -222,6 +222,14 @@ int main(void)
     test_dye_use();
     test_dye_gen();
     test_qr();
+    test_net_msg();
+    test_net_fuzz();
+    test_invite();
+    test_netclient();
+    test_server();
+    test_server_admin();
+    test_server_seed();
+    test_server_things();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

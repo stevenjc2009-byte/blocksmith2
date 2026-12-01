@@ -1,0 +1,46 @@
+#ifndef BSBOT_H
+#define BSBOT_H
+
+#include <stdbool.h>
+
+#include "netclient.h"
+#include "sock.h"
+
+/* mp-: bsbot, PC players for testing a server over real sockets, on the
+ * same client core as the 3DS (netclient.h). bsbot.c has the modes,
+ * bsbot_play.c the game they play together. */
+
+#define BSBOT_MAX 8
+
+typedef struct {
+    NetClient nc;
+    Sock s;
+    bool gone;      /* its socket closed */
+    bool kicked, rejected;
+    char why[NET_CHAT_MAX + 1];
+    float x, y, z;  /* where it says it is */
+    int edits_seen; /* NETC_EV_EDIT events */
+    int chats_seen;
+    int edit_at[4]; /* watch for an edit here (x, y, z), counted in edit_hits */
+    int edit_hits;
+    int boxes_seen;
+} BsBot;
+
+extern uint32_t g_bs_ip;
+extern int g_bs_port;
+
+/* Connect bot b with lasting id id0 and name; false if no socket. */
+bool bsbot_open(BsBot *b, uint8_t id0, const char *name);
+void bsbot_close(BsBot *b);
+/* Socket bytes both ways and the events, for secs (in 50 ms steps), for
+ * all n bots. */
+void bsbot_run(BsBot *bots, int n, double secs);
+/* Say where it is. */
+void bsbot_move(BsBot *b, float x, float y, float z, float yaw);
+/* Until all n bots joined (or one was turned away), up to secs. */
+bool bsbot_join_all(BsBot *bots, int n, double secs);
+
+/* bsbot_play.c: the game; true if all it checks held. */
+bool bsbot_play(int bots, double secs, bool far);
+
+#endif

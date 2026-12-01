@@ -1,0 +1,24 @@
+# mp-: the Blocksmith 2 dedicated server as a systemd service
+# (install.sh puts it in /etc/systemd/system). Stopping it saves the world.
+[Unit]
+Description=Blocksmith 2 dedicated server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bs2
+Group=bs2
+WorkingDirectory=/var/lib/bs2server
+ExecStart=/opt/bs2server/bs2server --dir /var/lib/bs2server/world
+KillSignal=SIGTERM
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/bs2server
+
+[Install]
+WantedBy=multi-user.target

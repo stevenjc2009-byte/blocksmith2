@@ -1,0 +1,256 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "bsbot.h"
+#include "invite.h"
+
+/* mp-: bsbot (bsbot.h), for tools/mp-bots.sh and by hand:
+ *
+ *   bsbot [--host IP|CODE] [--port N] play BOTS SECONDS [far]
+ *        bots join, stand, walk, dig, fill a chest, chat; each checks it
+ *        saw the others; "far" adds one that walks 150 blocks off and must
+ *        hear nothing of them. Prints bytes a second idle and walking.
+ *   bsbot hold ID NAME SECONDS   stay on; exit 0 once kicked, 3 if never
+ *   bsbot reject ID NAME         exit 0 if the server turns it away
+ *   bsbot check ID X Y Z BLOCK   exit 0 if the server sent that edit
+ *
+ * Exit 1 means a check failed, 2 bad arguments, 4 no server. */
+
+uint32_t g_bs_ip = 0x7F000001u;
+int g_bs_port = NET_PORT;
+
+bool bsbot_open(BsBot *b, uint8_t id0, const char *name)
+{
+    uint8_t id[NET_ID_BYTES] = {id0, 0xB0, 0x75, 1, 2, 3, 4, 5}, outfit[NET_OUTFIT];
+    int i;
+
+    memset(b, 0, sizeof *b);
+    for (i = 0; i < NET_OUTFIT; i++)
+        outfit[i] = (uint8_t)(id0 * 3 + i);
+    b->s = sock_connect(g_bs_ip, g_bs_port);
+    if (b->s == SOCK_NONE)
+        return false;
+    netclient_init(&b->nc, id, name, outfit);
+    netclient_start(&b->nc);
+    return true;
+}
+
+void bsbot_close(BsBot *b)
+{
+    if (!b->gone) {
+        const uint8_t *p;
+        int n;
+
+        netclient_bye(&b->nc);
+        if ((n = netclient_out(&b->nc, &p)) > 0)
+            sock_write(b->s, p, n);
+        sock_close(b->s);
+    }
+    b->gone = true;
+    netclient_free(&b->nc);
+}
+
+static void events(BsBot *b)
+{
+    NetEvent ev;
+
+    while (netclient_event(&b->nc, &ev))
+        switch (ev.type) {
+        case NETC_EV_KICKED:
+        case NETC_EV_REJECTED:
+            if (ev.type == NETC_EV_KICKED)
+                b->kicked = true;
+            else
+                b->rejected = true;
+            snprintf(b->why, sizeof b->why, "%s", ev.text);
+            break;
+        case NETC_EV_EDIT:
+            b->edits_seen++;
+            if (ev.x == b->edit_at[0] && ev.y == b->edit_at[1] && ev.z == b->edit_at[2])
+                b->edit_hits++;
+            break;
+        case NETC_EV_CHAT:
+            b->chats_seen++;
+            break;
+        case NETC_EV_BOX:
+            b->boxes_seen++;
+            break;
+        case NETC_EV_TELEPORT:
+            b->x = net_unfix(ev.pos.x);
+            b->y = net_unfix(ev.pos.y);
+            b->z = net_unfix(ev.pos.z);
+            bsbot_move(b, b->x, b->y, b->z, 0.0f);
+            break;
+        }
+}
+
+static void pump(BsBot *b, float dt)
+{
+    static uint8_t buf[16384];
+    const uint8_t *p;
+    int n, k;
+
+    if (b->gone)
+        return;
+    while ((n = sock_read(b->s, buf, sizeof buf)) > 0)
+        if (!netclient_feed(&b->nc, buf, n)) {
+            n = -1;
+            break;
+        }
+    if (n < 0) { /* closed by the server, or it sent something broken */
+        sock_close(b->s);
+        b->gone = true;
+        events(b);
+        return;
+    }
+    netclient_tick(&b->nc, dt);
+    if ((n = netclient_out(&b->nc, &p)) > 0 && (k = sock_write(b->s, p, n)) > 0)
+        netclient_sent(&b->nc, k);
+    events(b);
+}
+
+void bsbot_run(BsBot *bots, int n, double secs)
+{
+    double until = sock_now() + secs, last = sock_now();
+
+    do {
+        Sock wait[BSBOT_MAX];
+        double now;
+        int i, m = 0;
+
+        for (i = 0; i < n; i++)
+            if (!bots[i].gone)
+                wait[m++] = bots[i].s;
+        sock_wait(wait, NULL, m, 20);
+        now = sock_now();
+        for (i = 0; i < n; i++)
+            pump(&bots[i], (float)(now - last));
+        last = now;
+    } while (sock_now() < until);
+}
+
+void bsbot_move(BsBot *b, float x, float y, float z, float yaw)
+{
+    NetState st = b->nc.state;
+
+    b->x = x;
+    b->y = y;
+    b->z = z;
+    st.pos.x = net_fix(x);
+    st.pos.y = net_fix(y);
+    st.pos.z = net_fix(z);
+    st.yaw = (uint8_t)(int)(yaw * 256.0f / 6.2831853f);
+    st.health = 20;
+    netclient_set_state(&b->nc, &st);
+}
+
+bool bsbot_join_all(BsBot *bots, int n, double secs)
+{
+    double until = sock_now() + secs;
+    int i, in;
+
+    do {
+        bsbot_run(bots, n, 0.05);
+        for (in = 0, i = 0; i < n; i++) {
+            if (bots[i].gone || bots[i].rejected)
+                return false;
+            in += bots[i].nc.phase == NETC_PLAYING;
+        }
+    } while (in < n && sock_now() < until);
+    for (i = 0; i < n; i++)
+        bsbot_move(&bots[i], net_unfix(bots[i].nc.welcome.pos.x), net_unfix(bots[i].nc.welcome.pos.y),
+                   net_unfix(bots[i].nc.welcome.pos.z), 0.0f);
+    return in == n;
+}
+
+static int hold(uint8_t id, const char *name, double secs)
+{
+    static BsBot b;
+    double until = sock_now() + secs;
+
+    if (!bsbot_open(&b, id, name))
+        return 4;
+    if (!bsbot_join_all(&b, 1, 5.0)) {
+        printf("bsbot: %s could not join (%s)\n", name, b.why);
+        return 1;
+    }
+    printf("bsbot: %s joined as %s\n", name, b.nc.welcome.name);
+    fflush(stdout);
+    while (!b.gone && sock_now() < until)
+        bsbot_run(&b, 1, 0.1);
+    printf("bsbot: %s %s%s%s\n", name, b.kicked ? "kicked: " : b.gone ? "closed" : "still on", b.why,
+           b.gone ? ", socket closed" : "");
+    bsbot_close(&b);
+    return b.kicked ? 0 : 3;
+}
+
+static int reject(uint8_t id, const char *name)
+{
+    static BsBot b;
+    bool in;
+
+    if (!bsbot_open(&b, id, name)) {
+        printf("bsbot: %s: connection refused at once\n", name);
+        return 0;
+    }
+    in = bsbot_join_all(&b, 1, 5.0);
+    printf("bsbot: %s %s%s\n", name, in ? "JOINED (should not)" : "turned away: ", in ? "" : b.why[0] ? b.why : "closed");
+    bsbot_close(&b);
+    return in ? 1 : 0;
+}
+
+static int check(uint8_t id, int x, int y, int z, int block)
+{
+    static BsBot b;
+    const NetCellEdit *e;
+    int n, i, cell = net_cell(x & 15, y, z & 15);
+    bool found = false;
+
+    if (!bsbot_open(&b, id, "CHECKER"))
+        return 4;
+    if (!bsbot_join_all(&b, 1, 5.0))
+        return 1;
+    bsbot_run(&b, 1, 1.0);
+    n = netclient_chunk_edits(&b.nc, x >> 4, z >> 4, &e);
+    for (i = 0; i < n; i++)
+        found |= e[i].cell == cell && e[i].block == block;
+    printf("bsbot: edit %d %d %d = %d %s (%d edits in that chunk)\n", x, y, z, block, found ? "kept" : "MISSING", n);
+    bsbot_close(&b);
+    return found ? 0 : 1;
+}
+
+int main(int argc, char **argv)
+{
+    int i = 1, rc = 2;
+
+    while (i + 1 < argc && argv[i][0] == '-') {
+        if (!strcmp(argv[i], "--host")) {
+            int port = g_bs_port;
+
+            if (!invite_parse(argv[i + 1], &g_bs_ip, &port))
+                return 2;
+            if (port != NET_PORT)
+                g_bs_port = port;
+        } else if (!strcmp(argv[i], "--port")) {
+            g_bs_port = atoi(argv[i + 1]);
+        } else {
+            return 2;
+        }
+        i += 2;
+    }
+    if (i >= argc || !sock_start())
+        return 2;
+    setvbuf(stdout, NULL, _IONBF, 0);
+    if (!strcmp(argv[i], "play") && i + 2 < argc)
+        rc = bsbot_play(atoi(argv[i + 1]), atof(argv[i + 2]), i + 3 < argc && !strcmp(argv[i + 3], "far")) ? 0 : 1;
+    else if (!strcmp(argv[i], "hold") && i + 3 < argc)
+        rc = hold((uint8_t)atoi(argv[i + 1]), argv[i + 2], atof(argv[i + 3]));
+    else if (!strcmp(argv[i], "reject") && i + 2 < argc)
+        rc = reject((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
+    else if (!strcmp(argv[i], "check") && i + 5 < argc)
+        rc = check((uint8_t)atoi(argv[i + 1]), atoi(argv[i + 2]), atoi(argv[i + 3]), atoi(argv[i + 4]),
+                   atoi(argv[i + 5]));
+    sock_stop();
+    return rc;
+}

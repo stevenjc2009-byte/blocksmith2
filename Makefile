@@ -94,8 +94,12 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c \
-			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c
+			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c \
+			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
+			source/invite.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
+# mp-: the dedicated server's world and rules (no sockets), tested on the PC
+SERVER_CORE	:=	$(wildcard server/srv_*.c)
 
 # Row 9-13: quirc (ISC licence, lib/quirc), the QR reader. Built apart from our own
 # code: our flags (-Wextra -Werror) are not its.
@@ -192,7 +196,7 @@ export APP_ICON := $(TOPDIR)/$(ICON)
 
 export _3DSXFLAGS += --smdh=$(CURDIR)/$(TARGET).smdh
 
-.PHONY: all test 3dsx cia art clean
+.PHONY: all test 3dsx cia art clean server
 
 #---------------------------------------------------------------------------------
 all: cia
@@ -207,11 +211,18 @@ $(HOST_BUILD)/quirc_%.o: lib/quirc/%.c $(wildcard lib/quirc/*.h) Makefile
 	@mkdir -p $(HOST_BUILD)
 	@$(HOSTCC) -std=c11 -O1 -Wall -c $< -o $@
 
-$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(QUIRC_OBJS) $(wildcard tests/*.h include/*.h) Makefile
+$(HOST_BUILD)/tests.exe: $(TEST_SOURCES) $(CORE_SOURCES) $(SERVER_CORE) $(QUIRC_OBJS) $(wildcard tests/*.h include/*.h server/*.h) Makefile
 	@mkdir -p $(HOST_BUILD)
 	@echo host gcc: tests
-	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Ilib/quirc -Itests $(VERSION_DEFS) \
-		$(TEST_SOURCES) $(CORE_SOURCES) $(QUIRC_OBJS) -o $@
+	@$(HOSTCC) -std=c11 -O1 -Wall -Wextra -Werror -Iinclude -Ilib/quirc -Itests -Iserver $(VERSION_DEFS) \
+		$(TEST_SOURCES) $(CORE_SOURCES) $(SERVER_CORE) $(QUIRC_OBJS) -o $@
+
+#---------------------------------------------------------------------------------
+# The dedicated server and its PC test bots (server/Makefile, plain gcc;
+# on the server box itself: make -C server). tools/mp-bots.sh runs them.
+#---------------------------------------------------------------------------------
+server:
+	@$(MAKE) --no-print-directory -C server CC=$(HOSTCC)
 
 #---------------------------------------------------------------------------------
 # Art drawn in code (kickoff answer F-4): icon, Home Menu banner, banner sound.
