@@ -1,0 +1,263 @@
+#include <stdlib.h>
+#include <string.h>
+
+#include "mat4.h"
+#include "mesh_pack.h"
+#include "seed.h"
+#include "test.h"
+
+#include "../source/meshes.c"
+#include "../source/meshes_job.c"
+#include "../source/meshes_build.c"
+
+/* medit- (12-01): the game's own meshes.c and meshes_job.c, run on the PC
+ * (tests/3ds.h stands in for libctru): a block broken or placed, on a
+ * chunk's border, or a torch put in or taken out, while that chunk's mesh
+ * job is part done. The way hand.c does it: world_set(), then
+ * meshes_rebuild_around(). The job goes on a piece a frame (meshes_stream()
+ * with MESHES_FRAME) until every chunk in view is meshed again; every mesh
+ * must then be exactly what a fresh whole build of the edited world gives. */
+
+void gpu_draw(const MeshVertex *v, int n, const Mat4 *m)
+{
+    (void)v;
+    (void)n;
+    (void)m;
+}
+
+void gpu_draw_packed(const void *v, int f, float ox, float oz, const Mat4 *m)
+{
+    (void)v;
+    (void)f;
+    (void)ox;
+    (void)oz;
+    (void)m;
+}
+
+void gpu_see_through(bool on)
+{
+    (void)on;
+}
+
+void gpu_water_animate(uint64_t ms)
+{
+    (void)ms;
+}
+
+#define VIEW STREAM_VIEW_DEFAULT
+#define TX 1 /* the chunk whose job is part done: (1, 0) */
+#define TZ 0
+
+static World s_ew;
+
+static void *e_room(void *ctx, size_t bytes, int cx, int cz)
+{
+    (void)ctx;
+    (void)cx;
+    (void)cz;
+    return malloc(bytes);
+}
+
+static void e_release(void *ctx, void *p)
+{
+    (void)ctx;
+    free(p);
+}
+
+static void e_flush(void *ctx, const void *p, size_t bytes)
+{
+    (void)ctx;
+    (void)p;
+    (void)bytes;
+}
+
+static const MeshJobOps k_e_ops = { e_room, e_release, e_flush, NULL };
+
+static bool e_all_meshed(void)
+{
+    int cx, cz;
+
+    for (cz = -VIEW; cz <= VIEW; cz++)
+        for (cx = -VIEW; cx <= VIEW; cx++)
+            if (!s_meshed[world_slot(cz)][world_slot(cx)])
+                return false;
+    return true;
+}
+
+/* Frames (one piece each) until nothing is left to build; -1 if it never ends. */
+static int e_settle(void)
+{
+    int n;
+
+    for (n = 0; n < 5000; n++) {
+        if (!meshes_stream(&s_ew, 0, 0, VIEW, MESHES_FRAME))
+            return -1;
+        if (!s_job.on && e_all_meshed())
+            return n;
+    }
+    return -1;
+}
+
+/* The mesh in every slot, against a fresh whole build of it now. */
+static int e_wrong_meshes(void)
+{
+    int cx, cz, bad = 0;
+    MeshJobOps o = k_e_ops;
+
+    for (cz = -VIEW; cz <= VIEW; cz++)
+        for (cx = -VIEW; cx <= VIEW; cx++) {
+            int i = world_slot(cx), j = world_slot(cz);
+            const Chunk *nb[NB_COUNT];
+            MeshJob ref;
+            size_t bytes;
+            bool ok;
+
+            world_neighbours(&s_ew, cx, cz, nb);
+            mesh_job_start(&ref, world_chunk(&s_ew, cx, cz), nb, cx, cz);
+            mesh_job_finish(&ref, &o);
+            bytes = (size_t)ref.verts * (ref.packed ? sizeof(PackedVertex) : sizeof(MeshVertex));
+            ok = ref.result == MESHES_BUILT && s_verts[j][i] == ref.verts && s_packed[j][i] == ref.packed &&
+                 s_water_verts[j][i] == ref.water_verts &&
+                 (ref.verts == 0 || memcmp(s_mesh[j][i], ref.mesh, bytes) == 0) &&
+                 (ref.water_verts == 0 ||
+                  memcmp(s_water[j][i], ref.water, (size_t)ref.water_verts * sizeof(MeshVertex)) == 0);
+            if (!ok) {
+                printf("  chunk (%d,%d): verts %d vs %d, water %d vs %d\n", cx, cz, s_verts[j][i],
+                       ref.verts, s_water_verts[j][i], ref.water_verts);
+                bad++;
+            }
+            e_release(NULL, ref.mesh);
+            e_release(NULL, ref.water);
+        }
+    return bad;
+}
+
+static int e_top_y(int x, int z)
+{
+    int y;
+
+    for (y = WORLD_HEIGHT - 1; y > 0; y--)
+        if (world_get(&s_ew, x, y, z) != BLOCK_AIR)
+            return y;
+    return 0;
+}
+
+/* The edits, as hand.c does one: set the block, then rebuild round it. */
+enum {
+    E_BREAK_IN,
+    E_PLACE_BORDER,
+    E_PLACE_NEIGHBOUR_BORDER,
+    E_TORCH_BORDER,
+    E_TORCH_IN,
+    E_TORCH_OUT,
+    E_ALL,
+    E_COUNT
+};
+
+static const char *const k_names[E_COUNT] = { "break inside",    "place on border", "place in neighbour's border",
+                                              "torch on border", "torch inside",    "torch taken out",
+                                              "all of them" };
+
+static void edit_one(int kind)
+{
+    int x, z, y;
+
+    switch (kind) {
+    case E_BREAK_IN:
+        x = TX * CHUNK_SIZE + 8;
+        z = TZ * CHUNK_SIZE + 8;
+        y = e_top_y(x, z);
+        world_set(&s_ew, x, y, z, BLOCK_AIR);
+        break;
+    case E_PLACE_BORDER:
+        x = TX * CHUNK_SIZE;
+        z = TZ * CHUNK_SIZE + 8;
+        y = e_top_y(x, z) + 1;
+        world_set(&s_ew, x, y, z, BLOCK_STONE);
+        break;
+    case E_PLACE_NEIGHBOUR_BORDER:
+        x = TX * CHUNK_SIZE - 1;
+        z = TZ * CHUNK_SIZE + 8;
+        y = e_top_y(x, z) + 1;
+        world_set(&s_ew, x, y, z, BLOCK_STONE);
+        break;
+    case E_TORCH_BORDER:
+        x = TX * CHUNK_SIZE + CHUNK_SIZE - 1;
+        z = TZ * CHUNK_SIZE + 4;
+        y = e_top_y(x, z) + 1;
+        world_set(&s_ew, x, y, z, BLOCK_TORCH);
+        break;
+    case E_TORCH_IN:
+        x = TX * CHUNK_SIZE + 6;
+        z = TZ * CHUNK_SIZE + 6;
+        y = e_top_y(x, z) + 1;
+        world_set(&s_ew, x, y, z, BLOCK_TORCH);
+        break;
+    default: /* E_TORCH_OUT: the torch of E_TORCH_IN, if there */
+        x = TX * CHUNK_SIZE + 6;
+        z = TZ * CHUNK_SIZE + 6;
+        y = e_top_y(x, z);
+        if (world_get(&s_ew, x, y, z) == BLOCK_TORCH)
+            world_set(&s_ew, x, y, z, BLOCK_AIR);
+        break;
+    }
+    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+}
+
+static void e_edit(int kind)
+{
+    int k;
+
+    if (kind != E_ALL) {
+        edit_one(kind);
+        return;
+    }
+    for (k = 0; k < E_ALL; k++)
+        edit_one(k);
+}
+
+/* The target chunk's mesh thrown away, its job begun and `pieces` of it
+ * run; true if it is still running then. */
+static bool e_begin_job(int pieces)
+{
+    int n;
+
+    free_mesh(world_slot(TX), world_slot(TZ));
+    for (n = 0; n < pieces; n++)
+        if (!meshes_stream(&s_ew, 0, 0, VIEW, MESHES_FRAME))
+            return false;
+    return s_job.on && s_job.cx == TX && s_job.cz == TZ;
+}
+
+void test_mesh_edit(void)
+{
+    uint32_t seed = 0;
+    int kind, pieces, steps[6], ns, k;
+
+    CHECK_EQ_INT(seed_from_text("2026", &seed), 1);
+    world_init(&s_ew, seed);
+    CHECK_EQ_INT(e_settle() >= 0, 1);
+    CHECK_EQ_INT(e_wrong_meshes(), 0);
+    /* How many frames the target's job takes. */
+    free_mesh(world_slot(TX), world_slot(TZ));
+    pieces = e_settle();
+    CHECK_EQ_INT(pieces > 4, 1);
+    ns = 0;
+    steps[ns++] = 1;          /* the light */
+    steps[ns++] = 2;          /* the sky light */
+    steps[ns++] = 3;          /* the first rows */
+    steps[ns++] = pieces / 2; /* the middle */
+    steps[ns++] = pieces - 1; /* all but the last piece */
+    steps[ns++] = pieces;     /* the last */
+    for (kind = 0; kind < E_COUNT; kind++)
+        for (k = 0; k < ns; k++) {
+            bool running = e_begin_job(steps[k]);
+
+            printf("medit: %s, after %d of %d pieces (%s)\n", k_names[kind], steps[k], pieces,
+                   running ? "job on" : "job over");
+            e_edit(kind);
+            CHECK_EQ_INT(e_settle() >= 0, 1);
+            CHECK_EQ_INT(s_job.on, 0);
+            CHECK_EQ_INT(e_wrong_meshes(), 0);
+        }
+}
