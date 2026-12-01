@@ -156,6 +156,21 @@ int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int bl
 #define MESH_LANTERN_VERTS (MESH_LANTERN_FACES * MESH_FACE_VERTS)
 int mesh_lantern(MeshVertex out[MESH_LANTERN_VERTS], float x, float y, float z);
 
+/* dye- group: a cocoa pod (mesh_blk.c, block_is_cocoa()) is a box 8/16
+ * wide, 9/16 high (3/16 up) and MESH_COCOA_DEEP/16 deep, standing 1/16 off
+ * the jungle log one step back from the way it faces (block_cocoa_face()),
+ * or through the middle (middle true: a held or dropped one): 6 faces in
+ * FACE_* order, the sides showing the pod on TILE_COCOA, the ends its
+ * middle. Every corner has its face's brightness and torch light t.
+ * Returns MESH_COCOA_VERTS, or 0 for a block that is not a pod. Drawn
+ * where a door is, so as many faces as a door. */
+#define MESH_COCOA_DEEP 8
+#define MESH_COCOA_FACES 6
+#define MESH_COCOA_VERTS (MESH_COCOA_FACES * MESH_FACE_VERTS)
+_Static_assert(MESH_COCOA_FACES == MESH_DOOR_FACES, "dye-: a pod counts as a door does");
+int mesh_cocoa(MeshVertex out[MESH_COCOA_VERTS], float x, float y, float z, int block, bool middle,
+               float t);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
  * plant, the panel through the middle (mesh_ladder()) for a ladder and the

@@ -208,6 +208,9 @@ int main(void)
     test_cane();
     test_itm_gen();
     test_gen_job();
+    test_dye();
+    test_dye_use();
+    test_dye_gen();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

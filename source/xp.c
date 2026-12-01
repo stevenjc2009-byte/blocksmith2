@@ -43,6 +43,8 @@ int xp_for_block(int block)
         return XP_ORE_GOLD;
     case BLOCK_DIAMOND_ORE:
         return XP_ORE_DIAMOND;
+    case BLOCK_LAPIS_ORE: /* dye- */
+        return XP_ORE_LAPIS;
     default:
         return 0;
     }

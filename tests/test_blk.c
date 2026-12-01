@@ -151,7 +151,8 @@ static void check_recipes(void)
     int i, n, c[CRAFT_CELLS], got[ITEM_END] = { 0 }; /* itm-: outs are items too (wheat) */
 
     /* The group's last, after the upgrades. */
-    CHECK_EQ_INT(recipe_blk_count(), 35); /* itm-: 31, then paper, the book, nuggets both ways */
+    CHECK_EQ_INT(recipe_blk_count(), 53); /* itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
+                                           * recipes out, 33 dye recipes in (test_dye.c) */
     CHECK_EQ_INT(recipe_blk_at(0) == recipe_at(recipe_count() - recipe_blk_count()), 1);
     CHECK_EQ_INT(recipe_blk_at(recipe_blk_count()) == 0 && recipe_blk_at(-1) == 0, 1);
     /* Each log: four of its own planks. */
@@ -194,11 +195,14 @@ static void check_recipes(void)
     CHECK_EQ_INT(made(1, 1, c, &n), BLOCK_CARVED_PUMPKIN);
     c[0] = BLOCK_CARVED_PUMPKIN, c[1] = BLOCK_TORCH;
     CHECK_EQ_INT(made(1, 2, c, &n), BLOCK_JACK_O_LANTERN);
-    /* Every colour of wool from white wool and flowers. */
+    /* Every colour of wool from white wool and a dye (dye-: no longer the
+     * flowers themselves; test_dye.c has every dye). */
     c[0] = BLOCK_WOOL_WHITE, c[1] = BLOCK_POPPY;
-    CHECK_EQ_INT(made(2, 1, c, &n), BLOCK_WOOL_RED);
+    CHECK_EQ_INT(made(2, 1, c, &n), BLOCK_AIR);
+    c[0] = BLOCK_WOOL_WHITE, c[1] = ITEM_DYE_WHITE + (BLOCK_WOOL_RED - BLOCK_WOOL_WHITE);
+    CHECK_EQ_INT(made(2, 1, c, &n) == BLOCK_WOOL_RED && n == 1, 1);
     c[0] = BLOCK_DANDELION, c[1] = BLOCK_WOOL_WHITE, c[2] = BLOCK_POPPY;
-    CHECK_EQ_INT(made(3, 1, c, &n) == BLOCK_WOOL_ORANGE && n == 2, 1);
+    CHECK_EQ_INT(made(3, 1, c, &n), BLOCK_AIR);
     for (i = recipe_count() - recipe_blk_count(); i < recipe_count(); i++)
         got[recipe_at(i)->out]++;
     for (i = BLOCK_WOOL_ORANGE; i <= BLOCK_WOOL_BLACK; i++)

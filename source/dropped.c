@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "body.h"
+#include "dye.h"
 #include "dropped.h"
 #include "item.h"
 #include "light.h"
@@ -253,18 +254,19 @@ int dropped_live(const Dropped *d)
     return n;
 }
 
-/* An item's picture: a square facing the camera (rt, up), its middle at
+/* Item id's picture: a square facing the camera (rt, up), its middle at
  * (x, y, z). Returns MESH_FACE_VERTS. */
 static int picture(MeshVertex *out, const float rt[3], const float up[3], float x, float y,
-                   float z, int tile, float t)
+                   float z, int id, float t)
 {
     static const signed char k_corner[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
     static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
     const float s = DROPPED_ITEM_SIZE * 0.5f;
-    float uv[4];
+    float uv[4], rgb[3];
     int v;
 
-    blocktex_tile_uv(tile, uv);
+    blocktex_tile_uv(item_tile(id), uv);
+    dye_tint(id, rgb); /* dye-: the grey dye in its own colour; 1, 1, 1 else */
     for (v = 0; v < MESH_FACE_VERTS; v++) {
         const signed char *c = k_corner[k_order[v]];
         MeshVertex *o = &out[v];
@@ -274,7 +276,9 @@ static int picture(MeshVertex *out, const float rt[3], const float up[3], float 
         o->z = z + (c[0] * rt[2] + c[1] * up[2]) * s;
         o->u = c[0] < 0 ? uv[0] : uv[2];
         o->v = c[1] < 0 ? uv[1] : uv[3];
-        o->r = o->g = o->b = 1.0f;
+        o->r = rgb[0];
+        o->g = rgb[1];
+        o->b = rgb[2];
         o->t = t;
     }
     return MESH_FACE_VERTS;
@@ -324,7 +328,7 @@ int dropped_build(const Dropped *d, const Camera *cam, MeshVertex out[DROPPED_VE
         t = p->t < 0.0f ? 0.0f : p->t;
         if (item_is(p->id))
             n += picture(out + n, rt, up, p->x, p->y + bob + DROPPED_ITEM_SIZE * 0.5f, p->z,
-                         item_tile(p->id), t);
+                         p->id, t);
         else
             n += copy(out + n, p->x, p->y + bob, p->z, p->id, p->age * DROPPED_SPIN + phase, t);
     }

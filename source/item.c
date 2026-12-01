@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "bucket.h"
+#include "dye.h"
 #include "tool.h"
 
 bool item_is(int id)
@@ -57,6 +58,8 @@ int item_tile(int id)
         return id == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD : TILE_STONE_SWORD;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
+    if (dye_item_tile(id) >= 0) /* dye- group */
+        return dye_item_tile(id);
     switch (id) {
     case ITEM_APPLE:       return TILE_APPLE;
     case ITEM_STICK:       return TILE_STICK;
@@ -146,6 +149,13 @@ int item_drop_of(int block)
         return ITEM_COAL;
     case BLOCK_DIAMOND_ORE:
         return ITEM_DIAMOND;
+    case BLOCK_LAPIS_ORE: /* dye- group: several (dye_drop_count()) */
+        return ITEM_LAPIS_LAZULI;
+    case BLOCK_COCOA:
+    case BLOCK_COCOA_SOUTH:
+    case BLOCK_COCOA_WEST:
+    case BLOCK_COCOA_NORTH:
+        return ITEM_COCOA_BEANS;
     case BLOCK_LAVA:
     case BLOCK_LAVA_FLOW_1: /* fxi- */
     case BLOCK_LAVA_FLOW_2:

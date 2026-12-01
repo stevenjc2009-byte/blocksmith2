@@ -11,7 +11,10 @@
  * a new chunk holds turns this red: a speed-up must leave it green, and a
  * real change to the world must update these sums on purpose. The areas
  * take in the spawn (kept clear of caves), seas, rivers, mountains, trees
- * reaching across chunk sides, villages, and far-off negative chunks. */
+ * reaching across chunk sides, villages, and far-off negative chunks.
+ * dye- (12-01): sums redone for lapis ore veins, cocoa pods on jungle logs
+ * and lilies of the valley; with those three turned off the old sums all
+ * still matched, so nothing else in the world changed. */
 
 #define GOLD_W 4 /* chunks per area side */
 
@@ -45,11 +48,11 @@ static uint32_t gold_sum(const Gold *g)
 }
 
 static const Gold k_gold[] = {
-    { 2026u, -2, -2, 0xee2c08d7u },   { 2026u, 17, -9, 0x71136ee7u },
-    { 1u, -2, -2, 0xa4796133u },      { 1u, -40, 33, 0xc03d308au },
-    { 77u, 5, -3, 0xfda06a68u },      { 77u, 250, -300, 0x9129629cu },
-    { 12345u, -2, -2, 0xfa9a12f1u },  { 12345u, 60, 61, 0xd6d8d043u },
-    { 999u, -9, 14, 0xacf9b4e6u },    { 31337u, -1000, 700, 0xdff7ebe8u },
+    { 2026u, -2, -2, 0x7b792b33u },   { 2026u, 17, -9, 0xcc64b3a3u },
+    { 1u, -2, -2, 0xe90cc8a7u },      { 1u, -40, 33, 0x56b01bdeu },
+    { 77u, 5, -3, 0xc17da540u },      { 77u, 250, -300, 0x6759aadcu },
+    { 12345u, -2, -2, 0xa5dcdcf9u },  { 12345u, 60, 61, 0xe3f16dd3u },
+    { 999u, -9, 14, 0xd0279952u },    { 31337u, -1000, 700, 0xb23dba00u },
 };
 
 #ifndef FXP_GOLD_PRINT

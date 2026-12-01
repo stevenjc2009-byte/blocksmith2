@@ -231,6 +231,15 @@ enum {
     /* itm-: sugar cane (a plant, cane.h) and the cobweb (crossed quads, not solid). */
     BLOCK_SUGAR_CANE,
     BLOCK_COBWEB,
+    /* dye- group: lapis ore (ores.c), a cocoa pod facing +x, south (+z),
+     * west and north, as the ladders do, its jungle log one step the other
+     * way (block_ore.h), and lily of the valley, a flower (a plant). */
+    BLOCK_LAPIS_ORE,
+    BLOCK_COCOA,
+    BLOCK_COCOA_SOUTH,
+    BLOCK_COCOA_WEST,
+    BLOCK_COCOA_NORTH,
+    BLOCK_LILY_OF_THE_VALLEY,
     BLOCK_COUNT
 };
 
@@ -286,7 +295,8 @@ static inline bool block_is_plant(int block)
 {
     return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
            (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) ||
-           (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING) || block == BLOCK_SUGAR_CANE;
+           (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING) || block == BLOCK_SUGAR_CANE ||
+           block == BLOCK_LILY_OF_THE_VALLEY; /* dye- */
 }
 
 /* Row 6-03: wheat, at any stage of its growth. */
@@ -370,27 +380,7 @@ int block_turned(int block, float yaw);
  * anything else itself. */
 int block_unturned(int block);
 
-/* cav- group: an ore, coal up to diamond. */
-static inline bool block_is_ore(int block)
-{
-    return block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE;
-}
-
-/* fxi-: lava of any kind: still (BLOCK_LAVA), flowing or falling. */
-static inline bool block_is_lava(int block)
-{
-    return block == BLOCK_LAVA || (block >= BLOCK_LAVA_FLOW_1 && block <= BLOCK_LAVA_FALL);
-}
-
-/* Does the block give off light of its own (light.h): a torch, lava (cav-
- * group), a jack o'lantern or a lantern (blk- group)? All shine at
- * LIGHT_TORCH, the brightest the light grid holds. blk_find_light() finds
- * them in a run of blocks. */
-static inline bool block_emits_light(int block)
-{
-    return block == BLOCK_TORCH || block == BLOCK_LAVA || block == BLOCK_JACK_O_LANTERN ||
-           block == BLOCK_LANTERN;
-}
+#include "block_ore.h" /* the ores, lava, the lights and cocoa (dye-), kept apart for block.h's length */
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
  * (row 4-04)? Everything that treats water as water asks this, never

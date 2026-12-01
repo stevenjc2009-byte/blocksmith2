@@ -21,6 +21,7 @@ int silk_drop_of(int block)
     case BLOCK_ACACIA_LEAVES:
     case BLOCK_COAL_ORE:
     case BLOCK_DIAMOND_ORE:
+    case BLOCK_LAPIS_ORE: /* dye- */
         return block;
     case BLOCK_SNOWY_GRASS: /* fix2-: snowy is only a state in Minecraft: Silk Touch gives plain grass */
         return BLOCK_GRASS;

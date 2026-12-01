@@ -346,6 +346,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_blk_texel(tile, x, y);
         if (tile >= TILE_ITM_FIRST && tile < TILE_ITM_END) /* itm- group */
             return blocktex_itm_texel(tile, x, y);
+        if (tile >= TILE_DYE_FIRST && tile < TILE_DYE_END) /* dye- group */
+            return blocktex_dye_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

@@ -109,7 +109,19 @@ enum {
     ITEM_IRON_ENCH,
     ITEM_IRON_SILK = ITEM_IRON_ENCH + 3 * 3,
     ITEM_IRON_ENCH_END,
-    ITEM_END = ITEM_IRON_ENCH_END
+    /* dye- group (dye.h): an ink sac (a squid drops it), cocoa beans (a
+     * cocoa pod drops them; they plant a pod on a jungle log) and lapis
+     * lazuli (lapis ore drops it), each crafting into a dye; then the 16
+     * dyes, in the wool's order (BLOCK_WOOL_WHITE on), so a dye's wool is
+     * BLOCK_WOOL_WHITE + (dye - ITEM_DYE_WHITE). After every other item,
+     * so that no saved id moves. */
+    ITEM_INK_SAC = ITEM_IRON_ENCH_END,
+    ITEM_COCOA_BEANS,
+    ITEM_LAPIS_LAZULI,
+    ITEM_DYE_WHITE,
+    ITEM_DYE_GREEN = ITEM_DYE_WHITE + (BLOCK_WOOL_GREEN - BLOCK_WOOL_WHITE), /* a cactus smelted (furnace.c) */
+    ITEM_DYE_END = ITEM_DYE_WHITE + 16,
+    ITEM_END = ITEM_DYE_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

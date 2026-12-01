@@ -1,7 +1,8 @@
 #ifndef TREES_INTERNAL_H
 #define TREES_INTERNAL_H
 
-/* Shared by source/trees.c, trees_shape.c and trees_plants.c. */
+/* Shared by source/trees.c, trees_shape.c and trees_plants.c (and trees_cane.c,
+ * trees_cocoa.c). */
 
 #include "terrain_grid.h"
 #include "trees.h"
@@ -31,5 +32,9 @@ void trees_plants(const StructCanvas *cv, const TreeCols *s);
 /* itm- group: sugar cane on the ground beside water, before the plants
  * (trees_cane.c, cane.h). */
 void trees_cane(const StructCanvas *cv, const TreeCols *s);
+
+/* dye- group: cocoa pods on the n trees t's jungle trees, after their
+ * logs and leaves, before the cane and the plants (trees_cocoa.c). */
+void trees_cocoa(const StructCanvas *cv, const Tree *t, int n);
 
 #endif

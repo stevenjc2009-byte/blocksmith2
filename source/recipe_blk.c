@@ -6,10 +6,9 @@
 #include "item.h"
 
 /* The blk- group's recipes (blk.h), after recipe.c's own, the upgrades
- * included, so no older index moves. Its colours of wool are white wool
- * and one or two flowers (this world has no dyes): Minecraft's dye colours
- * mixed the same way, with a cactus for green, charcoal for black and dirt
- * for brown. */
+ * included, so no older index moves. dye-: the dyes and the coloured wool
+ * (recipe_dye.c) come between its own and the itm- group's, so an index
+ * counted from either end stays put. */
 
 #define PL RECIPE_ANY_PLANKS
 #define ST ITEM_STICK
@@ -18,16 +17,6 @@
 #define WH ITEM_WHEAT
 #define IC BLOCK_ICE
 #define NU ITEM_IRON_NUGGET /* itm- */
-#define W BLOCK_WOOL_WHITE
-#define YE BLOCK_DANDELION
-#define RE BLOCK_POPPY
-#define LG BLOCK_OXEYE_DAISY
-#define LB BLOCK_BLUE_ORCHID
-#define GR BLOCK_CACTUS
-#define BK ITEM_CHARCOAL
-#define BR BLOCK_DIRT
-#define DYE1(a, out) { 2, 1, { W, a }, out, 1 }
-#define DYE2(a, b, out) { 3, 1, { a, W, b }, out, 2 }
 
 static const Recipe RECIPES_BLK[] = {
     /* Each log saws into four of its own planks (the oak log's is recipe.c's). */
@@ -48,23 +37,9 @@ static const Recipe RECIPES_BLK[] = {
     { 1, 1, { BLOCK_PUMPKIN }, BLOCK_CARVED_PUMPKIN, 1 },
     { 1, 2, { BLOCK_CARVED_PUMPKIN, BLOCK_TORCH }, BLOCK_JACK_O_LANTERN, 1 },
     { 3, 3, { NU, NU, NU, NU, BLOCK_TORCH, NU, NU, NU, NU }, BLOCK_LANTERN, 1 }, /* itm-: in nuggets */
-    /* Wool: white wool beside one flower (or a cactus, charcoal, dirt);
-     * between two for the mixed colours, two of it; magenta from three. */
-    DYE1(YE, BLOCK_WOOL_YELLOW),
-    DYE1(RE, BLOCK_WOOL_RED),
-    DYE1(LG, BLOCK_WOOL_LIGHT_GRAY),
-    DYE1(LB, BLOCK_WOOL_LIGHT_BLUE),
-    DYE1(GR, BLOCK_WOOL_GREEN),
-    DYE1(BK, BLOCK_WOOL_BLACK),
-    DYE1(BR, BLOCK_WOOL_BROWN),
-    DYE2(YE, RE, BLOCK_WOOL_ORANGE),
-    DYE2(RE, LG, BLOCK_WOOL_PINK),
-    DYE2(GR, LG, BLOCK_WOOL_LIME),
-    DYE2(BK, LG, BLOCK_WOOL_GRAY),
-    DYE2(LB, GR, BLOCK_WOOL_CYAN),
-    DYE2(RE, LB, BLOCK_WOOL_PURPLE),
-    DYE2(LB, BK, BLOCK_WOOL_BLUE),
-    { 2, 2, { W, RE, LB, LG }, BLOCK_WOOL_MAGENTA, 1 },
+};
+
+static const Recipe RECIPES_ITM[] = {
     /* itm- group, Minecraft's: three cane in a row, three paper; three
      * paper and a leather, a book (shapeless: recipe_shapeless()); an
      * iron ingot into nine nuggets and back. */
@@ -81,23 +56,22 @@ static const Recipe RECIPES_BLK[] = {
 #undef WH
 #undef IC
 #undef NU
-#undef W
-#undef YE
-#undef RE
-#undef LG
-#undef LB
-#undef GR
-#undef BK
-#undef BR
-#undef DYE1
-#undef DYE2
+
+#define OWN ((int)(sizeof RECIPES_BLK / sizeof RECIPES_BLK[0]))
+#define ITM ((int)(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0]))
+_Static_assert(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0] == RECIPE_DYE_AFTER, "dye-: recipe.h's count after the dyes");
 
 int recipe_blk_count(void)
 {
-    return (int)(sizeof RECIPES_BLK / sizeof RECIPES_BLK[0]);
+    return OWN + recipe_dye_count() + ITM;
 }
 
 const Recipe *recipe_blk_at(int i)
 {
-    return i >= 0 && i < recipe_blk_count() ? &RECIPES_BLK[i] : NULL;
+    if (i < 0 || i >= recipe_blk_count())
+        return NULL;
+    if (i < OWN)
+        return &RECIPES_BLK[i];
+    i -= OWN;
+    return i < recipe_dye_count() ? recipe_dye_at(i) : &RECIPES_ITM[i - recipe_dye_count()];
 }

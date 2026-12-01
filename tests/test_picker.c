@@ -21,7 +21,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
-#define TURNED 43 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3 */
+#define TURNED 46 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3 */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
@@ -73,9 +73,12 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 6), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 3 - PICKER_BUCKETS), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb) */
-    CHECK_EQ_INT(picker_block(picker_count() - 2 - PICKER_BUCKETS) == BLOCK_SUGAR_CANE &&
-                 picker_block(picker_count() - 1 - PICKER_BUCKETS) == BLOCK_COBWEB, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 6 - PICKER_BUCKETS), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb; dye-: then lapis ore, the pod, the lily) */
+    CHECK_EQ_INT(picker_block(picker_count() - 5 - PICKER_BUCKETS) == BLOCK_SUGAR_CANE &&
+                 picker_block(picker_count() - 4 - PICKER_BUCKETS) == BLOCK_COBWEB, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 3 - PICKER_BUCKETS) == BLOCK_LAPIS_ORE &&
+                 picker_block(picker_count() - 2 - PICKER_BUCKETS) == BLOCK_COCOA &&
+                 picker_block(picker_count() - 1 - PICKER_BUCKETS) == BLOCK_LILY_OF_THE_VALLEY, 1);
     /* Every block of the later groups, in id order after the sign: shp-'s
      * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
     for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)

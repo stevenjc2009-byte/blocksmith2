@@ -12,13 +12,15 @@ typedef struct {
     uint8_t veins; /* tries a chunk */
     uint8_t size;  /* blocks a vein walks */
     uint8_t max;   /* the highest the vein goes */
+    uint8_t peak;  /* dye-: its centre's height two numbers added, likeliest half way */
 } OreKind;
 
 static const OreKind k_ores[] = {
-    { BLOCK_COAL_ORE, 20, 16, ORE_COAL_MAX },
-    { BLOCK_IRON_ORE, 20, 8, ORE_IRON_MAX },
-    { BLOCK_GOLD_ORE, 2, 8, ORE_GOLD_MAX },
-    { BLOCK_DIAMOND_ORE, 1, 7, ORE_DIAMOND_MAX },
+    { BLOCK_COAL_ORE, 20, 16, ORE_COAL_MAX, 0 },
+    { BLOCK_IRON_ORE, 20, 8, ORE_IRON_MAX, 0 },
+    { BLOCK_GOLD_ORE, 2, 8, ORE_GOLD_MAX, 0 },
+    { BLOCK_DIAMOND_ORE, 1, 7, ORE_DIAMOND_MAX, 0 },
+    { BLOCK_LAPIS_ORE, 1, 7, ORE_LAPIS_MAX, 1 }, /* dye-: last, so the others are as they were */
 };
 
 #define ORE_KINDS ((int)(sizeof k_ores / sizeof k_ores[0]))
@@ -55,6 +57,10 @@ void ores_apply(Chunk *c, uint32_t seed, int cx, int cz)
             int x = ORE_EDGE + (int)(next(&r) % (CHUNK_SIZE - 2 * ORE_EDGE));
             int z = ORE_EDGE + (int)(next(&r) % (CHUNK_SIZE - 2 * ORE_EDGE));
             int y = ORE_MIN + 1 + (int)(next(&r) % (uint32_t)(o->max - ORE_MIN));
+
+            if (o->peak) /* dye-: ORE_MIN + 1 up to max, likeliest half way */
+                y = ORE_MIN + 1 + (int)(next(&r) % (uint32_t)((o->max - ORE_MIN) / 2 + 1)) +
+                    (int)(next(&r) % (uint32_t)((o->max - ORE_MIN + 1) / 2));
 
             for (s = 0; s < o->size; s++) {
                 uint32_t step = next(&r);

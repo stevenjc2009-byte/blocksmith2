@@ -180,6 +180,15 @@ int block_face_tile(int block, int face)
         return TILE_SUGAR_CANE;
     case BLOCK_COBWEB:
         return TILE_COBWEB;
+    case BLOCK_LAPIS_ORE: /* dye- group: every face */
+        return TILE_LAPIS_ORE;
+    case BLOCK_LILY_OF_THE_VALLEY: /* crossed quads */
+        return TILE_LILY_OF_THE_VALLEY;
+    case BLOCK_COCOA: /* the pod's box shows its part of the tile (mesh_cocoa()) */
+    case BLOCK_COCOA_SOUTH:
+    case BLOCK_COCOA_WEST:
+    case BLOCK_COCOA_NORTH:
+        return TILE_COCOA;
     default:
         if (blk_is(block)) /* the blk- group: its table (blk.c) */
             return blk_face_tile(block, face);
@@ -250,6 +259,8 @@ int block_unturned(int block)
         return BLOCK_RAIL; /* row 6-06: every shape is the one rail */
     if (block_is_sign(block))
         return BLOCK_SIGN; /* row 7-10 */
+    if (block_is_cocoa(block))
+        return BLOCK_COCOA; /* dye- */
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 
@@ -266,6 +277,18 @@ int block_ladder_facing(int face)
 int block_ladder_face(int block)
 {
     return block_is_ladder(block) ? k_front[block - BLOCK_LADDER] : -1;
+}
+
+int block_cocoa_facing(int face)
+{
+    int b = block_ladder_facing(face);
+
+    return b == BLOCK_AIR ? BLOCK_AIR : BLOCK_COCOA + (b - BLOCK_LADDER); /* dye- */
+}
+
+int block_cocoa_face(int block)
+{
+    return block_is_cocoa(block) ? k_front[block - BLOCK_COCOA] : -1;
 }
 
 int block_sign_face(int block)

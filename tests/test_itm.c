@@ -33,7 +33,7 @@ static void check_ids(void)
 {
     CHECK_EQ_INT(BLOCK_SUGAR_CANE, BLOCK_LAVA_FALL + 1); /* at the end: no saved id moves */
     CHECK_EQ_INT(BLOCK_COBWEB, BLOCK_SUGAR_CANE + 1);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_COBWEB + 1);
+    CHECK_EQ_INT(BLOCK_LAPIS_ORE, BLOCK_COBWEB + 1); /* dye-: its blocks after, test_dye.c */
     CHECK_EQ_INT(ITEM_LEATHER, ITEM_SILK_END); /* after Silk Touch's tools: no saved id moves */
     CHECK_EQ_INT(ITEM_WOOD_SWORD, ITEM_IRON_NUGGET + 1); /* swd-: the swords after it, test_swd.c */
     /* The tiles: row 13's free columns, clear of the sun's block (206, 207, 222, 223). */
@@ -297,9 +297,11 @@ static void check_recipes(void)
     grid(g, BLOCK_AIR, -1, 0);
     g[1] = g[4] = ITEM_WHEAT;
     CHECK_EQ_INT(makes(g, &n), BLOCK_AIR);
-    /* The new recipes at the blk- group's end: 31 then, 35 now. */
-    CHECK_EQ_INT(recipe_blk_count(), 35);
-    CHECK_EQ_INT(recipe_blk_at(34) != NULL && recipe_blk_at(34)->out == ITEM_IRON_INGOT, 1);
+    /* The new recipes at the blk- group's end: 31 then, 35 now (dye-: 53,
+     * with 15 wool recipes out and the dyes' 33 in before these four). */
+    CHECK_EQ_INT(recipe_blk_count(), 53);
+    CHECK_EQ_INT(recipe_blk_at(recipe_blk_count() - 1) != NULL &&
+                 recipe_blk_at(recipe_blk_count() - 1)->out == ITEM_IRON_INGOT, 1);
 }
 
 void test_itm(void)

@@ -49,7 +49,7 @@ int sfx_material(int block)
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||
         block_is_door(block) || block_is_ladder(block) || block_is_bed(block) ||
         block_is_sign(block) || /* row 7-10 */
-        block == BLOCK_BARREL) /* sto- */
+        block == BLOCK_BARREL || block_is_cocoa(block)) /* sto-; dye-: a cocoa pod */
         return SFX_WOOD;
     if (block == BLOCK_STONE || block == BLOCK_COBBLESTONE || block == BLOCK_MOSSY_COBBLESTONE ||
         block == BLOCK_SANDSTONE || block == BLOCK_GLASS || block == BLOCK_ICE ||

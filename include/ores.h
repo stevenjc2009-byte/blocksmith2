@@ -10,7 +10,9 @@
  * is the same as if it came first) and before the caves. Heights and vein
  * sizes follow Minecraft before 1.18: coal is common at any height, iron
  * under ORE_IRON_MAX, gold rarer under ORE_GOLD_MAX, diamond rarest under
- * ORE_DIAMOND_MAX. A vein is a short random walk from a centre picked from
+ * ORE_DIAMOND_MAX; lapis (dye- group) one small vein a chunk under
+ * ORE_LAPIS_MAX, most often half way down (two numbers added, as
+ * Minecraft's). A vein is a short random walk from a centre picked from
  * the seed and the chunk alone, and it stays inside its chunk, so chunks
  * made in any order agree. Only stone becomes ore, never at or under
  * ORE_MIN, nor within CAVE_SPAWN_CLEAR (caves.h) of the spawn column. Pure
@@ -21,6 +23,7 @@
 #define ORE_IRON_MAX 63
 #define ORE_GOLD_MAX 31
 #define ORE_DIAMOND_MAX 15
+#define ORE_LAPIS_MAX 31 /* dye- */
 
 /* Put chunk (cx, cz)'s ore veins in its stone. */
 void ores_apply(Chunk *c, uint32_t seed, int cx, int cz);

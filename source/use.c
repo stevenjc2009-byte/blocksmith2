@@ -3,6 +3,7 @@
 #include "achieve.h"
 #include "blk.h"
 #include "block.h"
+#include "dye.h"
 #include "enchant.h"
 #include "farm.h"
 #include "item.h"
@@ -49,7 +50,7 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
     if (tool_sword_web(block, tool)) /* swd-: a cobweb's string */
         drop = ITEM_STRING;
     if (tool_harvests(block, tool))
-        made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, n);
+        made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
     if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     if (!silk && sapling_drops(seed, x, y, z, block)) /* blk- */
@@ -63,7 +64,8 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool)
 {
-    return broke(d, r, seed, x, y, z, block, item_drop_of(block), 1, above, tool);
+    return broke(d, r, seed, x, y, z, block, item_drop_of(block), dye_drop_count(seed, x, y, z, block), /* dye- */
+                 above, tool);
 }
 
 int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
@@ -92,9 +94,12 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
 
     if (r->mode != GAMEMODE_SURVIVAL)
         return 0;
-    for (f = 0; f < FACE_COUNT; f++)
+    for (f = 0; f < FACE_COUNT; f++) {
         if (hung & (1 << f))
             made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_LADDER, 1);
+        if (hung & (1 << (f + WORLD_HUNG_COCOA))) /* dye-: a cocoa pod's beans */
+            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), ITEM_COCOA_BEANS, DYE_COCOA_BEANS);
+    }
     return made;
 }
 

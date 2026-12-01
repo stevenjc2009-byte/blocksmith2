@@ -200,8 +200,12 @@ int world_hung(const World *w, int x, int y, int z)
     for (i = 0; i < 4; i++) {
         int f = k_sides[i];
 
-        if (block_ladder_face(world_get(w, x + block_face_dx(f), y, z + block_face_dz(f))) == f)
+        int b = world_get(w, x + block_face_dx(f), y, z + block_face_dz(f));
+
+        if (block_ladder_face(b) == f)
             hung |= 1 << f;
+        if (block_cocoa_face(b) == f) /* dye- */
+            hung |= 1 << (f + WORLD_HUNG_COCOA);
     }
     return hung;
 }
@@ -213,8 +217,8 @@ bool world_break(World *w, int x, int y, int z)
     if (y <= 0 || b == BLOCK_AIR || block_is_water(b))
         return false;
     world_set(w, x, y, z, BLOCK_AIR);
-    for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall */
-        if (hung & (1 << f))
+    for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall (dye-: and its cocoa pods) */
+        if (hung & ((1 | 1 << WORLD_HUNG_COCOA) << f))
             world_set(w, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_AIR);
     if (block_is_door(b)) { /* row 5-10: a door's other half goes with it */
         int oy = block_door_upper(b) ? y - 1 : y + 1;

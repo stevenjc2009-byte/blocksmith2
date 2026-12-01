@@ -19,9 +19,11 @@ int plant_for(int biome, int ground, unsigned roll)
         return roll < 26 ? BLOCK_SHORT_GRASS : roll < 29 ? BLOCK_DANDELION : roll < 31 ? BLOCK_POPPY
              : roll < 33 ? BLOCK_OXEYE_DAISY : BLOCK_AIR;
     case BIOME_FOREST:
-        return roll < 18 ? BLOCK_SHORT_GRASS : roll < 20 ? BLOCK_DANDELION : roll < 22 ? BLOCK_POPPY : BLOCK_AIR;
+        return roll < 18 ? BLOCK_SHORT_GRASS : roll < 20 ? BLOCK_DANDELION : roll < 22 ? BLOCK_POPPY
+             : roll < 24 ? BLOCK_LILY_OF_THE_VALLEY : BLOCK_AIR; /* dye- */
     case BIOME_BIRCH_FOREST:
-        return roll < 16 ? BLOCK_SHORT_GRASS : roll < 18 ? BLOCK_OXEYE_DAISY : roll < 19 ? BLOCK_DANDELION : BLOCK_AIR;
+        return roll < 16 ? BLOCK_SHORT_GRASS : roll < 18 ? BLOCK_OXEYE_DAISY : roll < 19 ? BLOCK_DANDELION
+             : roll < 21 ? BLOCK_LILY_OF_THE_VALLEY : BLOCK_AIR; /* dye- */
     case BIOME_DARK_FOREST:
         return roll < 10 ? BLOCK_SHORT_GRASS : roll < 16 ? BLOCK_FERN : roll < 17 ? BLOCK_POPPY : BLOCK_AIR;
     case BIOME_TAIGA:

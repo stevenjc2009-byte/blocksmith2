@@ -72,6 +72,10 @@ static void test_ids(void)
                                     : id == ITEM_PAPER ? TILE_PAPER
                                     : id == ITEM_BOOK ? TILE_BOOK
                                     : id == ITEM_IRON_NUGGET ? TILE_IRON_NUGGET
+                                    : id == ITEM_INK_SAC ? TILE_INK_SAC /* dye- group */
+                                    : id == ITEM_COCOA_BEANS ? TILE_COCOA
+                                    : id == ITEM_LAPIS_LAZULI ? TILE_LAPIS
+                                    : id >= ITEM_DYE_WHITE && id < ITEM_DYE_END ? TILE_DYE /* one, tinted */
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

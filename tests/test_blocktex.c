@@ -217,6 +217,7 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */
             !(tile_of(i) >= TILE_EMPTY_BUCKET && tile_of(i) <= TILE_LAVA_BUCKET) && /* bkt- group: the buckets */
             !(tile_of(i) >= TILE_ITM_FIRST && tile_of(i) < TILE_ITM_END) && /* itm- group: cane, web and the items */
+            !(tile_of(i) >= TILE_DYE_FIRST && tile_of(i) <= TILE_LILY_OF_THE_VALLEY) && /* dye- group: all but the ore */
             (s_atlas[i] & 0xFF) != 0xFF)
             bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) and cooked (6-01e), beef (6-01f), wheat and the farm items (6-03) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);
@@ -244,12 +245,16 @@ void test_blocktex(void)
 
     /* An unused tile is the magenta and black check. bkt- group: the
      * buckets took 203..205, so TILE_COUNT is the sky's 206; itm- took
-     * 208..213 and swd-'s swords 214 and 215, so 216 is the first tile
-     * left unused. */
+     * 208..213 and swd-'s swords 214 and 215, so 216 was the first tile
+     * left unused. dye- took 216..221, up to the sun's lower half (222):
+     * the atlas is full, no tile shows the check now. */
     CHECK_EQ_INT(TILE_COUNT, 206);
     CHECK_EQ_INT(TILE_ITM_END, 216);
-    CHECK_EQ_INT((int)texel(216, 0, 0), (int)0xFF00FFFFu);
-    CHECK_EQ_INT((int)texel(216, 8, 0), (int)0x000000FFu);
+    CHECK_EQ_INT(TILE_DYE_FIRST, 216);
+    CHECK_EQ_INT(TILE_DYE_END, 222);
+    CHECK_EQ_INT((int)texel(216, 0, 0) != (int)0xFF00FFFFu, 1);
+    for (t = TILE_DYE_FIRST; t < TILE_DYE_END; t++)
+        CHECK_EQ_INT(colours_in(t) >= 8, 1);
 
     /* Tile 0 is the top-left of the picture: u 0..0.0625, v 0.9375..1
      * (row 5-09: 16 tiles a row). */

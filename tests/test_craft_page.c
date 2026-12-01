@@ -91,14 +91,13 @@ static void page_list(void)
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
      * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
-    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 + 7 + 1 + 1); /* swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal make black wool too; bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
+    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 + 7 + 1); /* swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal made black wool too (dye-: no longer: black wool is an ink sac's dye's); bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 2]->out, BLOCK_DOOR); /* sto-: the barrel's before it; swd-: and the two swords' */
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 3]->out, BLOCK_BED);
-    CHECK_EQ_INT(list[n - 10]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
-    CHECK_EQ_INT(list[n - 3]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
-    CHECK_EQ_INT(list[n - 2]->out, BLOCK_BOOKSHELF); /* blk-: its own last */
-    CHECK_EQ_INT(list[n - 1]->out, BLOCK_WOOL_BLACK); /* bed fix: then black wool */
+    CHECK_EQ_INT(list[n - 9]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
+    CHECK_EQ_INT(list[n - 2]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
+    CHECK_EQ_INT(list[n - 1]->out, BLOCK_BOOKSHELF); /* blk-: its own last (dye-: no black wool after it) */
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -262,12 +261,11 @@ static void page_draw(void)
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_FURNACE, 1), 1); /* sto-: the barrel's before it; no rod or enchanting table */
     CHECK_EQ_INT(slot_is(10, ITEM_WOOD_SWORD, TOOL_WOOD_USES), 1); /* swd-: the swords after the table */
     CHECK_EQ_INT(slot_is(11, ITEM_STONE_SWORD, TOOL_STONE_USES), 1);
-    c.page = 2; /* blk-: the bookshelf and black wool on a third page */
+    c.page = 2; /* blk-: the bookshelf on a third page (dye-: black wool no longer after it) */
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("BACK"), 1);
     CHECK_EQ_INT(slot_is(2, BLOCK_BOOKSHELF, 1), 1); /* swd-: two shaped blocks before them */
-    CHECK_EQ_INT(slot_is(3, BLOCK_WOOL_BLACK, 1), 1);
-    CHECK_EQ_INT(slot_is(4, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(3, BLOCK_AIR, 0), 1);
     c.page = 1;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("MORE"), 1);

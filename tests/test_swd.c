@@ -53,7 +53,7 @@ static void ids(void)
     CHECK_EQ_INT(ITEM_IRON_ENCH, 554);
     CHECK_EQ_INT(ITEM_IRON_SILK, 563);
     CHECK_EQ_INT(ITEM_IRON_ENCH_END, 564);
-    CHECK_EQ_INT(ITEM_END, ITEM_IRON_ENCH_END);
+    CHECK_EQ_INT(ITEM_END >= ITEM_IRON_ENCH_END, 1); /* dye-: the dyes after it (test_dye.c) */
     CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1); /* 16 bits in world.dat */
     CHECK_EQ_INT(item_is(ITEM_WOOD_SWORD) && item_slot_ok(ITEM_STONE_SWORD), 1);
     CHECK_EQ_INT(item_is(ITEM_IRON_SILK) && item_slot_ok(ITEM_IRON_ENCH_END - 1), 1);

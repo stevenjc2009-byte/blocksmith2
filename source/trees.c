@@ -236,6 +236,7 @@ static void apply(const StructCanvas *cv, const TreeCols *s)
     for (w.pass = 0; w.pass < 3; w.pass++)
         for (i = 0; i < n; i++)
             tree_shape(&t[i], w.pass, write_block, &w);
+    trees_cocoa(cv, t, n); /* dye-: on the jungle trunks, before the cane and plants */
     free(t);
     trees_cane(cv, s); /* itm-: before the plants, which keep off it */
     trees_plants(cv, s);

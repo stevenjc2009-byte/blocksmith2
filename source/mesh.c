@@ -358,6 +358,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);
     if (block_is_door(block)) /* row 5-10 */
         return mesh_door(out, x, y, z, block, true, 0.0f);
+    if (block_is_cocoa(block)) /* dye- */
+        return mesh_cocoa(out, x, y, z, block, true, 0.0f);
     if (block_is_bed(block))
         return mesh_bed(out, x, y, z, block, 0.0f);
     if (block_is_rail(block)) /* row 6-06 */

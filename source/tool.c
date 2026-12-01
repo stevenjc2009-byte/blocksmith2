@@ -162,6 +162,7 @@ int tool_wants(int block)
     case BLOCK_IRON_ORE:
     case BLOCK_GOLD_ORE:
     case BLOCK_DIAMOND_ORE:
+    case BLOCK_LAPIS_ORE: /* dye- group */
         return TOOL_PICKAXE;
     case BLOCK_PLANKS:
     case BLOCK_LOG:
@@ -184,6 +185,10 @@ int tool_wants(int block)
     case BLOCK_SIGN_WEST:
     case BLOCK_SIGN_NORTH:
     case BLOCK_BARREL: /* sto- */
+    case BLOCK_COCOA: /* dye- group: quicker with an axe, by hand too */
+    case BLOCK_COCOA_SOUTH:
+    case BLOCK_COCOA_WEST:
+    case BLOCK_COCOA_NORTH:
         return TOOL_AXE;
     case BLOCK_DIRT:
     case BLOCK_GRASS:
@@ -218,7 +223,7 @@ int tool_tier_needed(int block)
 {
     if (block == BLOCK_GOLD_ORE || block == BLOCK_DIAMOND_ORE)
         return 3;
-    if (block == BLOCK_IRON_ORE)
+    if (block == BLOCK_IRON_ORE || block == BLOCK_LAPIS_ORE) /* dye-: lapis, stone or better */
         return 2;
     return tool_needed(block) ? 1 : 0;
 }

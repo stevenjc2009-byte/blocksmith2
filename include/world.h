@@ -140,7 +140,10 @@ void world_set(World *w, int x, int y, int z, int block);
 
 /* The ladders hung on the sides of the block at (x, y, z) (row 5-10): a
  * bit 1 << f for each side face f with a ladder on it, in the cell over f
- * and facing f (block_ladder_face()). 0 for none. */
+ * and facing f (block_ladder_face()). dye-: and a bit 1 << (f +
+ * WORLD_HUNG_COCOA) for each with a cocoa pod on it facing f
+ * (block_cocoa_face()). 0 for none. */
+#define WORLD_HUNG_COCOA 8
 int world_hung(const World *w, int x, int y, int z);
 
 /* Break the block at (x, y, z): it turns to air, and so does a torch

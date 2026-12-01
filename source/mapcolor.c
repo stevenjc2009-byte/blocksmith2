@@ -60,6 +60,7 @@ void map_block_rgb(int block, int rgb[3])
     case BLOCK_POPPY:
     case BLOCK_OXEYE_DAISY:
     case BLOCK_BLUE_ORCHID:
+    case BLOCK_LILY_OF_THE_VALLEY: /* dye- */
         set(rgb, 95, 160, 55);
         break;
     case BLOCK_DIRT:
@@ -170,6 +171,15 @@ void map_block_rgb(int block, int rgb[3])
         break;
     case BLOCK_DIAMOND_ORE:
         set(rgb, 110, 150, 150);
+        break;
+    case BLOCK_LAPIS_ORE: /* dye- group */
+        set(rgb, 100, 110, 160);
+        break;
+    case BLOCK_COCOA:
+    case BLOCK_COCOA_SOUTH:
+    case BLOCK_COCOA_WEST:
+    case BLOCK_COCOA_NORTH:
+        set(rgb, 160, 95, 40);
         break;
     case BLOCK_LAVA:
     case BLOCK_LAVA_FLOW_1: /* fxi- */

@@ -310,7 +310,19 @@ enum {
     TILE_IRON_NUGGET,
     TILE_WOOD_SWORD, /* swd- group: drawn with the other tools (blocktex_items.c) */
     TILE_STONE_SWORD,
-    TILE_ITM_END
+    TILE_ITM_END,
+    /* dye- group (blocktex_dye.c): the last free tiles of row 13, before
+     * the sun's lower half. One grey dye, tinted per dye (dye_rgb()), the
+     * ink sac, the cocoa pod (the pod block's box and the beans' icon),
+     * lapis lazuli, lily of the valley and lapis ore, the one solid one. */
+    TILE_DYE_FIRST = TILE_ITM_END,
+    TILE_DYE = TILE_DYE_FIRST,
+    TILE_INK_SAC,
+    TILE_COCOA,
+    TILE_LAPIS,
+    TILE_LILY_OF_THE_VALLEY,
+    TILE_LAPIS_ORE,
+    TILE_DYE_END
 };
 
 /* How solid the water tiles are (0xFF would hide what is behind it). Every

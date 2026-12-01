@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "dye.h"
 #include "enchant.h"
 #include "font.h"
 #include "framebuffer.h"
@@ -133,6 +134,7 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
                : block_is_door(block) ? block_door_icon(block) /* row 5-10: the whole door */
                : block_is_bed(block)  ? TILE_BED_ICON  /* and the whole bed */
                                       : block_face_tile(block, FACE_POS_X);
+    uint32_t tint = dye_rgb(block); /* dye-: the grey dye in its own colour; 0xFFFFFF else */
     int u, v;
 
     for (v = 0; v < HOTBAR_ICON; v++)
@@ -147,8 +149,9 @@ static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, co
                 if ((c & 0xFF) < 0x80) /* a plant's see-through part (row 5-03) */
                     fb_put_bgr8(buf, w, h, x0 + u, y0 + v, EMPTY_GREY, EMPTY_GREY, EMPTY_GREY);
                 else
-                    fb_put_bgr8(buf, w, h, x0 + u, y0 + v, (unsigned char)(c >> 24),
-                                (unsigned char)(c >> 16), (unsigned char)(c >> 8));
+                    fb_put_bgr8(buf, w, h, x0 + u, y0 + v, (unsigned char)((c >> 24) * (tint >> 16) / 255),
+                                (unsigned char)(((c >> 16) & 0xFF) * ((tint >> 8) & 0xFF) / 255),
+                                (unsigned char)(((c >> 8) & 0xFF) * (tint & 0xFF) / 255));
             }
         }
 }

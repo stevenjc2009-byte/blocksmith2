@@ -215,5 +215,6 @@ const Recipe *recipe_match(const int grid[CRAFT_CELLS])
 
 int recipe_shapeless(const Recipe *r)
 {
-    return r != NULL && r->out == ITEM_BOOK && r->w == 2 && r->h == 2; /* itm-: Minecraft's book */
+    return r != NULL && ((r->out == ITEM_BOOK && r->w == 2 && r->h == 2) || /* itm-: Minecraft's book */
+                         recipe_dye_shapeless(r)); /* dye-: the mixes and the wool */
 }

@@ -283,6 +283,9 @@ void test_itm(void);          /* itm- group: wool, leather, the new blocks, item
 void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */
 void test_itm_gen(void);      /* itm- group: generated sugar cane and cobwebs */
 void test_gen_job(void);      /* hitch- group: a new chunk's plans a piece at a time, the same as at once */
+void test_dye(void);          /* dye- group: dye ids, sources, mixes, wool, the new blocks' looks */
+void test_dye_use(void);      /* dye- group: lapis, cocoa and lily drops, planting, saving */
+void test_dye_gen(void);      /* dye- group: lapis depth, cocoa on jungle logs, lily biomes */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

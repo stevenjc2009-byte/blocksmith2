@@ -91,7 +91,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
 			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/mesh_job.c source/stream_work.c source/gen_job.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
-			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c
+			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
+			source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 # Row 7-14: the game's version, for the update check (update_ver.h).

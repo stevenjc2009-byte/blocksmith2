@@ -275,7 +275,7 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                     n += MESH_LADDER_FACES;
                     continue;
                 }
-                if (block_is_door(b)) { /* row 5-10 */
+                if (block_is_door(b) || block_is_cocoa(b)) { /* row 5-10; dye-: a pod, as many */
                     n += MESH_DOOR_FACES;
                     continue;
                 }
@@ -346,11 +346,12 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                                      cell_t(x, y, z, lit, shaded));
                     continue;
                 }
-                if (block_is_door(b)) { /* a thin box on one side (row 5-10) */
+                if (block_is_door(b) || block_is_cocoa(b)) { /* a thin box on one side (row 5-10); dye-: a pod */
                     if (n + MESH_DOOR_VERTS > max_verts)
                         return -1;
-                    n += mesh_door(out + n, ox + (float)x, (float)y, oz + (float)z, b, false,
-                                   cell_t(x, y, z, lit, shaded));
+                    n += (block_is_cocoa(b) ? mesh_cocoa : mesh_door)(out + n, ox + (float)x, (float)y,
+                                                                      oz + (float)z, b, false,
+                                                                      cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (block_is_bed(b)) { /* a low box over the cell (row 5-10) */

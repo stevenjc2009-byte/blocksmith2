@@ -6,6 +6,7 @@
 #include "blk.h"
 #include "block.h"
 #include "cane.h"
+#include "item.h"
 #include "sapling.h"
 #include "shape.h"
 #include "shape_face.h"
@@ -77,9 +78,14 @@ static bool soil_ok(int b, int ground)
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
-    bool ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
-    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b) || /* rails: row 6-06 */
-                  b == BLOCK_LANTERN; /* blk- */
+    bool ladder, door, bed, cocoa, stands;
+
+    if (b == ITEM_COCOA_BEANS) /* dye-: beans planted are a pod */
+        b = BLOCK_COCOA;
+    ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
+    cocoa = block_is_cocoa(b);
+    stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b) || /* rails: row 6-06 */
+             b == BLOCK_LANTERN || cocoa; /* blk-; dye- */
 
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in
@@ -95,6 +101,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
      * of it; never on a top or a bottom. */
     if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)
         return false;
+    if (cocoa && (b = block_cocoa_facing(hit->face)) == BLOCK_AIR) /* dye-: as a ladder, on a side */
+        return false;
     if (door) /* row 5-10: put down shut, its lower half, facing as turned */
         b = block_door_first(b) + ((b - block_door_first(b)) & 3); /* shp-: any door kind */
     if (bed) /* row 5-10: put down as its foot, facing as turned */
@@ -109,10 +117,11 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false;
     /* A torch stands on a solid block and does not get in the way, so it
      * may go where the player is (row 3-03); a plant too (row 5-03). */
-    if (ladder) { /* its wall, one step back from the way it faces, is solid (row 5-10) */
-        int f = block_ladder_face(b);
+    if (ladder || cocoa) { /* its wall, one step back from the way it faces, is solid (row 5-10) */
+        int f = ladder ? block_ladder_face(b) : block_cocoa_face(b);
+        int wall = world_get(w, *x - block_face_dx(f), *y, *z - block_face_dz(f));
 
-        if (!block_solid(world_get(w, *x - block_face_dx(f), *y, *z - block_face_dz(f))))
+        if (cocoa ? wall != BLOCK_JUNGLE_LOG : !block_solid(wall)) /* dye-: a pod, on a jungle log only */
             return false;
     } else if (door) { /* row 5-10: two cells high, on solid ground, both clear of the player */
         int up = *y + 1 < WORLD_HEIGHT ? world_get(w, *x, *y + 1, *z) : BLOCK_STONE;

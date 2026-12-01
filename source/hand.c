@@ -84,12 +84,13 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
         broke->above = above;
         broke->above_n = above_n;
     }
-    for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell */
+    for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell (dye-: and cocoa pods) */
         int lx = hit.x + block_face_dx(f), lz = hit.z + block_face_dz(f);
+        bool pod = (hung >> WORLD_HUNG_COCOA >> f) & 1;
 
-        if ((hung & (1 << f)) && world_get(w, lx, hit.y, lz) == BLOCK_AIR) {
-            particles_burst(&s_bits, lx, hit.y, lz, block_ladder_facing(f), t);
-            broke->hung |= 1 << f;
+        if ((hung & ((1 | 1 << WORLD_HUNG_COCOA) << f)) && world_get(w, lx, hit.y, lz) == BLOCK_AIR) {
+            particles_burst(&s_bits, lx, hit.y, lz, pod ? block_cocoa_facing(f) : block_ladder_facing(f), t);
+            broke->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA) << f);
         }
     }
     s_lit_age = HAND_LIGHT_REFRESH;

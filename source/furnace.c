@@ -72,6 +72,8 @@ int furnace_result(int id)
         return ITEM_IRON_INGOT; /* cav- group */
     if (id == BLOCK_GOLD_ORE)
         return ITEM_GOLD_INGOT;
+    if (id == BLOCK_CACTUS)
+        return ITEM_DYE_GREEN; /* dye- */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

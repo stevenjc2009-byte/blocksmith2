@@ -10,6 +10,7 @@
 #include "terrain.h"
 #include "test.h"
 #include "trees.h"
+#include "trees_internal.h"
 #include "village.h"
 #include "worldgen.h"
 
@@ -129,6 +130,7 @@ static void check_window(uint32_t seed, int cx0, int cz0)
     for (w.pass = 0; w.pass < 3; w.pass++)
         for (i = 0; i < n; i++)
             tree_shape(&t[i], w.pass, ref_put, &w);
+    trees_cocoa(&ref.cv, t, n); /* dye-: the pods, as trees.c does (test_dye_gen.c checks them) */
     s_trees += n;
     for (i = 0; i < n; i++) { /* a trunk near a chunk's edge: its canopy crosses it */
         int lx = ((t[i].x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE, lz = ((t[i].z % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
