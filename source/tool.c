@@ -1,6 +1,7 @@
 #include "tool.h"
 
 #include "block.h"
+#include "enchant.h"
 #include "item.h"
 #include "shape.h"
 
@@ -20,11 +21,32 @@ static bool plain(int id)
 
 bool tool_is(int id)
 {
-    return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES);
+    return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES) ||
+           id == ITEM_FISHING_ROD || ench_kind(id) != ENCH_NONE; /* sto- */
+}
+
+int tool_variant(int id)
+{
+    int k;
+
+    if (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES)
+        return ITEM_TOOL_BASES + (id - ITEM_TOOL_UP1);
+    for (k = 0; k < ITEM_TOOL_BASES; k++)
+        if (BASES[k] == id)
+            return k;
+    return -1;
+}
+
+int tool_from_variant(int v)
+{
+    if (v < 0 || v >= 3 * ITEM_TOOL_BASES)
+        return BLOCK_AIR;
+    return v < ITEM_TOOL_BASES ? BASES[v] : ITEM_TOOL_UP1 + (v - ITEM_TOOL_BASES);
 }
 
 int tool_level(int id)
 {
+    id = ench_strip(id); /* sto-: as the tool it was made from */
     if (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2)
         return 1;
     return id >= ITEM_TOOL_UP2 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES ? 2 : 0;
@@ -32,6 +54,7 @@ int tool_level(int id)
 
 int tool_base(int id)
 {
+    id = ench_strip(id);
     if (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES)
         return BASES[(id - ITEM_TOOL_UP1) % ITEM_TOOL_BASES];
     return id;
@@ -39,16 +62,11 @@ int tool_base(int id)
 
 int tool_upgrade(int id)
 {
-    int k;
+    int v = tool_variant(id); /* sto-: -1 for a rod or an enchanted tool */
 
-    if (!tool_is(id) || tool_level(id) >= TOOL_LEVEL_MAX)
+    if (v < 0 || tool_level(id) >= TOOL_LEVEL_MAX)
         return BLOCK_AIR;
-    if (tool_level(id) == 1)
-        return id + ITEM_TOOL_BASES;
-    for (k = 0; k < ITEM_TOOL_BASES; k++)
-        if (BASES[k] == id)
-            break;
-    return ITEM_TOOL_UP1 + k;
+    return tool_from_variant(v + ITEM_TOOL_BASES);
 }
 
 int tool_kind(int id)
@@ -87,16 +105,18 @@ int tool_speed(int id)
 {
     int base;
 
-    if (!tool_is(id))
+    if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod digs as a hand */
         return 1;
     base = stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
-    return base * (2 + tool_level(id)) / 2;
+    return base * (2 + tool_level(id)) / 2 + ench_speed(id); /* sto-: Efficiency */
 }
 
 int tool_uses(int id)
 {
     if (!tool_is(id))
         return 0;
+    if (id == ITEM_FISHING_ROD) /* sto- */
+        return TOOL_ROD_USES;
     return TOOL_UP_USES(stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES, tool_level(id));
 }
 
@@ -123,6 +143,7 @@ int tool_wants(int block)
     case BLOCK_FURNACE_WEST:
     case BLOCK_FURNACE_NORTH:
     case BLOCK_ICE:
+    case BLOCK_ENCHANT_TABLE: /* sto-: by hand it drops nothing, like a furnace */
         return TOOL_PICKAXE;
     case BLOCK_PLANKS:
     case BLOCK_LOG:
@@ -144,6 +165,7 @@ int tool_wants(int block)
     case BLOCK_SIGN_SOUTH:
     case BLOCK_SIGN_WEST:
     case BLOCK_SIGN_NORTH:
+    case BLOCK_BARREL: /* sto- */
         return TOOL_AXE;
     case BLOCK_DIRT:
     case BLOCK_GRASS:

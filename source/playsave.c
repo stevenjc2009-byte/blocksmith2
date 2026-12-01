@@ -50,6 +50,8 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->bed_x = pp->survival->bed ? pp->survival->bed_x : 0;
     info->bed_y = pp->survival->bed ? pp->survival->bed_y : 0;
     info->bed_z = pp->survival->bed ? pp->survival->bed_z : 0;
+    info->xp_level = (uint16_t)pp->survival->xp_level; /* sto- */
+    info->xp_points = (uint16_t)pp->survival->xp_points;
     info->version = 0; /* not packed */
 }
 
@@ -85,4 +87,6 @@ void playsave_restore(const PlayParts *pp, const SaveInfo *info)
     pp->survival->bed_x = info->bed_x;
     pp->survival->bed_y = info->bed_y;
     pp->survival->bed_z = info->bed_z;
+    pp->survival->xp_level = info->xp_level; /* sto- */
+    pp->survival->xp_points = info->xp_points;
 }

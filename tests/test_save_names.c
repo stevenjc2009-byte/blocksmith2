@@ -194,6 +194,7 @@ static void sample_info(SaveInfo *info, uint32_t seed)
     memset(info->bag_count, 0, sizeof info->bag_count);
     info->bed = 0; /* row 5-10 */
     info->bed_x = info->bed_y = info->bed_z = 0;
+    info->xp_level = info->xp_points = 0; /* sto- */
     info->health = 20; /* row 5-04 */
     info->food = 20;
     info->hunger = 0.0f;

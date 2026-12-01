@@ -13,6 +13,7 @@ void survival_init(Survival *s, float y)
     s->tick = 0.0f;
     s->bed = false;
     s->bed_x = s->bed_y = s->bed_z = 0;
+    s->xp_level = s->xp_points = 0; /* sto- */
 }
 
 int survival_hurt(Survival *s, const GameRules *r, int halves)
@@ -95,4 +96,6 @@ void survival_respawn(Survival *s, float y)
     s->bed_x = was.bed_x;
     s->bed_y = was.bed_y;
     s->bed_z = was.bed_z;
+    s->xp_level = was.xp_level; /* sto- */
+    s->xp_points = was.xp_points;
 }

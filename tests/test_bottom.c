@@ -210,12 +210,14 @@ static void test_draw(void)
     fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
     hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
     hud_draw_bgr8(s_ref, BW, BH, &p.survival);
+    hud_xp_draw_bgr8(s_ref, BW, BH, &p.survival); /* sto-: no chest open */
     bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
     craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, &p.bag, s_atlas);
     saveui_draw_bgr8(s_ref, BW, BH, SAVEUI_SAVED);
     fps_draw_bgr8(s_ref, BW, BH, 29);
     CHECK_EQ_INT(unlike(), 0);
     CHECK_EQ_INT(is_rgb(hud_heart_x(0) + 2, HUD_Y + 4, 220, 30, 40), 1); /* a heart is there */
+    CHECK_EQ_INT(is_rgb(HUD_HEART_X0 + 1, HUD_XP_Y + 1, 30, 60, 24), 1); /* sto-: an empty experience bar */
     /* A chest open (row 5-09): its screen drawn after the crafting's. */
     p.bag.open = false;
     CHECK_EQ_INT(chest_open(&p.chest, &p.boxes, 1, 2, 3), 1);

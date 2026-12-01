@@ -2,6 +2,7 @@
 
 #include "compass.h"
 #include "deathui.h"
+#include "enchant_ui.h"
 #include "fps.h"
 #include "framebuffer.h"
 #include "hud.h"
@@ -63,6 +64,8 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
         return BOTTOM_NONE;
     }
     if (bp->chest != NULL && bp->chest->open) { /* row 5-09 */
+        if (enchant_ui_touch(bp->chest, bp->boxes, bp->survival, x, y)) /* sto- */
+            return BOTTOM_NONE;
         if (!craft_tab_hit(x, y) && chest_touch(bp->chest, bp->boxes, bp->bag, bp->hotbar, x, y))
             return BOTTOM_NONE;
         chest_close(bp->chest, bp->boxes); /* CRAFT, or its chest gone */
@@ -108,10 +111,14 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             picker_draw_bgr8(buf, w, h, bp->picker, bp->hotbar, bp->atlas);
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
+            if (bp->chest == NULL || !bp->chest->open)
+                hud_xp_draw_bgr8(buf, w, h, bp->survival); /* sto- */
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);
             craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->bag, bp->atlas);
-            if (bp->chest != NULL)
+            if (bp->chest != NULL) {
                 chest_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->bag, bp->atlas);
+                enchant_ui_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->survival, bp->atlas);
+            }
         }
         if (bp->map != NULL && !bp->map->open && !others_open(bp)) /* row 7-05: nothing open */
             compass_draw_bgr8(buf, w, h, bp->map);

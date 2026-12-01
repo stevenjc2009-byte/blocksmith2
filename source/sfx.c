@@ -45,11 +45,13 @@ int sfx_material(int block)
         block == BLOCK_SPRUCE_LOG || block == BLOCK_JUNGLE_LOG || block == BLOCK_ACACIA_LOG ||
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||
         block_is_door(block) || block_is_ladder(block) || block_is_bed(block) ||
-        block_is_sign(block)) /* row 7-10 */
+        block_is_sign(block) || /* row 7-10 */
+        block == BLOCK_BARREL) /* sto- */
         return SFX_WOOD;
     if (block == BLOCK_STONE || block == BLOCK_COBBLESTONE || block == BLOCK_MOSSY_COBBLESTONE ||
         block == BLOCK_SANDSTONE || block == BLOCK_GLASS || block == BLOCK_ICE ||
-        block_is_furnace(block) || (block >= BLOCK_TERRACOTTA && block <= BLOCK_TERRACOTTA_BROWN))
+        block_is_furnace(block) || (block >= BLOCK_TERRACOTTA && block <= BLOCK_TERRACOTTA_BROWN) ||
+        block == BLOCK_ENCHANT_TABLE) /* sto- */
         return SFX_STONE;
     return SFX_SOFT;
 }

@@ -82,7 +82,8 @@ static void test_alpha(void)
                     t == TILE_COOKED_PORK || t == TILE_RAW_BEEF || t == TILE_COOKED_BEEF ||
                     t == TILE_RAW_MUTTON || t == TILE_COOKED_MUTTON || t == TILE_RAW_CHICKEN ||
                     t == TILE_COOKED_CHICKEN || (t >= TILE_WHEAT_0 && t <= TILE_MINECART) ||
-                    (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END))
+                    (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END) ||
+                    (t >= TILE_FISHING_ROD && t <= TILE_BOBBER)) /* sto- */
                     bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
             }
         if (t == TILE_DOOR_TOP) { /* row 5-10: the door's two windows, 4 by 5 texels each */
@@ -92,7 +93,8 @@ static void test_alpha(void)
             t == TILE_RAW_PORK || t == TILE_COOKED_PORK || t == TILE_RAW_BEEF || t == TILE_COOKED_BEEF ||
             t == TILE_RAW_MUTTON || t == TILE_COOKED_MUTTON || t == TILE_RAW_CHICKEN ||
             t == TILE_COOKED_CHICKEN || (t >= TILE_WHEAT_0 && t <= TILE_MINECART) ||
-            (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END)) { /* row 6-03; row 7-10 the letters */
+            (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END) ||
+            (t >= TILE_FISHING_ROD && t <= TILE_BOBBER)) { /* row 6-03; row 7-10 the letters; sto-'s items */
             /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER && t != TILE_WATER_FLOW) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */

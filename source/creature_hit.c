@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "enchant.h"
 #include "item.h"
 #include "tool.h"
 
@@ -22,11 +23,12 @@ int creature_health(int kind)
 
 int creature_damage(int id)
 {
-    if (!tool_is(id))
+    if (!tool_is(id) || tool_kind(id) == TOOL_NONE) /* sto-: a fishing rod hits as a hand */
         return CREATURE_HAND_DAMAGE;
-    /* Stone or wood by the plain tool, one harder a level (row 6-07). */
+    /* Stone or wood by the plain tool, one harder a level (row 6-07), and
+     * Sharpness's (sto-, enchant.h). */
     return (tool_speed(tool_base(id)) >= TOOL_STONE_SPEED ? CREATURE_STONE_DAMAGE : CREATURE_WOOD_DAMAGE) +
-           tool_level(id);
+           tool_level(id) + ench_damage(id);
 }
 
 /* Where along the ray (o + d * s) it enters the slab lo..hi of one axis:

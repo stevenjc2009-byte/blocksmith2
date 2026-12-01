@@ -225,6 +225,22 @@ enum {
     TILE_WATER_FLOW,
     /* shp- group: the oak trapdoor's boards (blocktex_shape.c). */
     TILE_TRAPDOOR,
+    /* sto- group (blocktex_sto.c): the barrel's side, staves under two
+     * dark hoops, and its lid, boards in a dark rim round a bung; the
+     * enchanting table's top, a red cloth with an open book on it, and its
+     * side, dark stone under the cloth's hem; then items, see-through round
+     * them: the fishing rod, string, raw and cooked fish, and the bobber
+     * (a red and white float in a dark edge, whose edge's texel
+     * BLOCKTEX_BOBBER_LINE_X/Y the fishing line is drawn with). */
+    TILE_BARREL_SIDE,
+    TILE_BARREL_TOP,
+    TILE_ENCHANT_TOP,
+    TILE_ENCHANT_SIDE,
+    TILE_FISHING_ROD,
+    TILE_STRING,
+    TILE_RAW_FISH,
+    TILE_COOKED_FISH,
+    TILE_BOBBER,
     TILE_COUNT
 };
 
@@ -234,6 +250,10 @@ enum {
  * 5-10), whose texels are 0xFF or 0
  * (row 4-03). */
 #define BLOCKTEX_WATER_ALPHA 0xB0
+
+/* sto-: a texel of the bobber's dark edge (TILE_BOBBER): the line's colour. */
+#define BLOCKTEX_BOBBER_LINE_X 8
+#define BLOCKTEX_BOBBER_LINE_Y 3
 
 /* Where the torch's stick is in its tile, in texels from the tile's top
  * left (x1 and y1 one past the end): columns 7 and 8, rows 6 to 15, the

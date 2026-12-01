@@ -157,6 +157,10 @@ int block_face_tile(int block, int face)
         return TILE_LADDER;
     case BLOCK_FARMLAND: /* row 6-03: furrows on top, dirt round them */
         return face == FACE_POS_Y ? TILE_FARMLAND : TILE_DIRT;
+    case BLOCK_BARREL: /* sto-: the lid top and bottom, staves round */
+        return face == FACE_POS_Y || face == FACE_NEG_Y ? TILE_BARREL_TOP : TILE_BARREL_SIDE;
+    case BLOCK_ENCHANT_TABLE: /* sto-: the cloth and book on top */
+        return face == FACE_POS_Y ? TILE_ENCHANT_TOP : TILE_ENCHANT_SIDE;
     default:
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
@@ -189,7 +193,8 @@ bool block_solid(int block)
            block == BLOCK_GLASS || /* row 5-10 */
            block == BLOCK_FARMLAND || /* row 6-03 */
            block_is_sign(block) || /* row 7-10 */
-           shape_kind(block) != SHAPE_NONE; /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
+           shape_kind(block) != SHAPE_NONE || /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
+           block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE; /* sto- */
 }
 
 bool block_opaque(int block)

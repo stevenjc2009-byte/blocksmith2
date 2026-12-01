@@ -1,6 +1,7 @@
 #include "chest.h"
 
 #include "block.h"
+#include "enchant_ui.h"
 #include "font.h"
 #include "furnace.h"
 #include "furnace_ui.h"
@@ -15,13 +16,26 @@ void chest_init(Chest *c)
     c->oven = false;
     c->held = CHEST_NONE;
     c->x = c->y = c->z = 0;
+    c->barrel = c->table = c->twin = false; /* sto- */
+    c->tx = c->ty = c->tz = 0;
+    c->page = 0;
+    c->taken = 0;
+}
+
+/* chest_init() but for taken (sto-: its experience not yet given). */
+static void reset(Chest *c)
+{
+    int taken = c->taken;
+
+    chest_init(c);
+    c->taken = taken;
 }
 
 bool chest_open(Chest *c, Boxes *bs, int x, int y, int z)
 {
     if (box_get(bs, x, y, z) == NULL)
         return false;
-    chest_init(c);
+    reset(c);
     c->open = true;
     c->x = x;
     c->y = y;
@@ -32,10 +46,13 @@ bool chest_open(Chest *c, Boxes *bs, int x, int y, int z)
 void chest_close(Chest *c, Boxes *bs)
 {
     Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
+    Box *b2 = c->open && c->twin ? box_at(bs, c->tx, c->ty, c->tz) : NULL;
 
     if (b != NULL && box_empty(b))
         box_free(b);
-    chest_init(c);
+    if (b2 != NULL && box_empty(b2))
+        box_free(b2);
+    reset(c);
 }
 
 bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
@@ -44,12 +61,26 @@ bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
 
     if (!c->open)
         return false;
-    if (c->oven ? !block_is_furnace(block_there) : !block_is_chest(block_there))
+    if (c->oven     ? !block_is_furnace(block_there)
+        : c->barrel ? block_there != BLOCK_BARREL
+        : c->table  ? block_there != BLOCK_ENCHANT_TABLE
+                    : !block_is_chest(block_there))
         return true;
     dx = (float)c->x + 0.5f - px;
     dy = (float)c->y + 0.5f - (py + 1.0f);
     dz = (float)c->z + 0.5f - pz;
     return dx * dx + dy * dy + dz * dz > CHEST_REACH * CHEST_REACH;
+}
+
+bool chest_twin_gone(const Chest *c, int twin_there)
+{
+    return c->open && c->twin && !block_is_chest(twin_there);
+}
+
+static bool more_hit(int x, int y)
+{
+    return x >= CHEST_MORE_X && x < CHEST_MORE_X + CHEST_MORE_W && y >= CHEST_MORE_Y &&
+           y < CHEST_MORE_Y + CHEST_MORE_H;
 }
 
 static bool close_hit(int x, int y)
@@ -58,8 +89,9 @@ static bool close_hit(int x, int y)
            y < CHEST_CLOSE_Y + CHEST_CLOSE_H;
 }
 
-/* The id and count of held slot s (chest.h). */
-static int *cell(Box *b, Bag *bag, Hotbar *hb, int s, int **count)
+/* The id and count of held slot s (chest.h), b2 a double chest's other
+ * half (NULL for none): NULL if s is in a half not there. */
+static int *cell(Box *b, Box *b2, Bag *bag, Hotbar *hb, int s, int **count)
 {
     if (s >= CHEST_BAG) {
         *count = &bag->count[s - CHEST_BAG];
@@ -69,24 +101,46 @@ static int *cell(Box *b, Bag *bag, Hotbar *hb, int s, int **count)
         *count = &hb->count[s - CHEST_HOTBAR];
         return &hb->block[s - CHEST_HOTBAR];
     }
+    if (s >= BOX_SLOTS) {
+        b = b2;
+        s -= BOX_SLOTS;
+    }
+    if (b == NULL)
+        return NULL;
     *count = &b->count[s];
     return &b->block[s];
 }
 
 /* May slot s (chest.h) go from (was, was_n) to (id, n)? Always, but a
- * furnace's slot (furnace.h). */
+ * furnace's slot (furnace.h) or an enchanting table's (enchant_ui.h). */
 static bool move_ok(const Chest *c, int s, int was, int was_n, int id, int n)
 {
-    return !c->oven || s >= CHEST_HOTBAR || furnace_slot_ok(s, was, was_n, id, n);
+    if (s >= CHEST_HOTBAR)
+        return true;
+    if (c->table)
+        return enchant_ui_slot_ok(id);
+    return !c->oven || furnace_slot_ok(s, was, was_n, id, n);
+}
+
+/* How many FURNACE_OUT holds (sto-: what is taken from it earns experience). */
+static int out_count(const Box *b)
+{
+    return b->block[FURNACE_OUT] != BLOCK_AIR ? b->count[FURNACE_OUT] : 0;
 }
 
 bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
 {
     Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
-    int s, k;
+    Box *b2 = c->open && c->twin ? box_at(bs, c->tx, c->ty, c->tz) : NULL;
+    int s, k, out;
 
     if (b == NULL)
         return false;
+    if (c->twin && more_hit(x, y)) { /* sto-: the other half */
+        c->page = !c->page;
+        c->bag_view = false;
+        return true;
+    }
     if (bag_tab_hit(x, y)) {
         c->bag_view = !c->bag_view; /* the held slot stays held */
         return true;
@@ -99,7 +153,9 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
     if (s >= 0 && c->bag_view) {
         s += CHEST_BAG;
     } else if (s >= 0) {
-        s = c->oven ? furnace_ui_slot(s) : s; /* a furnace's: 3 of them, or none */
+        s = c->oven    ? furnace_ui_slot(s) /* a furnace's: 3 of them, or none */
+            : c->table ? enchant_ui_slot(s) /* sto-: an enchanting table's one */
+                       : s + c->page * BOX_SLOTS;
     } else {
         k = hotbar_slot_at(x, y);
         s = k >= 0 ? CHEST_HOTBAR + k : CHEST_NONE;
@@ -109,9 +165,16 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
     } else if (c->held == CHEST_NONE) {
         c->held = s;
     } else {
-        int *pn, *qn, *p = cell(b, bag, hb, c->held, &pn), *q = cell(b, bag, hb, s, &qn);
-        int p2 = *p, pn2 = *pn, q2 = *q, qn2 = *qn; /* tried on copies first */
+        int *pn = NULL, *qn = NULL, *p = cell(b, b2, bag, hb, c->held, &pn);
+        int *q = cell(b, b2, bag, hb, s, &qn);
+        int p2, pn2, q2, qn2;
 
+        if (p == NULL || q == NULL) { /* a half gone */
+            c->held = CHEST_NONE;
+            return true;
+        }
+        p2 = *p, pn2 = *pn, q2 = *q, qn2 = *qn; /* tried on copies first */
+        out = c->oven ? out_count(b) : 0;
         bag_move_stack(&p2, &pn2, &q2, &qn2);
         if (move_ok(c, c->held, *p, *pn, p2, pn2) && move_ok(c, s, *q, *qn, q2, qn2)) {
             *p = p2;
@@ -119,6 +182,8 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
             *q = q2;
             *qn = qn2;
         }
+        if (c->oven && out_count(b) < out)
+            c->taken += out - out_count(b);
         c->held = CHEST_NONE;
     }
     return true;
@@ -138,19 +203,36 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
 {
     const Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
     const int *block, *count;
-    int s, first = c->bag_view ? CHEST_BAG : 0;
+    int s, first = c->bag_view ? CHEST_BAG : c->page * BOX_SLOTS;
 
     if (b == NULL)
         return;
+    if (c->twin && c->page == 1)
+        b = box_at(bs, c->tx, c->ty, c->tz); /* sto-: the other half's */
+    if (b == NULL)
+        return; /* gone: it shuts next step (chest_twin_gone()) */
     block = c->bag_view ? bag->block : b->block;
     count = c->bag_view ? bag->count : b->count;
     if (c->bag_view)
         button(buf, w, h, BAG_TAB_X, BAG_TAB_Y, BAG_TAB_W, BAG_TAB_H, "BAG", BAG_OPEN_R, BAG_OPEN_G,
                BAG_OPEN_B);
     font_draw_bgr8(buf, w, h, CHEST_LABEL_X, CHEST_LABEL_Y,
-                   c->bag_view ? "BAG" : c->oven ? "FURNACE" : "CHEST", 2, 255, 255, 255);
+                   c->bag_view ? "BAG"
+                   : c->oven   ? "FURNACE"
+                   : c->barrel ? "BARREL"
+                   : c->table  ? "ENCHANT"
+                               : "CHEST",
+                   2, 255, 255, 255);
     button(buf, w, h, CHEST_CLOSE_X, CHEST_CLOSE_Y, CHEST_CLOSE_W, CHEST_CLOSE_H, "CLOSE", SAVEUI_R,
            SAVEUI_G, SAVEUI_B);
+    if (c->twin) /* sto-: the other half */
+        button(buf, w, h, CHEST_MORE_X, CHEST_MORE_Y, CHEST_MORE_W, CHEST_MORE_H,
+               c->page == 0 ? "MORE" : "BACK", SAVEUI_R, SAVEUI_G, SAVEUI_B);
+    if (c->table && !c->bag_view) { /* sto-: its panel is enchant_ui_draw_bgr8()'s */
+        if (c->held >= CHEST_HOTBAR && c->held < CHEST_BAG)
+            bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (c->held - CHEST_HOTBAR) * HOTBAR_PITCH, HOTBAR_Y0);
+        return;
+    }
     if (c->oven && !c->bag_view) {
         furnace_ui_draw_bgr8(buf, w, h, b, atlas);
         if (c->held >= 0 && c->held < FURNACE_SLOTS)

@@ -36,9 +36,10 @@ typedef struct {
     float tick;   /* seconds toward the next heal or starving hurt */
     bool bed;     /* row 5-10: a bed was slept in (bed.h): come back beside it */
     int bed_x, bed_y, bed_z; /* the half L was pressed on */
+    int xp_level, xp_points; /* sto-: experience (xp.h) */
 } Survival;
 
-/* Full health and food, the feet at height y, no bed. */
+/* Full health and food, the feet at height y, no bed, no experience. */
 void survival_init(Survival *s, float y);
 
 /* After the player moved for dt seconds: their feet at height y, standing
@@ -60,7 +61,7 @@ int survival_hurt(Survival *s, const GameRules *r, int halves);
 bool survival_dead(const Survival *s);
 
 /* Respawning: full health and food again, the feet at height y; the bed
- * is kept. */
+ * and the experience are kept (use.h takes the experience with the items). */
 void survival_respawn(Survival *s, float y);
 
 #endif

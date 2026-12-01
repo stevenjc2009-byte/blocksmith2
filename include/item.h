@@ -59,7 +59,15 @@ enum {
      * hoe, stone hoe), then the same eight upgraded twice. */
     ITEM_TOOL_UP1,
     ITEM_TOOL_UP2 = ITEM_TOOL_UP1 + ITEM_TOOL_BASES,
-    ITEM_END = ITEM_TOOL_UP2 + ITEM_TOOL_BASES
+    /* sto- group: fishing (fish.h) and enchanting (enchant.h). */
+    ITEM_FISHING_ROD = ITEM_TOOL_UP2 + ITEM_TOOL_BASES, /* a tool (tool.h) of no kind: casts a bobber */
+    ITEM_STRING,             /* two wheat make two; the rod's line */
+    ITEM_RAW_FISH,           /* caught with the rod; food */
+    ITEM_COOKED_FISH,        /* and a furnace cooks it */
+    /* Every tool enchanted (enchant.h): ENCH_KINDS kinds, ENCH_LEVEL_MAX
+     * levels each, of each of the 24 tools (plain, upgraded once, twice). */
+    ITEM_ENCH,
+    ITEM_END = ITEM_ENCH + 3 * 3 * 3 * ITEM_TOOL_BASES
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the
@@ -79,6 +87,8 @@ _Static_assert(ITEM_END < ITEM_ID_BAD, "slot ids are saved in 16 bits");
 #define ITEM_RAW_CHICKEN_FOOD 2    /* raw chicken (row 6-01h) */
 #define ITEM_COOKED_CHICKEN_FOOD 6 /* cooked chicken */
 #define ITEM_BREAD_FOOD 5          /* bread (row 6-03) */
+#define ITEM_RAW_FISH_FOOD 2       /* raw fish (sto-) */
+#define ITEM_COOKED_FISH_FOOD 5    /* cooked fish */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */

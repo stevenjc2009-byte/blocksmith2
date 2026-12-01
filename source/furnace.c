@@ -24,6 +24,7 @@ int furnace_fuel_ms(int id)
     case BLOCK_CRAFTING_TABLE:
     case BLOCK_CHEST:
     case BLOCK_LADDER: /* row 5-10 */
+    case BLOCK_BARREL: /* sto- */
         return 15000;
     case BLOCK_DOOR: /* row 5-10 */
         return 10000;
@@ -50,6 +51,8 @@ int furnace_result(int id)
         return ITEM_COOKED_MUTTON; /* row 6-01g */
     if (id == ITEM_RAW_CHICKEN)
         return ITEM_COOKED_CHICKEN; /* row 6-01h */
+    if (id == ITEM_RAW_FISH)
+        return ITEM_COOKED_FISH; /* sto- */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

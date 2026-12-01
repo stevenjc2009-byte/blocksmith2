@@ -95,7 +95,14 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
  * as the share of uses left, green when new through yellow to red, and
  * for an upgraded tool (row 6-07) its level as pips in the top left, 5
  * pixels square from (3, 3): one cyan for +1, two gold for +2; for
- * anything else hotbar_count_draw_bgr8(). */
+ * anything else hotbar_count_draw_bgr8(). sto-: an enchanted tool
+ * (enchant.h) also has a violet mark, HOTBAR_GLINT pixels square at
+ * (HOTBAR_GLINT_X, 3), its middle pixel white. */
+#define HOTBAR_GLINT 5
+#define HOTBAR_GLINT_X 26
+#define HOTBAR_GLINT_R 200
+#define HOTBAR_GLINT_G 90
+#define HOTBAR_GLINT_B 255
 void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count);
 
 #endif

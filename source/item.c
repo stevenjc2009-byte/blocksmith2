@@ -36,6 +36,8 @@ int item_food(int id)
     case ITEM_RAW_CHICKEN:    return ITEM_RAW_CHICKEN_FOOD; /* row 6-01h */
     case ITEM_COOKED_CHICKEN: return ITEM_COOKED_CHICKEN_FOOD;
     case ITEM_BREAD:       return ITEM_BREAD_FOOD; /* row 6-03 */
+    case ITEM_RAW_FISH:    return ITEM_RAW_FISH_FOOD; /* sto- */
+    case ITEM_COOKED_FISH: return ITEM_COOKED_FISH_FOOD;
     default:               return 0;
     }
 }
@@ -44,6 +46,8 @@ int item_tile(int id)
 {
     int b = tool_base(id); /* an upgraded tool looks like its plain one (row 6-07) */
 
+    if (id == ITEM_FISHING_ROD) /* sto-: a tool of no kind, not in the tools' order */
+        return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
         return b == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
@@ -65,6 +69,9 @@ int item_tile(int id)
     case ITEM_BREAD:       return TILE_BREAD;
     case ITEM_BOAT:        return TILE_BOAT; /* row 6-06 */
     case ITEM_MINECART:    return TILE_MINECART;
+    case ITEM_STRING:      return TILE_STRING; /* sto- */
+    case ITEM_RAW_FISH:    return TILE_RAW_FISH;
+    case ITEM_COOKED_FISH: return TILE_COOKED_FISH;
     default:               return -1;
     }
 }

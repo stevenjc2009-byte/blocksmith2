@@ -90,7 +90,7 @@ static void test_ids(void)
 
         CHECK_EQ_INT(block_is_chest(b), chest);
         CHECK_EQ_INT(block_is_furnace(b), furnace);
-        CHECK_EQ_INT(block_holds(b), chest || furnace);
+        CHECK_EQ_INT(block_holds(b), chest || furnace || b == BLOCK_BARREL || b == BLOCK_ENCHANT_TABLE); /* sto- */
         CHECK_EQ_INT(block_unturned(b), chest     ? BLOCK_CHEST
                                         : furnace ? BLOCK_FURNACE
                                         : block_is_ladder(b) ? BLOCK_LADDER

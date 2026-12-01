@@ -2,6 +2,7 @@
 
 #include "achieve.h"
 #include "block.h"
+#include "enchant.h"
 #include "farm.h"
 #include "item.h"
 #include "mine.h"
@@ -62,7 +63,11 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
 
 void use_wore(Hotbar *hb, const GameRules *r, int block)
 {
-    if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && mine_time(block) > 0.0f)
+    int id = hotbar_block(hb);
+
+    /* sto-: a fishing rod (no kind) wears only by fishing; Unbreaking may spare a use */
+    if (r->mode == GAMEMODE_SURVIVAL && tool_is(id) && tool_kind(id) != TOOL_NONE &&
+        mine_time(block) > 0.0f && ench_wears(id))
         hotbar_take(hb);
 }
 
@@ -83,8 +88,11 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
     bag->open = false;
     bag->held = BAG_NONE;
     chest_close(ch, bs);
-    if (chest_open(ch, bs, x, y, z))
+    if (chest_open(ch, bs, x, y, z)) {
         ch->oven = block_is_furnace(block); /* its screen a furnace's (furnace_ui.h) */
+        ch->barrel = block == BLOCK_BARREL; /* sto- */
+        ch->table = block == BLOCK_ENCHANT_TABLE;
+    }
     return true;
 }
 
@@ -121,8 +129,8 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
 
     if (done == FARM_PLANTED) /* row 7-07 */
         achieve_earn(achieve_live(), ACHIEVE_PLANT);
-    if (done != FARM_NONE && r->mode == GAMEMODE_SURVIVAL)
-        hotbar_take(hb); /* a hoe's use, or the seed */
+    if (done != FARM_NONE && r->mode == GAMEMODE_SURVIVAL && ench_wears(hotbar_block(hb)))
+        hotbar_take(hb); /* a hoe's use (sto-: Unbreaking may spare it), or the seed */
     return done;
 }
 
@@ -135,7 +143,7 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
         stats_bump(monster_is(cs->c[i].kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
     if (got == CREATURE_HIT_NONE || r->mode != GAMEMODE_SURVIVAL)
         return got;
-    if (tool_is(hotbar_block(hb)))
+    if (tool_is(hotbar_block(hb)) && ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
     c = &cs->c[i];
     if (got == CREATURE_HIT_KILLED)
@@ -188,6 +196,8 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
     if (r->death == DEATH_NORMAL)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
+    if (r->death == DEATH_NORMAL)
+        s->xp_level = s->xp_points = 0; /* sto-: and the experience */
 }
 
 void use_new_world(Hotbar *hb, Bag *bag, const GameRules *r)

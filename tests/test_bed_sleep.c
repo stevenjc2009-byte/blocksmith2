@@ -244,6 +244,7 @@ static void sample(SaveInfo *info)
     info->bed_x = -123456;
     info->bed_y = 70;
     info->bed_z = 98765;
+    info->xp_level = info->xp_points = 0; /* sto- */
 }
 
 /* buf with byte at set to v, resealed, read back: 1 if it reads. */
@@ -253,7 +254,7 @@ static int reads_with(const uint8_t *buf, int at, uint8_t v, SaveInfo *out)
 
     memcpy(bad, buf, SAVE_INFO_SIZE);
     bad[at] = v;
-    seal_as(bad, SAVE_INFO_SIZE, "BS2W", 10u);
+    seal_as(bad, SAVE_INFO_SIZE, "BS2W", 11u); /* sto-: version 11 */
     return save_info_unpack(bad, SAVE_INFO_SIZE, out);
 }
 
@@ -263,17 +264,17 @@ static void save_bed(void)
     uint8_t buf[SAVE_INFO_SIZE], v8[SAVE_INFO_SIZE_V8];
 
     CHECK_EQ_INT(SAVE_INFO_SIZE_V9, SAVE_INFO_SIZE_V8 + 13);
-    CHECK_EQ_INT(SAVE_INFO_SIZE, SAVE_INFO_SIZE_V9 + HOTBAR_SLOTS + BAG_SLOTS); /* overnight 11-30: ids */
+    CHECK_EQ_INT(SAVE_INFO_SIZE_V10, SAVE_INFO_SIZE_V9 + HOTBAR_SLOTS + BAG_SLOTS); /* overnight 11-30: ids */
     sample(&info);
     save_info_pack(&info, buf);
-    CHECK_EQ_INT(get32(buf + 4), 10);
+    CHECK_EQ_INT(get32(buf + 4), 11); /* sto- */
     CHECK_EQ_INT(buf[BED_AT], 1);
     CHECK_EQ_INT((int32_t)get32(buf + BED_AT + 1), -123456);
     CHECK_EQ_INT((int32_t)get32(buf + BED_AT + 5), 70);
     CHECK_EQ_INT((int32_t)get32(buf + BED_AT + 9), 98765);
     memset(&out, 0, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, SAVE_INFO_SIZE, &out), 1);
-    CHECK_EQ_INT(out.version, 10);
+    CHECK_EQ_INT(out.version, 11);
     CHECK_EQ_INT(out.bed, 1);
     CHECK_EQ_INT(out.bed_x, -123456);
     CHECK_EQ_INT(out.bed_y, 70);

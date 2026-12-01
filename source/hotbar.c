@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "enchant.h"
 #include "font.h"
 #include "framebuffer.h"
 #include "item.h"
@@ -202,6 +203,15 @@ void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
         return;
     }
     pips(buf, w, h, x0, y0, tool_level(id));
+    if (ench_kind(id) != ENCH_NONE) /* sto-: enchanted */
+        for (y = 0; y < HOTBAR_GLINT; y++)
+            for (x = 0; x < HOTBAR_GLINT; x++) {
+                bool mid = x == HOTBAR_GLINT / 2 && y == HOTBAR_GLINT / 2;
+
+                fb_put_bgr8(buf, w, h, x0 + HOTBAR_GLINT_X + x, y0 + 3 + y,
+                            mid ? 255 : HOTBAR_GLINT_R, mid ? 255 : HOTBAR_GLINT_G,
+                            mid ? 255 : HOTBAR_GLINT_B);
+            }
     if (count >= uses || count <= 0)
         return; /* new: no bar */
     len = (count * HOTBAR_WEAR_W + uses / 2) / uses;

@@ -4,6 +4,7 @@
 #include "achieve.h"
 #include "bed.h"
 #include "block.h"
+#include "chest_pair.h"
 #include "chunk.h"
 #include "creature.h"
 #include "creature_mesh.h"
@@ -23,11 +24,13 @@
 #include "sky.h"
 #include "stats.h"
 #include "survive.h"
+#include "survive_fish.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
 #include "terrain.h"
 #include "use.h"
 #include "water.h"
+#include "xp.h"
 
 static Dropped s_dropped;
 static Mine s_mine;
@@ -116,8 +119,12 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
     if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
         if (down & KEY_R) {
+            int kind = s_creatures.c[animal].kind;
+
             hand_dig();
-            use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+            if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
+                    CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
+                xp_add(sp->survival, xp_for_kill(kind)); /* sto-: experience */
             sound_play(SFX_HIT, 1.0f);
         }
         if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))
@@ -161,8 +168,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         }
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
             use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
-                           sp->rules, at, hit.x, hit.y, hit.z))
+                           sp->rules, at, hit.x, hit.y, hit.z)) {
+            chest_join(sp->chest, &sp->world->boxes, sp->world); /* sto-: a double chest */
             return true;
+        }
         if (at != BLOCK_AIR) { /* row 6-03b: a hoe tills, seeds plant */
             int done = use_farm(sp->world, sp->hotbar, sp->rules, hit.x, hit.y, hit.z);
 
@@ -172,6 +181,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             }
         }
     }
+    if (survive_fish_use(sp, &s_dropped)) /* sto-: the fishing rod casts or reels in */
+        return true;
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {
@@ -207,7 +218,15 @@ void survive_step(const SurviveParts *sp, float dt)
     if (chest_gone(sp->chest, sp->player->x, sp->player->y, sp->player->z,
                    world_get(sp->world, sp->chest->x, sp->chest->y, sp->chest->z)))
         chest_close(sp->chest, &sp->world->boxes); /* the same for a chest or a furnace */
+    if (chest_twin_gone(sp->chest,
+                        world_get(sp->world, sp->chest->tx, sp->chest->ty, sp->chest->tz)))
+        chest_close(sp->chest, &sp->world->boxes); /* sto-: a double chest's other half broke */
+    if (sp->chest->taken > 0) { /* sto-: things taken out of a furnace */
+        xp_add(sp->survival, sp->chest->taken * XP_SMELT);
+        sp->chest->taken = 0;
+    }
     furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
+    survive_fish_step(sp, dt);                            /* sto-: the bobber */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     dropped_step(&s_dropped, sp->world, dt);
     creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
@@ -311,6 +330,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     start();
     survive_ride_draw(sp, mvp); /* row 6-06c */
     survive_sign_draw(sp, mvp);  /* row 7-10 */
+    survive_fish_draw(sp, mvp);  /* sto- */
     if (!s_animal_verts)
         s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
     if (s_animal_verts) {
@@ -338,6 +358,7 @@ void survive_exit(void)
     sound_exit();
     survive_ride_exit();
     survive_sign_exit();
+    survive_fish_exit();
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;

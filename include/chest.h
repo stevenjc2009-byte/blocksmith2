@@ -27,14 +27,23 @@
  * A furnace's screen is this one too (oven set: furnace_ui.h), its three
  * slots shown instead of a chest's 27, under FURNACE. Moves into or out of
  * them go only as furnace_slot_ok() (furnace.h) lets them: no other slot's
- * move happens. */
+ * move happens.
+ *
+ * sto-: two chests side by side are one double chest (chest_join(),
+ * chest_pair.h): each half keeps its own Box, so saves are as before and
+ * breaking one half drops only its own; the screen shows the half with
+ * the lower place (x, then z) first and the other behind MORE (BACK goes
+ * back), so either half opens the same view. A barrel's screen (barrel
+ * set) is a chest's under BARREL; an enchanting table's (table set) holds
+ * one tool, its offers drawn and tapped by enchant_ui.h. */
 
 #define CHEST_REACH 8.0f /* blocks from the player's middle to the chest's */
 #define CHEST_NONE (-1)
-/* A held slot: 0 .. BOX_SLOTS - 1 the chest's, CHEST_HOTBAR + k the
- * hotbar's slot k, CHEST_BAG + s the bag's slot s; or CHEST_NONE. */
-#define CHEST_HOTBAR BOX_SLOTS
-#define CHEST_BAG (BOX_SLOTS + HOTBAR_SLOTS)
+/* A held slot: 0 .. BOX_SLOTS - 1 the chest's, BOX_SLOTS .. 2 * BOX_SLOTS - 1
+ * a double chest's other half's (sto-), CHEST_HOTBAR + k the hotbar's slot
+ * k, CHEST_BAG + s the bag's slot s; or CHEST_NONE. */
+#define CHEST_HOTBAR (2 * BOX_SLOTS)
+#define CHEST_BAG (2 * BOX_SLOTS + HOTBAR_SLOTS)
 
 /* CLOSE, at the right in the gap between the hearts and the slots, under
  * SAVE; CHEST (or BAG) at the left. */
@@ -44,6 +53,10 @@
 #define CHEST_CLOSE_H 20
 #define CHEST_LABEL_X 10
 #define CHEST_LABEL_Y 66
+#define CHEST_MORE_X 154 /* sto-: MORE (BACK) for a double chest's other half */
+#define CHEST_MORE_W 78
+#define CHEST_MORE_Y CHEST_CLOSE_Y
+#define CHEST_MORE_H CHEST_CLOSE_H
 #define CHEST_WOOD_R 120 /* the chest's panel */
 #define CHEST_WOOD_G 82
 #define CHEST_WOOD_B 44
@@ -53,7 +66,14 @@ typedef struct {
     bool bag_view; /* the bag shown in the chest's place (BAG) */
     bool oven;     /* a furnace's screen (set after chest_open()), not a chest's */
     int held;      /* CHEST_NONE, or a slot (above) */
-    int x, y, z;   /* the chest open */
+    int x, y, z;   /* the chest open (a double chest's lower half) */
+    bool barrel;   /* sto-: a barrel's screen (set after chest_open()) */
+    bool table;    /* sto-: an enchanting table's (enchant_ui.h) */
+    bool twin;     /* sto-: a double chest: its other half at (tx, ty, tz) */
+    int tx, ty, tz;
+    int page;      /* sto-: 0 the half at (x, y, z) shown, 1 the other */
+    int taken;     /* sto-: things taken out of a furnace, for experience (xp.h);
+                    * kept by chest_close() and chest_open(), the caller zeroes it */
 } Chest;
 
 /* Shut, nothing held. */
@@ -63,7 +83,8 @@ void chest_init(Chest *c);
  * shut) if BOX_MAX chests hold something already. */
 bool chest_open(Chest *c, Boxes *bs, int x, int y, int z);
 
-/* Shut it (if open), letting its Box go if it holds nothing. */
+/* Shut it (if open), letting its Box (both, a double chest's) go if it
+ * holds nothing. */
 void chest_close(Chest *c, Boxes *bs);
 
 /* Should the open chest shut: the block at its place (block_there) no
@@ -71,8 +92,14 @@ void chest_close(Chest *c, Boxes *bs);
  * blocks from it? False when shut. */
 bool chest_gone(const Chest *c, float px, float py, float pz, int block_there);
 
-/* A tap at (x, y) while open: BAG, CLOSE, or a slot of the panel or the
- * hotbar (or nowhere: let go). True if open (every tap is its own then). */
+/* sto-: should the open double chest shut, its other half's place
+ * (twin_there the block there) no longer a chest? False if not a double
+ * chest. */
+bool chest_twin_gone(const Chest *c, int twin_there);
+
+/* A tap at (x, y) while open: BAG, CLOSE, MORE (BACK) for a double chest,
+ * or a slot of the panel or the hotbar (or nowhere: let go). True if open
+ * (every tap is its own then). */
 bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y);
 
 /* Draw it while open (w by h, as bag_draw_bgr8()): over the bag's tab

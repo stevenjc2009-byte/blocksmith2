@@ -104,6 +104,12 @@ void map_block_rgb(int block, int rgb[3])
     case BLOCK_CRAFTING_TABLE:
         set(rgb, 162, 130, 78);
         break;
+    case BLOCK_BARREL: /* sto- */
+        set(rgb, 140, 100, 58);
+        break;
+    case BLOCK_ENCHANT_TABLE: /* sto- */
+        set(rgb, 150, 32, 40);
+        break;
     case BLOCK_COBBLESTONE:
         set(rgb, 110, 110, 110);
         break;

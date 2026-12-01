@@ -231,6 +231,11 @@ void test_texpack(void);       /* row 7-12: texture packs from the SD card */
 void test_pack_page(void);     /* row 7-12: the textures page, settings.dat v6 */
 void test_shaped(void);        /* shp-: the shaped blocks (stairs, slabs, trapdoor, fence, gate, pane) */
 void test_shape_world(void);   /* shp-: and in the world: putting, opening, walking, drawn */
+void test_enchant(void);       /* sto-: enchanted tools */
+void test_xp(void);            /* sto-: experience, world.dat version 11 */
+void test_fish(void);          /* sto-: fishing */
+void test_chest_pair(void);    /* sto-: double chests, barrels, furnace experience */
+void test_enchant_ui(void);    /* sto-: the enchanting table's screen */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

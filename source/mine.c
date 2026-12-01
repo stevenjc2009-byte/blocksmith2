@@ -61,6 +61,7 @@ float mine_time(int block)
     case BLOCK_CHEST_SOUTH:
     case BLOCK_CHEST_WEST:
     case BLOCK_CHEST_NORTH:
+    case BLOCK_BARREL: /* sto- */
         return 3.75f; /* 2.5 */
     case BLOCK_SIGN: /* row 7-10 */
     case BLOCK_SIGN_SOUTH:
@@ -71,6 +72,7 @@ float mine_time(int block)
     case BLOCK_FURNACE_SOUTH:
     case BLOCK_FURNACE_WEST:
     case BLOCK_FURNACE_NORTH:
+    case BLOCK_ENCHANT_TABLE: /* sto-: as long as a furnace, the longest there is */
         return 5.25f; /* 3.5 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;

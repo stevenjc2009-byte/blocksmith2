@@ -8,19 +8,22 @@
 #include "save_internal.h"
 #include "sky.h"
 #include "survival.h"
+#include "xp.h"
 
 /* world.dat's packing (save.h): the seed, where the player stands and
  * looks, the hotbar, the time of day, the weather, the game mode and death
  * rule, the bag, health and food, the stack counts. Moved out of save.c whole (400-line rule, row 5-01). */
 
-#define INFO_VERSION 10u /* world.dat, slot ids in 16 bits (overnight 11-30: ids) */
+#define INFO_VERSION 11u /* world.dat, experience (sto-); 10 slot ids in 16 bits (overnight 11-30: ids) */
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte */
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
 #define COUNT_AT (LIFE_AT + 6) /* the hotbar's counts, then the bag's */
 #define BED_AT (COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS) /* the bed's flag, then x, y, z */
 #define HIGH_AT (BED_AT + 13) /* version 10: the high bytes of the hotbar's ids, then the bag's */
+#define XP_AT (HIGH_AT + HOTBAR_SLOTS + BAG_SLOTS) /* version 11: the level, then the points, 16 bits each */
 
-_Static_assert(HIGH_AT + HOTBAR_SLOTS + BAG_SLOTS + 4 == SAVE_INFO_SIZE, "save.h's size");
+_Static_assert(XP_AT + 4 + 4 == SAVE_INFO_SIZE, "save.h's size");
+_Static_assert(XP_AT + 4 == SAVE_INFO_SIZE_V10, "version 10 ends where the experience starts");
 _Static_assert(HIGH_AT + 4 == SAVE_INFO_SIZE_V9, "version 9 ends where the high bytes start");
 
 /* Slot id k of a version-v file (n bytes) as this game numbers it, its
@@ -94,6 +97,10 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
     put32(out + BED_AT + 1, (uint32_t)info->bed_x);
     put32(out + BED_AT + 5, (uint32_t)info->bed_y);
     put32(out + BED_AT + 9, (uint32_t)info->bed_z);
+    out[XP_AT] = (uint8_t)info->xp_level; /* sto- */
+    out[XP_AT + 1] = (uint8_t)(info->xp_level >> 8);
+    out[XP_AT + 2] = (uint8_t)info->xp_points;
+    out[XP_AT + 3] = (uint8_t)(info->xp_points >> 8);
     seal_as(out, SAVE_INFO_SIZE, "BS2W", INFO_VERSION);
 }
 
@@ -103,6 +110,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     int k;
 
     if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
+        !(n == SAVE_INFO_SIZE_V10 && sealed_as(in, n, "BS2W", 10u)) &&
         !(n == SAVE_INFO_SIZE_V9 && sealed_as(in, n, "BS2W", 9u)) &&
         !(n == SAVE_INFO_SIZE_V8 && sealed_as(in, n, "BS2W", 8u)) &&
         !(n == SAVE_INFO_SIZE_V8 && sealed_as(in, n, "BS2W", 7u)) &&
@@ -192,6 +200,13 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
         t.bed_y = (int32_t)get32(in + BED_AT + 5);
         t.bed_z = (int32_t)get32(in + BED_AT + 9);
         if (t.bed_y < 0 || t.bed_y >= WORLD_HEIGHT)
+            return false;
+    }
+    t.xp_level = t.xp_points = 0; /* saved before sto-: none */
+    if (n >= SAVE_INFO_SIZE) {
+        t.xp_level = (uint16_t)(in[XP_AT] | in[XP_AT + 1] << 8);
+        t.xp_points = (uint16_t)(in[XP_AT + 2] | in[XP_AT + 3] << 8);
+        if (!xp_ok(t.xp_level, t.xp_points))
             return false;
     }
     *info = t;

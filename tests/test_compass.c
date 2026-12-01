@@ -189,8 +189,8 @@ static void test_draw(void)
     CHECK_EQ_INT(is_rgb(COMPASS_CX, COMPASS_CY - COMPASS_R, 20, 50, 20), 1); /* the ring */
     CHECK_EQ_INT(is_rgb(COMPASS_CX - COMPASS_R, COMPASS_CY, 20, 50, 20), 1);
     CHECK_EQ_INT(has_white(COMPASS_COORD_Y, COMPASS_COORD_Y + 14), 1); /* the text */
-    /* Nothing over the hearts and food (y 46 .. 60) or the hotbar (its frame from 199). */
-    CHECK_EQ_INT(has_ink(HUD_Y + HUD_ICON + 1, COMPASS_COORD_Y), 0);
+    /* Nothing over the hearts and food (y 46 .. 60), the experience under them (sto-) or the hotbar (its frame from 199). */
+    CHECK_EQ_INT(has_ink(HUD_XP_TEXT_Y + 7, COMPASS_COORD_Y), 0);
     CHECK_EQ_INT(has_ink(COMPASS_CY + COMPASS_R + 2, HOTBAR_Y0 - 3), 0);
     /* Facing east: north is on the left. */
     maptab_follow(&s_map, 12.5f, -29.5f, PI / 2.0f);

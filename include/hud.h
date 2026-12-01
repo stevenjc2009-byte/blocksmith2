@@ -28,4 +28,13 @@ int hud_food_x(int k);
 /* Draw the hearts and food of s. */
 void hud_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s);
 
+/* sto-: the experience under them (xp.h): a green bar filling toward the
+ * next level from the left, y HUD_XP_Y .. +HUD_XP_H, and the level's
+ * number at the right end. Drawn only while no chest is open (its label and
+ * buttons sit there; the enchanting table shows the level itself). */
+#define HUD_XP_Y 62
+#define HUD_XP_H 3
+#define HUD_XP_TEXT_Y 60 /* the number, scale 1: y 60 .. 66, clear of the compass's line at 68 */
+void hud_xp_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s);
+
 #endif

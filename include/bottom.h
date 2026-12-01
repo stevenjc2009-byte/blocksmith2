@@ -39,7 +39,7 @@ typedef struct {
     Hotbar *hotbar;
     Bag *bag;
     Picker *picker;
-    const Survival *survival;
+    Survival *survival; /* sto-: an enchanting takes levels from it */
     const uint32_t *atlas; /* the block tiles (blocktex.h), for the slots */
     Craft *craft;          /* the crafting grid (survival) */
     Chest *chest;          /* the chest open (survival, row 5-09); NULL: none */

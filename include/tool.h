@@ -31,6 +31,7 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE };
 #define TOOL_WOOD_SPEED 2   /* how many times faster than a hand, on its blocks */
 #define TOOL_STONE_SPEED 4
 #define TOOL_LEVEL_MAX 2 /* row 6-07: upgraded twice at most */
+#define TOOL_ROD_USES 64 /* sto-: a fishing rod (fish.h), a tool of no kind */
 /* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
  * tool's: +45% a level (wood 59, 85, 112; stone 131, 189, 248), all under
  * 256, a slot's count byte in world.dat. */
@@ -63,6 +64,14 @@ int tool_base(int id);
 /* What upgrading id makes: the same tool a level up; 0 (BLOCK_AIR) for a
  * tool at TOOL_LEVEL_MAX or anything that is not a tool. */
 int tool_upgrade(int id);
+
+/* sto-: tool id's place among the 24 tools, 0 .. 3 * ITEM_TOOL_BASES - 1
+ * (the plain ones in tool_base() order, then those upgraded once, then
+ * twice); -1 for anything else: not a tool, a fishing rod, or a tool
+ * enchanted already (enchant.h). tool_from_variant() is the way back
+ * (BLOCK_AIR out of range). */
+int tool_variant(int id);
+int tool_from_variant(int v);
 
 /* Is id a wooden tool (upgraded or not), which a furnace burns? */
 bool tool_wooden(int id);

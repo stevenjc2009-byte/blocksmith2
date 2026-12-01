@@ -1,6 +1,10 @@
 #include "hud.h"
 
+#include <stdio.h>
+
+#include "font.h"
 #include "framebuffer.h"
+#include "xp.h"
 
 /* The pictures, 7 by 7: X a heart's red; M a food icon's meat, B its bone. */
 static const char *const k_heart[7] = {
@@ -76,4 +80,23 @@ void hud_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
         icon(buf, w, h, hud_heart_x(k), k_heart, s->health - 2 * k, true);
         icon(buf, w, h, hud_food_x(k), k_food, s->food - 2 * k, false);
     }
+}
+
+void hud_xp_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
+{
+    char text[8];
+    int x, y, tw, x1, lit;
+
+    snprintf(text, sizeof text, "%d", s->xp_level);
+    tw = font_text_width(text, 1);
+    x1 = HUD_FOOD_X0 + HUD_ICON - tw - 4; /* the bar's right end, before the number */
+    lit = HUD_HEART_X0 + (int)(xp_fill(s) * (float)(x1 - HUD_HEART_X0) + 0.5f);
+    for (y = HUD_XP_Y; y < HUD_XP_Y + HUD_XP_H; y++)
+        for (x = HUD_HEART_X0; x < x1; x++) {
+            if (x < lit)
+                fb_put_bgr8(buf, w, h, x, y, 120, 230, 60);
+            else
+                fb_put_bgr8(buf, w, h, x, y, 30, 60, 24);
+        }
+    font_draw_bgr8(buf, w, h, x1 + 4, HUD_XP_TEXT_Y, text, 1, 150, 255, 90);
 }

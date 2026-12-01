@@ -118,6 +118,11 @@ int main(void)
     test_achieve_page();
     test_camview();
     test_figure();
+    test_enchant(); /* sto- */
+    test_xp();
+    test_fish();
+    test_chest_pair();
+    test_enchant_ui();
     test_settings();
     test_settings_draw();
     test_seed();
