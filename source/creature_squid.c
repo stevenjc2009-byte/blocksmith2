@@ -135,11 +135,50 @@ static bool squid_near(const Creatures *cs, float x, float z, float r)
     return false;
 }
 
+#ifdef BS2_TEST_SQUID
+/* Emulator checks only (make EXTRA_DEFS=-DBS2_TEST_SQUID): once, a squid
+ * 2 to 8 blocks north of the player, hanging still, so a script can hit it. */
+static void test_squid(Creatures *cs, const World *w, float px, float pz)
+{
+    static bool done;
+    float feet;
+    int back;
+    Creature *c;
+
+    if (done)
+        return;
+    for (back = 2; back <= 8; back++) /* the nearest deep water ahead */
+        if (creature_squid_spot(w, (int)floorf(px), (int)floorf(pz) - back, &feet))
+            break;
+    if (back > 8)
+        return;
+    c = creatures_room(cs, w, px, pz - (float)back);
+    if (c == NULL)
+        return;
+    done = true;
+    memset(c, 0, sizeof *c);
+    c->live = true;
+    c->kind = CREATURE_SQUID;
+    c->x = floorf(px) + 0.5f;
+    c->y = feet;
+    c->z = floorf(pz) + 0.5f - (float)back;
+    c->t = -1.0f;
+    c->lit_age = CREATURE_LIGHT_REFRESH;
+    c->rng = 12345u;
+    c->afloat = true;
+    c->think = 1.0e9f; /* never chooses a way: it hangs still */
+}
+#endif
+
 int creature_squids_keep(Creatures *cs, const World *w, float px, float pz)
 {
     int side = 2 * CREATURE_SQUID_RING + 1, cell, cx, cz, mx, mz, k;
     bool first = cs->squid_turn < (unsigned)(side * side);
     float dx, dz, d2;
+
+#ifdef BS2_TEST_SQUID
+    test_squid(cs, w, px, pz);
+#endif
 
     for (k = 0; k < CREATURE_MAX; k++) { /* far off: gone, room for ones nearer */
         Creature *c = &cs->c[k];
