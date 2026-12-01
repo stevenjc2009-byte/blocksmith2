@@ -147,7 +147,7 @@ static void test_settings_old(void)
     CHECK_EQ_INT(settings_hardware(&s), 0);
     CHECK_EQ_INT(s_calls, 0);
     settings_value_text(&s, SETTINGS_SPEED, text);
-    CHECK_EQ_INT(strcmp(text, "N/A"), 0);
+    CHECK_EQ_INT(strcmp(text, "--"), 0);
     /* fxi-: it fits between where the arrow boxes would be, clear of
      * the row's name and the screen's edge. */
     CHECK_EQ_INT(SETTINGS_VALUE_X - font_text_width(text, 2) / 2 >= SETTINGS_LESS_X + SETTINGS_ARROW_W, 1);

@@ -296,11 +296,11 @@ static void test_draw(void)
         /* The value is N/A, centred on the value column, between where the
          * arrow boxes go (fxi-: NEW 3DS ONLY ran into the name). */
         static unsigned char ref[BW * BH * 3];
-        int x, y, wrong = 0, w2 = font_text_width("N/A", 2);
+        int x, y, wrong = 0, w2 = font_text_width("--", 2);
 
         fb_fill_bgr8(ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
         font_draw_bgr8(ref, BW, BH, SETTINGS_VALUE_X - w2 / 2,
-                       y0 + (SETTINGS_ROW_H - FONT_H * 2) / 2, "N/A", 2, 110, 110, 110);
+                       y0 + (SETTINGS_ROW_H - FONT_H * 2) / 2, "--", 2, 110, 110, 110);
         for (y = y0; y < y0 + SETTINGS_ROW_H; y++)
             for (x = SETTINGS_LESS_X; x < BW; x++)
                 wrong += memcmp(&s_pic[(x * BH + (BH - 1 - y)) * 3],
