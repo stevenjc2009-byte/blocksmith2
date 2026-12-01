@@ -132,6 +132,7 @@ int main(void)
     test_chest_pair();
     test_enchant_ui();
     test_silk();
+    test_fix2();
     test_swd(); /* swd- group */
     test_swd_iron();
     test_caves();

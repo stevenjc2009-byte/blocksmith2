@@ -9,7 +9,6 @@ int silk_drop_of(int block)
 {
     switch (block) {
     case BLOCK_GRASS:
-    case BLOCK_SNOWY_GRASS:
     case BLOCK_STONE:
     case BLOCK_ICE:
     case BLOCK_GLASS:
@@ -23,6 +22,8 @@ int silk_drop_of(int block)
     case BLOCK_COAL_ORE:
     case BLOCK_DIAMOND_ORE:
         return block;
+    case BLOCK_SNOWY_GRASS: /* fix2-: snowy is only a state in Minecraft: Silk Touch gives plain grass */
+        return BLOCK_GRASS;
     default:
         return BLOCK_AIR;
     }

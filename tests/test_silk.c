@@ -150,7 +150,8 @@ static void drops(void)
     /* Whole with Silk Touch, and what each gives without: a pickaxe is the tool that takes them all. */
     static const int k_whole[][2] = { { BLOCK_ICE, BLOCK_AIR }, { BLOCK_GLASS, BLOCK_AIR },
                                       { BLOCK_GLASS_PANE, BLOCK_AIR }, { BLOCK_GRASS, BLOCK_DIRT },
-                                      { BLOCK_SNOWY_GRASS, BLOCK_DIRT }, { BLOCK_STONE, BLOCK_COBBLESTONE },
+                                      /* fix2-: snowy grass moved to test_fix2.c, it drops plain grass */
+                                      { BLOCK_STONE, BLOCK_COBBLESTONE },
                                       { BLOCK_COAL_ORE, ITEM_COAL } };
     int i, ok = 1;
 

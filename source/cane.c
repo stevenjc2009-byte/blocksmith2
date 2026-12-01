@@ -11,7 +11,9 @@ bool cane_soil_ok(const World *w, int x, int y, int z)
 
     if (g == BLOCK_SUGAR_CANE)
         return true;
-    if (g != BLOCK_GRASS && g != BLOCK_DIRT && g != BLOCK_SAND)
+    /* fix2-: snowy grass and red sand are cane soil too, as in Minecraft */
+    if (g != BLOCK_GRASS && g != BLOCK_DIRT && g != BLOCK_SAND && g != BLOCK_SNOWY_GRASS &&
+        g != BLOCK_RED_SAND)
         return false;
     for (f = 0; f < 4; f++) /* water beside the ground, on one of its four sides */
         if (block_is_water(world_get(w, x + k_side[f][0], y - 1, z + k_side[f][1])))

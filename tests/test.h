@@ -254,6 +254,7 @@ void test_fish(void);          /* sto-: fishing */
 void test_chest_pair(void);    /* sto-: double chests, barrels, furnace experience */
 void test_enchant_ui(void);    /* sto-: the enchanting table's screen */
 void test_silk(void);          /* Silk Touch: ids, offers, drops, no ore experience, saves */
+void test_fix2(void);          /* fix2-: cane on snowy grass and red sand, Silk Touch snowy grass */
 void test_swd(void);           /* swd- group: wood and stone swords, cobweb string */
 void test_swd_iron(void);      /* swd- group: the iron pickaxe enchanted; saves of the new ids */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
