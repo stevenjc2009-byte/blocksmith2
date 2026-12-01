@@ -5,6 +5,7 @@
 #include "blocktex.h"
 #include "mesh.h"
 #include "rail.h"
+#include "shape_mesh.h"
 
 /* The four corners of each face, offsets from the block's low corner, in
  * the order bottom-left, bottom-right, top-right, top-left as seen from
@@ -359,6 +360,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_bed(out, x, y, z, block, 0.0f);
     if (block_is_rail(block)) /* row 6-06 */
         return mesh_rail(out, x, y, z, block, 0.0f);
+    if (shape_kind(block) != SHAPE_NONE) /* shp- */
+        return shape_mesh_item(out, x, y, z, block);
     for (face = 0; face < FACE_COUNT; face++)
         mesh_face(out + face * MESH_FACE_VERTS, x, y, z, face,
                   block_face_tile(block, face));

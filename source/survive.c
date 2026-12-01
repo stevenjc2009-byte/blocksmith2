@@ -18,6 +18,7 @@
 #include "monster.h"
 #include "sfx.h"
 #include "sfxcue.h"
+#include "shape.h"
 #include "sound.h"
 #include "sky.h"
 #include "stats.h"
@@ -150,7 +151,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             bed_use(sp->survival, sp->daytime, hit.x, hit.y, hit.z);
             return true;
         }
-        if (block_is_door(at)) { /* row 5-10: L on a door opens or shuts it, in either mode */
+        if (block_is_door(at) || shape_opens(at)) { /* row 5-10: L on a door (shp-: trapdoor, gate) opens or shuts it */
             sound_play(SFX_DOOR, 0.9f);
             return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
         }

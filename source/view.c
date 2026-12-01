@@ -20,7 +20,7 @@
  * last frame's gpu_frame_end() has waited for the GPU). With no memory
  * for them the figure is not drawn and the game goes on. */
 static MeshVertex *s_fig;
-static MeshVertex s_block[MESH_BLOCK_VERTS]; /* the held block before it goes in the hand */
+static MeshVertex s_block[MESH_ITEM_VERTS]; /* the held block before it goes in the hand */
 static FigureWalk s_walk;
 static float s_was[2];  /* where the feet were last frame */
 static bool s_have_was; /* s_was set */
@@ -39,7 +39,7 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
     int n;
 
     if (!s_fig)
-        s_fig = linearAlloc((FIGURE_VERTS + MESH_BLOCK_VERTS) * sizeof *s_fig);
+        s_fig = linearAlloc((FIGURE_VERTS + MESH_ITEM_VERTS) * sizeof *s_fig);
     if (!s_fig)
         return;
     pose.x = sp->player->x;

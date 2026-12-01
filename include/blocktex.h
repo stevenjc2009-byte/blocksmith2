@@ -223,6 +223,8 @@ enum {
     /* Overnight 11-30: water. Flowing water's tile, pale streaks running
      * down it; it and TILE_WATER move (water_anim.h). */
     TILE_WATER_FLOW,
+    /* shp- group: the oak trapdoor's boards (blocktex_shape.c). */
+    TILE_TRAPDOOR,
     TILE_COUNT
 };
 

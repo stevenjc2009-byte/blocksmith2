@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "block.h"
+#include "chunk_state.h"
 #include "terrain.h"
 #include "worldgen.h"
 
@@ -78,6 +79,7 @@ void world_load(World *w, int cx, int cz)
     WorldSlot *s = slot_of(w, cx, cz);
 
     put_away(w, s);
+    chunk_state_clear(&s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
     if (w->store == NULL || !w->store->load(w->store->ctx, &s->chunk, cx, cz))
         world_gen_chunk(&s->chunk, w->seed, cx, cz);
     else

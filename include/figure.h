@@ -68,7 +68,7 @@ float figure_swing(const FigureWalk *w);
 int figure_build(MeshVertex out[FIGURE_VERTS], const FigurePose *pose);
 
 /* The held block (held_build(): n vertices of a unit block round the
- * origin, n at most MESH_BLOCK_VERTS) shrunk into the right hand at pose,
+ * origin, n at most MESH_ITEM_VERTS) shrunk into the right hand at pose,
  * swinging with the arm. Returns n. */
 int figure_held(MeshVertex *out, const MeshVertex *block, int n, const FigurePose *pose);
 

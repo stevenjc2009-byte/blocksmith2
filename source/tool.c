@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "item.h"
+#include "shape.h"
 
 /* Row 6-07: the plain tools in the order their upgrades' ids lie
  * (item.h's ITEM_TOOL_UP1 and ITEM_TOOL_UP2 ranges). */
@@ -105,6 +106,8 @@ int tool_wants(int block)
         return TOOL_AXE;
     if (block_is_rail(block)) /* row 6-06: quicker with one, though a hand gets it too */
         return TOOL_PICKAXE;
+    if (shape_kind(block) != SHAPE_NONE) /* shp-: what it is cut from wants */
+        return tool_wants(shape_base(block));
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:

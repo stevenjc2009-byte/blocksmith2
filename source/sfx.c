@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "block.h"
+#include "shape.h"
 
 /* How each clip is made: white noise through a one-pole low-pass (lp near
  * 1 bright, near 0 dull) plus a sine swept from hz0 to hz1, under an
@@ -39,6 +40,7 @@ static const SfxShape k_shapes[SFX_COUNT] = {
 
 int sfx_material(int block)
 {
+    block = shape_base(block); /* shp-: a shaped block sounds as what it is cut from */
     if (block == BLOCK_PLANKS || block == BLOCK_LOG || block == BLOCK_BIRCH_LOG ||
         block == BLOCK_SPRUCE_LOG || block == BLOCK_JUNGLE_LOG || block == BLOCK_ACACIA_LOG ||
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||

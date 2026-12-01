@@ -53,7 +53,7 @@
 #define DROPPED_BOB_SPEED 2.5f    /* radians a second */
 #define DROPPED_LIGHT_REFRESH 2.0f /* seconds before its torch light is worked out again */
 #define DROPPED_LIGHTS_A_STEP 4   /* torch lights worked out at most in one step */
-#define DROPPED_VERTS_MAX (DROPPED_MAX * MESH_BLOCK_VERTS)
+#define DROPPED_VERTS_MAX (DROPPED_MAX * MESH_ITEM_VERTS) /* shp-: a fence's three boxes */
 
 typedef struct {
     bool live;

@@ -7,6 +7,7 @@
 #include "hotbar.h"
 #include "item.h"
 #include "light.h"
+#include "mesh.h"
 #include "test.h"
 
 /* Row 5-05: what a broken block drops (dropped.c): popping out, falling,
@@ -344,6 +345,11 @@ static void test_build(void)
     dropped_init(&d);
     for (k = 0; k < DROPPED_MAX; k++)
         dropped_pop(&d, (float)k * 2.0f - 30.0f, 11.0f, 0.5f, BLOCK_LOG, 1);
+    CHECK_EQ_INT(dropped_build(&d, &cam, v), DROPPED_MAX * MESH_BLOCK_VERTS);
+    /* shp-: the most a drop is drawn with (a fence: a post and two rails), all at once. */
+    dropped_init(&d);
+    for (k = 0; k < DROPPED_MAX; k++)
+        dropped_pop(&d, (float)k * 2.0f - 30.0f, 11.0f, 0.5f, BLOCK_OAK_FENCE, 1);
     CHECK_EQ_INT(dropped_build(&d, &cam, v), DROPPED_VERTS_MAX);
 }
 

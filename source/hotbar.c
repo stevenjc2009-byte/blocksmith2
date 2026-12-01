@@ -6,6 +6,7 @@
 #include "framebuffer.h"
 #include "item.h"
 #include "keymap.h"
+#include "shape.h"
 #include "tool.h"
 
 #define FRAME_GREY 24 /* each slot's 1-pixel frame */
@@ -128,14 +129,14 @@ static void ring(unsigned char *buf, int w, int h, int x0, int y0, int n, int t,
 static void icon(unsigned char *buf, int w, int h, int x0, int y0, int block, const uint32_t *atlas)
 {
     int tile = item_is(block)         ? item_tile(block)
-               : block_is_door(block) ? TILE_DOOR_ICON /* row 5-10: the whole door */
+               : block_is_door(block) ? block_door_icon(block) /* row 5-10: the whole door */
                : block_is_bed(block)  ? TILE_BED_ICON  /* and the whole bed */
                                       : block_face_tile(block, FACE_POS_X);
     int u, v;
 
     for (v = 0; v < HOTBAR_ICON; v++)
         for (u = 0; u < HOTBAR_ICON; u++) {
-            if (tile < 0) {
+            if (tile < 0 || !shape_icon_texel(block, u / 2, v / 2)) { /* shp-: its outline */
                 fb_put_bgr8(buf, w, h, x0 + u, y0 + v, EMPTY_GREY, EMPTY_GREY, EMPTY_GREY);
             } else {
                 int tx = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + u / 2;

@@ -62,7 +62,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)
         return false;
     if (door) /* row 5-10: put down shut, its lower half, facing as turned */
-        b = BLOCK_DOOR + ((b - BLOCK_DOOR) & 3);
+        b = block_door_first(b) + ((b - block_door_first(b)) & 3); /* shp-: any door kind */
     if (bed) /* row 5-10: put down as its foot, facing as turned */
         b = BLOCK_BED + ((b - BLOCK_BED) & 3);
     if (*y < 0 || *y >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL)

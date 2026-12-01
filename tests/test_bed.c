@@ -267,7 +267,7 @@ static void bed_recipe(void)
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_BED && r->n == 1, 1);
     }
-    CHECK_EQ_INT(recipe_at(recipe_count() - 16 - 8) /* row 6-07's 16 upgrades come last */ == r, 1); /* row 6-03's hoes and bread after it, and 7-10's sign: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_shape_count() - 16 - 8) /* row 6-07's 16 upgrades come last */ == r, 1); /* row 6-03's hoes and bread after it, and 7-10's sign: no index moves */
     for (b = 0; b < 4; b++) { /* each flower on its own */
         for (i = 0; i < CRAFT_CELLS; i++)
             g[i] = i < 3 ? k_flowers[b] : i < 6 ? BLOCK_PLANKS : BLOCK_AIR;

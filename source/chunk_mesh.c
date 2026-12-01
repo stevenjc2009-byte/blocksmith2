@@ -7,6 +7,7 @@
 #include "chunk_mesh.h"
 #include "light.h"
 #include "light_sky.h"
+#include "shape_mesh.h"
 #include "water.h"
 
 /* One step out of each face (FACE_* order). */
@@ -30,6 +31,8 @@ enum { PAD_NONE, PAD_OPAQUE, PAD_GLASS };
 
 static int pad_class(int block)
 {
+    if (shape_kind(block) != SHAPE_NONE) /* shp-: hides nothing (shape_mesh.h) */
+        return PAD_NONE;
     return block_opaque(block) ? PAD_OPAQUE : block_solid(block) ? PAD_GLASS : PAD_NONE;
 }
 
@@ -73,6 +76,7 @@ static const unsigned char k_across[FACE_COUNT][2] = {
 
 static uint8_t s_pad[WORLD_HEIGHT + 2][PAD][PAD];
 static uint8_t s_solid[256];                /* pad_class() of every byte */
+static uint8_t s_shape[256];                /* shp-: is the byte a shaped block (shape.h)? */
 static float s_bright[LIGHT_TORCH + 1];     /* light_brightness() of every level */
 static float s_sky[LIGHT_SKY + 1];          /* light_sky_brightness() of every level (overnight 11-30) */
 static float s_tint[BIOME_COUNT][3];        /* biome_grass_rgb() of every biome */
@@ -91,8 +95,10 @@ static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
     int i, j, x, y, z;
 
     if (!s_tables) {
-        for (i = 0; i < 256; i++)
+        for (i = 0; i < 256; i++) {
             s_solid[i] = (uint8_t)pad_class(i);
+            s_shape[i] = shape_kind(i) != SHAPE_NONE;
+        }
         for (i = 0; i <= LIGHT_TORCH; i++)
             s_bright[i] = light_brightness(i);
         for (i = 0; i <= LIGHT_SKY; i++)
@@ -188,8 +194,9 @@ static void face_ao(const uint8_t *o, int x, int y, int z, int f, bool lit, bool
     }
 }
 
-/* The light t of a block drawn in its own cell (a plant, ladder, door, bed
- * or rail): that cell's torch and sky light (overnight 11-30: lighting). */
+/* The light t of a block drawn in its own cell (a plant, ladder, door, bed,
+ * rail or shaped block): that cell's torch and sky light (overnight 11-30:
+ * lighting). */
 static float cell_t(int x, int y, int z, bool lit, bool shaded)
 {
     float torch = lit ? s_bright[light_level(x, y, z)] : 0.0f;
@@ -282,6 +289,11 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
                     n += MESH_RAIL_FACES;
                     continue;
                 }
+                if (s_shape[b]) { /* shp- */
+                    n += shape_mesh_cell(c, nb, x, y, z, shape_mesh_hide(p, k_pad_step, PAD_OPAQUE), NULL,
+                                         0.0f, 0.0f, 0.0f) / MESH_FACE_VERTS;
+                    continue;
+                }
                 for (f = 0; f < FACE_COUNT; f++)
                     n += !pad_hides(p[k_pad_step[f]], s_solid[b]);
             }
@@ -354,6 +366,15 @@ int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
                         return -1;
                     n += mesh_rail(out + n, ox + (float)x, (float)y, oz + (float)z, b,
                                    cell_t(x, y, z, lit, shaded));
+                    continue;
+                }
+                if (s_shape[b]) { /* shp-: its boxes (shape_mesh.h) */
+                    if (n + SHAPE_MESH_VERTS > max_verts &&
+                        n + shape_mesh_cell(c, nb, x, y, z, shape_mesh_hide(p, k_pad_step, PAD_OPAQUE),
+                                            NULL, 0, 0, 0) > max_verts)
+                        return -1;
+                    n += shape_mesh_cell(c, nb, x, y, z, shape_mesh_hide(p, k_pad_step, PAD_OPAQUE), out + n, ox, oz,
+                                         cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 for (f = 0; f < FACE_COUNT; f++) {

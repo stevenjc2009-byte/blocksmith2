@@ -230,7 +230,7 @@ static void test_two_by_two(void)
     hb.count[1] = 2;
     CHECK_EQ_INT(craft_list(&hb, &bag, 2, out, CRAFT_LIST_MAX), 1);
     CHECK_EQ_INT(out[0]->out, ITEM_STICK);
-    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 5);
+    CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 5 + 1); /* shp-: and the oak slab */
     craft_init(&c); /* a tap on the list's second place: nothing there in 2 by 2 */
     c.open = true;
     c.list = true;

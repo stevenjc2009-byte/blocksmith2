@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "blocktex.h"
+#include "shape.h"
 #include "tool.h"
 
 float mine_time(int block)
@@ -16,6 +17,8 @@ float mine_time(int block)
         return 0.3f; /* 0.2 */
     if (block_is_rail(block)) /* row 6-06 */
         return 1.05f; /* 0.7 */
+    if (shape_kind(block) != SHAPE_NONE) /* shp-: as long as what it is cut from */
+        return mine_time(shape_base(block));
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */

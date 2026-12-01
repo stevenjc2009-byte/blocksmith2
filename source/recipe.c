@@ -86,14 +86,18 @@ static const Recipe RECIPES[] = {
 #undef UP1
 #undef UP2
 
+#define PLAIN ((int)(sizeof RECIPES / sizeof RECIPES[0]))
+
 int recipe_count(void)
 {
-    return (int)(sizeof RECIPES / sizeof RECIPES[0]);
+    return PLAIN + recipe_shape_count(); /* shp-: the shaped blocks' after */
 }
 
 const Recipe *recipe_at(int i)
 {
-    return i >= 0 && i < recipe_count() ? &RECIPES[i] : NULL;
+    if (i >= PLAIN)
+        return recipe_shape_at(i - PLAIN);
+    return i >= 0 ? &RECIPES[i] : NULL;
 }
 
 static int is_log(int id)
@@ -143,7 +147,7 @@ const Recipe *recipe_match(const int grid[CRAFT_CELLS])
     if (x1 < 0)
         return NULL; /* an empty grid */
     for (i = 0; i < recipe_count(); i++) {
-        const Recipe *r = &RECIPES[i];
+        const Recipe *r = recipe_at(i);
 
         if (r->w != x1 - x0 + 1 || r->h != y1 - y0 + 1)
             continue;

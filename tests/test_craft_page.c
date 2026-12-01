@@ -86,10 +86,13 @@ static void page_list(void)
     stock(&hb, &bag);
     open_list(&c, &bag);
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
-    CHECK_EQ_INT(n, recipe_count() - 16 - 1); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade */
+    /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
+     * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
+    CHECK_EQ_INT(n, recipe_count() - recipe_shape_count() - 16 - 1 + 7); /* row 6-03: no wheat, no bread; row 6-07: no tool to upgrade */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX]->out, BLOCK_BED);
-    CHECK_EQ_INT(list[n - 1]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
+    CHECK_EQ_INT(list[n - 8]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
+    CHECK_EQ_INT(list[n - 1]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -114,6 +117,7 @@ static void page_press(void)
     Craft c;
     Hotbar hb, hb0;
     Bag bag, bag0;
+    int n;
 
     stock(&hb, &bag);
     open_list(&c, &bag);
@@ -125,7 +129,7 @@ static void page_press(void)
     /* An empty slot on page 2 makes nothing (the bed, the hoes, the rail, the minecart, the boat and the sign before it). */
     hb0 = hb;
     bag0 = bag;
-    craft_list_press(&c, &hb, &bag, lx(7), ly(7));
+    craft_list_press(&c, &hb, &bag, lx(14), ly(14)); /* shp-: the shaped blocks' fill it to 14 */
     CHECK_EQ_INT(memcmp(&hb, &hb0, sizeof hb) == 0 && memcmp(&bag, &bag0, sizeof bag) == 0, 1);
     /* Its first slot: the bed, from the three flowers and three planks. */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
@@ -135,11 +139,14 @@ static void page_press(void)
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 61);
     bag.block[3] = BLOCK_AIR; /* row 6-03: and no cobblestone, so no stone hoe either */
     bag.count[3] = 0;
+    bag.block[4] = BLOCK_AIR; /* shp-: and no sticks, or the oak stairs, slab and trapdoor make two pages */
+    bag.count[4] = 0;
+    n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* No flowers left: one page again, the first showing; the button does
      * nothing, and the first slot is the first recipe's (planks). */
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 8), 0); /* row 6-07: no upgrades; row 6-03: no bread, bed, furnace or stone tools; row 7-10: the sign's one more */
+    CHECK_EQ_INT(craft_list_page(&c, n), 0); /* row 6-07: no upgrades; row 6-03: no bread, bed, furnace or stone tools; row 7-10: the sign's one more */
     craft_list_press(&c, &hb, &bag, PAGE_X, PAGE_Y);
-    CHECK_EQ_INT(craft_list_page(&c, recipe_count() - 16 - 8), 0);
+    CHECK_EQ_INT(craft_list_page(&c, n), 0);
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1); /* row 7-10: the sign too, still one page */
     craft_list_press(&c, &hb, &bag, lx(0), ly(0));
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_LOG), 0);
@@ -240,13 +247,15 @@ static void page_draw(void)
     CHECK_EQ_INT(slot_is(4, ITEM_MINECART, 1), 1);
     CHECK_EQ_INT(slot_is(5, ITEM_BOAT, 1), 1);
     CHECK_EQ_INT(slot_is(6, BLOCK_SIGN, 3), 1); /* row 7-10 */
-    CHECK_EQ_INT(slot_is(7, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(7, BLOCK_OAK_STAIRS, 4), 1); /* shp-: the shaped blocks' after */
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_AIR, 0), 1);
     /* One page: no button, page 1 or not. */
     bag.count[7] = 0;
     bag.block[7] = BLOCK_AIR;
     bag.count[3] = 0; /* row 6-03: and the cobblestone */
     bag.block[3] = BLOCK_AIR;
+    bag.count[4] = 0; /* shp-: and the sticks, or the oak stairs, slab and trapdoor make two pages */
+    bag.block[4] = BLOCK_AIR;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is(NULL), 1);
     CHECK_EQ_INT(slot_is(0, recipe_at(0)->out, recipe_at(0)->n), 1);

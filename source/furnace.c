@@ -4,6 +4,7 @@
 #include "block.h"
 #include "item.h"
 #include "recipe.h"
+#include "shape.h"
 #include "tool.h"
 
 /* A furnace's fire and cooking (furnace.h). */
@@ -16,6 +17,8 @@ int furnace_fuel_ms(int id)
         return 15000;
     if (tool_wooden(id)) /* every wooden tool, the hoe and upgrades too (row 6-07) */
         return 10000;
+    if (shape_kind(id) != SHAPE_NONE && shape_base(id) == BLOCK_PLANKS) /* shp-: wooden, a slab half */
+        return shape_kind(id) == SHAPE_SLAB ? 7500 : 15000;
     switch (id) {
     case BLOCK_PLANKS:
     case BLOCK_CRAFTING_TABLE:

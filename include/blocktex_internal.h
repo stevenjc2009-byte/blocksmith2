@@ -60,5 +60,6 @@ uint32_t blocktex_monster_texel(int tile, int x, int y); /* TILE_GHOUL_SKIN .. T
 uint32_t blocktex_farm_texel(int tile, int x, int y);    /* TILE_FARMLAND .. TILE_BREAD (row 6-03) */
 uint32_t blocktex_ride_texel(int tile, int x, int y);    /* TILE_RAIL .. TILE_CART_SIDE (row 6-06) */
 uint32_t blocktex_sign_texel(int tile, int x, int y);    /* TILE_SIGN .. TILE_GLYPHS_END (row 7-10) */
+uint32_t blocktex_shape_texel(int tile, int x, int y);   /* TILE_TRAPDOOR (shp-) */
 
 #endif

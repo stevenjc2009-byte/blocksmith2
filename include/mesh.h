@@ -22,6 +22,9 @@ typedef struct {
 
 #define MESH_FACE_VERTS 6
 #define MESH_BLOCK_VERTS (6 * MESH_FACE_VERTS)
+/* shp-: the most mesh_block() writes: three boxes, for a held or dropped
+ * fence or gate (shape_mesh.h). */
+#define MESH_ITEM_VERTS (3 * MESH_BLOCK_VERTS)
 
 /* A torch (row 3-03) is a thin stick, not a cube: MESH_TORCH_HALF either
  * side of its cell's middle across x and z, from the cell's floor up to
@@ -148,9 +151,10 @@ int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int bl
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
  * plant, the panel through the middle (mesh_ladder()) for a ladder and the
  * box through the middle (mesh_door()) for a door, the low box
- * (mesh_bed()) for a bed. A grass top gets the plains tint
- * (biome.h), as in a plains chunk. Returns the number of vertices written:
- * 0 for air or a bad block. */
+ * (mesh_bed()) for a bed, its boxes (shape_mesh_item()) for a shaped
+ * block. A grass top gets the plains tint (biome.h), as in a plains chunk.
+ * Returns the number of vertices written (at most MESH_ITEM_VERTS): 0 for
+ * air or a bad block. */
 int mesh_block(MeshVertex *out, float x, float y, float z, int block);
 
 #endif

@@ -109,6 +109,7 @@ int item_drop_of(int block)
     case BLOCK_DEAD_BUSH:
     case BLOCK_ICE:
     case BLOCK_GLASS: /* row 5-10: it breaks to nothing, as Minecraft's does */
+    case BLOCK_GLASS_PANE: /* shp-: so does a pane */
         return BLOCK_AIR;
     case BLOCK_FARMLAND: /* row 6-03 */
         return BLOCK_DIRT;

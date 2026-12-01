@@ -30,7 +30,7 @@ float held_dip(const Held *h)
     return sinf(PI * (1.0f - h->swing / HELD_SWING_TIME));
 }
 
-int held_build(int block, float t, MeshVertex out[MESH_BLOCK_VERTS])
+int held_build(int block, float t, MeshVertex out[MESH_ITEM_VERTS])
 {
     int n = block > BLOCK_AIR && block < BLOCK_COUNT ? mesh_block(out, -0.5f, -0.5f, -0.5f, block) : 0;
     int k;

@@ -6,10 +6,12 @@
 #include <string.h>
 
 #include "block.h"
+#include "chunk_state.h"
 #include "keymap.h"
 #include "texpack.h"
 #include "sky.h"
 #include "save_internal.h"
+#include "save_shape.h"
 #include "stream.h"
 
 /* The packing half of save.h: bytes in, bytes out, no files (those are in
@@ -67,6 +69,7 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     uint8_t *b = &c->blocks[0][0][0];
     size_t i = 0, k;
 
+    chunk_state_clear(c); /* shp-: the blocks are new; their states come after */
     if (n % 2)
         return false;
     for (k = 0; k < n; k += 2) {
@@ -354,7 +357,7 @@ void save_set_free(SaveChunkSet *s)
 size_t save_chunk_pack(const Chunk *c, int cx, int cz, uint8_t *out)
 {
     size_t len = save_rle_pack(c, out + SAVE_CHUNK_HEAD);
-    size_t size = SAVE_CHUNK_HEAD + len + 4;
+    size_t size = SAVE_CHUNK_HEAD + len + save_state_pack(c, out + SAVE_CHUNK_HEAD + len) + 4; /* shp- */
 
     put32(out + 8, (uint32_t)cx);
     put32(out + 12, (uint32_t)cz);
@@ -370,9 +373,11 @@ bool save_chunk_unpack(const uint8_t *buf, long n, int cx, int cz, Chunk *c)
     if (n < SAVE_CHUNK_HEAD + 4)
         return false;
     len = get32(buf + 16);
-    return len <= SAVE_RLE_MAX && (long)len == n - SAVE_CHUNK_HEAD - 4 &&
+    /* shp-: any bytes between the runs and the CRC are the cells' states */
+    return len <= SAVE_RLE_MAX && (long)len <= n - SAVE_CHUNK_HEAD - 4 &&
            sealed(buf, (size_t)n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
-           (int32_t)get32(buf + 12) == cz && save_rle_unpack(buf + SAVE_CHUNK_HEAD, len, c);
+           (int32_t)get32(buf + 12) == cz && save_rle_unpack(buf + SAVE_CHUNK_HEAD, len, c) &&
+           save_state_unpack(buf + SAVE_CHUNK_HEAD + len, (size_t)(n - SAVE_CHUNK_HEAD - 4 - (long)len), c);
 }
 
 /* --- Autosave --- */

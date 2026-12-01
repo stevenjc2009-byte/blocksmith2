@@ -33,7 +33,7 @@ static void test_sign_ids(void)
 
     CHECK_EQ_INT(BLOCK_SIGN, BLOCK_RAIL_END + 1); /* saved ids: only ever at the end */
     CHECK_EQ_INT(BLOCK_SIGN_NORTH, BLOCK_SIGN + 3);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_SIGN + 4);
+    CHECK_EQ_INT(BLOCK_COUNT >= BLOCK_SIGN + 4, 1); /* shp-: more may come after */
     CHECK_EQ_INT(BLOCK_COUNT <= ITEM_FIRST, 1); /* items start at ITEM_FIRST */
     for (k = 0; k < 4; k++) {
         int b = BLOCK_SIGN + k, f, board = 0;
@@ -75,7 +75,7 @@ static void test_sign_recipe(void)
     const Recipe *r = recipe_match(k_sign);
 
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_SIGN && r->n == 3, 1);
-    CHECK_EQ_INT(r == recipe_at(recipe_count() - 16 - 1), 1); /* just before row 6-07's 16 upgrades, still last */
+    CHECK_EQ_INT(r == recipe_at(recipe_count() - recipe_shape_count() - 16 - 1), 1); /* just before row 6-07's 16 upgrades, still last */
     r = recipe_match(k_not);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_SIGN, 1); /* no stick: no sign */
 #undef PL

@@ -69,7 +69,9 @@
 #define SAVE_SETTINGS_SIZE_V1 17 /* settings.dat saved before row 7-02 */
 #define SAVE_NAME_SIZE 28     /* name.dat */
 #define SAVE_CHUNK_HEAD 20    /* a chunk file before its runs */
-#define SAVE_CHUNK_FILE_MAX (SAVE_CHUNK_HEAD + SAVE_RLE_MAX + 4) /* the biggest */
+/* The biggest: shp- adds the cells' states after the runs (save_shape.h:
+ * 2 + 3 * CHUNK_STATE_MAX bytes at most). */
+#define SAVE_CHUNK_FILE_MAX (SAVE_CHUNK_HEAD + SAVE_RLE_MAX + 2 + 3 * CHUNK_STATE_MAX + 4)
 
 /* What world.dat holds. */
 typedef struct {
@@ -228,8 +230,8 @@ void save_chunk_name(char *out, int cx, int cz);
 bool save_chunk_name_parse(const char *name, int *cx, int *cz);
 
 /* A whole chunk file for chunk (cx, cz) into out (SAVE_CHUNK_FILE_MAX
- * bytes): mark, version, cx, cz, the runs' length, the runs, CRC. Returns
- * its size. */
+ * bytes): mark, version, cx, cz, the runs' length, the runs, the cells'
+ * states if any (shp-, save_shape.h), CRC. Returns its size. */
 size_t save_chunk_pack(const Chunk *c, int cx, int cz, uint8_t *out);
 
 /* n bytes of a chunk file into c. False (c part written) unless it is a

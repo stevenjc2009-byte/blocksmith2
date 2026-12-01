@@ -18,7 +18,7 @@
 #define PART(p) (s_v + (p) * MESH_BLOCK_VERTS)
 
 static MeshVertex s_v[FIGURE_VERTS];
-static MeshVertex s_held[MESH_BLOCK_VERTS], s_out[MESH_BLOCK_VERTS];
+static MeshVertex s_held[MESH_ITEM_VERTS], s_out[MESH_ITEM_VERTS];
 static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
 
 static void still(FigurePose *p)
@@ -268,10 +268,10 @@ static void test_held_block(void)
     figure_held(s_out, s_held, n, &p);
     mid_of(s_out, n, m2);
     CHECK_EQ_INT(m2[2] < m[2] - 0.1f, 1);
-    /* An item (no block) shows nothing; too many is cut to a block's worth. */
+    /* An item (no block) shows nothing; too many is cut to MESH_ITEM_VERTS. */
     CHECK_EQ_INT(figure_held(s_out, s_held, 0, &p), 0);
     CHECK_EQ_INT(figure_held(s_out, s_held, -4, &p), 0);
-    CHECK_EQ_INT(figure_held(s_out, s_held, 1000, &p), MESH_BLOCK_VERTS);
+    CHECK_EQ_INT(figure_held(s_out, s_held, 1000, &p), MESH_ITEM_VERTS);
 }
 
 static void test_skin(void)

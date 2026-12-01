@@ -1,12 +1,46 @@
 #include "block.h"
 #include "blocktex.h"
 #include "rail.h"
+#include "shape.h"
 
 #include <math.h>
 
 /* Row 5-09: the side a turned block's front is on, by how far round it
  * is from its first id: +x, then on clockwise seen from above. */
 static const int k_front[4] = { FACE_POS_X, FACE_POS_Z, FACE_NEG_X, FACE_NEG_Z };
+
+/* shp-: each kind of door's tiles (block.h's BLOCK_DOORS()). */
+static const struct {
+    int first, low, top, icon;
+} k_doors[] = {
+    { BLOCK_DOOR, TILE_DOOR_LOW, TILE_DOOR_TOP, TILE_DOOR_ICON },
+};
+
+static int door_row(int block)
+{
+    int first = block_door_first(block), i;
+
+    for (i = 0; i < (int)(sizeof k_doors / sizeof k_doors[0]); i++)
+        if (k_doors[i].first == first)
+            return i;
+    return -1;
+}
+
+int block_door_icon(int block)
+{
+    int i = door_row(block);
+
+    return i < 0 ? -1 : k_doors[i].icon;
+}
+
+int block_door_tile(int block)
+{
+    int i = door_row(block);
+
+    if (i < 0)
+        return -1;
+    return block_door_upper(block) ? k_doors[i].top : k_doors[i].low;
+}
 
 int block_face_tile(int block, int face)
 {
@@ -127,7 +161,7 @@ int block_face_tile(int block, int face)
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
         if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
-            return block_door_upper(block) ? TILE_DOOR_TOP : TILE_DOOR_LOW;
+            return block_door_tile(block);
         if (block_is_bed(block)) { /* row 5-10: blanket (and pillow) on top, planks under */
             if (face == FACE_POS_Y)
                 return block_bed_head(block) ? TILE_BED_TOP_HEAD : TILE_BED_TOP_FOOT;
@@ -138,6 +172,10 @@ int block_face_tile(int block, int face)
         if (block_is_rail(block)) /* row 6-06: every face, though one flat quad is drawn */
             return block - BLOCK_RAIL >= RAIL_PX_PZ && block - BLOCK_RAIL <= RAIL_PX_NZ ? TILE_RAIL_CORNER
                                                                                       : TILE_RAIL;
+        if (block == BLOCK_OAK_TRAPDOOR) /* shp-: its own boards */
+            return TILE_TRAPDOOR;
+        if (shape_kind(block) != SHAPE_NONE) /* shp-: its material's */
+            return block_face_tile(shape_base(block), face);
         return -1; /* air, or not a block */
     }
 }
@@ -150,12 +188,13 @@ bool block_solid(int block)
            (block >= BLOCK_CRAFTING_TABLE && block <= BLOCK_FURNACE_NORTH) || /* row 5-09 */
            block == BLOCK_GLASS || /* row 5-10 */
            block == BLOCK_FARMLAND || /* row 6-03 */
-           block_is_sign(block); /* row 7-10 */
+           block_is_sign(block) || /* row 7-10 */
+           shape_kind(block) != SHAPE_NONE; /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
 }
 
 bool block_opaque(int block)
 {
-    return block_solid(block) && block != BLOCK_GLASS;
+    return block_solid(block) && block != BLOCK_GLASS && shape_kind(block) == SHAPE_NONE;
 }
 
 int block_turned(int block, float yaw)
@@ -165,8 +204,8 @@ int block_turned(int block, float yaw)
      * looking north it is to +z, one round from +x. */
     int look = (int)floorf(yaw / 1.5707963f + 0.5f) & 3;
 
-    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block != BLOCK_DOOR && block != BLOCK_BED &&
-        block != BLOCK_SIGN)
+    if (block != BLOCK_CHEST && block != BLOCK_FURNACE && block_door_first(block) != block &&
+        block != BLOCK_BED && block != BLOCK_SIGN)
         return block;
     return block + ((look + 1) & 3);
 }
@@ -176,7 +215,7 @@ int block_unturned(int block)
     if (block_is_ladder(block))
         return BLOCK_LADDER; /* row 5-10 */
     if (block_is_door(block))
-        return BLOCK_DOOR;
+        return block_door_first(block); /* shp-: its kind's first */
     if (block_is_bed(block))
         return BLOCK_BED;
     if (block_is_rail(block))
@@ -208,7 +247,7 @@ int block_sign_face(int block)
 
 int block_door_face(int block)
 {
-    int k = (block - BLOCK_DOOR) & 3;
+    int k = (block - block_door_first(block)) & 3;
 
     if (!block_is_door(block))
         return -1;

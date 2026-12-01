@@ -1,6 +1,7 @@
 #include "mapcolor.h"
 
 #include "block.h"
+#include "shape.h"
 
 /* The map's colours (mapcolor.h, row 7-04). */
 
@@ -13,6 +14,7 @@ static void set(int rgb[3], int r, int g, int b)
 
 void map_block_rgb(int block, int rgb[3])
 {
+    block = shape_base(block); /* shp-: a shaped block is its material's colour */
     if (block_is_water(block)) {
         set(rgb, 48, 88, 200);
         return;

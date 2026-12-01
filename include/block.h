@@ -141,6 +141,24 @@ enum {
     BLOCK_SIGN_SOUTH, /* front to +z */
     BLOCK_SIGN_WEST,  /* front to -x */
     BLOCK_SIGN_NORTH, /* front to -z */
+    /* shp- group: shaped blocks (shape.h), less than a whole cube. One id
+     * each, whichever way it is turned: the way, the half and open or shut
+     * are the cell's state (chunk.h, chunk_state.h), so every new wood's
+     * stairs and slab cost two ids, not sixteen. Stairs and slabs take
+     * their looks, sound, map colour, break time and tool from the block
+     * they are cut from (shape.c's material table). */
+    BLOCK_OAK_STAIRS,
+    BLOCK_COBBLE_STAIRS,
+    BLOCK_STONE_STAIRS,
+    BLOCK_SANDSTONE_STAIRS,
+    BLOCK_OAK_SLAB,
+    BLOCK_COBBLE_SLAB,
+    BLOCK_STONE_SLAB,
+    BLOCK_SANDSTONE_SLAB,
+    BLOCK_OAK_TRAPDOOR,
+    BLOCK_OAK_FENCE,
+    BLOCK_OAK_FENCE_GATE,
+    BLOCK_GLASS_PANE,
     BLOCK_COUNT
 };
 
@@ -246,40 +264,60 @@ int block_ladder_face(int block);
  * anything not a sign. */
 int block_sign_face(int block);
 
+/* shp-: every kind of door by its first id, sixteen ids each laid out as
+ * BLOCK_DOOR's. A door of another wood is one more X() here (its sixteen
+ * ids in the block list, its tiles a line in block.c's k_doors). */
+#define BLOCK_DOOR_IDS 16
+#define BLOCK_DOORS(X) X(BLOCK_DOOR)
+
+/* The first id of the door kind block is a half of; -1 for anything not a
+ * door. */
+static inline int block_door_first(int block)
+{
+#define BLOCK_DOOR_IS(first) if (block >= (first) && block < (first) + BLOCK_DOOR_IDS) return (first);
+    BLOCK_DOORS(BLOCK_DOOR_IS)
+#undef BLOCK_DOOR_IS
+    return -1;
+}
+
 /* Row 5-10: a door, either half, shut or open, whichever way it faces. */
 static inline bool block_is_door(int block)
 {
-    return block >= BLOCK_DOOR && block <= BLOCK_DOOR_END;
+    return block_door_first(block) >= 0;
 }
 
 /* Is it a door standing open? A door's upper half? A shut door? (Each
  * false for anything not a door.) */
 static inline bool block_door_open(int block)
 {
-    return block_is_door(block) && ((block - BLOCK_DOOR) & 4) != 0;
+    return block_is_door(block) && ((block - block_door_first(block)) & 4) != 0;
 }
 
 static inline bool block_door_upper(int block)
 {
-    return block_is_door(block) && ((block - BLOCK_DOOR) & 8) != 0;
+    return block_is_door(block) && ((block - block_door_first(block)) & 8) != 0;
 }
 
 static inline bool block_door_shut(int block)
 {
-    return block_is_door(block) && ((block - BLOCK_DOOR) & 4) == 0;
+    return block_is_door(block) && ((block - block_door_first(block)) & 4) == 0;
 }
 
 /* A door half, open or shut as asked, the same half facing the same way. */
 static inline int block_door_with_open(int block, bool open)
 {
-    return BLOCK_DOOR + (((block - BLOCK_DOOR) & ~4) | (open ? 4 : 0));
+    int first = block_door_first(block);
+
+    return first + (((block - first) & ~4) | (open ? 4 : 0));
 }
 
 /* A door half's other half (the upper one for the lower, and back), open
  * or shut the same and facing the same way. */
 static inline int block_door_other(int block)
 {
-    return BLOCK_DOOR + ((block - BLOCK_DOOR) ^ 8);
+    int first = block_door_first(block);
+
+    return first + ((block - first) ^ 8);
 }
 
 /* The side FACE_* of its cell a door's panel is against: shut, the side
@@ -287,6 +325,11 @@ static inline int block_door_other(int block)
  * (k_front order), having swung on the corner the two share. -1 for
  * anything not a door. */
 int block_door_face(int block);
+
+/* shp-: a door's tile (TILE_*, blocktex.h) for its hotbar picture, or for
+ * its upper or lower half; -1 for anything not a door. */
+int block_door_icon(int block);
+int block_door_tile(int block);
 
 /* Row 5-10: a bed, either half, whichever way it faces. */
 static inline bool block_is_bed(int block)
@@ -331,7 +374,7 @@ static inline bool block_holds(int block)
 int block_turned(int block, float yaw);
 
 /* The id a placed block is held, dropped and made as: a turned chest's,
- * furnace's or ladder's first id, BLOCK_DOOR for either half of a door,
+ * furnace's or ladder's first id, its kind's first (BLOCK_DOOR) for either half of a door,
  * open or shut, BLOCK_BED for either half of a bed, BLOCK_SIGN for a sign,
  * anything else itself. */
 int block_unturned(int block);

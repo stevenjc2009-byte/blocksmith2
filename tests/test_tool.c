@@ -67,10 +67,10 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), 1);
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), 1);
     }
-    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24); /* row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
-    CHECK_EQ_INT(wants[TOOL_AXE], 36); /* row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16; row 7-10 the sign's 4 */
+    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24 + 6); /* shp-: the cobblestone, stone and sandstone stairs and slabs;  row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
+    CHECK_EQ_INT(wants[TOOL_AXE], 36 + 5); /* shp-: the oak stairs, slab, trapdoor, fence and gate;  row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16; row 7-10 the sign's 4 */
     CHECK_EQ_INT(wants[TOOL_SHOVEL], 7);
-    CHECK_EQ_INT(needed, 13);
+    CHECK_EQ_INT(needed, 13 + 6); /* shp-: the stone kinds' stairs and slabs */
     CHECK_EQ_INT(tool_wants(BLOCK_STONE), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_TERRACOTTA_RED), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_JUNGLE_LOG), TOOL_AXE);

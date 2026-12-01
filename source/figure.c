@@ -169,8 +169,8 @@ int figure_held(MeshVertex *out, const MeshVertex *block, int n, const FigurePos
 
     if (n < 0)
         n = 0;
-    if (n > MESH_BLOCK_VERTS)
-        n = MESH_BLOCK_VERTS;
+    if (n > MESH_ITEM_VERTS)
+        n = MESH_ITEM_VERTS;
     frame_for(&f, pose, SKIN_ARM_R);
     for (k = 0; k < n; k++) {
         out[k] = block[k];

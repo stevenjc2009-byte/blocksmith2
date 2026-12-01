@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "chunk_state.h"
 #include "terrain.h"
 
 /* Filling a chunk with the blocks of its columns (terrain.h says how a
@@ -39,6 +40,7 @@ void terrain_fill_chunk_columns(Chunk *c, uint32_t seed, int cx, int cz,
         }
     /* Stone up to the lowest of the layers under the surface, air above;
      * then each column. */
+    chunk_state_clear(c); /* shp-: no shaped block's state (chunk_state.h) */
     memset(c->blocks, BLOCK_STONE, (size_t)low * sizeof c->blocks[0]);
     memset(c->blocks[low], BLOCK_AIR, (size_t)(WORLD_HEIGHT - low) * sizeof c->blocks[0]);
     for (z = 0; z < CHUNK_SIZE; z++)

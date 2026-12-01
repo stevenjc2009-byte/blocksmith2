@@ -13,7 +13,7 @@
 #define TOL 1e-4
 #define PI 3.14159265f
 
-static MeshVertex s_v[MESH_BLOCK_VERTS];
+static MeshVertex s_v[MESH_ITEM_VERTS];
 
 /* Still, then dipping to 1 halfway through HELD_SWING_TIME and back to 0
  * at its end; a new press mid-swing starts it again. */
@@ -49,7 +49,7 @@ static void test_swing(void)
  * vertices written, or -1 if any is wrong. */
 static int build_checked(int block, float t)
 {
-    static MeshVertex ref[MESH_BLOCK_VERTS];
+    static MeshVertex ref[MESH_ITEM_VERTS];
     int n = held_build(block, t, s_v), m = mesh_block(ref, 0.0f, 0.0f, 0.0f, block), k;
 
     if (n != m)

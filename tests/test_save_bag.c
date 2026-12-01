@@ -56,7 +56,7 @@ static void test_bag_kept(void)
 {
     SaveInfo in, out;
     uint8_t buf[SAVE_INFO_SIZE], bad[SAVE_INFO_SIZE];
-    static const uint8_t wrong[3] = { BLOCK_COUNT, 200, 255 };
+    static const uint8_t wrong[3] = { BLOCK_COUNT, (BLOCK_COUNT + 255) / 2, 255 }; /* shp-: past every id, however many */
     int k, n, refused = 0;
 
     CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);

@@ -32,6 +32,12 @@ typedef struct {
 int recipe_count(void);
 const Recipe *recipe_at(int i);
 
+/* shp-: the shaped blocks' recipes (recipe_shape.c), the last
+ * recipe_shape_count() of the list: recipe_shape_at(i) is recipe_at(i +
+ * recipe_count() - recipe_shape_count()). */
+int recipe_shape_count(void);
+const Recipe *recipe_shape_at(int i);
+
 /* The recipe grid (CRAFT_CELLS ids, row by row, BLOCK_AIR empty) makes,
  * or 0 (NULL) for none. */
 const Recipe *recipe_match(const int grid[CRAFT_CELLS]);

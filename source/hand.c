@@ -12,6 +12,8 @@
 #include "place.h"
 #include "rail.h"
 #include "raycast.h"
+#include "shape.h"
+#include "shape_world.h"
 
 static Particles s_bits;
 static Held s_held;
@@ -21,7 +23,7 @@ static bool s_started;
  * has waited for the GPU, so it is no longer reading them. Made on first
  * use; with no memory for them nothing is drawn but breaking still works. */
 static MeshVertex *s_bit_verts;  /* PARTICLES_VERTS_MAX */
-static MeshVertex *s_held_verts; /* MESH_BLOCK_VERTS */
+static MeshVertex *s_held_verts; /* MESH_ITEM_VERTS */
 /* The held block's torch light, and what it was worked out for. */
 static float s_lit;
 static int s_lit_at[3];
@@ -110,7 +112,8 @@ bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *
     held_swing(&s_held);
     *placed = false;
     if (!hand_looked_at(w, cam, &hit) ||
-        !place_block(w, player, &hit, block_turned(b, cam->yaw), &x, &y, &z))
+        !(shape_kind(b) != SHAPE_NONE ? shape_place(w, player, cam, &hit, b, &x, &y, &z) /* shp- */
+                                      : place_block(w, player, &hit, block_turned(b, cam->yaw), &x, &y, &z)))
         return true; /* row 5-09: a chest faces the player */
     if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
         rail_lay(w, x, y, z, cam->yaw);
@@ -126,7 +129,7 @@ bool hand_door(World *w, const Player *player, int x, int y, int z)
 {
     start();
     held_swing(&s_held);
-    if (!door_toggle(w, player, x, y, z))
+    if (!door_toggle(w, player, x, y, z) && !shape_toggle(w, player, x, y, z)) /* shp-: a trapdoor, a gate */
         return true;
     return meshes_rebuild_around(w, x, y, z);
 }
@@ -186,7 +189,7 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
 
     start();
     if (!s_held_verts)
-        s_held_verts = linearAlloc(MESH_BLOCK_VERTS * sizeof *s_held_verts);
+        s_held_verts = linearAlloc(MESH_ITEM_VERTS * sizeof *s_held_verts);
     if (s_held_verts) {
         n = held_build(held, eye_light(w, cam), s_held_verts);
         if (n > 0) {

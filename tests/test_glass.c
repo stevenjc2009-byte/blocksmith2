@@ -12,6 +12,7 @@
 #include "mesh.h"
 #include "mine.h"
 #include "picker.h"
+#include "shape.h"
 #include "test.h"
 #include "tool.h"
 #include "world.h"
@@ -44,7 +45,7 @@ static void glass_block(void)
     CHECK_EQ_INT(block_opaque(BLOCK_GLASS), 0);
     for (b = -2; b < BLOCK_COUNT + 3; b++) /* every other block: opaque exactly when solid */
         if (b != BLOCK_GLASS)
-            odd += block_opaque(b) != block_solid(b);
+            odd += block_opaque(b) != (block_solid(b) && shape_kind(b) == SHAPE_NONE); /* shp-: shaped never */
     CHECK_EQ_INT(odd, 0);
     CHECK_EQ_INT(block_opaque(BLOCK_STONE) + block_opaque(BLOCK_FURNACE_NORTH), 2);
     for (f = 0; f < FACE_COUNT; f++)

@@ -46,7 +46,7 @@ float held_dip(const Held *h);
  * least t on every vertex (a torch keeps its own glow) and t's sky light
  * (overnight 11-30: light.h packs both in t). Returns the number
  * of vertices written: 0 for air or a value that is no block. */
-int held_build(int block, float t, MeshVertex out[MESH_BLOCK_VERTS]);
+int held_build(int block, float t, MeshVertex out[MESH_ITEM_VERTS]);
 
 /* Where held_build()'s vertices go in view space, swing and all. Put a
  * projection in front of it to draw. */
