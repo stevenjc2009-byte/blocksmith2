@@ -198,6 +198,13 @@ static void test_use_hit(void)
     CHECK_EQ_INT(use_hit(&s_d, &s_cs, &hb, &r, 6, 1.0f, 0.0f), CREATURE_HIT_HURT);
     CHECK_EQ_INT(hb.count[0], 5);
 
+    /* fxi-: a fishing rod hits as a hand, so it wears nothing either. */
+    hb.block[0] = ITEM_FISHING_ROD;
+    hb.count[0] = TOOL_ROD_USES;
+    c->hurt = 0.0f;
+    CHECK_EQ_INT(use_hit(&s_d, &s_cs, &hb, &r, 6, 1.0f, 0.0f) != CREATURE_HIT_NONE, 1);
+    CHECK_EQ_INT(hb.count[0], TOOL_ROD_USES);
+
     /* Creative: it dies, but drops nothing and wears nothing. */
     r.mode = GAMEMODE_CREATIVE;
     dropped_init(&s_d);

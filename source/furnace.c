@@ -3,6 +3,7 @@
 #include "achieve.h"
 #include "blk.h"
 #include "block.h"
+#include "enchant.h"
 #include "item.h"
 #include "recipe.h"
 #include "shape.h"
@@ -16,7 +17,9 @@ int furnace_fuel_ms(int id)
 {
     if (recipe_fills(RECIPE_ANY_LOG, id))
         return 15000;
-    if (tool_wooden(id)) /* every wooden tool, the hoe and upgrades too (row 6-07) */
+    /* Every wooden tool, the hoe and upgrades too (row 6-07); fxi-: not the
+     * rod, and not an enchanted one (worth keeping). */
+    if (tool_wooden(id) && tool_kind(id) != TOOL_NONE && ench_kind(id) == ENCH_NONE)
         return 10000;
     if (shape_kind(id) != SHAPE_NONE && shape_base(id) == BLOCK_PLANKS) /* shp-: wooden, a slab half */
         return shape_kind(id) == SHAPE_SLAB ? 7500 : 15000;

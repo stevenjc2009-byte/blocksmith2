@@ -19,7 +19,8 @@ int picker_count(void)
 
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
         if (!block_is_water(b) && block_unturned(b) == b && /* one chest, one furnace (row 5-09) */
-            !block_is_crop(b)) /* row 6-03: seeds plant wheat */
+            !block_is_crop(b) && /* row 6-03: seeds plant wheat */
+            (!block_is_lava(b) || b == BLOCK_LAVA)) /* fxi-: still lava only */
             n++;
     return n;
 }
@@ -36,7 +37,8 @@ int picker_block(int i)
     if (i < 0)
         return BLOCK_AIR;
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        if (!block_is_water(b) && block_unturned(b) == b && !block_is_crop(b) && i-- == 0)
+        if (!block_is_water(b) && block_unturned(b) == b && !block_is_crop(b) &&
+            (!block_is_lava(b) || b == BLOCK_LAVA) && i-- == 0)
             return b;
     return BLOCK_AIR;
 }

@@ -41,6 +41,10 @@
  *    to WATER_FLOW_SLOPE cells on through cells that are not solid and not
  *    sources. With no drop that near it spreads all four ways. A torch or
  *    a plant (row 4-03) or a ladder (row 5-10) in the way is washed away.
+ * fxi-: between the two, lava beside or under it hardens (still lava into
+ * obsidian, flowing into cobblestone; noted as torch). Lava cells wait in
+ * this queue too and take their turns by lava_rules.h's rules, only on
+ * every LAVA_FLOW_STEPS-th step.
  * Water spread into a cell gets what that cell works out in step 1, so
  * water between two sources over a floor becomes a source at once.
  *
@@ -65,7 +69,7 @@
 #define WATER_FLOW_LOOKS 256    /* most queue entries looked at in one */
 #define WATER_FLOW_SLOPE 4      /* how far on water looks for a drop */
 #define WATER_FLOW_REACH (WATER_FLOW_SLOPE + 1) /* blocks round a cell its turn reads */
-#define WATER_FLOW_CHANGES (WATER_FLOW_CAP * 5) /* a turn changes at most 5 cells */
+#define WATER_FLOW_CHANGES (WATER_FLOW_CAP * 10) /* a turn changes at most 5 cells, + 5 lava (fxi-) */
 
 /* A cell waiting for its turn: due is the step it may have it. */
 typedef struct {
@@ -74,7 +78,8 @@ typedef struct {
     uint32_t due;
 } WaterFlowCell;
 
-/* A cell the water changed: torch says a torch was washed away there (its
+/* A cell the water changed: torch says a torch was washed away there, or
+ * lava hardened (fxi-) (its
  * light changes as when one is broken), plant a plant (row 4-03) or a
  * ladder (row 5-10; it was in the chunk's solid mesh, so that is built
  * again too). */

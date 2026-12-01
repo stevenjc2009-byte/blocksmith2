@@ -133,6 +133,10 @@ int item_drop_of(int block)
     case BLOCK_DIAMOND_ORE:
         return ITEM_DIAMOND;
     case BLOCK_LAVA:
+    case BLOCK_LAVA_FLOW_1: /* fxi- */
+    case BLOCK_LAVA_FLOW_2:
+    case BLOCK_LAVA_FLOW_3:
+    case BLOCK_LAVA_FALL:
         return BLOCK_AIR;
     default:
         if (block_is_crop(block)) /* not yet ripe: its seed back */

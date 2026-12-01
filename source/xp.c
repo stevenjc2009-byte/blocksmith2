@@ -1,5 +1,6 @@
 #include "xp.h"
 
+#include "block.h"
 #include "monster.h"
 
 int xp_need(int level)
@@ -30,6 +31,21 @@ bool xp_spend(Survival *s, int levels)
     if (s->xp_points >= xp_need(s->xp_level)) /* the bar was longer up there */
         s->xp_points = xp_need(s->xp_level) - 1;
     return true;
+}
+
+int xp_for_block(int block)
+{
+    switch (block) {
+    case BLOCK_COAL_ORE:
+    case BLOCK_IRON_ORE:
+        return XP_ORE_COAL;
+    case BLOCK_GOLD_ORE:
+        return XP_ORE_GOLD;
+    case BLOCK_DIAMOND_ORE:
+        return XP_ORE_DIAMOND;
+    default:
+        return 0;
+    }
 }
 
 int xp_for_kill(int kind)

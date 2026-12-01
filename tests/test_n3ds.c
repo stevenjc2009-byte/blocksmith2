@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "font.h"
 #include "hotbar.h"
 #include "keymap.h"
 #include "n3ds.h"
@@ -146,7 +147,12 @@ static void test_settings_old(void)
     CHECK_EQ_INT(settings_hardware(&s), 0);
     CHECK_EQ_INT(s_calls, 0);
     settings_value_text(&s, SETTINGS_SPEED, text);
-    CHECK_EQ_INT(strcmp(text, "NEW 3DS ONLY"), 0);
+    CHECK_EQ_INT(strcmp(text, "N/A"), 0);
+    /* fxi-: it fits between where the arrow boxes would be, clear of
+     * the row's name and the screen's edge. */
+    CHECK_EQ_INT(SETTINGS_VALUE_X - font_text_width(text, 2) / 2 >= SETTINGS_LESS_X + SETTINGS_ARROW_W, 1);
+    CHECK_EQ_INT(SETTINGS_VALUE_X + font_text_width(text, 2) / 2 <= SETTINGS_MORE_X, 1);
+    CHECK_EQ_INT(SETTINGS_LABEL_X + font_text_width("NEW 3DS SPEED", 2) < SETTINGS_LESS_X, 1);
     /* The rows either side still work, and the list still goes past it. */
     settings_move(&s, 1);
     CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);

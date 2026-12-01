@@ -16,7 +16,7 @@ bool lava_touching(const World *w, const Player *p)
     for (y = y0 < 0 ? 0 : y0; y <= y1 && y < WORLD_HEIGHT; y++)
         for (z = z0; z <= z1; z++)
             for (x = x0; x <= x1; x++)
-                if (world_get(w, x, y, z) == BLOCK_LAVA)
+                if (block_is_lava(world_get(w, x, y, z))) /* fxi-: flowing too */
                     return true;
     return false;
 }

@@ -172,6 +172,9 @@ int main(void)
     test_flow_world();
     test_flow_mesh();
     test_water_anim();
+    test_lava_anim();
+    test_flow_lava();
+    test_lava_flow();
     test_water_look();
     test_flow_swim();
     test_trees();

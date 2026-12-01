@@ -5,7 +5,9 @@
 #include "block.h"
 #include "creature.h"
 #include "hotbar.h"
+#include "gamemode.h"
 #include "hud.h"
+#include "item.h"
 #include "save.h"
 #include "save_internal.h"
 #include "test.h"
@@ -189,6 +191,36 @@ static void bar(void)
     CHECK_EQ_INT(is_rgb(HUD_HEART_X0 - 1, y, 0, 0, 0), 1);
 }
 
+/* fxi-: ores give experience as they are mined, as in Minecraft: coal and
+ * iron 1, gold 2, diamond 4; only to a tool that gets their drop, only in a
+ * survival world. */
+static void ores(void)
+{
+    GameRules r;
+    Survival s;
+    int b, other = 0;
+
+    CHECK_EQ_INT(xp_for_block(BLOCK_COAL_ORE), 1);
+    CHECK_EQ_INT(xp_for_block(BLOCK_IRON_ORE), 1);
+    CHECK_EQ_INT(xp_for_block(BLOCK_GOLD_ORE), 2);
+    CHECK_EQ_INT(xp_for_block(BLOCK_DIAMOND_ORE), 4);
+    for (b = 0; b < BLOCK_COUNT; b++)
+        other += !block_is_ore(b) && xp_for_block(b) != 0;
+    CHECK_EQ_INT(other, 0);
+    gamerules_new(&r); /* survival */
+    survival_init(&s, 70.0f);
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_DIAMOND_ORE, ITEM_IRON_PICKAXE), 4);
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_COAL_ORE, ITEM_WOOD_PICKAXE), 1);
+    CHECK_EQ_INT(s.xp_level == 0 && s.xp_points == 5, 1);
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_DIAMOND_ORE, ITEM_STONE_PICKAXE), 0); /* no drop, no points */
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_COAL_ORE, BLOCK_AIR), 0);
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_STONE, ITEM_WOOD_PICKAXE), 0);
+    CHECK_EQ_INT(s.xp_points, 5);
+    r.mode = GAMEMODE_CREATIVE;
+    CHECK_EQ_INT(use_broke_xp(&s, &r, BLOCK_GOLD_ORE, ITEM_IRON_PICKAXE), 0);
+    CHECK_EQ_INT(s.xp_points, 5);
+}
+
 void test_xp(void)
 {
     levels();
@@ -196,4 +228,5 @@ void test_xp(void)
     dying();
     saving();
     bar();
+    ores();
 }

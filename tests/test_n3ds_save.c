@@ -285,7 +285,7 @@ static void test_draw(void)
     CHECK_EQ_INT(count(0, SETTINGS_LESS_X, 200, 200, 200) > 0, 1); /* its name */
     CHECK_EQ_INT(count(SETTINGS_LESS_X + SETTINGS_ARROW_W, SETTINGS_MORE_X, 255, 255, 255) > 0, 1);
     CHECK_EQ_INT(count(0, BW, 110, 110, 110), 0);
-    /* An old 3DS: no boxes, name and NEW 3DS ONLY in the dim grey, nothing white. */
+    /* An old 3DS: no boxes, name and N/A in the dim grey, nothing white. */
     s.new3ds = false;
     settings_draw_bgr8(s_pic, BW, BH, &s);
     CHECK_EQ_INT(is_rgb(SETTINGS_LESS_X + 3, y0 + 3, 84, 84, 84), 0);
@@ -293,20 +293,21 @@ static void test_draw(void)
     CHECK_EQ_INT(count(0, BW, 255, 255, 255) + count(0, BW, 200, 200, 200), 0);
     CHECK_EQ_INT(count(0, SETTINGS_LESS_X, 110, 110, 110) > 0, 1);
     {
-        /* The words are NEW 3DS ONLY, centred on the value column, all on screen. */
+        /* The value is N/A, centred on the value column, between where the
+         * arrow boxes go (fxi-: NEW 3DS ONLY ran into the name). */
         static unsigned char ref[BW * BH * 3];
-        int x, y, wrong = 0, w2 = font_text_width("NEW 3DS ONLY", 2);
+        int x, y, wrong = 0, w2 = font_text_width("N/A", 2);
 
         fb_fill_bgr8(ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
         font_draw_bgr8(ref, BW, BH, SETTINGS_VALUE_X - w2 / 2,
-                       y0 + (SETTINGS_ROW_H - FONT_H * 2) / 2, "NEW 3DS ONLY", 2, 110, 110, 110);
+                       y0 + (SETTINGS_ROW_H - FONT_H * 2) / 2, "N/A", 2, 110, 110, 110);
         for (y = y0; y < y0 + SETTINGS_ROW_H; y++)
             for (x = SETTINGS_LESS_X; x < BW; x++)
                 wrong += memcmp(&s_pic[(x * BH + (BH - 1 - y)) * 3],
                                 &ref[(x * BH + (BH - 1 - y)) * 3], 3) != 0;
         CHECK_EQ_INT(wrong, 0);
-        CHECK_EQ_INT(SETTINGS_VALUE_X + w2 / 2 <= BW, 1);
-        CHECK_EQ_INT(SETTINGS_VALUE_X - w2 / 2 >= SETTINGS_LESS_X, 1);
+        CHECK_EQ_INT(SETTINGS_VALUE_X + w2 / 2 <= SETTINGS_MORE_X, 1);
+        CHECK_EQ_INT(SETTINGS_VALUE_X - w2 / 2 >= SETTINGS_LESS_X + SETTINGS_ARROW_W, 1);
     }
 }
 

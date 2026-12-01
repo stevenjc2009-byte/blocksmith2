@@ -124,20 +124,23 @@ static void test_atlas(void)
     CHECK_EQ_INT(TILE_WATER_FLOW < BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW, 1);
 }
 
-/* The flat atlas with both water tiles at pictures fs and ff, swizzled. */
-static void want(int fs, int ff)
+/* The flat atlas with both water tiles at pictures fs and ff (fxi-: lava
+ * at fl), swizzled. */
+static void want(int fs, int ff, int fl)
 {
     int k, x, y;
 
     memcpy(s_frame, s_flat, sizeof s_frame);
-    for (k = 0; k < 2; k++) {
-        int t = k ? TILE_WATER_FLOW : TILE_WATER;
+    for (k = 0; k < 3; k++) {
+        int t = k == 2 ? TILE_LAVA : k ? TILE_WATER_FLOW : TILE_WATER;
         int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
 
         for (y = 0; y < BLOCKTEX_TILE; y++)
             for (x = 0; x < BLOCKTEX_TILE; x++)
                 s_frame[(ty + y) * BLOCKTEX_SIZE + tx + x] =
-                    k ? blocktex_water_flow_texel(ff, x, y) : blocktex_water_still_texel(fs, x, y);
+                    k == 2 ? blocktex_lava_texel(fl, x, y)
+                    : k    ? blocktex_water_flow_texel(ff, x, y)
+                           : blocktex_water_still_texel(fs, x, y);
     }
     tex_swizzle(s_frame, s_want, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
 }
@@ -161,22 +164,22 @@ static void test_update(void)
         }
 
     water_anim_reset();
-    CHECK_EQ_INT(water_anim_update(s_tiled, 0), WATER_ANIM_STILL | WATER_ANIM_FLOW);
-    CHECK_EQ_INT(memcmp(s_tiled, (want(0, 0), s_want), sizeof s_want), 0);
+    CHECK_EQ_INT(water_anim_update(s_tiled, 0), WATER_ANIM_STILL | WATER_ANIM_FLOW | WATER_ANIM_LAVA);
+    CHECK_EQ_INT(memcmp(s_tiled, (want(0, 0, 0), s_want), sizeof s_want), 0);
     CHECK_EQ_INT(water_anim_update(s_tiled, 40), 0); /* the same pictures: nothing */
 
     CHECK_EQ_INT(water_anim_update(s_tiled, 70), WATER_ANIM_FLOW); /* flow 1, still 0 */
-    want(0, 1);
+    want(0, 1, 0);
     CHECK_EQ_INT(memcmp(s_tiled, s_want, sizeof s_want), 0);
 
-    CHECK_EQ_INT(water_anim_update(s_tiled, 1130), WATER_ANIM_STILL | WATER_ANIM_FLOW);
-    want(9, 2); /* 1130 ms: still 9, flowing 18 round to 2 */
+    CHECK_EQ_INT(water_anim_update(s_tiled, 1130), WATER_ANIM_STILL | WATER_ANIM_FLOW | WATER_ANIM_LAVA);
+    want(9, 2, 1130 * LAVA_FPS / 1000); /* 1130 ms: still 9, flowing 18 round to 2 */
     CHECK_EQ_INT(memcmp(s_tiled, s_want, sizeof s_want), 0);
 
     /* After the texture is drawn again, both come back. */
     tex_swizzle(s_flat, s_tiled, BLOCKTEX_SIZE, BLOCKTEX_SIZE);
     water_anim_reset();
-    CHECK_EQ_INT(water_anim_update(s_tiled, 1130), WATER_ANIM_STILL | WATER_ANIM_FLOW);
+    CHECK_EQ_INT(water_anim_update(s_tiled, 1130), WATER_ANIM_STILL | WATER_ANIM_FLOW | WATER_ANIM_LAVA);
     CHECK_EQ_INT(memcmp(s_tiled, s_want, sizeof s_want), 0);
     water_anim_reset();
 }

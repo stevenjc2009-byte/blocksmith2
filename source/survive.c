@@ -84,6 +84,7 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
         sound_play(SFX_BREAK_STONE + sfx_material(broke.block), 1.0f);
     use_broke_cell(&s_dropped, sp->rules, sp->world->seed, broke.x, broke.y, broke.z, broke.block,
                    broke.state, broke.above, tool); /* fxs-: a double slab */
+    use_broke_xp(sp->survival, sp->rules, broke.block, tool); /* fxi-: ores give experience */
     use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
     use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                     broke.block); /* row 5-09: what it held drops */
@@ -151,6 +152,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         chest_close(sp->chest, &sp->world->boxes);
         return true;
     }
+    if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
+        return survive_fish_use(sp, &s_dropped);
     { /* row 5-09: L on a crafting table or a chest opens it */
         RayHit hit = { 0 };
         int at = hand_looked_at(sp->world, sp->cam, &hit) ? world_get(sp->world, hit.x, hit.y, hit.z)

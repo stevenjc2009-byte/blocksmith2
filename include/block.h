@@ -221,6 +221,13 @@ enum {
     BLOCK_OBSIDIAN,
     BLOCK_JACK_O_LANTERN, /* a carved pumpkin lit inside; solid */
     BLOCK_LANTERN,        /* a small lamp on the floor; not solid (mesh_lantern()) */
+    /* fxi-: flowing lava (lava_rules.h), its level in its id, then falling
+     * lava; all lava (block_is_lava()): solid, drawn and hurting as still
+     * lava is, but giving no light of its own. Together, in this order. */
+    BLOCK_LAVA_FLOW_1,
+    BLOCK_LAVA_FLOW_2,
+    BLOCK_LAVA_FLOW_3,
+    BLOCK_LAVA_FALL,
     BLOCK_COUNT
 };
 
@@ -364,6 +371,12 @@ int block_unturned(int block);
 static inline bool block_is_ore(int block)
 {
     return block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE;
+}
+
+/* fxi-: lava of any kind: still (BLOCK_LAVA), flowing or falling. */
+static inline bool block_is_lava(int block)
+{
+    return block == BLOCK_LAVA || (block >= BLOCK_LAVA_FLOW_1 && block <= BLOCK_LAVA_FALL);
 }
 
 /* Does the block give off light of its own (light.h): a torch, lava (cav-

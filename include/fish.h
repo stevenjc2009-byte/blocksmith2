@@ -50,6 +50,10 @@ void fish_cast(Fish *f, float ex, float ey, float ez, const float fwd[3]);
 /* Is the bobber out (cast and not reeled in)? */
 bool fish_out(const Fish *f);
 
+/* fxi-: should L reel in before anything else it would do (open a door,
+ * a chest...): the bobber out and `held` the fishing rod? */
+bool fish_reels_first(const Fish *f, int held);
+
 /* dt seconds on, the player at (px, py, pz): FISH_EV_SPLASH as the bobber
  * lands in water, FISH_EV_BITE as a fish bites, FISH_EV_GONE when the cast
  * ends by itself (too far, or out of the world), else FISH_EV_NONE. */

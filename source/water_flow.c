@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "chunk.h"
+#include "lava_rules.h"
 #include "water.h"
 #include "water_rules.h"
 #include "world_coords.h"
@@ -15,7 +16,7 @@ _Static_assert((WATER_FLOW_QUEUE & (WATER_FLOW_QUEUE - 1)) == 0, "queue size a p
 _Static_assert((WATER_FLOW_HASH & (WATER_FLOW_HASH - 1)) == 0, "table size a power of two");
 _Static_assert(WATER_FLOW_HASH >= 2 * WATER_FLOW_QUEUE && WATER_FLOW_QUEUE < 65535,
                "table room for every waiting cell");
-_Static_assert(WATER_SPREAD_MAX + 1 <= WATER_FLOW_CHANGES / WATER_FLOW_CAP,
+_Static_assert(WATER_SPREAD_MAX + 1 + 5 <= WATER_FLOW_CHANGES / WATER_FLOW_CAP, /* fxi-: + hardened */
                "room to note every change of a full update");
 
 #define QMASK (WATER_FLOW_QUEUE - 1)
@@ -147,8 +148,9 @@ void water_flow_wake(WaterFlow *f, const World *w, int x, int y, int z)
 
     for (i = 0; i < 7; i++) {
         int cx = x + k_round[i][0], cy = y + k_round[i][1], cz = z + k_round[i][2];
+        int b = world_get(w, cx, cy, cz);
 
-        if (block_is_water(world_get(w, cx, cy, cz)))
+        if (block_is_water(b) || block_is_lava(b)) /* fxi-: lava too */
             water_flow_add(f, cx, cy, cz);
     }
 }
@@ -161,11 +163,12 @@ void water_flow_found(WaterFlow *f, const World *w, int cx, int cz)
     if (c == NULL)
         return;
     for (y = 0; y < WORLD_HEIGHT; y++) {
-        if (!water_row_flowing(c->blocks[y][0], (int)sizeof c->blocks[y]))
+        if (!water_row_flowing(c->blocks[y][0], (int)sizeof c->blocks[y]) &&
+            !lava_row_flowing(c->blocks[y][0], (int)sizeof c->blocks[y])) /* fxi- */
             continue; /* most layers: sixteen 4-byte reads */
         for (z = 0; z < CHUNK_SIZE; z++)
             for (x = 0; x < CHUNK_SIZE; x++)
-                if (water_level(c->blocks[y][z][x]) > 0)
+                if (water_level(c->blocks[y][z][x]) > 0 || lava_level(c->blocks[y][z][x]) > 0)
                     water_flow_add(f, cx * CHUNK_SIZE + x, y, cz * CHUNK_SIZE + z);
     }
 }
@@ -184,10 +187,30 @@ static void put(WaterFlow *f, World *w, int x, int y, int z, int b)
         c->x = x;
         c->y = (int16_t)y;
         c->z = z;
-        c->torch = old == BLOCK_TORCH || old == BLOCK_LANTERN; /* blk- */
+        c->torch = old == BLOCK_TORCH || old == BLOCK_LANTERN || /* blk- */
+                   block_is_lava(old) || block_opaque(b); /* fxi-: lava's light, a new solid */
         c->plant = block_is_plant(old) || block_is_ladder(old) || block_is_rail(old); /* all in the solid mesh */
     }
     world_set(w, x, y, z, b);
+}
+
+/* fxi-: lava beside or under water (x, y, z) hardens: still lava into
+ * obsidian, flowing or falling lava into cobblestone (Minecraft's). Lava
+ * over the water does that on its own turn (lava_rules_new()). */
+static void harden(WaterFlow *f, World *w, int x, int y, int z)
+{
+    static const int k_near[5][3] = {
+        { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 }, { 0, -1, 0 },
+    };
+    int i;
+
+    for (i = 0; i < 5; i++) {
+        int nx = x + k_near[i][0], ny = y + k_near[i][1], nz = z + k_near[i][2];
+        int b = world_get(w, nx, ny, nz);
+
+        if (block_is_lava(b))
+            put(f, w, nx, ny, nz, b == BLOCK_LAVA ? BLOCK_OBSIDIAN : BLOCK_COBBLESTONE);
+    }
 }
 
 /* One cell's turn (water_flow.h). */
@@ -196,6 +219,15 @@ static void turn(WaterFlow *f, World *w, int x, int y, int z)
     WaterWrite out[WATER_SPREAD_MAX];
     int b = world_get(w, x, y, z), n, i;
 
+    if (block_is_lava(b)) { /* fxi-: lava's turn, by its rules */
+        int now = lava_rules_new(w, x, y, z);
+
+        put(f, w, x, y, z, now);
+        n = lava_rules_spread(w, x, y, z, now, out);
+        for (i = 0; i < n; i++)
+            put(f, w, out[i].x, out[i].y, out[i].z, out[i].b);
+        return;
+    }
     if (!block_is_water(b))
         return; /* gone since it was woken */
     if (b != BLOCK_WATER) {
@@ -208,6 +240,7 @@ static void turn(WaterFlow *f, World *w, int x, int y, int z)
             b = now;
         }
     }
+    harden(f, w, x, y, z);
     n = water_rules_spread(w, x, y, z, b, out);
     for (i = 0; i < n; i++)
         put(f, w, out[i].x, out[i].y, out[i].z, out[i].b);
@@ -231,7 +264,8 @@ int water_flow_update(WaterFlow *f, World *w, float dt)
         f->looked++;
         if (world_chunk(w, block_to_chunk(c.x), block_to_chunk(c.z)) == NULL)
             continue; /* its chunk went: found again if it comes back */
-        if (!water_rules_ready(w, c.x, c.z)) {
+        if (!water_rules_ready(w, c.x, c.z) || /* fxi-: lava waits for its step */
+            (f->step % LAVA_FLOW_STEPS != 0 && block_is_lava(world_get(w, c.x, c.y, c.z)))) {
             push(f, c.x, c.y, c.z, f->step + 1); /* wait for the chunks round it */
             continue;
         }

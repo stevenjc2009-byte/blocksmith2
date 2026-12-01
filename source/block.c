@@ -171,6 +171,10 @@ int block_face_tile(int block, int face)
     case BLOCK_DIAMOND_ORE:
         return TILE_DIAMOND_ORE;
     case BLOCK_LAVA:
+    case BLOCK_LAVA_FLOW_1: /* fxi-: flowing and falling lava too */
+    case BLOCK_LAVA_FLOW_2:
+    case BLOCK_LAVA_FLOW_3:
+    case BLOCK_LAVA_FALL:
         return TILE_LAVA;
     default:
         if (blk_is(block)) /* the blk- group: its table (blk.c) */
@@ -208,7 +212,7 @@ bool block_solid(int block)
            block_is_sign(block) || /* row 7-10 */
            shape_kind(block) != SHAPE_NONE || /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
            block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE || /* sto- */
-           block_is_ore(block) || block == BLOCK_LAVA || /* cav- group: lava stops the player too */
+           block_is_ore(block) || block_is_lava(block) || /* cav- group: lava stops the player too */
            blk_solid(block); /* blk- group: all but the saplings and the lantern */
 }
 

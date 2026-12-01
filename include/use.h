@@ -40,6 +40,11 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
 int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
                    int state, int above, int tool);
 
+/* fxi-: R broke block with id in the hand: in a survival world an ore
+ * whose drop that tool gets (tool_harvests()) gives its experience
+ * (xp_for_block()) to s. Returns the points given. */
+int use_broke_xp(Survival *s, const GameRules *r, int block, int tool);
+
 /* The ladders hung on the sides of the block R broke at (x, y, z) fell
  * with it (row 5-10: hung, world_hung()'s bits): in a survival world each
  * drops a ladder from its own cell, whatever is in the hand. Returns how
@@ -88,7 +93,8 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
 
 /* R hit animal i (row 6-01d) from the way (dx, dz) with the chosen slot's
  * id in the hand: creature_hit() with creature_damage() of it. In a
- * survival world a tool there loses one use for a hit that lands, and a
+ * survival world a tool there (fxi-: not the fishing rod, which hits as a
+ * hand) loses one use for a hit that lands, and a
  * kill drops 1 to CREATURE_MEAT_MAX of its meat from its middle; a
  * creative world drops nothing. Returns creature_hit()'s answer. A kill,
  * in either mode, counts in the world's stats as an animal or a monster

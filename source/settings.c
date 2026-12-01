@@ -296,7 +296,7 @@ void settings_value_text(const Settings *s, int r, char *text)
         strcpy(text, s->invert ? "ON" : "OFF");
         break;
     case SETTINGS_SPEED:
-        strcpy(text, !s->new3ds ? "NEW 3DS ONLY" : s->speed ? "ON" : "OFF");
+        strcpy(text, !s->new3ds ? "N/A" /* fxi-: fits between the boxes */ : s->speed ? "ON" : "OFF");
         break;
     default:
         strcpy(text, "OPEN");

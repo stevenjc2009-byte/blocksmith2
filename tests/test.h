@@ -173,6 +173,9 @@ void test_flow_queue(void);
 void test_flow_world(void);
 void test_flow_mesh(void);
 void test_water_anim(void); /* overnight 11-30: water: the moving tiles */
+void test_lava_anim(void);  /* fxi-: lava moves too */
+void test_flow_lava(void);  /* fxi-: water hardens lava into obsidian */
+void test_lava_flow(void);  /* fxi-: lava flows */
 void test_water_look(void); /* overnight 11-30: water: turned tops, draw order, under water */
 void test_flow_swim(void);
 void test_mine(void);        /* row 5-05: mining takes time */

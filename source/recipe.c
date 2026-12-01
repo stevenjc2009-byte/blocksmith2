@@ -16,6 +16,8 @@
 #define AF RECIPE_ANY_FLOWER
 #define WH ITEM_WHEAT
 #define SR ITEM_STRING
+#define DI ITEM_DIAMOND   /* fxi- */
+#define OB BLOCK_OBSIDIAN /* fxi- */
 /* Row 6-07: the k-th plain tool (tool.c's order: wood pickaxe, axe,
  * shovel, stone pickaxe, axe, shovel, wood hoe, stone hoe) as BASE(k);
  * its upgrades, ringed by m, with u its plain uses. */
@@ -44,13 +46,13 @@ static const Recipe RECIPES[] = {
      * world has no spiders, and sheep give no wool); a rod, sticks up a
      * slant with string down the side; a barrel, planks round two sticks
      * (Minecraft's slabs: this world has none); an enchanting table,
-     * charcoal round planks on cobblestone (its book, diamonds and
-     * obsidian: none here). After the crafting table, so its index and
-     * every one counted from the end stay put. */
+     * two diamonds and four obsidian with planks in its book's slot (fxi-:
+     * Minecraft's shape; this world has no books). After the crafting
+     * table, so its index and every one counted from the end stay put. */
     { 1, 2, { WH, WH }, ITEM_STRING, 2 },
     { 3, 3, { NO, NO, ST, NO, ST, SR, ST, NO, SR }, ITEM_FISHING_ROD, TOOL_ROD_USES },
     { 3, 3, { PL, ST, PL, PL, NO, PL, PL, ST, PL }, BLOCK_BARREL, 1 },
-    { 3, 3, { NO, CH, NO, CH, PL, CH, CO, CO, CO }, BLOCK_ENCHANT_TABLE, 1 },
+    { 3, 3, { NO, PL, NO, DI, OB, DI, OB, OB, OB }, BLOCK_ENCHANT_TABLE, 1 }, /* fxi- */
     { 3, 3, { PL, PL, PL, PL, NO, PL, PL, PL, PL }, BLOCK_CHEST, 1 }, /* a ring of planks */
     { 3, 3, { CO, CO, CO, CO, NO, CO, CO, CO, CO }, BLOCK_FURNACE, 1 }, /* a ring of cobblestone */
     { 1, 2, { CH, ST }, BLOCK_TORCH, 4 }, /* charcoal on a stick: four torches */

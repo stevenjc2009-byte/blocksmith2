@@ -1,6 +1,7 @@
 #include <stdbool.h>
 
 #include "blocktex_internal.h"
+#include "water_anim.h"
 
 /* cav- group: the ores and lava (cave gen, caves.h and ores.h), and the
  * icons of what they give: coal, the iron and gold ingots, the diamond
@@ -52,7 +53,7 @@ static uint32_t ore(int x, int y, uint32_t seed, int r, int g, int b)
 }
 
 /* Still lava: bright orange, yellow where it is hottest, a dark red crust
- * in a few thin cracks. It does not move (one picture, not animated). */
+ * in a few thin cracks. Its picture 0 (fxi-: blocktex_lava_texel() moves it). */
 static uint32_t lava(int x, int y)
 {
     uint32_t h = hash3((uint32_t)x, (uint32_t)y, 71);
@@ -61,6 +62,24 @@ static uint32_t lava(int x, int y)
 
     if (blob % 7 == 0 && (h >> 10) % 3 != 0)
         return rgb(120 + d, 30 + d / 2, 10); /* crust */
+    if (blob % 3 == 0)
+        return rgb(255, 210 + d, 70 + d); /* hottest */
+    return rgb(235 + d, 110 + d, 20 + d / 2);
+}
+
+/* fxi-: lava moves as water does (water_anim.h), slowly: its hot glow
+ * drifts down a texel a picture and its crust slides the other way across,
+ * both coming back in round the tile, so picture 0 is lava() and it loops. */
+uint32_t blocktex_lava_texel(int frame, int x, int y)
+{
+    int f = frame & (WATER_ANIM_FRAMES - 1);
+    int hy = (y - f) & (BLOCKTEX_TILE - 1), cx = (x + f) & (BLOCKTEX_TILE - 1);
+    uint32_t h = hash3((uint32_t)x, (uint32_t)hy, 71), blob = hash3((uint32_t)(x / 3), (uint32_t)(hy / 3), 72);
+    uint32_t ch = hash3((uint32_t)cx, (uint32_t)y, 71), cblob = hash3((uint32_t)(cx / 3), (uint32_t)(y / 3), 72);
+    int d = wobble(h, 10), cd = wobble(ch, 10);
+
+    if (cblob % 7 == 0 && (ch >> 10) % 3 != 0)
+        return rgb(120 + cd, 30 + cd / 2, 10); /* crust */
     if (blob % 3 == 0)
         return rgb(255, 210 + d, 70 + d); /* hottest */
     return rgb(235 + d, 110 + d, 20 + d / 2);

@@ -12,6 +12,7 @@
 #include "shape.h"
 #include "stats.h"
 #include "tool.h"
+#include "xp.h"
 
 /* Pop n of id from the middle of cell (x, y, z): a drop's foot half its
  * size under the middle. */
@@ -69,6 +70,16 @@ int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, 
     if (slab < 0)
         return use_broke(d, r, seed, x, y, z, block, above, tool);
     return broke(d, r, seed, x, y, z, block, item_drop_of(slab), 2, above, tool);
+}
+
+int use_broke_xp(Survival *s, const GameRules *r, int block, int tool)
+{
+    int n = xp_for_block(block);
+
+    if (r->mode != GAMEMODE_SURVIVAL || n <= 0 || !tool_harvests(block, tool))
+        return 0;
+    xp_add(s, n);
+    return n;
 }
 
 int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
@@ -165,7 +176,8 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
         stats_bump(monster_is(cs->c[i].kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
     if (got == CREATURE_HIT_NONE || r->mode != GAMEMODE_SURVIVAL)
         return got;
-    if (tool_is(hotbar_block(hb)) && ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
+    if (tool_is(hotbar_block(hb)) && tool_kind(hotbar_block(hb)) != TOOL_NONE && /* fxi-: a rod hits as a hand */
+        ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
     c = &cs->c[i];
     if (got == CREATURE_HIT_KILLED)

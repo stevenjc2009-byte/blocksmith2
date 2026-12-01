@@ -172,6 +172,10 @@ void map_block_rgb(int block, int rgb[3])
         set(rgb, 110, 150, 150);
         break;
     case BLOCK_LAVA:
+    case BLOCK_LAVA_FLOW_1: /* fxi- */
+    case BLOCK_LAVA_FLOW_2:
+    case BLOCK_LAVA_FLOW_3:
+    case BLOCK_LAVA_FALL:
         set(rgb, 230, 100, 20);
         break;
     default:

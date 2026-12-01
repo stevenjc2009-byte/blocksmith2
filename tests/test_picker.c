@@ -59,7 +59,7 @@ static void test_list(void)
     }
     CHECK_EQ_INT(waters, WATERS);
     CHECK_EQ_INT(turned, TURNED);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4); /* row 6-03: no wheat stage */
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 4); /* row 6-03: no wheat stage; fxi-: no flowing lava */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 4, 1); /* blk-: 44 more blocks */
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
@@ -73,7 +73,7 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 6), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_COUNT - 1); /* the last id, whatever it is */
+    CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_LANTERN); /* the last id held (fxi-: flowing lava after it) */
     /* Every block of the later groups, in id order after the sign: shp-'s
      * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
     for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)
@@ -95,7 +95,8 @@ static void test_list(void)
     }
     CHECK_EQ_INT(ok, 1);
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++)
-        CHECK_EQ_INT(seen[b], block_is_water(b) || block_unturned(b) != b || block_is_crop(b) ? 0 : 1);
+        CHECK_EQ_INT(seen[b], block_is_water(b) || block_unturned(b) != b || block_is_crop(b) ||
+                                  (block_is_lava(b) && b != BLOCK_LAVA) ? 0 : 1); /* fxi- */
 }
 
 static void test_layout(void)

@@ -51,6 +51,12 @@ bool survive_fish_use(const SurviveParts *sp, Dropped *d)
     return true;
 }
 
+bool survive_fish_reels_first(const SurviveParts *sp)
+{
+    start();
+    return fish_reels_first(&s_fish, hotbar_block(sp->hotbar));
+}
+
 void survive_fish_step(const SurviveParts *sp, float dt)
 {
     int ev, n;

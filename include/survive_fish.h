@@ -16,6 +16,10 @@
  * rod is not in hand. */
 bool survive_fish_use(const SurviveParts *sp, Dropped *d);
 
+/* fxi-: true when the bobber is out and the rod in hand, so L reels it
+ * in (survive_fish_use()) before it opens a door, gate or chest. */
+bool survive_fish_reels_first(const SurviveParts *sp);
+
 /* The bobber over dt seconds: a splash (sound and drops) as it lands in
  * water and as a fish bites. Put away if the rod leaves the hand or the
  * player dies. */

@@ -9,7 +9,7 @@
  * world.dat (version 11, save.h). Points come from kills, from taking
  * smelted things out of a furnace and from fishing; xp_need(level) of them
  * make the next level. Levels are spent at the enchanting table
- * (enchant.h). There are no ores yet, so no block gives any. A death that
+ * (enchant.h). fxi-: mining an ore gives some (xp_for_block()). A death that
  * loses the items (DEATH_NORMAL) loses them too (use.h). Pure C, no 3DS
  * calls, so the PC tests run it. */
 
@@ -29,6 +29,14 @@ void xp_add(Survival *s, int n);
 /* Take `levels` levels: false, with nothing changed, if there are not that
  * many. The points toward the next level are kept. */
 bool xp_spend(Survival *s, int levels);
+
+/* fxi-: the points mining block gives (an ore, as in Minecraft): coal
+ * and iron ore XP_ORE_COAL, gold XP_ORE_GOLD, diamond XP_ORE_DIAMOND; 0
+ * for anything else. */
+#define XP_ORE_COAL 1
+#define XP_ORE_GOLD 2
+#define XP_ORE_DIAMOND 4
+int xp_for_block(int block);
 
 /* The points for killing a creature of this kind (creature.h). */
 int xp_for_kill(int kind);

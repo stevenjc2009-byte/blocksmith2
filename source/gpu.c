@@ -154,10 +154,10 @@ void gpu_water_animate(uint64_t ms)
     wrote = water_anim_update(s_tex, ms);
     /* Only the runs written go out of the CPU's cache; the frame's
      * gpu_state_texture() clears the GPU's texture cache. */
-    for (k = 0; k < 2; k++)
-        if (wrote & (k ? WATER_ANIM_FLOW : WATER_ANIM_STILL))
+    for (k = 0; k < 3; k++) /* fxi-: lava too */
+        if (wrote & (1 << k))
             for (half = 0; half < 2; half++)
-                GSPGPU_FlushDataCache(s_tex + water_anim_half_at(k ? TILE_WATER_FLOW : TILE_WATER, half),
+                GSPGPU_FlushDataCache(s_tex + water_anim_half_at(k == 2 ? TILE_LAVA : k ? TILE_WATER_FLOW : TILE_WATER, half),
                                       WATER_ANIM_HALF * sizeof *s_tex);
 }
 

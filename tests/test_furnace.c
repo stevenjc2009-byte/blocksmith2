@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "enchant.h"
 #include "furnace.h"
 #include "hotbar.h"
 #include "item.h"
@@ -51,7 +52,7 @@ static void test_tables(void)
         }
     }
     CHECK_EQ_INT(logs, 6);
-    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 2 + 9 * 12 + 1 + 5 + 6 + 1); /* blk-: 5 planks, 6 saplings, the bookshelf; cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel, the rod, and every enchanted id of the 12 wooden tools (3 kinds by 3 levels);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
+    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 1 + 1 + 5 + 6 + 1); /* blk-: 5 planks, 6 saplings, the bookshelf; cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel (fxi-: not the rod, nor any enchanted tool);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
     CHECK_EQ_INT(cooks, 6 + 8 + 2 + 3); /* blk-: stone, stone bricks, clay; cav- group: iron and gold ore; sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
     CHECK_EQ_INT(furnace_result(ITEM_RAW_FISH), ITEM_COOKED_FISH); /* sto- */
     CHECK_EQ_INT(furnace_result(ITEM_COOKED_FISH), BLOCK_AIR);
@@ -77,6 +78,12 @@ static void test_tables(void)
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_STICK), 5000);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_CHARCOAL), FURNACE_FUEL_MAX_MS);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_STONE_PICKAXE), 0);
+    /* fxi-: the rod and an enchanted wooden tool are not burnt (they are worth keeping). */
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_FISHING_ROD), 0);
+    CHECK_EQ_INT(ench_kind(ench_apply(ITEM_WOOD_PICKAXE, ENCH_EFFICIENCY, 1)), ENCH_EFFICIENCY);
+    CHECK_EQ_INT(furnace_fuel_ms(ench_apply(ITEM_WOOD_PICKAXE, ENCH_EFFICIENCY, 1)), 0);
+    CHECK_EQ_INT(furnace_fuel_ms(ench_apply(ITEM_TOOL_UP1, ENCH_UNBREAKING, 3)), 0);
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_TOOL_UP1), 10000); /* a plain upgraded wooden one still is */
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_COBBLESTONE), 0);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_FURNACE), 0);
     CHECK_EQ_INT(furnace_fuel_ms(BLOCK_AIR), 0);

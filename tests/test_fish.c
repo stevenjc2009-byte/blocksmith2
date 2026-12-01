@@ -173,9 +173,30 @@ static void catches(void)
     CHECK_EQ_INT(fish > 300 && fish < 375, 1);
 }
 
+/* fxi-: with the bobber out and the rod in hand, L reels in before it
+ * opens or shuts anything aimed at (survive.c); not with nothing out, or
+ * with anything else in hand. */
+static void reel_first(void)
+{
+    Fish f;
+    int n;
+
+    pond();
+    fish_init(&f, 9u);
+    CHECK_EQ_INT(fish_reels_first(&f, ITEM_FISHING_ROD), 0);
+    cast_north(&f);
+    CHECK_EQ_INT(fish_out(&f), 1);
+    CHECK_EQ_INT(fish_reels_first(&f, ITEM_FISHING_ROD), 1);
+    CHECK_EQ_INT(fish_reels_first(&f, BLOCK_DIRT), 0);
+    CHECK_EQ_INT(fish_reels_first(&f, BLOCK_AIR), 0);
+    fish_reel(&f, &n);
+    CHECK_EQ_INT(fish_reels_first(&f, ITEM_FISHING_ROD), 0);
+}
+
 void test_fish(void)
 {
     casting();
     nothing_caught();
     catches();
+    reel_first();
 }

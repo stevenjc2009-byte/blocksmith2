@@ -9,7 +9,7 @@
 float mine_time(int block)
 {
     if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block) ||
-        block == BLOCK_LAVA) /* cav- group: lava, like water, is never dug */
+        block_is_lava(block)) /* cav- group: lava, like water, is never dug (fxi-: any) */
         return -1.0f;
     if (block == BLOCK_TORCH || block_is_plant(block))
         return 0.0f;

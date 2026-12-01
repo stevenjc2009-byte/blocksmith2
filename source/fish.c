@@ -48,6 +48,11 @@ bool fish_out(const Fish *f)
     return f->state != FISH_NONE;
 }
 
+bool fish_reels_first(const Fish *f, int held)
+{
+    return fish_out(f) && held == ITEM_FISHING_ROD;
+}
+
 static int block_at(const World *w, float x, float y, float z)
 {
     return world_get(w, (int)floorf(x), (int)floorf(y), (int)floorf(z));

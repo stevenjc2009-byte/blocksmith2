@@ -25,7 +25,7 @@
  *   LOOK SPEED     how fast the camera turns, 1 .. 10 (settings_look_deg())
  *   INVERT LOOK    looking up and down the other way round
  *   NEW 3DS SPEED  a New 3DS's CPU at 804 MHz with its L2 cache (row
- *                  7-13, n3ds.h); on an old 3DS greyed, NEW 3DS ONLY, and
+ *                  7-13, n3ds.h); on an old 3DS greyed, N/A (fxi-), and
  *                  it cannot be changed
  *   CONTROLS       opens a page of what each button does, where the
  *                  buttons can be changed (row 7-03, below)
@@ -313,7 +313,7 @@ bool settings_hardware(Settings *s);
 void settings_keep(const Settings *s, SaveSettings *kept);
 void settings_take(Settings *s, const SaveSettings *kept);
 
-/* The value row r shows, in words ("3", "ON", "OPEN", "NEW 3DS ONLY"),
+/* The value row r shows, in words ("3", "ON", "OPEN", "N/A"),
  * into text, which holds SETTINGS_TEXT characters. */
 void settings_value_text(const Settings *s, int r, char *text);
 
