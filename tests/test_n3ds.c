@@ -12,6 +12,7 @@
  * stood in for here: what would have been asked is counted. */
 
 static bool s_is_new;
+static bool s_is_big; /* with the extended memory (view-) */
 static int s_calls;   /* speedup() calls */
 static int s_last;    /* the last one's on, -1 for none */
 
@@ -26,12 +27,18 @@ static void stub_speedup(bool on)
     s_last = on ? 1 : 0;
 }
 
-static const N3dsHw STUB = { stub_is_new, stub_speedup };
+static bool stub_big(void)
+{
+    return s_is_big;
+}
+
+static const N3dsHw STUB = { stub_is_new, stub_speedup, stub_big };
 
 /* A New 3DS (or an old one), nothing asked yet. */
 static void hw(bool is_new)
 {
     s_is_new = is_new;
+    s_is_big = false;
     s_calls = 0;
     s_last = -1;
     n3ds_use(&STUB);
@@ -64,6 +71,84 @@ static void test_speed_calls(void)
     /* None handed in: an old 3DS too. */
     n3ds_use(NULL);
     CHECK_EQ_INT(n3ds_new() || n3ds_speed(true), 0);
+}
+
+/* A New 3DS with (big) or without the extended memory. */
+static void hw_mem(bool is_new, bool big)
+{
+    hw(is_new);
+    s_is_big = big;
+    n3ds_use(&STUB);
+}
+
+/* A settings struct as start-up makes it on this hardware, view kept as `kept`. */
+static int started_with(bool is_new, bool big, int kept_view)
+{
+    Settings s;
+    SaveSettings kept;
+
+    hw_mem(is_new, big);
+    settings_init(&s);
+    settings_keep(&s, &kept);
+    kept.view = kept_view;
+    settings_take(&s, &kept);
+    settings_hardware(&s);
+    return s.view;
+}
+
+/* How far the view slider goes up from the default, and what it reads. */
+static int slider_top(bool is_new, bool big)
+{
+    Settings s;
+    int k;
+
+    hw_mem(is_new, big);
+    settings_init(&s);
+    settings_hardware(&s);
+    s.row = SETTINGS_VIEW;
+    for (k = 0; k < 10; k++)
+        settings_step(&s, 1);
+    return s.view;
+}
+
+/* view- (12-01): the view slider goes one step further only where the
+ * extended memory is really there, and a view kept where it was is clamped
+ * down where it is not. */
+static void test_view_per_model(void)
+{
+    Settings s;
+    char text[SETTINGS_TEXT];
+    int k;
+
+    CHECK_EQ_INT(slider_top(false, false), STREAM_VIEW_MAX);               /* an old 3DS */
+    CHECK_EQ_INT(slider_top(true, false), STREAM_VIEW_MAX);                /* New, no extended memory */
+    CHECK_EQ_INT(slider_top(true, true), STREAM_VIEW_MAX_NEW);             /* New with it */
+    CHECK_EQ_INT(slider_top(false, true), STREAM_VIEW_MAX);                /* never on an old 3DS */
+    hw_mem(true, true);
+    settings_init(&s);
+    settings_hardware(&s);
+    settings_value_text(&s, SETTINGS_VIEW, text);
+    CHECK_EQ_INT(strcmp(text, "3"), 0);
+    s.row = SETTINGS_VIEW;
+    for (k = 0; k < 10; k++)
+        settings_step(&s, 1);
+    settings_value_text(&s, SETTINGS_VIEW, text);
+    CHECK_EQ_INT(strcmp(text, "6"), 0);
+    for (k = 0; k < 10; k++)
+        settings_step(&s, -1);
+    CHECK_EQ_INT(s.view, STREAM_VIEW_MIN);
+    /* The longest view kept, then loaded on each. */
+    CHECK_EQ_INT(started_with(true, true, STREAM_VIEW_MAX_NEW), STREAM_VIEW_MAX_NEW);
+    CHECK_EQ_INT(started_with(true, false, STREAM_VIEW_MAX_NEW), STREAM_VIEW_MAX);
+    CHECK_EQ_INT(started_with(false, false, STREAM_VIEW_MAX_NEW), STREAM_VIEW_MAX);
+    CHECK_EQ_INT(started_with(false, true, STREAM_VIEW_MAX_NEW), STREAM_VIEW_MAX);
+    CHECK_EQ_INT(started_with(false, false, STREAM_VIEW_MAX - 1), STREAM_VIEW_MAX - 1);
+    CHECK_EQ_INT(started_with(true, true, STREAM_VIEW_MIN), STREAM_VIEW_MIN);
+    CHECK_EQ_INT(n3ds_big_memory(), 1);
+    hw_mem(false, true);
+    CHECK_EQ_INT(n3ds_big_memory(), 0);
+    n3ds_use(NULL);
+    CHECK_EQ_INT(n3ds_big_memory(), 0);
 }
 
 static void test_settings_speed(void)
@@ -216,6 +301,7 @@ void test_n3ds(void)
 {
     test_speed_calls();
     test_settings_speed();
+    test_view_per_model();
     test_settings_old();
     test_hotbar_keys();
     n3ds_use(NULL); /* leave no stub behind */

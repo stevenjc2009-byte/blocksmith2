@@ -29,15 +29,16 @@
  * east).
  *
  * Every function here takes the view distance; one outside STREAM_VIEW_MIN
- * .. STREAM_VIEW_MAX counts as the nearer end. When it changes, the next
+ * .. STREAM_VIEW_MAX_NEW counts as the nearer end. When it changes, the next
  * put-away and jobs follow the new one: a longer view loads and meshes the
  * new rings, a shorter one puts away the chunks and meshes now outside. */
 
 #define STREAM_VIEW_MIN 2
-#define STREAM_VIEW_MAX 5
+#define STREAM_VIEW_MAX 5     /* the longest view on an old 3DS */
+#define STREAM_VIEW_MAX_NEW 6 /* ...and on a New 3DS (settings.h) */
 #define STREAM_VIEW_DEFAULT 3
 
-#if WORLD_SLOTS < 2 * (STREAM_VIEW_MAX + 1) + 1
+#if WORLD_SLOTS < 2 * (STREAM_VIEW_MAX_NEW + 1) + 1
 #error "the world holds too few chunks for the square round the player"
 #endif
 
@@ -49,7 +50,8 @@ typedef struct {
 } StreamJob;
 
 /* The view distance actually used for view: kept within STREAM_VIEW_MIN ..
- * STREAM_VIEW_MAX. */
+ * STREAM_VIEW_MAX_NEW (an old 3DS never gets more than STREAM_VIEW_MAX:
+ * settings.h). */
 int stream_view(int view);
 
 /* Chunk (cx, cz)'s ring round the player's chunk (pcx, pcz). */

@@ -1,6 +1,7 @@
 #include "world.h"
 
 #include <stddef.h>
+#include <stdlib.h>
 
 #include "blk.h"
 #include "block.h"
@@ -8,9 +9,40 @@
 #include "terrain.h"
 #include "worldgen.h"
 
+static bool in_pool(const World *w, const Chunk *c)
+{
+    return c >= w->pool && c < w->pool + WORLD_POOL;
+}
+
+/* Slot s gives its chunk's room back. */
+static void give_back(World *w, WorldSlot *s)
+{
+    if (s->chunk == NULL)
+        return;
+    if (in_pool(w, s->chunk))
+        w->spare[w->spares++] = s->chunk;
+    else
+        free(s->chunk);
+    s->chunk = NULL;
+}
+
+void world_release(World *w)
+{
+    int i, j;
+
+    for (j = 0; j < WORLD_SLOTS; j++)
+        for (i = 0; i < WORLD_SLOTS; i++)
+            if (w->slots[j][i].chunk != NULL && !in_pool(w, w->slots[j][i].chunk))
+                free(w->slots[j][i].chunk);
+}
+
 void world_init(World *w, uint32_t seed)
 {
     int i, j;
+
+    for (i = 0; i < WORLD_POOL; i++)
+        w->spare[i] = &w->pool[i];
+    w->spares = WORLD_POOL;
 
     w->seed = seed;
     w->store = NULL;
@@ -22,6 +54,7 @@ void world_init(World *w, uint32_t seed)
     sign_init(&w->signs);
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {
+            w->slots[j][i].chunk = NULL;
             w->slots[j][i].loaded = false;
             w->slots[j][i].changed = false;
         }
@@ -60,7 +93,7 @@ static bool keep(World *w, WorldSlot *s)
 {
     if (!s->loaded || !s->changed)
         return true;
-    if (w->store == NULL || !w->store->save(w->store->ctx, &s->chunk, s->cx, s->cz))
+    if (w->store == NULL || !w->store->save(w->store->ctx, s->chunk, s->cx, s->cz))
         return false;
     s->changed = false;
     return true;
@@ -73,6 +106,7 @@ static void put_away(World *w, WorldSlot *s)
         w->lost++;
     s->loaded = false;
     s->changed = false;
+    give_back(w, s);
 }
 
 void world_load(World *w, int cx, int cz)
@@ -80,16 +114,19 @@ void world_load(World *w, int cx, int cz)
     WorldSlot *s = slot_of(w, cx, cz);
 
     put_away(w, s);
-    chunk_state_clear(&s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
-    if (w->store == NULL || !w->store->load(w->store->ctx, &s->chunk, cx, cz))
-        world_gen_chunk(&s->chunk, w->seed, cx, cz);
+    s->chunk = w->spares > 0 ? w->spare[--w->spares] : malloc(sizeof *s->chunk);
+    if (s->chunk == NULL) /* no memory: the chunk stays unloaded */
+        return;
+    chunk_state_clear(s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
+    if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz))
+        world_gen_chunk(s->chunk, w->seed, cx, cz);
     else
-        terrain_fill_biomes(&s->chunk, w->seed, cx, cz); /* saves keep blocks only */
+        terrain_fill_biomes(s->chunk, w->seed, cx, cz); /* saves keep blocks only */
     s->cx = cx;
     s->cz = cz;
     s->loaded = true;
     if (w->map) /* row 7-04: once a load, never a frame */
-        mapstore_record_chunk(w->map, &s->chunk, cx, cz);
+        mapstore_record_chunk(w->map, s->chunk, cx, cz);
     if (w->watch && w->watch->load)
         w->watch->load(w->watch->ctx, w, cx, cz);
 }
@@ -123,7 +160,7 @@ const Chunk *world_chunk(const World *w, int cx, int cz)
 {
     const WorldSlot *s = slot_of(w, cx, cz);
 
-    return s->loaded && s->cx == cx && s->cz == cz ? &s->chunk : NULL;
+    return s->loaded && s->cx == cx && s->cz == cz ? s->chunk : NULL;
 }
 
 int world_get(const World *w, int x, int y, int z)

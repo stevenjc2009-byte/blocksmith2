@@ -110,7 +110,7 @@ typedef struct {
 #define SAVE_PACK_MAX 16    /* a texture pack's name's most characters (row 7-12, texpack.h) */
 #define SAVE_OUTFIT_PARTS 7 /* row 7-09: the look's choices (OUTFIT_PARTS, outfit.h) */
 typedef struct {
-    int view;          /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
+    int view;          /* the view distance, STREAM_VIEW_MIN .. STREAM_VIEW_MAX_NEW */
     int last;          /* the world played last, 0 for none */
     int music, sound;  /* volumes, 0 .. SAVE_VOLUME_MAX */
     int look;          /* look speed, SAVE_LOOK_MIN .. SAVE_LOOK_MAX */

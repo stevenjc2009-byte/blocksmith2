@@ -163,7 +163,11 @@ static void test_settings_pack(void)
     settings_fill(&in, STREAM_VIEW_MIN - 1, 1);
     save_settings_pack(&in, buf);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    in.view = STREAM_VIEW_MAX + 1;
+    in.view = STREAM_VIEW_MAX_NEW; /* a New 3DS's longest view is kept as it is */
+    save_settings_pack(&in, buf);
+    CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 1);
+    CHECK_EQ_INT(out.view, STREAM_VIEW_MAX_NEW);
+    in.view = STREAM_VIEW_MAX_NEW + 1;
     save_settings_pack(&in, buf);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     in.view = STREAM_VIEW_MIN;
@@ -264,7 +268,7 @@ static void test_settings_pack(void)
         CHECK_EQ_INT(seen, 15); /* all four low-bit pairs came up */
         buf[9] = 7;
     }
-    buf[8] = STREAM_VIEW_MAX + 1; /* its own ranges still checked */
+    buf[8] = STREAM_VIEW_MAX_NEW + 1; /* its own ranges still checked */
     seal_as(buf, SAVE_SETTINGS_SIZE_V1, "BS2S", 1u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V1, &out), 0);
     buf[8] = STREAM_VIEW_MIN;

@@ -167,7 +167,7 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     if (((v4 || v56) && in[SETTINGS_CAMERA_AT] >= SAVE_CAMERA_MODES) || (v56 && in[SETTINGS_SPEED_AT] > 1))
         return false;
     last = get32(in + 9);
-    if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX || last > SAVE_WORLDS_MAX)
+    if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX_NEW || last > SAVE_WORLDS_MAX)
         return false;
     if (!v1 && (in[13] > SAVE_VOLUME_MAX || in[14] > SAVE_VOLUME_MAX ||
                 in[15] < SAVE_LOOK_MIN || in[15] > SAVE_LOOK_MAX || in[16] > 3))

@@ -59,5 +59,5 @@ void test_world_cleared(World *w)
 
 Chunk *test_slot_chunk(World *w, int cx, int cz)
 {
-    return &w->slots[world_slot(cz)][world_slot(cx)].chunk;
+    return w->slots[world_slot(cz)][world_slot(cx)].chunk;
 }

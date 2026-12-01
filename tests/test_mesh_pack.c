@@ -27,6 +27,10 @@
  * emulator when it ran out), the corner numbers and MESH_POOL_RESERVE,
  * and leaves room for memory in pieces. */
 #define MESH_BUDGET (24u * 1024u * 1024u)
+/* The same on a New 3DS with the extended memory (view-): its linear heap
+ * is over 50 MB (meta/blocksmith2.rsf), so the meshes may take 32 MB, which
+ * view 6 in the forest (27 MB) stays well inside. */
+#define MESH_BUDGET_BIG (32u * 1024u * 1024u)
 
 static World s_w;
 
@@ -90,9 +94,9 @@ static void one_chunk(int cx, int cz, size_t *packed_bytes, size_t *float_bytes,
 
 /* Every chunk of the view round the spot; *packed is what the view's
  * meshes take now (blocks packed, water as it was), *old as before. */
-static void view_meshes(int view, size_t *packed, size_t *old)
+static void view_meshes_at(int bx, int bz, int view, size_t *packed, size_t *old)
 {
-    int pcx = block_to_chunk(AT_X), pcz = block_to_chunk(AT_Z), cx, cz, bad = 0;
+    int pcx = block_to_chunk(bx), pcz = block_to_chunk(bz), cx, cz, bad = 0;
     size_t pb = 0, fb = 0, wb = 0;
 
     for (cz = pcz - view - 1; cz <= pcz + view + 1; cz++)
@@ -105,8 +109,13 @@ static void view_meshes(int view, size_t *packed, size_t *old)
     CHECK_EQ_INT(bad, 0);
     *packed = pb + wb;
     *old = fb + wb;
-    printf("     (oom-: forest at %d, %d, view %d: chunk meshes %.2f MB, were %.2f MB)\n", AT_X,
-           AT_Z, view, *packed / 1048576.0, *old / 1048576.0);
+    printf("     (oom-: spot %d, %d, view %d: chunk meshes %.2f MB, were %.2f MB)\n", bx,
+           bz, view, *packed / 1048576.0, *old / 1048576.0);
+}
+
+static void view_meshes(int view, size_t *packed, size_t *old)
+{
+    view_meshes_at(AT_X, AT_Z, view, packed, old);
 }
 
 /* A face of six vertices laid out 0 1 2 0 2 3, at (x, y, z) in chunk
@@ -179,8 +188,10 @@ static void corner_numbers(void)
 
 void test_mesh_pack(void)
 {
+    static const int spot[4][2] = { { 8, 8 }, { 300, -200 }, { -600, 450 }, { 1500, 1500 } };
     uint32_t seed = 0;
     size_t now, old;
+    int k;
 
     made_up();
     corner_numbers();
@@ -191,4 +202,12 @@ void test_mesh_pack(void)
     CHECK_EQ_INT(now * 3 < old, 1);
     view_meshes(STREAM_VIEW_MAX, &now, &old);
     CHECK_EQ_INT(now <= MESH_BUDGET, 1);
+    /* The New 3DS's longest view (view- 12-01), the forest and other spots. */
+    view_meshes(STREAM_VIEW_MAX_NEW, &now, &old);
+    CHECK_EQ_INT(now <= MESH_BUDGET_BIG, 1);
+    CHECK_EQ_INT(now > MESH_BUDGET, 1); /* it really needs the extended memory */
+    for (k = 0; k < 4; k++) {
+        view_meshes_at(spot[k][0], spot[k][1], STREAM_VIEW_MAX_NEW, &now, &old);
+        CHECK_EQ_INT(now <= MESH_BUDGET_BIG, 1);
+    }
 }

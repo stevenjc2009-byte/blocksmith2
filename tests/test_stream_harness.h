@@ -19,7 +19,7 @@ extern int s_view; /* the view distance every job and tidy-up is asked with */
 #define MESHED_JOB 1000000
 
 /* The view distance stream.c should use for s_view, worked out here apart
- * from stream_view(): 2 to 5, anything outside counting as the nearer end. */
+ * from stream_view(): 2 to 6, anything outside counting as the nearer end. */
 int view_used(void);
 
 /* The ring chunk (cx, cz) is in round (pcx, pcz): 0 for that chunk itself. */

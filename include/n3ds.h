@@ -17,6 +17,7 @@
 typedef struct {
     bool (*is_new)(void);     /* a New 3DS? asked once, by n3ds_use() */
     void (*speedup)(bool on); /* the speed on (804 MHz, L2 cache) or off */
+    bool (*big_memory)(void); /* view-: is the linear heap the extended one? NULL: no */
 } N3dsHw;
 
 /* Use hw from now on (kept, not copied; NULL: none): asks whether this is
@@ -28,6 +29,13 @@ void n3ds_start(void);
 
 /* Is this a New 3DS? */
 bool n3ds_new(void);
+
+/* view- (12-01): does this run have the New 3DS's extended memory (the
+ * linear heap far bigger than an old 3DS's 32 MB: meta/blocksmith2.rsf
+ * asks for it, but a launch that does not give it, as a .3dsx from the
+ * Homebrew Launcher may be, has the old size)? Asked once, by n3ds_use().
+ * The view distance past STREAM_VIEW_MAX needs it (settings.h). */
+bool n3ds_big_memory(void);
 
 /* The speed as NEW 3DS SPEED says (on or off). On a New 3DS the system is
  * told the first time after n3ds_use() and then whenever on changes, never

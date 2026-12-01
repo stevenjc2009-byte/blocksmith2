@@ -4,7 +4,7 @@
 
 int stream_view(int view)
 {
-    return view < STREAM_VIEW_MIN ? STREAM_VIEW_MIN : view > STREAM_VIEW_MAX ? STREAM_VIEW_MAX : view;
+    return view < STREAM_VIEW_MIN ? STREAM_VIEW_MIN : view > STREAM_VIEW_MAX_NEW ? STREAM_VIEW_MAX_NEW : view;
 }
 
 int stream_ring(int cx, int cz, int pcx, int pcz)

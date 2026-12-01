@@ -18,7 +18,7 @@ int s_view;
 
 int view_used(void)
 {
-    return s_view < 2 ? 2 : s_view > 5 ? 5 : s_view;
+    return s_view < 2 ? 2 : s_view > 6 ? 6 : s_view;
 }
 
 int ring(int cx, int cz, int pcx, int pcz)

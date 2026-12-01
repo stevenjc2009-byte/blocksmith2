@@ -13,7 +13,7 @@
 /* The endless world (roadmap row 2-01, kickoff answer W-1). Pure C, so the
  * PC tests can run it.
  *
- * It holds up to WORLD_SLOTS x WORLD_SLOTS chunks at once (13 x 13, 5.5 MB).
+ * It holds up to WORLD_SLOTS x WORLD_SLOTS chunks at once (15 x 15).
  * Each chunk lives in the slot its position picks: slot
  * [world_slot(cz)][world_slot(cx)], the chunk position's remainder after
  * dividing by WORLD_SLOTS, rounded down for negative chunks. Any WORLD_SLOTS
@@ -30,7 +30,13 @@
  * world_save_changed() is called. With no store, changes to a chunk are
  * lost when it is put away. */
 
-#define WORLD_SLOTS 13
+#define WORLD_SLOTS 15
+
+/* view- (12-01): the chunks themselves are 33 KB each, so only the 13 x 13
+ * an old 3DS ever holds (view 5) sit in the World; one more, for a New
+ * 3DS's view 6 (15 x 15), comes from malloc() when the 169 are taken, so
+ * the old 3DS's memory is as it was. */
+#define WORLD_POOL 169
 
 /* Where changed chunks are kept. load fills c with chunk (cx, cz) as it was
  * saved and returns true, or returns false if it never was (the chunk is
@@ -43,7 +49,7 @@ typedef struct {
 } WorldStore;
 
 typedef struct {
-    Chunk chunk;
+    Chunk *chunk; /* the chunk, when loaded: from World.pool or malloc() */
     int cx, cz;   /* which chunk is in the slot, when loaded */
     bool loaded;
     bool changed; /* a block changed since it was loaded or last kept */
@@ -64,6 +70,9 @@ typedef struct {
 
 typedef struct World {
     WorldSlot slots[WORLD_SLOTS][WORLD_SLOTS]; /* [z][x], see world_slot() */
+    Chunk pool[WORLD_POOL];   /* room for the chunks of the slots, to begin with */
+    Chunk *spare[WORLD_POOL]; /* the pool's chunks not in a slot */
+    int spares;
     uint32_t seed;
     const WorldStore *store; /* NULL: none */
     int lost; /* changed chunks put away that the store could not keep */
@@ -74,6 +83,11 @@ typedef struct World {
     MapStore *map; /* where the player has been (row 7-04, mapstore.h); NULL: none kept */
     Signs signs;   /* the words on its signs (row 7-10, sign.h): none at first */
 } World;
+
+/* Give back the memory a world that held chunks took from malloc() (more
+ * than WORLD_POOL at once). Call it before world_init() on a World that was
+ * used; a World still all zero (or never used) needs no call. */
+void world_release(World *w);
 
 /* An empty world: nothing loaded yet, no store. Its ground comes from the
  * seed. */

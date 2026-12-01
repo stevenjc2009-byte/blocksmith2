@@ -316,8 +316,8 @@ static void test_fog(void)
         CHECK_EQ_INT(near >= e, 1);
         CHECK_NEAR(near, e, 0.0); /* and the fog is no thicker than it must be */
     }
-    sky_fog(STREAM_VIEW_MAX + 3, &s, &e); /* out of range: the nearer end */
-    CHECK_NEAR(e, STREAM_VIEW_MAX * CHUNK_SIZE, 0.0);
+    sky_fog(STREAM_VIEW_MAX_NEW + 3, &s, &e); /* out of range: the nearer end */
+    CHECK_NEAR(e, STREAM_VIEW_MAX_NEW * CHUNK_SIZE, 0.0);
     sky_fog(0, &s, &e);
     CHECK_NEAR(e, STREAM_VIEW_MIN * CHUNK_SIZE, 0.0);
 }

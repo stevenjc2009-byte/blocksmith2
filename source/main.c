@@ -232,6 +232,7 @@ int main(void)
         if (s_saving)
             s_kept.last = id;
     }
+    world_release(&s_world);
     world_init(&s_world, seed);
     maptab_start(&s_map, &s_world); /* before any chunk loads */
     s_settings.stats = stats_live(); /* row 7-06: the STATS page shows this world's */

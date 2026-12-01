@@ -19,7 +19,15 @@ static void speedup(bool on)
     osSetSpeedupEnable(on);
 }
 
-static const N3dsHw HW = { is_new, speedup };
+/* An old 3DS's linear heap is 32 MB; the extended memory's is over 50 MB. */
+#define BIG_LINEAR (48u * 1024u * 1024u)
+
+static bool big_memory(void)
+{
+    return envGetLinearHeapSize() >= BIG_LINEAR;
+}
+
+static const N3dsHw HW = { is_new, speedup, big_memory };
 
 void n3ds_start(void)
 {

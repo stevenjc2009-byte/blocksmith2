@@ -24,6 +24,7 @@ void settings_init(Settings *s)
     s->invert = false;
     s->speed = true; /* row 7-13 */
     s->new3ds = false;
+    s->bigmem = false;
     keymap_default(&s->keys);
     s->key_row = 0;
     s->waiting = false;
@@ -81,7 +82,7 @@ bool settings_step(Settings *s, int by)
         return false;
     switch (s->row) {
     case SETTINGS_VIEW:
-        return nudge(&s->view, by, STREAM_VIEW_MIN, STREAM_VIEW_MAX);
+        return nudge(&s->view, by, STREAM_VIEW_MIN, s->bigmem ? STREAM_VIEW_MAX_NEW : STREAM_VIEW_MAX);
     case SETTINGS_MUSIC:
         return nudge(&s->music, by, 0, SETTINGS_VOLUME_MAX);
     case SETTINGS_SOUND:
@@ -227,6 +228,9 @@ float settings_sound_gain(const Settings *s)
 bool settings_hardware(Settings *s)
 {
     s->new3ds = n3ds_new();
+    s->bigmem = n3ds_big_memory();
+    if (!s->bigmem && s->view > STREAM_VIEW_MAX) /* kept where the memory was bigger */
+        s->view = STREAM_VIEW_MAX;
     return n3ds_speed(s->speed);
 }
 

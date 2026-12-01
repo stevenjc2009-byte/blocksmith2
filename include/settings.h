@@ -161,7 +161,7 @@ typedef struct {
     bool goals;      /* ...turned over to the achievements (row 7-07) */
     bool pack_page; /* the textures page is up over it (row 7-12) */
     int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_TEXTURES */
-    int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX */
+    int view;       /* STREAM_VIEW_MIN .. STREAM_VIEW_MAX, _MAX_NEW with bigmem */
     int music;      /* 0 .. SETTINGS_VOLUME_MAX */
     int sound;      /* 0 .. SETTINGS_VOLUME_MAX */
     bool fps;       /* show the frame counter */
@@ -169,6 +169,7 @@ typedef struct {
     bool invert;    /* up looks down */
     bool speed;     /* NEW 3DS SPEED (row 7-13) */
     bool new3ds;    /* a New 3DS: speed can be changed (settings_hardware()) */
+    bool bigmem;    /* view-: the extended memory is there: view STREAM_VIEW_MAX_NEW */
     KeyMap keys;    /* each action's button (row 7-03) */
     int key_row;    /* the controls page's chosen row, 0 .. SETTINGS_KEY_RESET */
     bool waiting;   /* the chosen action waits for its new button */

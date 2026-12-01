@@ -29,6 +29,7 @@ static bool s_making;          /* false once out of memory for a mesh: what is m
 void title_begin(World *w)
 {
     s_world = w;
+    world_release(w);
     world_init(w, TITLE_SEED);
     s_x = s_z = 0;
     terrain_find_spawn(TITLE_SEED, &s_x, &s_z); /* (0, 0) if none */
