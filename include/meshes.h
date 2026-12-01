@@ -14,10 +14,13 @@
  * being read. 3DS calls, so not in the PC tests. */
 
 #define MESHES_ALL (-1) /* meshes_stream(): every job left */
+#define MESHES_FRAME (-2) /* fps- (12-01): a frame's time of pieces (meshes_job.h) */
 
 /* Keep world w round the player's chunk (pcx, pcz) out to view distance
  * view (stream.h): put away the far chunks and the meshes that should go,
- * then run up to jobs jobs (MESHES_ALL: until none are left). False only if
+ * then run up to jobs jobs (MESHES_ALL: until none are left; MESHES_FRAME:
+ * pieces of them for a few ms, a chunk's meshes put in once all of its
+ * pieces are done, over a few frames). False only if
  * a mesh was built wrong (its count and build disagree, a bug); oom-
  * (12-01): short of memory, far chunks go undrawn for now (mesh_pool.h). */
 bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);

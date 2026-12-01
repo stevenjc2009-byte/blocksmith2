@@ -3,7 +3,6 @@
 
 #include "biome.h"
 #include "block.h"
-#include "chunk_layers.h"
 #include "chunk_mesh.h"
 #include "light.h"
 #include "light_sky.h"
@@ -249,11 +248,10 @@ bool chunk_face_visible(const Chunk *c, const Chunk *const nb[NB_COUNT],
                       pad_at(c, nb, x, y, z));
 }
 
-int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
+int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int lo, int hi)
 {
-    int x, y, z, f, n = 0, lo, hi;
+    int x, y, z, f, n = 0;
 
-    chunk_face_layers(c, nb, &lo, &hi);
     if (lo >= hi)
         return 0;
     fill_pad(c, nb, lo - 1, hi);
@@ -300,19 +298,20 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
     return n;
 }
 
-int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                     MeshVertex *out, int max_verts)
+int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
+                          MeshVertex *out, int max_verts, int lo, int hi, bool reuse)
 {
-    int x, y, z, f, n = 0, lo, hi;
+    int x, y, z, f, n = 0;
     bool lit, shaded;
 
-    chunk_face_layers(c, nb, &lo, &hi);
     if (lo >= hi)
         return 0;
     /* The cells the faces look into: one layer under lo up to hi. */
     fill_pad(c, nb, lo - 1, hi);
-    lit = light_build(c, nb, lo - 1, hi);
-    shaded = light_sky_build(c, nb, lo - 1, hi); /* overnight 11-30: lighting */
+    if (!(reuse && light_reuse(c, nb, lo - 1, hi, &lit))) /* fps- */
+        lit = light_build(c, nb, lo - 1, hi);
+    if (!(reuse && light_sky_reuse(c, nb, lo - 1, hi, &shaded)))
+        shaded = light_sky_build(c, nb, lo - 1, hi); /* overnight 11-30: lighting */
     for (y = lo; y < hi; y++)
         for (z = 0; z < CHUNK_SIZE; z++)
             for (x = 0; x < CHUNK_SIZE; x++) {

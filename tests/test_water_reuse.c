@@ -23,7 +23,7 @@
 static World s_w;
 static MeshVertex s_a[VERTS], s_b[VERTS];
 
-/* Chunk (cx, cz)'s water both ways, as meshes.c's build_mesh() and as
+/* Chunk (cx, cz)'s water both ways, as mesh_job.c builds it and as
  * before; 1 when they differ. *took counts the times the water's rows
  * were in the blocks' light. */
 static int pair(int cx, int cz, int *took, int *over)

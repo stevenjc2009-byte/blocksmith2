@@ -10,6 +10,7 @@
 #include "mesh_pool.h"
 #include "meshes.h"
 #include "meshes_build.h"
+#include "meshes_job.h"
 #include "sapling.h"
 #include "stream.h"
 #include "water_look.h"
@@ -60,6 +61,7 @@ static void free_mesh(int i, int j)
     s_meshed[j][i] = false;
     s_missing[j][i] = false;
     s_packed[j][i] = false;
+    meshes_job_freed(i, j); /* fps- */
 }
 
 void meshes_free(void)
@@ -116,39 +118,65 @@ static bool settle(int i, int j, int r)
     return r == MESHES_NO_ROOM;
 }
 
-/* (Re)build the meshes of loaded chunk (cx, cz), its blocks' and its
- * water's, in linear memory for the GPU. Only between frames:
- * gpu_frame_end() has waited for the GPU, so the old meshes are no longer
- * being read. False only if built wrong (oom-: no room leaves it undrawn). */
-static bool build_mesh(const World *w, int cx, int cz)
+/* fps- (12-01): the slots for meshes_job.c (meshes_job.h). With no room,
+ * a job's slot's old meshes go first, as when a chunk was freed, then built. */
+void *meshes_job_room(size_t bytes, int cx, int cz)
 {
     int i = world_slot(cx), j = world_slot(cz);
-    const Chunk *c = world_chunk(w, cx, cz);
-    const Chunk *nb[NB_COUNT];
-    int r;
+    void *p = room(bytes, cx, cz);
 
-    free_mesh(i, j);
-    if (c == NULL)
-        return true;
-    world_neighbours(w, cx, cz, nb);
-    s_meshed[j][i] = true;
-    s_water_at[j][i][0] = cx; /* overnight 11-30: water */
-    s_water_at[j][i][1] = cz;
-    /* fxp- (12-01): the water reuses the light the blocks' mesh works out
-     * here, and no older light: forgotten first, as the blocks' mesh may
-     * have no faces and build none. */
-    light_forget();
-    light_sky_forget();
-    r = meshes_build_blocks(&s_mesh[j][i], &s_verts[j][i], &s_packed[j][i], c, nb, cx, cz, room);
-    if (r == MESHES_BUILT)
-        r = meshes_build_verts(&s_water[j][i], &s_water_verts[j][i], c, nb, cx, cz,
-                               water_mesh_count, water_mesh_build_after, room);
-    return settle(i, j, r);
+    if (p || !(s_mesh[j][i] || s_water[j][i]))
+        return p;
+    free_verts(&s_mesh[j][i], &s_verts[j][i]);
+    free_verts(&s_water[j][i], &s_water_verts[j][i]);
+    s_packed[j][i] = false;
+    return room(bytes, cx, cz);
+}
+
+void meshes_job_meshed(int cx, int cz, bool meshed)
+{
+    int i = world_slot(cx), j = world_slot(cz);
+
+    s_meshed[j][i] = meshed;
+    if (meshed) {
+        s_missing[j][i] = false;
+        s_water_at[j][i][0] = cx; /* overnight 11-30: water */
+        s_water_at[j][i][1] = cz;
+    }
+}
+
+bool meshes_job_stale(int cx, int cz)
+{
+    return !s_meshed[world_slot(cz)][world_slot(cx)];
+}
+
+void meshes_job_free(int cx, int cz)
+{
+    free_mesh(world_slot(cx), world_slot(cz));
+}
+
+/* A job's meshes, its blocks' and its water's, in place of the slot's old
+ * ones. Only between frames: gpu_frame_end() has waited for the GPU, so the
+ * old meshes are no longer being read. False only if built wrong (oom-: no
+ * room leaves it undrawn). */
+bool meshes_job_put(const MeshJob *jb)
+{
+    int i = world_slot(jb->cx), j = world_slot(jb->cz);
+
+    if (jb->result == MESHES_BUILT) {
+        free_verts(&s_mesh[j][i], &s_verts[j][i]);
+        free_verts(&s_water[j][i], &s_water_verts[j][i]);
+        s_mesh[j][i] = jb->mesh;
+        s_verts[j][i] = jb->verts;
+        s_packed[j][i] = jb->packed;
+        s_water[j][i] = jb->water;
+        s_water_verts[j][i] = jb->water_verts;
+    }
+    return settle(i, j, jb->result);
 }
 
 bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
 {
-    StreamJob job;
     int i, j;
 
     if (w->map) /* row 7-04: the map drops the farthest chunk first */
@@ -167,16 +195,7 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
             if ((s_meshed[j][i] || s_mesh[j][i] || s_water[j][i]) &&
                 !stream_keep_mesh(w, i, j, pcx, pcz, view))
                 free_mesh(i, j); /* a stale mesh too (meshes_rebuild_around()) */
-    while ((jobs == MESHES_ALL || jobs-- > 0) &&
-           stream_next(w, s_meshed, pcx, pcz, view, &job)) {
-        if (job.kind == STREAM_LOAD) {
-            free_mesh(world_slot(job.cx), world_slot(job.cz));
-            world_load(w, job.cx, job.cz);
-        } else if (!build_mesh(w, job.cx, job.cz)) {
-            return false;
-        }
-    }
-    return true;
+    return meshes_job_work(w, s_meshed, pcx, pcz, view, jobs); /* fps- */
 }
 
 /* Is chunk (cx, cz) one of the n in touched? */
@@ -230,7 +249,7 @@ bool meshes_rebuild_around(const World *w, int x, int y, int z)
     n = world_touched_chunks(w, x, z, touched);
     for (k = 0; k < n; k++)
         if (s_meshed[world_slot(touched[k][1])][world_slot(touched[k][0])] &&
-            !build_mesh(w, touched[k][0], touched[k][1]))
+            !meshes_job_now(w, touched[k][0], touched[k][1]))
             return false;
     stale_mask(w, x, z, light_touched_mask(w, x, y, z, torch), touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */
@@ -252,7 +271,7 @@ bool meshes_rebuild_grown(const World *w, const int at[3])
             if (!world_chunk(w, cx, cz) || !s_meshed[j][i])
                 continue;
             if (cx >= near[0] && cx <= near[2] && cz >= near[1] && cz <= near[3]) {
-                if (!build_mesh(w, cx, cz))
+                if (!meshes_job_now(w, cx, cz))
                     return false;
             } else {
                 s_meshed[j][i] = false; /* stale for torch light: kept, drawn */
@@ -327,7 +346,7 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
                 continue;
             if (!s_meshed[j][i] && redo[j][i] == REDO_WATER)
                 continue; /* stale now: rebuilt whole soon */
-            if (!(redo[j][i] == REDO_ALL ? build_mesh(w, sl->cx, sl->cz)
+            if (!(redo[j][i] == REDO_ALL ? meshes_job_now(w, sl->cx, sl->cz)
                                          : build_water(w, sl->cx, sl->cz)))
                 return false;
         }

@@ -71,7 +71,7 @@ int water_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
  * before, when they take in the water's rows (light_reuse(),
  * light_sky_reuse()), instead of working them out again. Only straight
  * after light_forget() and light_sky_forget(), then the blocks' mesh, with
- * no block changed between (meshes.c, build_mesh()). */
+ * no block changed between (mesh_job.c). */
 int water_mesh_build_after(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                            MeshVertex *out, int max_verts);
 

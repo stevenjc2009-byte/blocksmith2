@@ -73,4 +73,13 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT]);
 int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                      MeshVertex *out, int max_verts);
 
+/* fps- (12-01): the same for face layers lo .. hi - 1 only (chunk_mesh_all.c
+ * calls these for chunk_face_layers()' layers): the layers of a chunk built
+ * one band after another come out as chunk_mesh_build() writes them. With
+ * reuse, the build takes the last light worked out (light_reuse()) when it
+ * stands; only the caller knows no block changed since. mesh_job.h. */
+int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int lo, int hi);
+int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
+                          MeshVertex *out, int max_verts, int lo, int hi, bool reuse);
+
 #endif

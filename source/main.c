@@ -323,9 +323,9 @@ int main(void)
         cam.y = player.y + sneak_eye(sneak && !survive_riding());
         cam.z = player.z;
         stats_frame(dt, player.x, player.z, survive_riding()); /* row 7-06 (stats.h) */
-        /* One new chunk or mesh a frame round where the player now is. */
+        /* New chunks and meshes round where the player now is, 7 ms a frame (fps-). */
         if (!meshes_stream(&s_world, block_to_chunk((int)floorf(player.x)),
-                           block_to_chunk((int)floorf(player.z)), s_settings.view, 1))
+                           block_to_chunk((int)floorf(player.z)), s_settings.view, MESHES_FRAME))
             break; /* out of memory for a mesh */
         if (!s_settings.open && !s_settings.photo.on) {
             if (!bottom_dead(&bp) && !survive_hands(&sp, keys_down(), keys_held() & ~stale, dt))

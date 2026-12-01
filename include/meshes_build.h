@@ -26,10 +26,4 @@ int meshes_build_verts(MeshVertex **v, int *n, const Chunk *c, const Chunk *cons
                        int cx, int cz, MeshesCountFn count, MeshesBuildFn build,
                        MeshesRoomFn room);
 
-/* Chunk (cx, cz)'s blocks' mesh (chunk_mesh.h) into *v (left NULL when it
- * has no faces), *n vertices: packed (mesh_pack.h, *packed true) if it
- * packs, else as built. */
-int meshes_build_blocks(void **v, int *n, bool *packed, const Chunk *c,
-                        const Chunk *const nb[NB_COUNT], int cx, int cz, MeshesRoomFn room);
-
 #endif

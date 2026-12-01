@@ -1,0 +1,80 @@
+#ifndef MESH_JOB_H
+#define MESH_JOB_H
+
+/* fps- (12-01): one chunk's two meshes (its blocks', chunk_mesh.h, packed
+ * by mesh_pack.h, and its water's, water_mesh.h) built a piece at a time,
+ * so the stream (meshes.c) can spread a chunk over frames. Whole, a chunk
+ * took 56 ms on an Old 3DS (88 at most; measured in Azahar walking into new
+ * chunks at seed 2026's forest), and a frame has 33: each one cost a frame
+ * or two. The pieces, in order:
+ * - the torch light, then the sky light, of every row the blocks' mesh
+ *   looks at (light.h, light_sky.h), worked out once for the whole chunk;
+ * - MESH_JOB_ROWS face layers at a time, counted and built into a scratch
+ *   list in the ordinary heap, after the rows before them, so the list
+ *   comes out as chunk_mesh_build() writes it (every piece takes the light
+ *   worked out above, or works it out again if something else used the
+ *   light since);
+ * - MESH_JOB_FACES faces at a time packed into the room the first of these
+ *   pieces asked for (a mesh that does not pack is kept as built, at once);
+ * - the water's mesh, with the same light (water_mesh_build_after()).
+ * The meshes come out exactly as meshes.c built them whole before.
+ *
+ * Between pieces no block of the chunk or its eight neighbours may change,
+ * and the chunks must stay where they are: meshes.c drops a job when
+ * either may have happened and starts the chunk again. There is one
+ * scratch list, so one job at a time may be between pieces. Pure C, so the
+ * PC tests can run it: memory comes through MeshJobOps. */
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#include "chunk_mesh.h"
+#include "meshes_build.h"
+
+#define MESH_JOB_ROWS 4     /* face layers a piece */
+#define MESH_JOB_FACES 1024 /* faces packed a piece */
+
+typedef struct {
+    /* bytes for chunk (cx, cz)'s mesh where the GPU reads it; NULL: no room */
+    void *(*room)(void *ctx, size_t bytes, int cx, int cz);
+    void (*release)(void *ctx, void *p);                   /* what room() gave */
+    void (*flush)(void *ctx, const void *p, size_t bytes); /* written: out to the GPU */
+    void *ctx;
+} MeshJobOps;
+
+enum { MESH_JOB_LIGHT, MESH_JOB_SKY, MESH_JOB_BUILD, MESH_JOB_PACK, MESH_JOB_WATER };
+
+typedef struct {
+    bool on;     /* started and not done or dropped */
+    int stage;   /* MESH_JOB_* */
+    int cx, cz;
+    const Chunk *c, *nb[NB_COUNT];
+    int lo, hi, y;      /* the face layers lo .. hi - 1; the next to build */
+    int counted, built; /* vertices counted and built so far */
+    int faces;          /* faces packed so far */
+    /* Once done: what it came to (MESHES_*, meshes_build.h); when built,
+     * the blocks' mesh (packed: PackedVertex, else MeshVertex) and the
+     * water's, from room() and now the caller's, NULL when none. */
+    int result;
+    void *mesh;
+    int verts;
+    bool packed;
+    MeshVertex *water;
+    int water_verts;
+} MeshJob;
+
+/* Start on loaded chunk c at (cx, cz), neighbours nb (NB_* order). */
+void mesh_job_start(MeshJob *j, const Chunk *c, const Chunk *const nb[NB_COUNT], int cx, int cz);
+
+/* The next piece. True when that was the last: j->on is false and
+ * j->result says what it came to (with no room or built wrong, the job has
+ * given back all it took). */
+bool mesh_job_step(MeshJob *j, const MeshJobOps *ops);
+
+/* Every piece left, at once. */
+void mesh_job_finish(MeshJob *j, const MeshJobOps *ops);
+
+/* Stop a job that is on, giving back what it took. */
+void mesh_job_drop(MeshJob *j, const MeshJobOps *ops);
+
+#endif

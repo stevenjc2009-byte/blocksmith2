@@ -198,6 +198,7 @@ int main(void)
     test_mesh_pool();
     test_update_ca();
     test_update_pem();
+    test_mesh_job();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {
