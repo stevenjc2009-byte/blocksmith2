@@ -207,6 +207,7 @@ int main(void)
     test_itm();
     test_cane();
     test_itm_gen();
+    test_gen_job();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

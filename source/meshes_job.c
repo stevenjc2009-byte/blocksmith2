@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include <string.h>
 
+#include "gen_job.h"
 #include "meshes.h"
 #include "meshes_job.h"
 #include "stream_work.h"
@@ -94,6 +95,12 @@ static void work_load(void *ctx, int cx, int cz)
     world_load(ctx, cx, cz);
 }
 
+/* hitch- (12-01): a load's plans first, a piece at a time (gen_job.h). */
+static bool work_prep(void *ctx, int cx, int cz)
+{
+    return gen_job_prep(((const World *)ctx)->seed, cx, cz);
+}
+
 static void work_begin(void *ctx, int cx, int cz)
 {
     begin(ctx, &s_job, cx, cz);
@@ -128,5 +135,6 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
     s_whole = jobs != MESHES_FRAME;
     stream_budget_start(&b, svcGetSystemTick(), s_whole ? 0 : FRAME_TICKS,
                         jobs == MESHES_ALL || !s_whole ? 0 : jobs);
-    return stream_work(w, meshed, pcx, pcz, view, &b, &ops);
+    /* hitch-: whole, a load plans as it goes */
+    return stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
 }

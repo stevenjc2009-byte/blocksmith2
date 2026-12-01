@@ -22,6 +22,13 @@ bool stream_budget_more(StreamBudget *b, uint64_t now)
 bool stream_work(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx, int pcz,
                  int view, StreamBudget *b, const StreamWorkOps *ops)
 {
+    return stream_work_prep(w, meshed, pcx, pcz, view, b, ops, NULL);
+}
+
+bool stream_work_prep(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx,
+                      int pcz, int view, StreamBudget *b, const StreamWorkOps *ops,
+                      StreamPrep prep)
+{
     StreamJob job;
 
     while (ops->busy(ops->ctx) || stream_next(w, meshed, pcx, pcz, view, &job)) {
@@ -29,7 +36,8 @@ bool stream_work(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], in
             break;
         if (!ops->busy(ops->ctx)) {
             if (job.kind == STREAM_LOAD) {
-                ops->load(ops->ctx, job.cx, job.cz);
+                if (prep == NULL || prep(ops->ctx, job.cx, job.cz)) /* hitch- */
+                    ops->load(ops->ctx, job.cx, job.cz);
                 continue;
             }
             ops->begin(ops->ctx, job.cx, job.cz);

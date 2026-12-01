@@ -44,6 +44,12 @@ const RuinPlan *ruin_get(uint32_t seed, int rx, int rz);
 /* Forget the cached plans. */
 void ruin_cache_clear(void);
 
+/* hitch- (12-01): as village_cached(), village_cache_put() and
+ * village_cache_made() (village.h), for ruins. */
+bool ruin_cached(uint32_t seed, int rx, int rz);
+void ruin_cache_put(uint32_t seed, int rx, int rz, const RuinPlan *p);
+int ruin_cache_made(void);
+
 /* Write the part of the ruin inside the canvas. */
 void ruin_apply(const StructCanvas *cv, const RuinPlan *p);
 

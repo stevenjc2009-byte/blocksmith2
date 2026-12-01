@@ -6,6 +6,7 @@
 #include "block.h"
 #include "structure_templates.h"
 #include "terrain.h"
+#include "ruins_internal.h"
 #include "terrain_noise.h"
 #include "village.h"
 
@@ -13,7 +14,6 @@
  * function of the seed and its region. */
 
 #define RUIN_CHANCE 55       /* percent of regions that try to have a ruin */
-#define RUIN_TRIES 3
 #define BAND_LO RUIN_MARGIN  /* the middle is chosen from this far in ... */
 #define BAND_SPAN 128        /* ... over this many blocks */
 #define VILLAGE_AWAY 72      /* no ruin this near a village's middle */
@@ -39,14 +39,33 @@ int ruin_column_cap(const RuinPlan *p, int lx, int lz)
     return cap > 0 ? cap : 0;
 }
 
-/* Try one spot (cx, cz); true if a ruin fits and p is filled in. */
-static bool try_spot(uint32_t seed, uint32_t base, int t, int cx, int cz, bool has_spawn,
+/* hitch- (12-01): ruin_plan_spawn() in steps (ruins_internal.h). */
+uint32_t ruin_base(uint32_t seed, int rx, int rz)
+{
+    return noise_hash(seed ^ 0x52554E53u, rx, rz);
+}
+
+bool ruin_chance(uint32_t base)
+{
+    return noise_hash(base, 1, 1) % 100 < RUIN_CHANCE;
+}
+
+void ruin_try_at(uint32_t base, int rx, int rz, int t, int *cx, int *cz)
+{
+    int size = RUIN_REGION_CHUNKS * CHUNK_SIZE;
+
+    *cx = rx * size + BAND_LO + (int)(noise_hash(base, 2, t) % BAND_SPAN);
+    *cz = rz * size + BAND_LO + (int)(noise_hash(base, 3, t) % BAND_SPAN);
+}
+
+/* Try one spot (cx, cz); true if a ruin fits and p is filled in. hitch-:
+ * the ground (ruin_try_ground()), then the village (ruin_try_village()). */
+bool ruin_try_ground(uint32_t seed, uint32_t base, int t, int cx, int cz, bool has_spawn,
                      int spx, int spz, RuinPlan *p)
 {
     TerrainKind centre = terrain_column(seed, cx, cz).kind;
     const RuinShape *s;
     int x, z, W, D, lo = 999, hi = -1, visible = 0;
-    const VillagePlan *vp;
 
     if (centre != TERRAIN_PLAINS && centre != TERRAIN_HILLS && centre != TERRAIN_OCEAN)
         return false;
@@ -82,10 +101,14 @@ static bool try_spot(uint32_t seed, uint32_t base, int t, int cx, int cz, bool h
     for (z = 0; z < D; z++)
         for (x = 0; x < W; x++)
             visible += ruin_column_cap(p, x, z) > p->sink;
-    if (visible < MIN_VISIBLE)
-        return false;
-    vp = village_get(seed, structure_floor_div(p->x0, VILLAGE_REGION_CHUNKS * CHUNK_SIZE),
-                     structure_floor_div(p->z0, VILLAGE_REGION_CHUNKS * CHUNK_SIZE));
+    return visible >= MIN_VISIBLE;
+}
+
+bool ruin_try_village(uint32_t seed, int cx, int cz, RuinPlan *p)
+{
+    const VillagePlan *vp = village_get(seed, structure_floor_div(p->x0, VILLAGE_REGION_CHUNKS * CHUNK_SIZE),
+                                        structure_floor_div(p->z0, VILLAGE_REGION_CHUNKS * CHUNK_SIZE));
+
     if (vp != NULL && abs(vp->cx - cx) < VILLAGE_AWAY && abs(vp->cz - cz) < VILLAGE_AWAY)
         return false;
     p->valid = true;
@@ -94,17 +117,18 @@ static bool try_spot(uint32_t seed, uint32_t base, int t, int cx, int cz, bool h
 
 bool ruin_plan_spawn(uint32_t seed, int rx, int rz, bool has_spawn, int sx, int sz, RuinPlan *out)
 {
-    uint32_t base = noise_hash(seed ^ 0x52554E53u, rx, rz);
-    int size = RUIN_REGION_CHUNKS * CHUNK_SIZE, t;
+    uint32_t base = ruin_base(seed, rx, rz);
+    int t;
 
     memset(out, 0, sizeof *out);
-    if (noise_hash(base, 1, 1) % 100 >= RUIN_CHANCE)
+    if (!ruin_chance(base))
         return false;
     for (t = 0; t < RUIN_TRIES; t++) {
-        int cx = rx * size + BAND_LO + (int)(noise_hash(base, 2, t) % BAND_SPAN);
-        int cz = rz * size + BAND_LO + (int)(noise_hash(base, 3, t) % BAND_SPAN);
+        int cx, cz;
 
-        if (try_spot(seed, base, t, cx, cz, has_spawn, sx, sz, out))
+        ruin_try_at(base, rx, rz, t, &cx, &cz);
+        if (ruin_try_ground(seed, base, t, cx, cz, has_spawn, sx, sz, out) &&
+            ruin_try_village(seed, cx, cz, out))
             return true;
     }
     memset(out, 0, sizeof *out);
@@ -129,7 +153,7 @@ static struct {
     int rx, rz;
     RuinPlan plan;
 } s_cache[CACHE_SIZE];
-static int s_next;
+static int s_next, s_made;
 
 void ruin_cache_clear(void)
 {
@@ -137,21 +161,57 @@ void ruin_cache_clear(void)
     s_next = 0;
 }
 
-const RuinPlan *ruin_get(uint32_t seed, int rx, int rz)
+static int find(uint32_t seed, int rx, int rz)
 {
     int i;
 
     for (i = 0; i < CACHE_SIZE; i++)
         if (s_cache[i].used && s_cache[i].seed == seed && s_cache[i].rx == rx && s_cache[i].rz == rz)
-            return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
-    i = s_next;
+            return i;
+    return -1;
+}
+
+/* The next entry, taken for region (rx, rz). */
+static int take(uint32_t seed, int rx, int rz)
+{
+    int i = s_next;
+
     s_next = (s_next + 1) % CACHE_SIZE;
     s_cache[i].used = true;
     s_cache[i].seed = seed;
     s_cache[i].rx = rx;
     s_cache[i].rz = rz;
-    ruin_plan(seed, rx, rz, &s_cache[i].plan);
+    return i;
+}
+
+const RuinPlan *ruin_get(uint32_t seed, int rx, int rz)
+{
+    int i = find(seed, rx, rz);
+
+    if (i < 0) {
+        i = take(seed, rx, rz);
+        ruin_plan(seed, rx, rz, &s_cache[i].plan);
+        s_made++;
+    }
     return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
+}
+
+/* hitch- (12-01): see ruins.h. */
+bool ruin_cached(uint32_t seed, int rx, int rz)
+{
+    return find(seed, rx, rz) >= 0;
+}
+
+void ruin_cache_put(uint32_t seed, int rx, int rz, const RuinPlan *p)
+{
+    int i = find(seed, rx, rz);
+
+    s_cache[i < 0 ? take(seed, rx, rz) : i].plan = *p;
+}
+
+int ruin_cache_made(void)
+{
+    return s_made;
 }
 
 /* itm-: does column (lx, lz)'s wall stand at height y? */

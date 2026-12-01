@@ -75,6 +75,14 @@ const VillagePlan *village_get(uint32_t seed, int rx, int rz);
 /* Forget the cached plans. */
 void village_cache_clear(void);
 
+/* hitch- (12-01): is region (rx, rz)'s plan in the cache (village_get()
+ * would not plan it)? village_cache_put() puts plan p (made as
+ * village_plan() makes it) in for the region, as village_get() would.
+ * village_cache_made() counts the plans village_get() has made. */
+bool village_cached(uint32_t seed, int rx, int rz);
+void village_cache_put(uint32_t seed, int rx, int rz, const VillagePlan *p);
+int village_cache_made(void);
+
 /* Write the part of the plan inside the canvas. */
 void village_apply(const StructCanvas *cv, const VillagePlan *p);
 

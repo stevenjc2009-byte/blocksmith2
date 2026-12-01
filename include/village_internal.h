@@ -39,4 +39,15 @@ void put_building(Ctx *c, int tmpl, int rot, int mirror, int x0, int z0, int W, 
 void add_path_col(Ctx *c, int x, int z);
 void place_lamps(Ctx *c);
 
+/* hitch- (12-01): village_plan_spawn() in steps (village.c), so gen_job.c
+ * can make a plan over frames: village_start(), then for each try t below
+ * VILLAGE_TRIES until one works, village_try_land(), village_site_head(),
+ * the site grid filled (village_site.h) and village_site_tail(). */
+#define VILLAGE_TRIES 6 /* places tried in a region */
+bool village_start(Ctx *c, uint32_t seed, int rx, int rz, bool has_spawn, int sx, int sz,
+                   VillagePlan *out);
+bool village_try_land(const Ctx *c, int rx, int rz, int t, int *cx, int *cz);
+bool village_site_head(Ctx *c, int cx, int cz);
+bool village_site_tail(Ctx *c, int cx, int cz);
+
 #endif

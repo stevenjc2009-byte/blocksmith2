@@ -26,7 +26,7 @@ static struct {
     int rx, rz;
     VillagePlan plan;
 } s_cache[CACHE_SIZE];
-static int s_next;
+static int s_next, s_made;
 
 void village_cache_clear(void)
 {
@@ -34,21 +34,57 @@ void village_cache_clear(void)
     s_next = 0;
 }
 
-const VillagePlan *village_get(uint32_t seed, int rx, int rz)
+static int find(uint32_t seed, int rx, int rz)
 {
     int i;
 
     for (i = 0; i < CACHE_SIZE; i++)
         if (s_cache[i].used && s_cache[i].seed == seed && s_cache[i].rx == rx && s_cache[i].rz == rz)
-            return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
-    i = s_next;
+            return i;
+    return -1;
+}
+
+/* The next entry, taken for region (rx, rz). */
+static int take(uint32_t seed, int rx, int rz)
+{
+    int i = s_next;
+
     s_next = (s_next + 1) % CACHE_SIZE;
     s_cache[i].used = true;
     s_cache[i].seed = seed;
     s_cache[i].rx = rx;
     s_cache[i].rz = rz;
-    village_plan(seed, rx, rz, &s_cache[i].plan);
+    return i;
+}
+
+const VillagePlan *village_get(uint32_t seed, int rx, int rz)
+{
+    int i = find(seed, rx, rz);
+
+    if (i < 0) {
+        i = take(seed, rx, rz);
+        village_plan(seed, rx, rz, &s_cache[i].plan);
+        s_made++;
+    }
     return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
+}
+
+/* hitch- (12-01): see village.h. */
+bool village_cached(uint32_t seed, int rx, int rz)
+{
+    return find(seed, rx, rz) >= 0;
+}
+
+void village_cache_put(uint32_t seed, int rx, int rz, const VillagePlan *p)
+{
+    int i = find(seed, rx, rz);
+
+    s_cache[i < 0 ? take(seed, rx, rz) : i].plan = *p;
+}
+
+int village_cache_made(void)
+{
+    return s_made;
 }
 
 bool village_door_outside(const VillageBuilding *b, int *x, int *z)

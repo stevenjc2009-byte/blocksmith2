@@ -15,7 +15,6 @@
  * base belongs to the region and (a, b) say what the number is for. */
 
 #define VILLAGE_CHANCE 100  /* percent of regions that try to have a village */
-#define SITE_TRIES 6        /* places tried in a region */
 #define BAND_LO 64          /* the middle is chosen from this far in ... */
 #define BAND_SPAN 256       /* ... over this many blocks */
 #define MIN_HOUSES 5
@@ -189,20 +188,26 @@ static bool place_buildings(Ctx *c)
 }
 
 /* Plan the village with its well on column (cx, cz); false if the place
- * will not do. */
-static bool plan_site(Ctx *c, int cx, int cz)
+ * will not do. hitch- (12-01): in two halves round filling the site grid
+ * (village_site_head(), then village_site_tail()), so gen_job.c can fill
+ * it over frames. */
+bool village_site_head(Ctx *c, int cx, int cz)
 {
     VillagePlan *p = c->p;
-    int x, z, lo = 999, hi = -1;
 
     memset(p, 0, sizeof *p);
     occ_clear();
     p->cx = cx;
     p->cz = cz;
     p->style = village_style(c->seed, cx, cz);
-    if (c->has_spawn && abs(c->spx - cx) <= SPAWN_KEEP && abs(c->spz - cz) <= SPAWN_KEEP)
-        return false;
-    site_load(c->seed, cx, cz);
+    return !(c->has_spawn && abs(c->spx - cx) <= SPAWN_KEEP && abs(c->spz - cz) <= SPAWN_KEEP);
+}
+
+bool village_site_tail(Ctx *c, int cx, int cz)
+{
+    VillagePlan *p = c->p;
+    int x, z, lo = 999, hi = -1;
+
     for (z = -3; z <= 3; z++)
         for (x = -3; x <= 3; x++) {
             int h;
@@ -244,35 +249,60 @@ static bool plan_site(Ctx *c, int cx, int cz)
            p->z0 >= cz - VILLAGE_RADIUS && p->z1 <= cz + VILLAGE_RADIUS;
 }
 
+static bool plan_site(Ctx *c, int cx, int cz)
+{
+    if (!village_site_head(c, cx, cz))
+        return false;
+    site_load(c->seed, cx, cz);
+    return village_site_tail(c, cx, cz);
+}
+
+/* hitch-: the region's planner set up in c; false if the region has no
+ * village at all. */
+bool village_start(Ctx *c, uint32_t seed, int rx, int rz, bool has_spawn, int sx, int sz,
+                   VillagePlan *out)
+{
+    memset(out, 0, sizeof *out);
+    c->seed = seed;
+    c->base = noise_hash(seed ^ 0x56494C4Cu, rx, rz);
+    c->has_spawn = has_spawn;
+    c->spx = sx;
+    c->spz = sz;
+    c->p = out;
+    return hv(c, 1, 1) % 100 < VILLAGE_CHANCE;
+}
+
+/* hitch-: try t's middle in (*cx, *cz); true if a quick look finds dry land
+ * there and 14 round it, and a village biome at the middle (row 4-02),
+ * before the whole grid is looked at. */
+bool village_try_land(const Ctx *c, int rx, int rz, int t, int *cx, int *cz)
+{
+    static const int k_probe[5][2] = { { 0, 0 }, { 14, 0 }, { -14, 0 }, { 0, 14 }, { 0, -14 } };
+    int i, size = VILLAGE_REGION_CHUNKS * CHUNK_SIZE;
+    bool land = true;
+
+    *cx = rx * size + BAND_LO + (int)(hv(c, 2, t) % BAND_SPAN);
+    *cz = rz * size + BAND_LO + (int)(hv(c, 3, t) % BAND_SPAN);
+    for (i = 0; i < 5 && land; i++) {
+        TerrainColumn col = terrain_column(c->seed, *cx + k_probe[i][0], *cz + k_probe[i][1]);
+        land = (col.kind == TERRAIN_PLAINS || col.kind == TERRAIN_HILLS) &&
+               (i > 0 || village_biome(col.biome));
+    }
+    return land;
+}
+
 bool village_plan_spawn(uint32_t seed, int rx, int rz, bool has_spawn, int sx, int sz,
                         VillagePlan *out)
 {
-    static const int k_probe[5][2] = { { 0, 0 }, { 14, 0 }, { -14, 0 }, { 0, 14 }, { 0, -14 } };
     Ctx c;
-    int t, i, size = VILLAGE_REGION_CHUNKS * CHUNK_SIZE;
+    int t;
 
-    memset(out, 0, sizeof *out);
-    c.seed = seed;
-    c.base = noise_hash(seed ^ 0x56494C4Cu, rx, rz);
-    c.has_spawn = has_spawn;
-    c.spx = sx;
-    c.spz = sz;
-    c.p = out;
-    if (hv(&c, 1, 1) % 100 >= VILLAGE_CHANCE)
+    if (!village_start(&c, seed, rx, rz, has_spawn, sx, sz, out))
         return false;
-    for (t = 0; t < SITE_TRIES; t++) {
-        int cx = rx * size + BAND_LO + (int)(hv(&c, 2, t) % BAND_SPAN);
-        int cz = rz * size + BAND_LO + (int)(hv(&c, 3, t) % BAND_SPAN);
-        bool land = true;
+    for (t = 0; t < VILLAGE_TRIES; t++) {
+        int cx, cz;
 
-        /* a quick look before the whole grid: dry land at the middle and 14
-         * round it, and a village biome at the middle (row 4-02) */
-        for (i = 0; i < 5 && land; i++) {
-            TerrainColumn col = terrain_column(seed, cx + k_probe[i][0], cz + k_probe[i][1]);
-            land = (col.kind == TERRAIN_PLAINS || col.kind == TERRAIN_HILLS) &&
-                   (i > 0 || village_biome(col.biome));
-        }
-        if (land && plan_site(&c, cx, cz)) {
+        if (village_try_land(&c, rx, rz, t, &cx, &cz) && plan_site(&c, cx, cz)) {
             out->valid = true;
             return true;
         }

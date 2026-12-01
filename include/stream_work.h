@@ -8,9 +8,10 @@
 
 /* fps- (12-01): the stream's jobs (stream.h) run a piece at a time within
  * a budget, so walking into new chunks spreads their work over frames. A
- * load is one piece; a mesh is several (mesh_job.h), or one when whoever
- * runs them builds it whole. Pure C, so the PC tests can run it with a
- * count; the game gives it a time (meshes.c). */
+ * load is one piece (hitch-: after its plans, prep below); a mesh is
+ * several (mesh_job.h), or one when whoever runs them builds it whole.
+ * Pure C, so the PC tests can run it with a count; the game gives it a
+ * time (meshes.c). */
 
 typedef struct {
     uint64_t start, ticks; /* ticks 0: no time limit */
@@ -37,5 +38,15 @@ typedef struct {
  * (stream_next()). False only if a piece said built wrong. */
 bool stream_work(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx, int pcz,
                  int view, StreamBudget *b, const StreamWorkOps *ops);
+
+/* hitch- (12-01): a piece of what load (cx, cz) needs first (gen_job.h),
+ * given ops->ctx; true when it needs nothing more, so the load runs. */
+typedef bool (*StreamPrep)(void *ctx, int cx, int cz);
+
+/* stream_work() with each load's prep pieces first, each a piece of the
+ * budget (prep NULL: none, as stream_work()). */
+bool stream_work_prep(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx,
+                      int pcz, int view, StreamBudget *b, const StreamWorkOps *ops,
+                      StreamPrep prep);
 
 #endif
