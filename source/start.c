@@ -5,7 +5,9 @@
 #include "frame.h"
 #include "newworld.h"
 #include "save.h"
+#include "scanscreen.h"
 #include "seed.h"
+#include "seedqr.h"
 #include "start.h"
 #include "title.h"
 #include "update_screen.h"
@@ -23,7 +25,8 @@
 typedef enum {
     SCREEN_LIST, /* the world list */
     SCREEN_ASK,  /* delete or restore the chosen world, or replace its backup? */
-    SCREEN_NEW   /* the new-world screen */
+    SCREEN_NEW,  /* the new-world screen */
+    SCREEN_QR    /* the chosen world's seed as a QR code (row 9-13) */
 } Screen;
 
 static int s_ids[SAVE_WORLDS_MAX]; /* the saved worlds' numbers, the list's order */
@@ -201,6 +204,7 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
     WorldListAsking asking = WORLDLIST_ASKING_DELETE;
     Note note = { NULL, false, 0 };
     int i, sel = 0, names_top = -1;
+    uint32_t shown = 0; /* the seed the QR screen shows */
     int count = save_world_ids(SAVE_ROOT, s_ids, SAVE_WORLDS_MAX);
 
     for (i = 0; i < count; i++)
@@ -266,7 +270,16 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
                 *world = s_ids[list.sel];
                 return START_OPEN;
             }
-            if ((down & KEY_X) || b == WORLDLIST_NEW) {
+            if ((down & KEY_DRIGHT) || seedqr_show_button_at(tx, ty)) { /* row 9-13 */
+                SaveInfo info;
+
+                if (save_world_info(SAVE_ROOT, s_ids[list.sel], &info)) {
+                    shown = info.seed;
+                    screen = SCREEN_QR;
+                } else {
+                    note_show(&note, false, "", "SEED UNREADABLE");
+                }
+            } else if ((down & KEY_X) || b == WORLDLIST_NEW) {
                 screen = SCREEN_NEW;
             } else if ((down & KEY_Y) || b == WORLDLIST_RENAME) {
                 type_name(s_ids[list.sel]);
@@ -299,6 +312,9 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             } else if ((down & KEY_B) || a == WORLDLIST_ASK_KEEP) {
                 screen = SCREEN_LIST;
             }
+        } else if (screen == SCREEN_QR) {
+            if (down & (KEY_B | KEY_TOUCH))
+                screen = SCREEN_LIST;
         } else {
             bool back = list.count > 0;
             NewWorldButton tapped = newworld_button_at(tx, ty, back, rules->mode);
@@ -312,7 +328,11 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
                 *seed = seed_random(svcGetSystemTick());
             else if ((down & KEY_Y) || tapped == NEWWORLD_TYPE)
                 type_seed(seed);
-            else if ((down & KEY_L) || tapped == NEWWORLD_MODE)
+            else if ((down & KEY_DRIGHT) || seedqr_scan_button_at(tx, ty)) {
+                if (scanscreen_run(fps, paced, kept->fps, seed) == SCAN_QUIT)
+                    return START_QUIT;
+                hidScanInput(); /* as type_seed(): the keys that closed it */
+            } else if ((down & KEY_L) || tapped == NEWWORLD_MODE)
                 rules->mode = gamemode_next(rules->mode);
             else if (((down & KEY_R) || tapped == NEWWORLD_DEATH) &&
                      rules->mode == GAMEMODE_SURVIVAL)
@@ -327,12 +347,16 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             }
             worldlist_draw_bgr8(fb, fh, fw, &list, (const char(*)[WORLDNAME_SIZE])names,
                                 modes);
+            seedqr_show_button_draw_bgr8(fb, fh, fw);
             if (note.text != NULL && osGetTime() < note.until)
                 worldlist_note_draw_bgr8(fb, fh, fw, note.text, note.failed);
         } else if (screen == SCREEN_ASK) {
             worldlist_question_draw_bgr8(fb, fh, fw, asking, asked);
+        } else if (screen == SCREEN_QR) {
+            seedqr_draw_bgr8(fb, fh, fw, shown);
         } else {
             newworld_draw_bgr8(fb, fh, fw, *seed, rules, list.count > 0);
+            seedqr_scan_button_draw_bgr8(fb, fh, fw);
         }
         if (kept->fps) /* row 7-02: SHOW FPS */
             fps_draw_bgr8(fb, fh, fw, fps->shown);
