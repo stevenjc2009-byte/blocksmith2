@@ -54,8 +54,8 @@ int item_tile(int id)
         return b == ITEM_WOOD_HOE ? TILE_WOOD_HOE : TILE_STONE_HOE;
     if (b == ITEM_IRON_PICKAXE) /* cav- group: past the others (swd-: enchanted too) */
         return TILE_IRON_PICKAXE;
-    if (id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD) /* swd-: in the itm- group's row */
-        return id == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD : TILE_STONE_SWORD;
+    if (b == ITEM_WOOD_SWORD || b == ITEM_STONE_SWORD) /* swd-: in the itm- group's row, enchanted too */
+        return b == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD : TILE_STONE_SWORD;
     if (tool_is(id)) /* the tools' tiles lie in their ids' order */
         return TILE_WOOD_PICKAXE + (b - ITEM_WOOD_PICKAXE);
     if (dye_item_tile(id) >= 0) /* dye- group */

@@ -18,13 +18,23 @@ static int iron(int id)
     return id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END ? id - ITEM_IRON_ENCH : -1;
 }
 
+/* swd-: id's place in the swords' enchanted range (item.h's
+ * ITEM_SWORD_ENCH: sword * 6 + (Sharpness ? 3 : 0) + level - 1), -1 if not in it. */
+static int sword(int id)
+{
+    return id >= ITEM_SWORD_ENCH && id < ITEM_SWORD_ENCH_END ? id - ITEM_SWORD_ENCH : -1;
+}
+
 bool ench_can(int id)
 {
-    return tool_variant(id) >= 0 || id == ITEM_IRON_PICKAXE; /* swd-: the iron pickaxe too */
+    return tool_variant(id) >= 0 || id == ITEM_IRON_PICKAXE || /* swd-: the iron pickaxe too */
+           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD;    /* and the plain swords */
 }
 
 int ench_kind(int id)
 {
+    if (sword(id) >= 0) /* swd- */
+        return sword(id) % 6 >= ENCH_LEVEL_MAX ? ENCH_SHARPNESS : ENCH_UNBREAKING;
     if (iron(id) >= 0) /* swd- */
         return id == ITEM_IRON_SILK ? ENCH_SILK_TOUCH : 1 + iron(id) / ENCH_LEVEL_MAX;
     if (id >= ITEM_SILK && id < ITEM_SILK_END) /* Silk Touch's own range, past every item */
@@ -36,6 +46,8 @@ int ench_kind(int id)
 
 int ench_level(int id)
 {
+    if (sword(id) >= 0) /* swd- */
+        return 1 + sword(id) % ENCH_LEVEL_MAX;
     if (iron(id) >= 0) /* swd- */
         return id == ITEM_IRON_SILK ? 1 : 1 + iron(id) % ENCH_LEVEL_MAX;
     if (id >= ITEM_SILK && id < ITEM_SILK_END)
@@ -47,6 +59,8 @@ int ench_level(int id)
 
 int ench_strip(int id)
 {
+    if (sword(id) >= 0) /* swd- */
+        return sword(id) / 6 ? ITEM_STONE_SWORD : ITEM_WOOD_SWORD;
     if (iron(id) >= 0) /* swd- */
         return ITEM_IRON_PICKAXE;
     if (id >= ITEM_SILK && id < ITEM_SILK_END)
@@ -67,6 +81,8 @@ bool ench_allowed(int id, int kind)
                kind == ENCH_SILK_TOUCH;
     case TOOL_HOE:
         return kind == ENCH_UNBREAKING;
+    case TOOL_SWORD: /* swd- */
+        return kind == ENCH_SHARPNESS || kind == ENCH_UNBREAKING;
     default:
         return false;
     }
@@ -81,6 +97,9 @@ int ench_apply(int id, int kind, int level)
     if (id == ITEM_IRON_PICKAXE) /* swd-: its own range */
         return kind == ENCH_SILK_TOUCH ? (level == 1 ? ITEM_IRON_SILK : BLOCK_AIR)
                                        : ITEM_IRON_ENCH + (kind - 1) * ENCH_LEVEL_MAX + level - 1;
+    if (tool_kind(id) == TOOL_SWORD) /* swd-: its own range too */
+        return ITEM_SWORD_ENCH + (id == ITEM_STONE_SWORD) * 6 + (kind == ENCH_SHARPNESS) * ENCH_LEVEL_MAX +
+               level - 1;
     if (kind == ENCH_SILK_TOUCH)
         return level == 1 ? ITEM_SILK + v : BLOCK_AIR;
     return ITEM_ENCH + ((kind - 1) * ENCH_LEVEL_MAX + level - 1) * ENCH_VARIANTS + v;

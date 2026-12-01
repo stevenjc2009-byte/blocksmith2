@@ -70,7 +70,7 @@ static void check_ids(void)
     CHECK_EQ_INT(ITEM_LAPIS_LAZULI, ITEM_INK_SAC + 2);
     CHECK_EQ_INT(ITEM_DYE_WHITE, ITEM_INK_SAC + 3);
     CHECK_EQ_INT(ITEM_DYE_END, ITEM_DYE_WHITE + DYE_COUNT);
-    CHECK_EQ_INT(ITEM_END, ITEM_DYE_END);
+    CHECK_EQ_INT(ITEM_END >= ITEM_DYE_END, 1); /* swd- group 2's enchanted swords come after (merge 12-01) */
     CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1);
     for (i = ITEM_INK_SAC; i < ITEM_DYE_END; i++)
         ok &= item_is(i) && item_slot_ok(i) && item_count_max(i) == 64 && item_tile(i) >= TILE_DYE_FIRST &&

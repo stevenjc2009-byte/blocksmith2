@@ -121,7 +121,13 @@ enum {
     ITEM_DYE_WHITE,
     ITEM_DYE_GREEN = ITEM_DYE_WHITE + (BLOCK_WOOL_GREEN - BLOCK_WOOL_WHITE), /* a cactus smelted (furnace.c) */
     ITEM_DYE_END = ITEM_DYE_WHITE + 16,
-    ITEM_END = ITEM_DYE_END
+    /* swd- group 2: the two swords enchanted (enchant.h, mapped in
+     * enchant.c): ITEM_SWORD_ENCH + sword * 6 + (Sharpness ? 3 : 0) +
+     * level - 1, sword 0 wood, 1 stone. Sharpness and Unbreaking only, as
+     * Minecraft's within the kinds here. After every other item. */
+    ITEM_SWORD_ENCH = ITEM_DYE_END,
+    ITEM_SWORD_ENCH_END = ITEM_SWORD_ENCH + 2 * 2 * 3,
+    ITEM_END = ITEM_SWORD_ENCH_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

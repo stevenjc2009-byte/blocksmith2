@@ -37,8 +37,10 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE, TOOL_SWORD };
 /* swd- group: the wood and stone swords, TOOL_WOOD_USES and TOOL_STONE_USES
  * uses as Minecraft's, made of two planks or cobblestone on a stick
  * (recipe.c). A sword digs nothing faster but a cobweb (tool_sword_web()),
- * and hits a creature harder (creature_damage()). Not upgraded, not
- * enchanted (tool_variant() is -1 for one). */
+ * and hits a creature harder (creature_damage()). Not upgraded
+ * (tool_variant() is -1 for one); enchanted only with Sharpness or
+ * Unbreaking, in ids of its own (enchant.h's ench_can()). */
+#define TOOL_SWORD_BLOCK_WEAR 2 /* swd-: uses a sword loses a block broken, as Minecraft's (a hit: 1) */
 #define TOOL_SWORD_WEB_TIME 0.4f /* seconds a sword takes a cobweb in, as Minecraft's (20 s by hand) */
 /* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
  * tool's: +45% a level (wood 59, 85, 112; stone 131, 189, 248), all under

@@ -105,12 +105,13 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
 
 void use_wore(Hotbar *hb, const GameRules *r, int block)
 {
-    int id = hotbar_block(hb);
+    int id = hotbar_block(hb), n = tool_kind(id) == TOOL_SWORD ? TOOL_SWORD_BLOCK_WEAR : 1; /* swd- */
 
-    /* sto-: a fishing rod (no kind) wears only by fishing; Unbreaking may spare a use */
-    if (r->mode == GAMEMODE_SURVIVAL && tool_is(id) && tool_kind(id) != TOOL_NONE &&
-        mine_time(block) > 0.0f && ench_wears(id))
-        hotbar_take(hb);
+    /* sto-: a fishing rod (no kind) wears only by fishing; Unbreaking may spare a use (swd-: each one) */
+    if (r->mode == GAMEMODE_SURVIVAL && tool_is(id) && tool_kind(id) != TOOL_NONE && mine_time(block) > 0.0f)
+        for (; n > 0 && hotbar_block(hb) == id; n--)
+            if (ench_wears(id))
+                hotbar_take(hb);
 }
 
 bool use_open(Craft *c, Bag *bag, const GameRules *r, int block, int x, int y, int z)

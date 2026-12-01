@@ -55,7 +55,8 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung);
 
 /* R broke block with the chosen slot's id in the hand (row 5-08): in a
  * survival world a tool there loses one use if block takes time to break
- * (mine_time() over 0), and the last use breaks it (the slot empties).
+ * (mine_time() over 0), a sword TOOL_SWORD_BLOCK_WEAR (swd-), and the last
+ * use breaks it (the slot empties).
  * Nothing in a creative world, or for anything that is not a tool. */
 void use_wore(Hotbar *hb, const GameRules *r, int block);
 

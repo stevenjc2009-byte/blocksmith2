@@ -54,6 +54,9 @@ static void ids(void)
     CHECK_EQ_INT(ITEM_IRON_SILK, 563);
     CHECK_EQ_INT(ITEM_IRON_ENCH_END, 564);
     CHECK_EQ_INT(ITEM_END >= ITEM_IRON_ENCH_END, 1); /* dye-: the dyes after it (test_dye.c) */
+    CHECK_EQ_INT(ITEM_SWORD_ENCH, ITEM_DYE_END); /* swd- group 2: the swords enchanted after the dyes */
+    CHECK_EQ_INT(ITEM_SWORD_ENCH_END, ITEM_SWORD_ENCH + 12);
+    CHECK_EQ_INT(ITEM_END >= ITEM_SWORD_ENCH_END, 1); /* more may come after */
     CHECK_EQ_INT(ITEM_END < ITEM_ID_BAD, 1); /* 16 bits in world.dat */
     CHECK_EQ_INT(item_is(ITEM_WOOD_SWORD) && item_slot_ok(ITEM_STONE_SWORD), 1);
     CHECK_EQ_INT(item_is(ITEM_IRON_SILK) && item_slot_ok(ITEM_IRON_ENCH_END - 1), 1);
@@ -145,23 +148,18 @@ static void swords(void)
     for (i = 0; i < HOTBAR_SLOTS; i++)
         if (hb.block[i] == ITEM_STONE_SWORD)
             CHECK_EQ_INT(hb.count[i], TOOL_STONE_USES);
-    /* A use worn for a block broken (a cobweb too), not in creative. */
+    /* Two uses worn for a block broken (a cobweb too), as Minecraft's; not in creative. */
     hb.chosen = 7;
     hb.block[7] = ITEM_WOOD_SWORD;
     hb.count[7] = TOOL_WOOD_USES;
     use_wore(&hb, &k_survival, BLOCK_COBWEB);
     use_wore(&hb, &k_survival, BLOCK_DIRT);
     use_wore(&hb, &k_creative, BLOCK_DIRT);
-    CHECK_EQ_INT(hb.count[7], TOOL_WOOD_USES - 2);
-    /* Not enchanted, not upgraded (no id kept for it). */
-    CHECK_EQ_INT(ench_can(ITEM_WOOD_SWORD) || ench_can(ITEM_STONE_SWORD), 0);
-    CHECK_EQ_INT(enchant_ui_slot_ok(ITEM_WOOD_SWORD) || enchant_ui_slot_ok(ITEM_STONE_SWORD), 0);
-    CHECK_EQ_INT(ench_apply(ITEM_STONE_SWORD, ENCH_SHARPNESS, 1), BLOCK_AIR);
-    {
-        EnchOffer o[ENCH_OFFERS];
-
-        CHECK_EQ_INT(ench_offers(ITEM_STONE_SWORD, 1, 2, 3, 9, o), 0);
-    }
+    CHECK_EQ_INT(hb.count[7], TOOL_WOOD_USES - 2 * TOOL_SWORD_BLOCK_WEAR);
+    CHECK_EQ_INT(TOOL_SWORD_BLOCK_WEAR, 2);
+    /* Enchanted (swd- group 2: test_swd_ench.c), not upgraded. */
+    CHECK_EQ_INT(ench_can(ITEM_WOOD_SWORD) && ench_can(ITEM_STONE_SWORD), 1);
+    CHECK_EQ_INT(enchant_ui_slot_ok(ITEM_WOOD_SWORD) && enchant_ui_slot_ok(ITEM_STONE_SWORD), 1);
 }
 
 static Creatures s_cs;

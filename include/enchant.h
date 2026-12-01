@@ -41,6 +41,7 @@ _Static_assert(ITEM_ENCH_END - ITEM_ENCH == ENCH_KINDS_LEVELLED * ENCH_LEVEL_MAX
 _Static_assert(ITEM_SILK_END - ITEM_SILK == ENCH_VARIANTS, "item.h's Silk Touch range");
 _Static_assert(ITEM_IRON_SILK - ITEM_IRON_ENCH == ENCH_KINDS_LEVELLED * ENCH_LEVEL_MAX &&
                    ITEM_IRON_ENCH_END == ITEM_IRON_SILK + 1, "item.h's iron pickaxe range (swd-)");
+_Static_assert(ITEM_SWORD_ENCH_END - ITEM_SWORD_ENCH == 2 * 2 * ENCH_LEVEL_MAX, "item.h's swords' range (swd-)");
 
 typedef struct {
     int kind;  /* ENCH_* */
@@ -48,11 +49,12 @@ typedef struct {
     int cost;  /* levels of experience it takes (xp.h) */
 } EnchOffer;
 
-/* swd-: may id be enchanted? One of the 24 tools (tool_variant()) or the
- * iron pickaxe, not enchanted already: the iron pickaxe's enchanted ids are
- * a range of their own (item.h's ITEM_IRON_ENCH, after every other item, so
- * no saved id moves), mapped only in enchant.c, and answer every tool.h
- * question as the plain iron pickaxe does. */
+/* swd-: may id be enchanted? One of the 24 tools (tool_variant()), the
+ * iron pickaxe or a plain sword, not enchanted already: the iron pickaxe's
+ * and the swords' enchanted ids are ranges of their own (item.h's
+ * ITEM_IRON_ENCH and ITEM_SWORD_ENCH, after every other item, so no saved
+ * id moves), mapped only in enchant.c, and answer every tool.h question as
+ * the plain tool does. */
 bool ench_can(int id);
 
 /* id's enchantment, ENCH_NONE for anything not enchanted, and its level
@@ -68,8 +70,9 @@ int ench_strip(int id);
 int ench_apply(int id, int kind, int level);
 
 /* May tool id have kind? Efficiency, Unbreaking and Silk Touch on a pickaxe,
- * a shovel or an axe, Sharpness on an axe, Unbreaking alone on a hoe; nothing on a sword (swd-), a
- * fishing rod or anything not a tool. */
+ * a shovel or an axe, Sharpness on an axe, Unbreaking alone on a hoe,
+ * Sharpness and Unbreaking on a sword (swd-); nothing on a fishing rod or
+ * anything not a tool. */
 bool ench_allowed(int id, int kind);
 
 /* The table at (x, y, z)'s three offers for id, with the player at
