@@ -228,6 +228,9 @@ enum {
     BLOCK_LAVA_FLOW_2,
     BLOCK_LAVA_FLOW_3,
     BLOCK_LAVA_FALL,
+    /* itm-: sugar cane (a plant, cane.h) and the cobweb (crossed quads, not solid). */
+    BLOCK_SUGAR_CANE,
+    BLOCK_COBWEB,
     BLOCK_COUNT
 };
 
@@ -277,13 +280,13 @@ static inline int block_face_dz(int face)
 int block_face_tile(int block, int face);
 
 /* A plant (row 4-03): short grass up to the dead bush, row 6-03's wheat
- * at any stage and the blk- group's saplings. Not solid, drawn as crossed
+ * at any stage, the blk- group's saplings and itm-'s sugar cane. Not solid, drawn as crossed
  * quads, gone when the block under it goes. */
 static inline bool block_is_plant(int block)
 {
     return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
            (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) ||
-           (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING);
+           (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING) || block == BLOCK_SUGAR_CANE;
 }
 
 /* Row 6-03: wheat, at any stage of its growth. */

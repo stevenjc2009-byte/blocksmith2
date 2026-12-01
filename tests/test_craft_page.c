@@ -39,9 +39,12 @@ static int ly(int i) { return CRAFT_Y0 + (i / CRAFT_LIST_COLS) * P + P / 2; }
  * cobblestone, sticks, charcoal and three different flowers. */
 static void stock(Hotbar *hb, Bag *bag)
 {
-    static const int k_id[9] = { BLOCK_LOG, BLOCK_PLANKS, BLOCK_SAND, BLOCK_COBBLESTONE, ITEM_STICK,
-                                 ITEM_CHARCOAL, BLOCK_DANDELION, BLOCK_POPPY, BLOCK_BLUE_ORCHID };
-    static const int k_n[9] = { 1, 64, 4, 64, 64, 1, 1, 1, 1 };
+    /* itm-: books for the bookshelf and oak slabs for the barrel, their
+     * recipes Minecraft's now, so the list stays as it was. */
+    static const int k_id[11] = { BLOCK_LOG, BLOCK_PLANKS, BLOCK_SAND, BLOCK_COBBLESTONE, ITEM_STICK,
+                                  ITEM_CHARCOAL, BLOCK_DANDELION, BLOCK_POPPY, BLOCK_BLUE_ORCHID,
+                                  ITEM_BOOK, BLOCK_OAK_SLAB };
+    static const int k_n[11] = { 1, 64, 4, 64, 64, 1, 1, 1, 1, 3, 2 };
     int s;
 
     hotbar_init(hb);
@@ -50,7 +53,7 @@ static void stock(Hotbar *hb, Bag *bag)
         hb->count[s] = 0;
     }
     bag_init(bag);
-    for (s = 0; s < 9; s++) {
+    for (s = 0; s < 11; s++) {
         bag->block[s] = k_id[s];
         bag->count[s] = k_n[s];
     }

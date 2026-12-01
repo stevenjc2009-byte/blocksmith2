@@ -178,6 +178,12 @@ void map_block_rgb(int block, int rgb[3])
     case BLOCK_LAVA_FALL:
         set(rgb, 230, 100, 20);
         break;
+    case BLOCK_SUGAR_CANE: /* itm- group */
+        set(rgb, 120, 180, 80);
+        break;
+    case BLOCK_COBWEB:
+        set(rgb, 220, 220, 225);
+        break;
     default:
         set(rgb, 150, 150, 150);
         break;

@@ -275,6 +275,9 @@ void test_mesh_pool(void);     /* oom- group: room for the meshes, far ones go f
 void test_update_ca(void);     /* ssl- group: the update check's bundled root certificates, GitHub-only links */
 void test_update_pem(void);    /* ssl- group: the roots as PEM for libcurl decode back to the DER */
 void test_mesh_job(void);      /* fps- group: a chunk's meshes a piece at a time, the stream within a budget */
+void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */
+void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */
+void test_itm_gen(void);      /* itm- group: generated sugar cane and cobwebs */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

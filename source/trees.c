@@ -237,6 +237,7 @@ static void apply(const StructCanvas *cv, const TreeCols *s)
         for (i = 0; i < n; i++)
             tree_shape(&t[i], w.pass, write_block, &w);
     free(t);
+    trees_cane(cv, s); /* itm-: before the plants, which keep off it */
     trees_plants(cv, s);
 }
 

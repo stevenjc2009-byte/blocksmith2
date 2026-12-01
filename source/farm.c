@@ -1,6 +1,7 @@
 #include "farm.h"
 
 #include "block.h"
+#include "cane.h"
 #include "chunk.h"
 #include "item.h"
 #include "sapling.h"
@@ -106,6 +107,15 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 at[1] = i / FARM_LAYER;
                 at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
                 if (sapling_grow(w, at[0], at[1], at[2], next(&f->rng)))
+                    return true;
+                continue;
+            }
+            if (b[i] == BLOCK_SUGAR_CANE && i + FARM_LAYER < FARM_CELLS && /* itm-: its top piece grows */
+                b[i + FARM_LAYER] == BLOCK_AIR && next(&f->rng) % CANE_ODDS == 0) {
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (cane_grow(w, at[0], at[1], at[2], at))
                     return true;
                 continue;
             }

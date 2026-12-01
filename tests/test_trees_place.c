@@ -4,6 +4,7 @@
 
 #include "biome.h"
 #include "block.h"
+#include "cane.h"
 #include "ruins.h"
 #include "structure.h"
 #include "terrain.h"
@@ -28,7 +29,7 @@ typedef struct {
 static int fdiv(int a, int b) { return structure_floor_div(a, b); }
 
 /* cav- group: ore and lava are the ground's, not a tree's. */
-static int is_cav(int b) { return block_is_ore(b) || b == BLOCK_LAVA; }
+static int is_cav(int b) { return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB; } /* itm-: a ruin's webs */
 static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b)); }
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
@@ -146,6 +147,19 @@ static void check_window(uint32_t seed, int cx0, int cz0)
 
                     s_plants_seen[g]++;
                     plants_here++;
+                    if (g == BLOCK_SUGAR_CANE) { /* itm-: on grass, dirt or sand by water, or on cane; 1 to 3 high */
+                        int k = 1, wet = 0;
+
+                        while (k <= CANE_MAX && at(&got, x, y - k, z) == BLOCK_SUGAR_CANE)
+                            k++;
+                        wet = block_is_water(at(&got, x + 1, y - k, z)) || block_is_water(at(&got, x - 1, y - k, z)) ||
+                              block_is_water(at(&got, x, y - k, z + 1)) || block_is_water(at(&got, x, y - k, z - 1));
+                        bad_plant += r != BLOCK_AIR || k > CANE_MAX ||
+                                     (!wet && x > x0 && x < x0 + 79 && z > z0 && z < z0 + 79); /* the box's edge: water may lie past it */
+                        bad_plant += below != BLOCK_SUGAR_CANE && below != BLOCK_GRASS && below != BLOCK_DIRT &&
+                                     below != BLOCK_SAND;
+                        continue;
+                    }
                     bad_plant += r != BLOCK_AIR || at(&got, x, y + 1, z) != BLOCK_AIR;
                     bad_plant += dead ? !(below == BLOCK_SAND || below == BLOCK_RED_SAND ||
                                     (below >= BLOCK_TERRACOTTA && below <= BLOCK_TERRACOTTA_BROWN))
@@ -225,6 +239,7 @@ static void test_windows(void)
             printf("     (no plant of block %d in the boxes)\n", p);
         CHECK_EQ_INT(s_plants_seen[p] > 0, 1);
     }
+    CHECK_EQ_INT(s_plants_seen[BLOCK_SUGAR_CANE] > 0, 1); /* itm-: cane by the water */
     printf("     (%d boxes of 5 x 5 chunks, %d trees, %d near a chunk edge; short grass %d, fern %d, dandelion %d, "
            "poppy %d, daisy %d, orchid %d, dead bush %d)\n",
            found, s_trees, s_crossing, s_plants_seen[BLOCK_SHORT_GRASS], s_plants_seen[BLOCK_FERN],

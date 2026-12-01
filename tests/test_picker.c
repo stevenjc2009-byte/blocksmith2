@@ -73,7 +73,9 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 6), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 1 - PICKER_BUCKETS), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it) */
+    CHECK_EQ_INT(picker_block(picker_count() - 3 - PICKER_BUCKETS), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb) */
+    CHECK_EQ_INT(picker_block(picker_count() - 2 - PICKER_BUCKETS) == BLOCK_SUGAR_CANE &&
+                 picker_block(picker_count() - 1 - PICKER_BUCKETS) == BLOCK_COBWEB, 1);
     /* Every block of the later groups, in id order after the sign: shp-'s
      * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
     for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)

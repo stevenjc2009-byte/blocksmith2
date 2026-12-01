@@ -3,6 +3,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "cane.h"
 #include "gpu.h"
 #include "hand.h"
 #include "door.h"
@@ -51,12 +52,13 @@ bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit)
 bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 {
     RayHit hit;
-    int b, above, hung, f;
+    int b, above, above_n, hung, f;
     float t;
 
     start();
     broke->block = BLOCK_AIR;
     broke->above = BLOCK_AIR;
+    broke->above_n = 0;
     broke->hung = 0;
     broke->state = 0;
     held_swing(&s_held);
@@ -64,6 +66,7 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
         return true;
     b = world_get(w, hit.x, hit.y, hit.z);
     above = world_get(w, hit.x, hit.y + 1, hit.z);
+    above_n = above == BLOCK_SUGAR_CANE ? cane_stalk(w, hit.x, hit.y + 1, hit.z) : 1; /* itm- */
     hung = world_hung(w, hit.x, hit.y, hit.z);
     broke->state = world_shape_state(w, hit.x, hit.y, hit.z); /* fxs- */
     if (!world_break(w, hit.x, hit.y, hit.z))
@@ -79,6 +82,7 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
         world_get(w, hit.x, hit.y + 1, hit.z) != above) { /* a door stood on it: row 5-10 */
         particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, block_emits_light(above) ? 1.0f : t);
         broke->above = above;
+        broke->above_n = above_n;
     }
     for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell */
         int lx = hit.x + block_face_dx(f), lz = hit.z + block_face_dz(f);

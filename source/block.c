@@ -176,6 +176,10 @@ int block_face_tile(int block, int face)
     case BLOCK_LAVA_FLOW_3:
     case BLOCK_LAVA_FALL:
         return TILE_LAVA;
+    case BLOCK_SUGAR_CANE: /* itm- group: crossed quads, every face */
+        return TILE_SUGAR_CANE;
+    case BLOCK_COBWEB:
+        return TILE_COBWEB;
     default:
         if (blk_is(block)) /* the blk- group: its table (blk.c) */
             return blk_face_tile(block, face);

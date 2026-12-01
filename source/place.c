@@ -5,6 +5,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "cane.h"
 #include "sapling.h"
 #include "shape.h"
 #include "shape_face.h"
@@ -40,10 +41,11 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 }
 
 /* Does a block put down take b's place: a plant, but not a crop (row
- * 6-03: a block aimed at wheat goes beside it, as in Minecraft)? */
+ * 6-03: a block aimed at wheat goes beside it, as in Minecraft) nor
+ * sugar cane (itm-: Minecraft's too)? */
 static bool soft(int b)
 {
-    return block_is_plant(b) && !block_is_crop(b);
+    return block_is_plant(b) && !block_is_crop(b) && b != BLOCK_SUGAR_CANE;
 }
 
 bool place_full_top(const World *w, int x, int y, int z)
@@ -130,6 +132,9 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
             place_hits_player(p, hx, *y, hz))
             return false;
         world_set(w, hx, *y, hz, block_bed_other(b));
+    } else if (b == BLOCK_SUGAR_CANE) { /* itm-: on ground by water, or on cane (cane.h) */
+        if (!cane_soil_ok(w, *x, *y, *z))
+            return false;
     } else if (block_is_plant(b) && !block_is_crop(b) && !soil_ok(b, world_get(w, *x, *y - 1, *z))) {
         return false; /* blk-: a sapling on its soil; fxs-: every plant */
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {

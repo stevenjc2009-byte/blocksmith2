@@ -70,4 +70,7 @@ uint32_t blocktex_blk_texel(int tile, int x, int y);     /* TILE_BIRCH_PLANKS ..
 /* The bkt- group's bucket icons, in source/blocktex_bucket.c. */
 uint32_t blocktex_bucket_texel(int tile, int x, int y);  /* TILE_EMPTY_BUCKET .. TILE_LAVA_BUCKET */
 
+/* The itm- group's tiles, in source/blocktex_itm.c. */
+uint32_t blocktex_itm_texel(int tile, int x, int y);     /* TILE_ITM_FIRST .. TILE_ITM_END - 1 */
+
 #endif

@@ -233,6 +233,8 @@ bool world_break(World *w, int x, int y, int z)
         world_set(w, x, y + 1, z, BLOCK_AIR);
     else if (block_is_door(b) && !block_door_upper(b)) /* a door stood on it: both halves */
         world_break(w, x, y + 1, z);
+    for (f = y + 2; b == BLOCK_SUGAR_CANE && f < WORLD_HEIGHT && world_get(w, x, f, z) == b; f++)
+        world_set(w, x, f, z, BLOCK_AIR); /* itm-: and the cane over that */
     return true;
 }
 

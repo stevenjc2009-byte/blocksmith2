@@ -215,4 +215,12 @@ int creature_hit(Creatures *cs, int i, int damage, float dx, float dz);
 int creature_meat(int kind);
 int creature_meat_count(uint32_t roll);
 
+/* itm- group: what else a dead one of kind drops, as Minecraft's: a sheep
+ * one white wool (BLOCK_WOOL_WHITE), a cow 0 to CREATURE_LEATHER_MAX
+ * leather (ITEM_LEATHER); BLOCK_AIR for the rest. And how many, from roll
+ * (its random numbers, as creature_meat_count()): 0 for the rest. */
+#define CREATURE_LEATHER_MAX 2
+int creature_extra(int kind);
+int creature_extra_count(int kind, uint32_t roll);
+
 #endif

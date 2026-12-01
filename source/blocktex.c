@@ -344,6 +344,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return blocktex_bucket_texel(tile, x, y);
         if (tile >= TILE_BIRCH_PLANKS && tile <= TILE_LANTERN) /* the blk- group */
             return blocktex_blk_texel(tile, x, y);
+        if (tile >= TILE_ITM_FIRST && tile < TILE_ITM_END) /* itm- group */
+            return blocktex_itm_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

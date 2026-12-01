@@ -87,6 +87,7 @@ static bool dig(const SurviveParts *sp, bool held, float dt)
                    broke.state, broke.above, tool); /* fxs-: a double slab */
     use_broke_xp(sp->survival, sp->rules, broke.block, tool); /* fxi-: ores give experience */
     use_hung(&s_dropped, sp->rules, broke.x, broke.y, broke.z, broke.hung); /* row 5-10 */
+    use_stalk(&s_dropped, sp->rules, broke.x, broke.y + 2, broke.z, broke.above_n - 1); /* itm-: cane */
     use_chest_broke(&s_dropped, &sp->world->boxes, sp->rules, broke.x, broke.y, broke.z,
                     broke.block); /* row 5-09: what it held drops */
     sign_broke(&sp->world->signs, broke.x, broke.y, broke.z, broke.block); /* row 7-10: its words go */

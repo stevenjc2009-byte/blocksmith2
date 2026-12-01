@@ -49,6 +49,10 @@ const Recipe *recipe_blk_at(int i);
  * or 0 (NULL) for none. */
 const Recipe *recipe_match(const int grid[CRAFT_CELLS]);
 
+/* itm- group: is r shapeless, as Minecraft's book: the grid matches when
+ * it holds what r's cells ask for, one each, anywhere, and nothing else. */
+int recipe_shapeless(const Recipe *r);
+
 /* Does got (a block or item id) fill a shape cell asking for want? */
 int recipe_fills(int want, int got);
 

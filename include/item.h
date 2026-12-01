@@ -94,7 +94,13 @@ enum {
      * so that no saved id moves: ITEM_SILK + the tool's place among the 24. */
     ITEM_SILK,
     ITEM_SILK_END = ITEM_SILK + 3 * ITEM_TOOL_BASES,
-    ITEM_END = ITEM_SILK_END
+    /* itm- group: a cow drops leather; three sugar cane make paper, paper
+     * and leather a book; an iron ingot breaks into nine nuggets. */
+    ITEM_LEATHER = ITEM_SILK_END,
+    ITEM_PAPER,
+    ITEM_BOOK,
+    ITEM_IRON_NUGGET,
+    ITEM_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

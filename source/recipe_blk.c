@@ -17,7 +17,7 @@
 #define SS BLOCK_SANDSTONE
 #define WH ITEM_WHEAT
 #define IC BLOCK_ICE
-#define GL BLOCK_GLASS
+#define NU ITEM_IRON_NUGGET /* itm- */
 #define W BLOCK_WOOL_WHITE
 #define YE BLOCK_DANDELION
 #define RE BLOCK_POPPY
@@ -36,8 +36,8 @@ static const Recipe RECIPES_BLK[] = {
     { 1, 1, { BLOCK_DARK_OAK_LOG }, BLOCK_DARK_OAK_PLANKS, 4 },
     { 1, 1, { BLOCK_JUNGLE_LOG }, BLOCK_JUNGLE_PLANKS, 4 },
     { 1, 1, { BLOCK_ACACIA_LOG }, BLOCK_ACACIA_PLANKS, 4 },
-    /* A row of sticks between planks above and below (no books yet). */
-    { 3, 3, { PL, PL, PL, ST, ST, ST, PL, PL, PL }, BLOCK_BOOKSHELF, 1 },
+    /* A row of books between planks above and below (itm-: Minecraft's). */
+    { 3, 3, { PL, PL, PL, ITEM_BOOK, ITEM_BOOK, ITEM_BOOK, PL, PL, PL }, BLOCK_BOOKSHELF, 1 },
     { 2, 2, { S, S, S, S }, BLOCK_STONE_BRICKS, 4 },
     { 2, 1, { BLOCK_STONE_BRICKS, BLOCK_MOSSY_COBBLESTONE }, BLOCK_MOSSY_STONE_BRICKS, 1 },
     { 2, 2, { SS, SS, SS, SS }, BLOCK_CUT_SANDSTONE, 4 },
@@ -47,7 +47,7 @@ static const Recipe RECIPES_BLK[] = {
     { 3, 3, { IC, IC, IC, IC, IC, IC, IC, IC, IC }, BLOCK_PACKED_ICE, 1 },
     { 1, 1, { BLOCK_PUMPKIN }, BLOCK_CARVED_PUMPKIN, 1 },
     { 1, 2, { BLOCK_CARVED_PUMPKIN, BLOCK_TORCH }, BLOCK_JACK_O_LANTERN, 1 },
-    { 3, 3, { GL, GL, GL, GL, BLOCK_TORCH, GL, GL, GL, GL }, BLOCK_LANTERN, 1 }, /* a torch in glass */
+    { 3, 3, { NU, NU, NU, NU, BLOCK_TORCH, NU, NU, NU, NU }, BLOCK_LANTERN, 1 }, /* itm-: in nuggets */
     /* Wool: white wool beside one flower (or a cactus, charcoal, dirt);
      * between two for the mixed colours, two of it; magenta from three. */
     DYE1(YE, BLOCK_WOOL_YELLOW),
@@ -65,6 +65,13 @@ static const Recipe RECIPES_BLK[] = {
     DYE2(RE, LB, BLOCK_WOOL_PURPLE),
     DYE2(LB, BK, BLOCK_WOOL_BLUE),
     { 2, 2, { W, RE, LB, LG }, BLOCK_WOOL_MAGENTA, 1 },
+    /* itm- group, Minecraft's: three cane in a row, three paper; three
+     * paper and a leather, a book (shapeless: recipe_shapeless()); an
+     * iron ingot into nine nuggets and back. */
+    { 3, 1, { BLOCK_SUGAR_CANE, BLOCK_SUGAR_CANE, BLOCK_SUGAR_CANE }, ITEM_PAPER, 3 },
+    { 2, 2, { ITEM_PAPER, ITEM_PAPER, ITEM_PAPER, ITEM_LEATHER }, ITEM_BOOK, 1 },
+    { 1, 1, { ITEM_IRON_INGOT }, ITEM_IRON_NUGGET, 9 },
+    { 3, 3, { NU, NU, NU, NU, NU, NU, NU, NU, NU }, ITEM_IRON_INGOT, 1 },
 };
 
 #undef PL
@@ -73,7 +80,7 @@ static const Recipe RECIPES_BLK[] = {
 #undef SS
 #undef WH
 #undef IC
-#undef GL
+#undef NU
 #undef W
 #undef YE
 #undef RE

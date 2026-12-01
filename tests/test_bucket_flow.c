@@ -291,7 +291,7 @@ static void test_bucket_picker(void)
 
     for (k = 0; k < 3; k++)
         CHECK_EQ_INT(picker_block(n - 3 + k), ITEM_BUCKET + k);
-    CHECK_EQ_INT(picker_block(n - 4), BLOCK_LANTERN);
+    CHECK_EQ_INT(picker_block(n - 4), BLOCK_COBWEB); /* itm-: the last block id */
     CHECK_EQ_INT(picker_block(n), BLOCK_AIR);
     picker_init(&pk);
     hotbar_init(&hb);

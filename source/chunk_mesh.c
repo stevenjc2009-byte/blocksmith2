@@ -267,7 +267,7 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                     n += b == BLOCK_TORCH ? MESH_TORCH_FACES : MESH_LANTERN_FACES;
                     continue;
                 }
-                if (block_is_plant(b)) {
+                if (block_is_plant(b) || b == BLOCK_COBWEB) {
                     n += MESH_PLANT_FACES;
                     continue;
                 }
@@ -326,7 +326,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     n += (b == BLOCK_TORCH ? mesh_torch : mesh_lantern)(out + n, ox + (float)x, shape_mesh_rest_y(c, x, y, z), oz + (float)z); /* fxs- */
                     continue;
                 }
-                if (block_is_plant(b)) { /* crossed quads (row 4-03) */
+                if (block_is_plant(b) || b == BLOCK_COBWEB) { /* crossed quads (row 4-03; itm-: the cobweb) */
                     const float *tint = block_tint(b, c->biome[z][x]);
 
                     if (n + MESH_PLANT_VERTS > max_verts)

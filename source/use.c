@@ -182,9 +182,15 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
         ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
     c = &cs->c[i];
-    if (got == CREATURE_HIT_KILLED)
+    if (got == CREATURE_HIT_KILLED) {
+        int extra = creature_extra_count(c->kind, c->rng); /* itm-: wool, leather */
+
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
                     creature_meat_count(c->rng));
+        if (extra > 0)
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_extra(c->kind),
+                        extra);
+    }
     return got;
 }
 
@@ -240,4 +246,13 @@ void use_new_world(Hotbar *hb, Bag *bag, const GameRules *r)
 {
     if (r->mode == GAMEMODE_SURVIVAL)
         item_lose_all(hb, bag);
+}
+
+int use_stalk(Dropped *d, const GameRules *r, int x, int y, int z, int n)
+{
+    if (r->mode != GAMEMODE_SURVIVAL || n <= 0)
+        return 0;
+    dropped_pop(d, (float)x + 0.5f, (float)y + 0.5f - DROPPED_SIZE * 0.5f, (float)z + 0.5f,
+                BLOCK_SUGAR_CANE, n); /* itm-: the pieces over a broken one, one each */
+    return 1;
 }

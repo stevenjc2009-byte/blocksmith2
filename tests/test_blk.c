@@ -148,10 +148,10 @@ static void check_recipes(void)
 {
     static const int logs[6] = { BLOCK_LOG, BLOCK_BIRCH_LOG, BLOCK_SPRUCE_LOG, BLOCK_DARK_OAK_LOG,
                                  BLOCK_JUNGLE_LOG, BLOCK_ACACIA_LOG };
-    int i, n, c[CRAFT_CELLS], got[BLOCK_COUNT] = { 0 };
+    int i, n, c[CRAFT_CELLS], got[ITEM_END] = { 0 }; /* itm-: outs are items too (wheat) */
 
     /* The group's last, after the upgrades. */
-    CHECK_EQ_INT(recipe_blk_count(), 31);
+    CHECK_EQ_INT(recipe_blk_count(), 35); /* itm-: 31, then paper, the book, nuggets both ways */
     CHECK_EQ_INT(recipe_blk_at(0) == recipe_at(recipe_count() - recipe_blk_count()), 1);
     CHECK_EQ_INT(recipe_blk_at(recipe_blk_count()) == 0 && recipe_blk_at(-1) == 0, 1);
     /* Each log: four of its own planks. */
@@ -170,7 +170,7 @@ static void check_recipes(void)
     CHECK_EQ_INT(recipe_fills(RECIPE_ANY_LOG, BLOCK_BIRCH_PLANKS), 0);
     /* The decor blocks. */
     for (i = 0; i < 9; i++)
-        c[i] = i / 3 == 1 ? ITEM_STICK : BLOCK_JUNGLE_PLANKS;
+        c[i] = i / 3 == 1 ? ITEM_BOOK : BLOCK_JUNGLE_PLANKS; /* itm-: books, not sticks */
     CHECK_EQ_INT(made(3, 3, c, &n), BLOCK_BOOKSHELF);
     c[0] = c[1] = c[2] = c[3] = BLOCK_STONE;
     CHECK_EQ_INT(made(2, 2, c, &n) == BLOCK_STONE_BRICKS && n == 4, 1);
@@ -188,7 +188,7 @@ static void check_recipes(void)
         c[i] = BLOCK_ICE;
     CHECK_EQ_INT(made(3, 3, c, &n), BLOCK_PACKED_ICE);
     for (i = 0; i < 9; i++)
-        c[i] = i == 4 ? BLOCK_TORCH : BLOCK_GLASS;
+        c[i] = i == 4 ? BLOCK_TORCH : ITEM_IRON_NUGGET; /* itm-: nuggets, not glass */
     CHECK_EQ_INT(made(3, 3, c, &n), BLOCK_LANTERN);
     c[0] = BLOCK_PUMPKIN;
     CHECK_EQ_INT(made(1, 1, c, &n), BLOCK_CARVED_PUMPKIN);

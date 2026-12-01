@@ -97,7 +97,8 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
  * id in the hand: creature_hit() with creature_damage() of it. In a
  * survival world a tool there (fxi-: not the fishing rod, which hits as a
  * hand) loses one use for a hit that lands, and a
- * kill drops 1 to CREATURE_MEAT_MAX of its meat from its middle; a
+ * kill drops 1 to CREATURE_MEAT_MAX of its meat from its middle (itm-: and
+ * a sheep its wool, a cow its leather, creature_extra()); a
  * creative world drops nothing. Returns creature_hit()'s answer. A kill,
  * in either mode, counts in the world's stats as an animal or a monster
  * (row 7-06, monster_is()). */
@@ -107,6 +108,11 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
  * takes one from the slot (the last empties it). Either mode counts it in
  * the world's stats (row 7-06). */
 void use_placed(Hotbar *hb, const GameRules *r);
+
+/* itm- group: n more pieces of a sugar cane stalk (cane.h) went with a
+ * broken block, from (x, y, z) up: in a survival world each drops itself,
+ * all from (x, y, z). Returns 1 if any dropped. */
+int use_stalk(Dropped *d, const GameRules *r, int x, int y, int z, int n);
 
 /* The player died with feet's middle at (x, y, z): in a survival world
  * under the NORMAL death rule every hotbar and bag stack drops there, to

@@ -21,6 +21,7 @@
 #define MIN_VISIBLE 5        /* columns with stone showing above the ground */
 #define MOSS_LAND 40         /* percent of stones that are mossy */
 #define MOSS_SEA 55
+#define WEB_ODDS 3           /* itm-: one inside corner of a land ruin in this many has a cobweb */
 
 int ruin_column_cap(const RuinPlan *p, int lx, int lz)
 {
@@ -153,6 +154,32 @@ const RuinPlan *ruin_get(uint32_t seed, int rx, int rz)
     return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
 }
 
+/* itm-: does column (lx, lz)'s wall stand at height y? */
+static bool wall_at(const RuinPlan *p, int lx, int lz, int y)
+{
+    int lo;
+
+    if (lx < 0 || lx >= p->width || lz < 0 || lz >= p->depth)
+        return false;
+    lo = p->gh[lz * p->width + lx] + 1 - p->sink;
+    return y >= lo && y < lo + ruin_column_cap(p, lx, lz);
+}
+
+/* itm-: a cobweb on the ground of column (lx, lz), now and then, if it
+ * has no wall of its own and is an inside corner of two walls. */
+static void web(const StructCanvas *cv, const RuinPlan *p, int lx, int lz)
+{
+    int y = p->gh[lz * p->width + lx] + 1, x = p->x0 + lx, z = p->z0 + lz, here;
+
+    if (ruin_column_cap(p, lx, lz) != 0 || noise_hash(p->salt ^ 0x57454253u, lx, lz) % WEB_ODDS != 0 ||
+        !(wall_at(p, lx - 1, lz, y) || wall_at(p, lx + 1, lz, y)) ||
+        !(wall_at(p, lx, lz - 1, y) || wall_at(p, lx, lz + 1, y)))
+        return;
+    here = structure_canvas_get(cv, x, y, z);
+    if (here == BLOCK_AIR || (block_is_plant(here) && here != BLOCK_SUGAR_CANE))
+        structure_canvas_set(cv, x, y, z, BLOCK_COBWEB);
+}
+
 void ruin_apply(const StructCanvas *cv, const RuinPlan *p)
 {
     int lx, lz, ly;
@@ -174,5 +201,7 @@ void ruin_apply(const StructCanvas *cv, const RuinPlan *p)
                 structure_canvas_set(cv, p->x0 + lx, gh + 1 - p->sink + ly, p->z0 + lz,
                                      mossy ? BLOCK_MOSSY_COBBLESTONE : BLOCK_COBBLESTONE);
             }
+            if (!p->sea) /* itm-: none under water */
+                web(cv, p, lx, lz);
         }
 }

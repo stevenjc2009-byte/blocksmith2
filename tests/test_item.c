@@ -66,6 +66,10 @@ static void test_ids(void)
                                     : id == ITEM_BUCKET ? TILE_EMPTY_BUCKET /* bkt- group */
                                     : id == ITEM_WATER_BUCKET ? TILE_WATER_BUCKET
                                     : id == ITEM_LAVA_BUCKET ? TILE_LAVA_BUCKET
+                                    : id == ITEM_LEATHER ? TILE_LEATHER /* itm- group */
+                                    : id == ITEM_PAPER ? TILE_PAPER
+                                    : id == ITEM_BOOK ? TILE_BOOK
+                                    : id == ITEM_IRON_NUGGET ? TILE_IRON_NUGGET
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

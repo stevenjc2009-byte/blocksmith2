@@ -82,6 +82,10 @@ int item_tile(int id)
     case ITEM_BUCKET:       return TILE_EMPTY_BUCKET; /* bkt- group */
     case ITEM_WATER_BUCKET: return TILE_WATER_BUCKET;
     case ITEM_LAVA_BUCKET:  return TILE_LAVA_BUCKET;
+    case ITEM_LEATHER:      return TILE_LEATHER; /* itm- group */
+    case ITEM_PAPER:        return TILE_PAPER;
+    case ITEM_BOOK:         return TILE_BOOK;
+    case ITEM_IRON_NUGGET:  return TILE_IRON_NUGGET;
     default:               return -1;
     }
 }
@@ -145,6 +149,7 @@ int item_drop_of(int block)
     case BLOCK_LAVA_FLOW_2:
     case BLOCK_LAVA_FLOW_3:
     case BLOCK_LAVA_FALL:
+    case BLOCK_COBWEB: /* itm-: string only from a sword, and there is none yet */
         return BLOCK_AIR;
     default:
         if (block_is_crop(block)) /* not yet ripe: its seed back */

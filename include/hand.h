@@ -28,6 +28,7 @@ typedef struct {
     int block; /* BLOCK_AIR if nothing broke */
     int x, y, z;
     int above; /* a torch or plant that stood on it and went too; BLOCK_AIR if none */
+    int above_n; /* itm-: how many of above went (sugar cane: its stalk); 0 if none */
     int hung;  /* the ladders on its sides that fell with it (world_hung()); 0 if none */
     int state; /* fxs-: its cell's state (chunk_state.h) before it broke: SHAPE_DOUBLE (use_broke_cell()) */
 } HandBroke;

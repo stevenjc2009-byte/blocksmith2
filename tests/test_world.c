@@ -293,7 +293,7 @@ static int ref_build(int cx, int cz, MeshVertex *out)
 
                 if (b == BLOCK_AIR || block_is_water(b)) /* water has its own mesh (water_mesh.h) */
                     continue;
-                if (block_is_plant(b)) { /* row 4-03: the crossed quads */
+                if (block_is_plant(b) || b == BLOCK_COBWEB) { /* row 4-03: the crossed quads (itm-: the cobweb) */
                     n += test_ref_plant(out + n, wx, y, wz, b, world_chunk(&s_w, cx, cz)->biome[z][x]);
                     continue;
                 }

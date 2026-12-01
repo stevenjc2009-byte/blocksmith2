@@ -200,6 +200,9 @@ int main(void)
     test_update_ca();
     test_update_pem();
     test_mesh_job();
+    test_itm();
+    test_cane();
+    test_itm_gen();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

@@ -24,6 +24,8 @@ float mine_time(int block)
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
+    case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword (none yet) is quick */
+        return 20.0f;
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */
     case BLOCK_OAK_LEAVES:

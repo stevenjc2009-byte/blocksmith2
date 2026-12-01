@@ -187,13 +187,14 @@ static void test_stick_icon(void)
 #undef AT
 }
 
-/* fxi-: the enchanting table as in Minecraft, with planks for its book:
- * planks over diamond, obsidian, diamond, over three obsidian. Charcoal
- * round planks on cobblestone (before diamonds and obsidian) no longer. */
+/* fxi-: the enchanting table as in Minecraft (itm-: its book now, not
+ * planks): a book over diamond, obsidian, diamond, over three obsidian.
+ * Charcoal round planks on cobblestone (before diamonds and obsidian) no
+ * longer. */
 static void test_enchant_table(void)
 {
     static const int k_shape[CRAFT_CELLS] = {
-        BLOCK_AIR,      BLOCK_PLANKS,    BLOCK_AIR,
+        BLOCK_AIR,      ITEM_BOOK,       BLOCK_AIR,
         ITEM_DIAMOND,   BLOCK_OBSIDIAN,  ITEM_DIAMOND,
         BLOCK_OBSIDIAN, BLOCK_OBSIDIAN,  BLOCK_OBSIDIAN,
     };
@@ -206,8 +207,9 @@ static void test_enchant_table(void)
 
     memcpy(g, k_shape, sizeof g);
     check_made(g, BLOCK_ENCHANT_TABLE, 1);
-    g[1] = BLOCK_SPRUCE_PLANKS; /* any wood's */
-    check_made(g, BLOCK_ENCHANT_TABLE, 1);
+    g[1] = BLOCK_PLANKS; /* itm-: planks no more */
+    check_made(g, -1, 0);
+    g[1] = ITEM_BOOK;
     g[3] = BLOCK_OBSIDIAN; /* one diamond short */
     check_made(g, -1, 0);
     memcpy(g, k_old, sizeof g);

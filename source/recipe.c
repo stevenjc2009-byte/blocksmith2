@@ -43,16 +43,16 @@ static const Recipe RECIPES[] = {
     /* Row 5-09: the special blocks, after the rest so no index moves. */
     { 2, 2, { PL, PL, PL, PL }, BLOCK_CRAFTING_TABLE, 1 },
     /* sto-: two wheat, one over the other, twist into two string (this
-     * world has no spiders, and sheep give no wool); a rod, sticks up a
-     * slant with string down the side; a barrel, planks round two sticks
-     * (Minecraft's slabs: this world has none); an enchanting table,
-     * two diamonds and four obsidian with planks in its book's slot (fxi-:
-     * Minecraft's shape; this world has no books). After the crafting
-     * table, so its index and every one counted from the end stay put. */
+     * world has no spiders; itm-: a cobweb's string needs a sword, and
+     * there is none yet); a rod, sticks up a slant with string down the
+     * side; a barrel, planks with a wooden slab top and bottom (itm-:
+     * Minecraft's); an enchanting table, a book on two diamonds and four
+     * obsidian (fxi-, itm-: Minecraft's). After the crafting table, so
+     * its index and every one counted from the end stay put. */
     { 1, 2, { WH, WH }, ITEM_STRING, 2 },
     { 3, 3, { NO, NO, ST, NO, ST, SR, ST, NO, SR }, ITEM_FISHING_ROD, TOOL_ROD_USES },
-    { 3, 3, { PL, ST, PL, PL, NO, PL, PL, ST, PL }, BLOCK_BARREL, 1 },
-    { 3, 3, { NO, PL, NO, DI, OB, DI, OB, OB, OB }, BLOCK_ENCHANT_TABLE, 1 }, /* fxi- */
+    { 3, 3, { PL, BLOCK_OAK_SLAB, PL, PL, NO, PL, PL, BLOCK_OAK_SLAB, PL }, BLOCK_BARREL, 1 },
+    { 3, 3, { NO, ITEM_BOOK, NO, DI, OB, DI, OB, OB, OB }, BLOCK_ENCHANT_TABLE, 1 }, /* fxi- */
     { 3, 3, { PL, PL, PL, PL, NO, PL, PL, PL, PL }, BLOCK_CHEST, 1 }, /* a ring of planks */
     { 3, 3, { CO, CO, CO, CO, NO, CO, CO, CO, CO }, BLOCK_FURNACE, 1 }, /* a ring of cobblestone */
     { 1, 2, { CH, ST }, BLOCK_TORCH, 4 }, /* charcoal on a stick: four torches */
@@ -161,6 +161,28 @@ static int box_holds(const Recipe *r, const int grid[CRAFT_CELLS], int x0, int y
     return 1;
 }
 
+/* itm-: does the grid hold just r's cells, anywhere in it (a shapeless
+ * recipe)? Each of r's cells takes a different one of the grid's. */
+static int holds_any(const Recipe *r, const int grid[CRAFT_CELLS])
+{
+    int used[CRAFT_CELLS] = { 0 }, i, k, want = 0, got = 0;
+
+    for (k = 0; k < CRAFT_CELLS; k++)
+        got += grid[k] != BLOCK_AIR;
+    for (i = 0; i < r->w * r->h; i++) {
+        if (r->cell[i] == BLOCK_AIR)
+            continue;
+        want++;
+        for (k = 0; k < CRAFT_CELLS; k++)
+            if (!used[k] && grid[k] != BLOCK_AIR && recipe_fills(r->cell[i], grid[k]))
+                break;
+        if (k == CRAFT_CELLS)
+            return 0;
+        used[k] = 1;
+    }
+    return want == got;
+}
+
 const Recipe *recipe_match(const int grid[CRAFT_CELLS])
 {
     int i, x, y, x0 = CRAFT_SIDE, y0 = CRAFT_SIDE, x1 = -1, y1 = -1;
@@ -178,10 +200,20 @@ const Recipe *recipe_match(const int grid[CRAFT_CELLS])
     for (i = 0; i < recipe_count(); i++) {
         const Recipe *r = recipe_at(i);
 
+        if (recipe_shapeless(r)) {
+            if (holds_any(r, grid))
+                return r;
+            continue;
+        }
         if (r->w != x1 - x0 + 1 || r->h != y1 - y0 + 1)
             continue;
         if (box_holds(r, grid, x0, y0, 0) || box_holds(r, grid, x0, y0, 1))
             return r;
     }
     return NULL;
+}
+
+int recipe_shapeless(const Recipe *r)
+{
+    return r != NULL && r->out == ITEM_BOOK && r->w == 2 && r->h == 2; /* itm-: Minecraft's book */
 }

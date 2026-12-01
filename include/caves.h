@@ -37,4 +37,11 @@ void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn co
  * already holds most of what the look past its sides needs: quicker. */
 void caves_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE]);
 
+/* itm- group: a few cobwebs in the chunk's caves (caves_webs.c), each in
+ * a cave's air under its roof and against its wall, a rare column in
+ * CAVE_WEB_ODDS having one; both caves_apply() and caves_apply_grid() end
+ * with it. From the seed and the chunk alone, like the caves. */
+#define CAVE_WEB_ODDS 48
+void caves_webs(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE]);
+
 #endif

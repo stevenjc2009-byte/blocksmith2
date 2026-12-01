@@ -298,7 +298,17 @@ enum {
     TILE_EMPTY_BUCKET, /* bkt- group: the buckets' icons (blocktex_bucket.c) */
     TILE_WATER_BUCKET,
     TILE_LAVA_BUCKET,
-    TILE_COUNT
+    TILE_COUNT,
+    /* itm- group (blocktex_itm.c): in the free tiles of row 13, columns 0
+     * to 13, before the sun's block (blocktex_sky.c); past TILE_COUNT. */
+    TILE_ITM_FIRST = 13 * BLOCKTEX_PER_ROW,
+    TILE_SUGAR_CANE = TILE_ITM_FIRST,
+    TILE_COBWEB,
+    TILE_LEATHER,
+    TILE_PAPER,
+    TILE_BOOK,
+    TILE_IRON_NUGGET,
+    TILE_ITM_END
 };
 
 /* How solid the water tiles are (0xFF would hide what is behind it). Every

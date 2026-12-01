@@ -110,7 +110,7 @@ int creature_meat(int kind)
     switch (kind) {
     case CREATURE_PIG: return ITEM_RAW_PORK;
     case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
-    case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: no wool (steve) */
+    case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: its wool is creature_extra()'s */
     case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h: no feathers (steve) */
     default:           return BLOCK_AIR;
     }
@@ -120,4 +120,22 @@ int creature_meat_count(uint32_t roll)
 {
     roll *= 2654435761u; /* spread the low bits */
     return 1 + (int)((roll >> 16) % CREATURE_MEAT_MAX);
+}
+
+int creature_extra(int kind)
+{
+    switch (kind) {
+    case CREATURE_SHEEP: return BLOCK_WOOL_WHITE; /* itm- group, as Minecraft's */
+    case CREATURE_COW:   return ITEM_LEATHER;
+    default:             return BLOCK_AIR;
+    }
+}
+
+int creature_extra_count(int kind, uint32_t roll)
+{
+    if (kind == CREATURE_SHEEP)
+        return 1;
+    if (kind == CREATURE_COW) /* 0 to CREATURE_LEATHER_MAX, not the meat's roll */
+        return (int)(((roll * 0x85EBCA77u) >> 16) % (CREATURE_LEATHER_MAX + 1));
+    return 0;
 }

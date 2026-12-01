@@ -352,7 +352,7 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_torch(out, x, y, z);
     if (block == BLOCK_LANTERN) /* blk- */
         return mesh_lantern(out, x, y, z);
-    if (block_is_plant(block))
+    if (block_is_plant(block) || block == BLOCK_COBWEB) /* itm-: crossed quads too */
         return mesh_plant(out, x, y, z, block_face_tile(block, 0), 0.0f);
     if (block_is_ladder(block)) /* row 5-10 */
         return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);

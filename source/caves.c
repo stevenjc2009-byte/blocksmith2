@@ -319,9 +319,11 @@ static void apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn c
 void caves_apply(Chunk *c, uint32_t seed, int cx, int cz, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
 {
     apply(c, seed, cx, cz, col, NULL);
+    caves_webs(c, seed, cx, cz, col); /* itm- */
 }
 
 void caves_apply_grid(Chunk *c, TerrainGrid *g, const TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE])
 {
     apply(c, g->seed, g->cx, g->cz, col, g);
+    caves_webs(c, g->seed, g->cx, g->cz, col); /* itm- */
 }

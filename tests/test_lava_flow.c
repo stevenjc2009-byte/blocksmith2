@@ -75,7 +75,7 @@ static void test_ids(void)
     int b;
 
     CHECK_EQ_INT(BLOCK_LAVA_FLOW_1, BLOCK_LANTERN + 1);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_LAVA_FALL + 1);
+    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_LAVA_FALL + 3); /* itm-: cane and the cobweb after it */
     CHECK_EQ_INT(BLOCK_FALL < 128, 1); /* water stays under 128 */
     for (b = BLOCK_LAVA_FLOW_1; b <= BLOCK_LAVA_FALL; b++) {
         CHECK_EQ_INT(block_is_lava(b), 1);
