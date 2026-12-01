@@ -59,7 +59,7 @@ static void test_list(void)
     }
     CHECK_EQ_INT(waters, WATERS);
     CHECK_EQ_INT(turned, TURNED);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 4 + PICKER_BUCKETS); /* bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 4 + picker_item_count()); /* bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 4, 1); /* blk-: 44 more blocks */
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
@@ -73,12 +73,12 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 6), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 6 - PICKER_BUCKETS), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb; dye-: then lapis ore, the pod, the lily) */
-    CHECK_EQ_INT(picker_block(picker_count() - 5 - PICKER_BUCKETS) == BLOCK_SUGAR_CANE &&
-                 picker_block(picker_count() - 4 - PICKER_BUCKETS) == BLOCK_COBWEB, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 3 - PICKER_BUCKETS) == BLOCK_LAPIS_ORE &&
-                 picker_block(picker_count() - 2 - PICKER_BUCKETS) == BLOCK_COCOA &&
-                 picker_block(picker_count() - 1 - PICKER_BUCKETS) == BLOCK_LILY_OF_THE_VALLEY, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 6 - picker_item_count()), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb; dye-: then lapis ore, the pod, the lily) */
+    CHECK_EQ_INT(picker_block(picker_count() - 5 - picker_item_count()) == BLOCK_SUGAR_CANE &&
+                 picker_block(picker_count() - 4 - picker_item_count()) == BLOCK_COBWEB, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 3 - picker_item_count()) == BLOCK_LAPIS_ORE &&
+                 picker_block(picker_count() - 2 - picker_item_count()) == BLOCK_COCOA &&
+                 picker_block(picker_count() - 1 - picker_item_count()) == BLOCK_LILY_OF_THE_VALLEY, 1);
     /* Every block of the later groups, in id order after the sign: shp-'s
      * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
     for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)
@@ -91,7 +91,7 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);
     /* Every block that can be held, once each, in block.h's order. */
-    for (i = 0; i < picker_count() - PICKER_BUCKETS; i++) { /* bkt-: the buckets, test_bucket_flow.c */
+    for (i = 0; i < picker_count() - picker_item_count(); i++) { /* bkt-: the buckets, test_bucket_flow.c */
         b = picker_block(i);
         ok &= b > BLOCK_AIR && b < BLOCK_COUNT && !block_is_water(b) && block_unturned(b) == b && !block_is_crop(b);
         ok &= i == 0 || b > picker_block(i - 1);

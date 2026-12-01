@@ -289,15 +289,17 @@ static void test_bucket_picker(void)
     Hotbar hb;
     int k, n = picker_count(), i;
 
-    for (k = 0; k < 3; k++)
-        CHECK_EQ_INT(picker_block(n - 3 + k), ITEM_BUCKET + k);
-    CHECK_EQ_INT(picker_block(n - 4), BLOCK_LILY_OF_THE_VALLEY); /* itm-: the last block id (dye-: the lily now) */
+    CHECK_EQ_INT(picker_block(n - picker_item_count() - 1), BLOCK_LILY_OF_THE_VALLEY); /* itm-: the last block id (dye-: the lily now); row 9-06: every item after it */
     CHECK_EQ_INT(picker_block(n), BLOCK_AIR);
+    for (i = 0; i < n && picker_block(i) != ITEM_BUCKET; i++)
+        ;
+    for (k = 0; k < 3; k++)
+        CHECK_EQ_INT(picker_block(i + k), ITEM_BUCKET + k); /* the three buckets, in item.h's order */
     picker_init(&pk);
     hotbar_init(&hb);
     hb.chosen = 4;
     pk.open = true;
-    i = n - 1; /* the lava bucket */
+    i += 2; /* the lava bucket */
     pk.page = i / PICKER_PER_PAGE;
     i %= PICKER_PER_PAGE;
     CHECK_EQ_INT(picker_touch(&pk, &hb, BAG_X0 + (i % BAG_COLS) * HOTBAR_PITCH + HOTBAR_PITCH / 2,

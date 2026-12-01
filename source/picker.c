@@ -2,7 +2,9 @@
 
 #include "block.h"
 #include "font.h"
+#include "enchant.h"
 #include "item.h"
+#include "tool.h"
 #include "saveui.h"
 #include "settings.h"
 
@@ -14,6 +16,23 @@ void picker_init(Picker *pk)
     pk->page = 0;
 }
 
+/* Row 9-06: an item the picker lists: every one but the enchanted ids
+ * (the enchant.h kinds: ITEM_ENCH, ITEM_SILK, the iron pickaxe's and the
+ * swords'), which an enchanting table makes. */
+static bool item_listed(int id)
+{
+    return item_is(id) && ench_kind(id) == ENCH_NONE;
+}
+
+int picker_item_count(void)
+{
+    int id, n = 0;
+
+    for (id = ITEM_FIRST; id < ITEM_END; id++)
+        n += item_listed(id);
+    return n;
+}
+
 int picker_count(void)
 {
     int b, n = 0;
@@ -23,7 +42,7 @@ int picker_count(void)
             !block_is_crop(b) && /* row 6-03: seeds plant wheat */
             (!block_is_lava(b) || b == BLOCK_LAVA)) /* fxi-: still lava only */
             n++;
-    return n + PICKER_BUCKETS;
+    return n + picker_item_count();
 }
 
 int picker_pages(void)
@@ -41,7 +60,15 @@ int picker_block(int i)
         if (!block_is_water(b) && block_unturned(b) == b && !block_is_crop(b) &&
             (!block_is_lava(b) || b == BLOCK_LAVA) && i-- == 0)
             return b;
-    return i < PICKER_BUCKETS ? ITEM_BUCKET + i : BLOCK_AIR; /* bkt-: then the buckets, in item.h's order */
+    for (b = ITEM_FIRST; b < ITEM_END; b++) /* row 9-06: then every item, in item.h's order */
+        if (item_listed(b) && i-- == 0)
+            return b;
+    return BLOCK_AIR;
+}
+
+int picker_stack(int id)
+{
+    return tool_is(id) ? tool_uses(id) : 1; /* a tool's count is its uses left: a new one; else one */
 }
 
 void picker_label(int page, char *out)
@@ -81,7 +108,7 @@ bool picker_touch(Picker *pk, Hotbar *hb, int x, int y)
     b = picker_block(pk->page * PICKER_PER_PAGE + s);
     if (b != BLOCK_AIR) {
         hb->block[hb->chosen] = b;
-        hb->count[hb->chosen] = 1; /* row 5-05: creative slots hold one */
+        hb->count[hb->chosen] = picker_stack(b); /* row 5-05: creative slots hold one (row 9-06: a tool, its full uses) */
     }
     return true;
 }

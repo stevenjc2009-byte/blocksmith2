@@ -26,7 +26,6 @@
  * the left, y 0..239 from the top. */
 
 #define PICKER_PER_PAGE BAG_SLOTS /* 27, laid out like the bag's slots */
-#define PICKER_BUCKETS 3 /* bkt- group: the empty, water and lava buckets, after the blocks */
 #define PICKER_PAGE_BUTTONS 2     /* back a page, on a page */
 #define PICKER_PAGE_W 28          /* an arrow button: square, the tab's height */
 #define PICKER_PAGE_GAP 4
@@ -49,10 +48,19 @@ void picker_init(Picker *pk);
 int picker_count(void);
 int picker_pages(void);
 
-/* Its i-th block (0 .. picker_count() - 1), in block.h's order, then the
- * three buckets (bkt- group: ITEM_BUCKET, ITEM_WATER_BUCKET,
- * ITEM_LAVA_BUCKET); BLOCK_AIR for any other i. */
+/* Row 9-06: how many of picker_count() are items: every item (item.h) but
+ * the enchanted ones (enchant.h), tools, swords, food, dyes, buckets and
+ * the rest, after the blocks. */
+int picker_item_count(void);
+
+/* Its i-th block or item (0 .. picker_count() - 1): the blocks in block.h's
+ * order, then the items in item.h's (row 9-06; the three buckets were the
+ * only ones before); BLOCK_AIR for any other i. */
 int picker_block(int i);
+
+/* What count a slot gets when id is picked: a tool its full uses
+ * (tool_uses(): that is what its count means), anything else one. */
+int picker_stack(int id);
 
 /* The arrow button under (x, y): 0 back a page, 1 on a page, or -1 if
  * none (where they are, open or not). */

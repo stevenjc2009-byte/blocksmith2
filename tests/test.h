@@ -84,6 +84,7 @@ void test_place(void);
 void test_hotbar(void);
 void test_bag(void);
 void test_picker(void);
+void test_picker_items(void); /* row 9-06: every item in the creative picker */
 void test_item(void);
 void test_survival(void);
 void test_hud(void);
