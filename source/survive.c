@@ -125,12 +125,17 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
     if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
         if (down & KEY_R) {
-            int kind = s_creatures.c[animal].kind;
+            int kind = s_creatures.c[animal].kind, sword = hotbar_block(sp->hotbar), got, xp;
 
             hand_dig();
-            if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
-                    CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
+            got = use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+            if (got == CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
                 xp_add(sp->survival, xp_for_kill(kind)); /* sto-: experience */
+            if (got != CREATURE_HIT_NONE) { /* row 9-08: a sword's sweep */
+                use_sweep(&s_dropped, &s_creatures, sp->rules, sword, animal, sp->cam->x, sp->cam->y, sp->cam->z,
+                          sp->player->on_ground, &xp);
+                xp_add(sp->survival, xp);
+            }
             sound_play(SFX_HIT, 1.0f);
         }
         if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))

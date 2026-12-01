@@ -65,6 +65,9 @@ static void test_ids(void)
                                     : tool_base(id) == ITEM_IRON_PICKAXE ? TILE_IRON_PICKAXE /* swd-: enchanted too */
                                     : tool_base(id) == ITEM_WOOD_SWORD ? TILE_WOOD_SWORD /* swd-: enchanted too */
                                     : tool_base(id) == ITEM_STONE_SWORD ? TILE_STONE_SWORD
+                                    : tool_base(id) == ITEM_IRON_SWORD ? TILE_IRON_SWORD /* 9-08 */
+                                    : tool_base(id) == ITEM_GOLD_SWORD ? TILE_GOLD_SWORD
+                                    : tool_base(id) == ITEM_DIAMOND_SWORD ? TILE_DIAMOND_SWORD
                                     : id == ITEM_BUCKET ? TILE_EMPTY_BUCKET /* bkt- group */
                                     : id == ITEM_WATER_BUCKET ? TILE_WATER_BUCKET
                                     : id == ITEM_LAVA_BUCKET ? TILE_LAVA_BUCKET

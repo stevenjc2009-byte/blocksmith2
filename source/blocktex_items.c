@@ -79,7 +79,7 @@ static int part(int kind, int x, int y)
     return across >= 0 && across <= 1 && along >= -10 && along <= top ? PART_HANDLE : PART_NONE;
 }
 
-static uint32_t tool(int kind, int stone, int x, int y) /* stone: 0 wood, 1 stone, 2 iron (cav- group) */
+static uint32_t tool(int kind, int stone, int x, int y) /* stone: 0 wood, 1 stone, 2 iron (cav- group), 3 gold, 4 diamond (row 9-08) */
 {
     int p = part(kind, x, y);
     int d = wobble(hash3((uint32_t)x, (uint32_t)y, stone ? 93 : 92), 6);
@@ -97,6 +97,16 @@ static uint32_t tool(int kind, int stone, int x, int y) /* stone: 0 wood, 1 ston
         int g = 176 + lit + d;
 
         return rgb(g, g, g + 6);
+    }
+    if (stone == 3) { /* row 9-08: gold, a warm yellow */
+        int g = 200 + lit + d;
+
+        return rgb(g > 255 ? 255 : g, g - 44 > 255 ? 255 : g - 44, 40 + (lit + d) / 3);
+    }
+    if (stone == 4) { /* diamond, a pale cyan */
+        int g = 190 + lit + d;
+
+        return rgb(70 + (lit + d) / 2, g > 255 ? 255 : g, g + 16 > 255 ? 255 : g + 16);
     }
     if (stone) {
         int g = 136 + lit + d - ((hash3((uint32_t)x, (uint32_t)y, 94) >> 9) % 5 == 0 ? 22 : 0);
@@ -145,6 +155,9 @@ uint32_t blocktex_item_texel(int tile, int x, int y)
     case TILE_IRON_PICKAXE:  return tool(PICKAXE, 2, x, y); /* cav- group */
     case TILE_WOOD_SWORD:    return tool(SWORD, false, x, y); /* swd- */
     case TILE_STONE_SWORD:   return tool(SWORD, true, x, y);
+    case TILE_IRON_SWORD:    return tool(SWORD, 2, x, y); /* row 9-08 */
+    case TILE_GOLD_SWORD:    return tool(SWORD, 3, x, y);
+    case TILE_DIAMOND_SWORD: return tool(SWORD, 4, x, y);
     default:                 return rgb(255, 0, 255);
     }
 }

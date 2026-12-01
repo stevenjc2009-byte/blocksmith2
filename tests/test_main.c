@@ -138,6 +138,8 @@ int main(void)
     test_swd(); /* swd- group */
     test_swd_iron();
     test_swd_ench();
+    test_swd_more();
+    test_sweep();
     test_sharp();
     test_caves();
     test_ores();

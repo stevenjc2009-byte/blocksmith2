@@ -107,6 +107,9 @@ enum {
  * the healths above (Minecraft's own: a pig's 10), so as it is. */
 #define CREATURE_WOOD_SWORD_DAMAGE 4  /* a wood sword: 3 kill a pig */
 #define CREATURE_STONE_SWORD_DAMAGE 5 /* a stone one: 2 */
+#define CREATURE_IRON_SWORD_DAMAGE 6    /* row 9-08: iron: 2 kill a pig */
+#define CREATURE_GOLD_SWORD_DAMAGE 4    /* gold: as wood, 3 */
+#define CREATURE_DIAMOND_SWORD_DAMAGE 7 /* diamond: 2 */
 #define CREATURE_HURT_TIME 0.5f    /* seconds it flashes red and takes no hit */
 #define CREATURE_KNOCK_SPEED 5.0f  /* blocks a second it is knocked back */
 #define CREATURE_KNOCK_UP 4.0f     /* and up */

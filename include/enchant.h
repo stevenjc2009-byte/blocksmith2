@@ -42,6 +42,7 @@ _Static_assert(ITEM_SILK_END - ITEM_SILK == ENCH_VARIANTS, "item.h's Silk Touch 
 _Static_assert(ITEM_IRON_SILK - ITEM_IRON_ENCH == ENCH_KINDS_LEVELLED * ENCH_LEVEL_MAX &&
                    ITEM_IRON_ENCH_END == ITEM_IRON_SILK + 1, "item.h's iron pickaxe range (swd-)");
 _Static_assert(ITEM_SWORD_ENCH_END - ITEM_SWORD_ENCH == 2 * 2 * ENCH_LEVEL_MAX, "item.h's swords' range (swd-)");
+_Static_assert(ITEM_SWORD_ENCH2_END - ITEM_SWORD_ENCH2 == 3 * 2 * ENCH_LEVEL_MAX, "item.h's iron, gold, diamond swords' range (row 9-08)");
 
 typedef struct {
     int kind;  /* ENCH_* */
