@@ -268,6 +268,8 @@ void test_photo(void);         /* row 7-11: photo mode */
 void test_photo_file(void);    /* row 7-11: a photo's PNG file */
 void test_mesh_pack(void);     /* oom- group: packed chunk meshes, seed 2026's forest fits */
 void test_mesh_pool(void);     /* oom- group: room for the meshes, far ones go first */
+void test_update_ca(void);     /* ssl- group: the update check's bundled root certificates, GitHub-only links */
+void test_update_pem(void);    /* ssl- group: the roots as PEM for libcurl decode back to the DER */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

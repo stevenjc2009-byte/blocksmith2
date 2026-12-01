@@ -10,13 +10,16 @@
  * bgjob.h's thread so the screen keeps drawing. One job at a time; the
  * start screens run no other bgjob while the update screen is open.
  *
- * Every request goes through the 3DS's own HTTP service (httpc) with a
+ * Every request goes through libcurl with mbedtls (TLS 1.2) with a
  * User-Agent ("Blocksmith2/<version>"; GitHub refuses requests without
- * one), follows up to UPD_REDIRECTS redirects (a release's .cia link
- * redirects to GitHub's file server), and turns SSL certificate checking
- * off (SSLCOPT_DisableVerify): the 3DS's own root certificates are too old
- * for GitHub's, as other homebrew updaters find. Each wait for the server
- * gives up after UPD_TIMEOUT_S seconds.
+ * one). The server's certificate and name are checked against
+ * update_ca.h's bundled roots (as PEM, update_pem.h), GitHub's hosts
+ * only. Redirects (up to UPD_REDIRECTS; a release's .cia link redirects
+ * to GitHub's file server) are followed here, not by libcurl, so each
+ * link is checked (upd_url_host_ok) before it is asked for. A transfer
+ * that stalls gives up after UPD_TIMEOUT_S seconds. The certificate's
+ * dates are checked against the 3DS's clock: a wrong date fails the
+ * request.
  *
  * The install streams the .cia straight from the network into the 3DS's
  * installer (am:net): AM_StartCiaInstall(MEDIATYPE_SD), each chunk

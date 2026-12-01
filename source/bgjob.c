@@ -4,8 +4,9 @@
 
 /* One job at a time on a second thread (bgjob.h). */
 
-/* fopen(), fwrite() and the SD card calls under them need little stack. */
-#define BGJOB_STACK (32 * 1024)
+/* fopen(), fwrite() and the SD card calls under them need little stack;
+ * the update check's TLS handshake (mbedtls, update_net.c) needs the most. */
+#define BGJOB_STACK (128 * 1024)
 
 static Thread s_thread;  /* NULL when the job ran here and now */
 static bool s_started;   /* a job started and not collected */
