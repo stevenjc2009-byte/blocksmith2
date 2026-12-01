@@ -31,4 +31,17 @@ bool place_hits_player(const Player *p, int x, int y, int z);
  * comes (rail_lay() then shapes it). */
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z);
 
+/* fxs-: is the whole top of block (x, y, z) there, for a rail, a plant, a
+ * door or a bed to stand on, as in Minecraft? A solid block that is not
+ * shaped, or a shaped one whose top face is full (shape_face_full()): a
+ * top slab, upside-down stairs, a shut trapdoor in its cell's top; never
+ * a bottom slab, upright stairs, an open trapdoor, a fence, a gate or a
+ * pane. */
+bool place_full_top(const World *w, int x, int y, int z);
+
+/* fxs-: does b need place_full_top() under it: a rail, a plant, a door's
+ * lower half? (A bed needs it only to be put down: once down, it keeps
+ * its place when its floor goes, as in Minecraft.) */
+bool place_needs_top(int b);
+
 #endif

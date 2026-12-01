@@ -97,10 +97,13 @@ bool shape_toggle(World *w, const Player *p, int x, int y, int z)
 {
     int b = world_get(w, x, y, z), state = world_shape_state(w, x, y, z);
     bool fitted = player_fits(w, p->x, p->y, p->z);
+    bool held = place_full_top(w, x, y, z); /* fxs-: something may stand on it */
 
     if (!shape_opens(b) || !world_set_shape(w, x, y, z, b, state ^ SHAPE_OPEN))
         return false;
-    if (fitted && !player_fits(w, p->x, p->y, p->z)) { /* it would swing into the player */
+    if ((fitted && !player_fits(w, p->x, p->y, p->z)) || /* it would swing into the player */
+        (held && !place_full_top(w, x, y, z) && place_needs_top(world_get(w, x, y + 1, z)))) {
+        /* fxs-: or out from under a rail, a plant or a door */
         world_set_shape(w, x, y, z, b, state);
         return false;
     }

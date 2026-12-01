@@ -244,6 +244,7 @@ void test_pack_page(void);     /* row 7-12: the textures page, settings.dat v6 *
 void test_shaped(void);        /* shp-: the shaped blocks (stairs, slabs, trapdoor, fence, gate, pane) */
 void test_shape_world(void);   /* shp-: and in the world: putting, opening, walking, drawn */
 void test_fxs_shape(void);     /* fxs-: shaped blocks' bug sweep: water, resting, aim, bodies, slabs, lantern */
+void test_fxs_support(void);   /* fxs-: rails, plants, doors, beds need a whole top under them */
 void test_enchant(void);       /* sto-: enchanted tools */
 void test_xp(void);            /* sto-: experience, world.dat version 11 */
 void test_fish(void);          /* sto-: fishing */

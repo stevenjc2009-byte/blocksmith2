@@ -183,6 +183,7 @@ int main(void)
     test_shaped();
     test_shape_world();
     test_fxs_shape();
+    test_fxs_support();
     test_blk();
     test_sapling();
     test_blk_light();

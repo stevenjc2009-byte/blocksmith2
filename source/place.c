@@ -6,6 +6,9 @@
 #include "blk.h"
 #include "block.h"
 #include "sapling.h"
+#include "shape.h"
+#include "shape_face.h"
+#include "shape_world.h"
 
 /* The same touching-is-not-overlapping margin as player.c. */
 #define EPS 1e-4f
@@ -41,6 +44,19 @@ bool place_hits_player(const Player *p, int x, int y, int z)
 static bool soft(int b)
 {
     return block_is_plant(b) && !block_is_crop(b);
+}
+
+bool place_full_top(const World *w, int x, int y, int z)
+{
+    int b = world_get(w, x, y, z);
+
+    return block_solid(b) &&
+           (shape_kind(b) == SHAPE_NONE || shape_face_full(b, world_shape_state(w, x, y, z), FACE_POS_Y));
+}
+
+bool place_needs_top(int b)
+{
+    return block_is_rail(b) || block_is_plant(b) || (block_is_door(b) && !block_door_upper(b));
 }
 
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
@@ -87,7 +103,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         int up = *y + 1 < WORLD_HEIGHT ? world_get(w, *x, *y + 1, *z) : BLOCK_STONE;
 
         if (block_is_water(here) || (up != BLOCK_AIR && !soft(up)) ||
-            !block_solid(world_get(w, *x, *y - 1, *z)) || place_hits_player(p, *x, *y, *z) ||
+            !place_full_top(w, *x, *y - 1, *z) || place_hits_player(p, *x, *y, *z) || /* fxs- */
             place_hits_player(p, *x, *y + 1, *z))
             return false;
         world_set(w, *x, *y + 1, *z, block_door_other(b));
@@ -96,8 +112,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         int head = world_get(w, hx, *y, hz);
 
         if (block_is_water(here) || world_chunk(w, block_to_chunk(hx), block_to_chunk(hz)) == NULL ||
-            (head != BLOCK_AIR && !soft(head)) || !block_solid(world_get(w, *x, *y - 1, *z)) ||
-            !block_solid(world_get(w, hx, *y - 1, hz)) || place_hits_player(p, *x, *y, *z) ||
+            (head != BLOCK_AIR && !soft(head)) || !place_full_top(w, *x, *y - 1, *z) || /* fxs- */
+            !place_full_top(w, hx, *y - 1, hz) || place_hits_player(p, *x, *y, *z) ||
             place_hits_player(p, hx, *y, hz))
             return false;
         world_set(w, hx, *y, hz, block_bed_other(b));
@@ -105,6 +121,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
         return false; /* blk-: on grass, snowy grass, dirt or farmland only */
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
+    } else if (place_needs_top(b) && !place_full_top(w, *x, *y - 1, *z)) {
+        return false; /* fxs-: a rail or a plant on a whole top, as in Minecraft */
     }
     world_set(w, *x, *y, *z, b);
     return true;
