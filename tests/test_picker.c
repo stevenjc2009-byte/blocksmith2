@@ -25,7 +25,7 @@
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 /* The middle of picker slot s, of hotbar slot k and of arrow button k
  * (0 back a page, 1 on a page). */

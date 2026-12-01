@@ -18,7 +18,7 @@ typedef struct {
     int x, y, w, h;
 } Rect;
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MapTab s_map;
 static Settings s_settings;
 static GameRules s_rules;

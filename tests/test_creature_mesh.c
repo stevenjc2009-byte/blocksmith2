@@ -9,7 +9,7 @@
  * its boxes, which way they face, its face in front of it as it turns, its
  * torch light, its tiles, and which animals are drawn. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MeshVertex s_v[CREATURES_VERTS_MAX];
 static Creatures s_cs;
 

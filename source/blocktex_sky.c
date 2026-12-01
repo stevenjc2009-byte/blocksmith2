@@ -14,7 +14,7 @@
 _Static_assert(TILE_COUNT <= 12 * BLOCKTEX_PER_ROW + 14,
                "the tiles must end before the sun's block (row 12, column 14)");
 _Static_assert(BLOCKTEX_PER_ROW == 16 && PIC == 2 * BLOCKTEX_TILE,
-               "eight 2 x 2 moon blocks fill the last two rows");
+               "eight 2 x 2 moon blocks fill the last two rows of page 1");
 
 int blocktex_sky_tile(int which)
 {
@@ -89,11 +89,11 @@ bool blocktex_sky_texel(int ax, int ay, uint32_t *out)
 {
     int col = ax / BLOCKTEX_TILE, row = ay / BLOCKTEX_TILE;
 
-    if (row >= 14) {
+    if (row == 14 || row == 15) {
         *out = blocktex_moon32_texel(col / 2, ax % PIC, ay % PIC);
         return true;
     }
-    if (row >= 12 && col >= 14) {
+    if (row >= 12 && row < 14 && col >= 14) {
         *out = blocktex_sun32_texel(ax % PIC, ay % PIC);
         return true;
     }

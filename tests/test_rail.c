@@ -22,7 +22,7 @@
 #define EAST 1.5707963f /* a yaw looking along +x (camera.h: 0 looks along -z) */
 
 static World s_w;
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static int at(int x, int y, int z)
 {

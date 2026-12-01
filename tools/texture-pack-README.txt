@@ -22,13 +22,18 @@ Easiest start: the template
 
 The picture
 -----------
-- 256 x 256 pixels, PNG, not interlaced, 8 bits a channel (RGB, RGBA,
-  grey, grey with alpha) or a palette of 1, 2, 4 or 8 bits. 16-bit and
-  interlaced PNGs are not read: save as 8-bit, "interlace: none".
+- 256 x 512 pixels (row 9-02), PNG, not interlaced, 8 bits a channel (RGB,
+  RGBA, grey, grey with alpha) or a palette of 1, 2, 4 or 8 bits. 16-bit
+  and interlaced PNGs are not read: save as 8-bit, "interlace: none".
+- A 256 x 256 picture still works: packs made before the picture grew are
+  read as the top half (page 1), every tile where it always was. The
+  bottom half is then left as the game's own.
 - At most 1 MB.
-- A 16 x 16 grid of 16 x 16 pixel tiles. Tile number i is in column
-  i % 16 and row i / 16, counted from the top left. The template shows
-  which tile is which block.
+- Two pages of 16 x 16 tiles of 16 x 16 pixels, page 2 under page 1. Tile
+  number i is in column i % 16 and row i / 16, counted from the top left
+  of the whole picture, so tiles 0 to 255 are page 1 and 256 to 511 page
+  2. Page 2 is spare: its tiles are slate-blue squares until the game
+  uses them. The template shows which tile is which block.
 - A tile left wholly see-through (every pixel's alpha 0) keeps the
   game's own tile, so a pack can change just a few blocks.
 - Alpha counts as it does in the game's own picture: water and glass are
@@ -41,7 +46,7 @@ The game uses its own picture and says why under the list:
     NO ATLAS PNG - BUILT-IN     the folder has no atlas.png
     FILE TOO BIG - BUILT-IN     atlas.png is over 1 MB
     BAD PNG - BUILT-IN          not a PNG, damaged, 16-bit or interlaced
-    NOT 256 BY 256 - BUILT-IN   the wrong size
+    BAD SIZE - BUILT-IN         not 256 x 512 (or the older 256 x 256)
 
 The pack stays chosen (fix the file and choose it again, A re-reads it).
 

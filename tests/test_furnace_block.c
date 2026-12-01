@@ -22,7 +22,7 @@
  * made from a ring of cobblestone; charcoal's icon; the torches charcoal
  * makes. Its fire is test_furnace.c's. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static uint32_t texel(int tile, int x, int y)
 {

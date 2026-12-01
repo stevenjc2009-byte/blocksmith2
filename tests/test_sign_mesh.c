@@ -22,7 +22,7 @@
 static World s_w;
 static Signs s_ss;
 static Sign s_one;
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static MeshVertex s_v[SIGN_MESH_VERTS];
 
 /* The font's letters: in order, each one the font draws; ' ' and the rest
@@ -57,9 +57,9 @@ static void test_glyph_pictures(void)
         blocktex_glyph_uv(g, uv);
         /* pulled in by BLOCKTEX_INSET at each edge, as every tile's */
         CHECK_NEAR((uv[2] - uv[0]) * BLOCKTEX_SIZE, FONT_W - 2.0 * BLOCKTEX_INSET * BLOCKTEX_SIZE, 0.01);
-        CHECK_NEAR((uv[3] - uv[1]) * BLOCKTEX_SIZE, FONT_H - 2.0 * BLOCKTEX_INSET * BLOCKTEX_SIZE, 0.01);
+        CHECK_NEAR((uv[3] - uv[1]) * BLOCKTEX_HEIGHT, FONT_H - 2.0 * BLOCKTEX_INSET_V * BLOCKTEX_HEIGHT, 0.01);
         left = (int)floorf(uv[0] * BLOCKTEX_SIZE + 0.5f);
-        top = (int)floorf((1.0f - uv[3]) * BLOCKTEX_SIZE + 0.5f);
+        top = (int)floorf((1.0f - uv[3]) * BLOCKTEX_HEIGHT + 0.5f);
         CHECK_EQ_INT(left / BLOCKTEX_TILE == (left + FONT_W - 1) / BLOCKTEX_TILE, 1); /* one tile */
         CHECK_EQ_INT((top / BLOCKTEX_TILE) * BLOCKTEX_PER_ROW + left / BLOCKTEX_TILE >= TILE_GLYPHS, 1);
         for (y = 0; y < FONT_H; y++)

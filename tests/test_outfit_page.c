@@ -25,7 +25,7 @@
 #define MORE_MID (SETTINGS_OUTFIT_MORE_X + SETTINGS_OUTFIT_ARROW_W / 2)
 #define CHOICE_MID ((SETTINGS_OUTFIT_LESS_X + SETTINGS_OUTFIT_ARROW_W + SETTINGS_OUTFIT_MORE_X) / 2)
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE], s_ref[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS], s_ref[BLOCKTEX_TEXELS];
 static unsigned char s_pic[BW * BH * 3], s_pic2[BW * BH * 3];
 
 static int is_skin_tile(int ax, int ay)
@@ -183,7 +183,7 @@ static void test_touch(void)
 /* Painted only when changed; a texture pack's skin tiles lose to the look. */
 static void test_paint(void)
 {
-    static uint32_t pic[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t pic[BLOCKTEX_TEXELS];
     static uint8_t png[270000];
     Settings s;
     SkinLook look;
@@ -210,7 +210,7 @@ static void test_paint(void)
     /* A pack whose every tile is solid red: the look still wins its tiles. */
     wipe(ROOT);
     CHECK_EQ_INT(save_make_dirs(ROOT "/packs/red"), 1);
-    for (i = 0; i < BLOCKTEX_SIZE * BLOCKTEX_SIZE; i++)
+    for (i = 0; i < BLOCKTEX_TEXELS; i++)
         pic[i] = 0xFF0000FFu;
     n = png_encode_rgba(pic, BLOCKTEX_SIZE, BLOCKTEX_SIZE, png, sizeof png);
     CHECK_EQ_INT(file_write(ROOT "/packs/red/atlas.png", png, n), 1);

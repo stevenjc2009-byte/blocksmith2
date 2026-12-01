@@ -285,6 +285,7 @@ void test_mesh_job(void);      /* fps- group: a chunk's meshes a piece at a time
 void test_mesh_sky_edit(void); /* msky- group: sky light of an edit reaches the next chunk */
 void test_mesh_edit(void);     /* medit- group: edits while a mesh job is part done */
 void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */
+void test_atlas2(void);       /* row 9-02: the block picture twice the size, spare tiles, old packs */
 void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */
 void test_itm_gen(void);      /* itm- group: generated sugar cane and cobwebs */
 void test_gen_job(void);      /* hitch- group: a new chunk's plans a piece at a time, the same as at once */

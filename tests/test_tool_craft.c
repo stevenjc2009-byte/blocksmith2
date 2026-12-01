@@ -174,7 +174,7 @@ static void test_no_tool_in_grid(void)
     CHECK_EQ_INT(c.cell[4] == ITEM_STONE_AXE && c.count[4] == 100 && hb.count[3] == 5, 1);
 }
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static uint32_t tex(int tile, int x, int y)
 {

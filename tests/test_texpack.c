@@ -16,11 +16,11 @@
  * under build-host (wiped first), never on a real SD card. */
 
 #define ROOT "build-host/texpack"
-#define TEXELS (BLOCKTEX_SIZE * BLOCKTEX_SIZE)
-#define TILES (BLOCKTEX_PER_ROW * BLOCKTEX_PER_ROW)
+#define TEXELS (BLOCKTEX_TEXELS)
+#define TILES BLOCKTEX_TILES
 
 static uint32_t s_ref[TEXELS], s_atlas[TEXELS], s_pic[TEXELS];
-static uint8_t s_png[270000];
+static uint8_t s_png[540000];
 static uint8_t s_big[TEXPACK_FILE_MAX + 1];
 
 /* Texel (x, y) of tile t. */
@@ -232,9 +232,9 @@ static void test_template(void)
     /* Its picture is the game's own, texel for texel. */
     n = file_read(ROOT "/packs/template/atlas.png", s_png, sizeof s_png);
     CHECK_EQ_INT(n > 0 && n <= TEXPACK_FILE_MAX, 1);
-    CHECK_EQ_INT(png_decode(s_png, (size_t)n, s_pic, BLOCKTEX_SIZE, BLOCKTEX_SIZE, &w, &h),
+    CHECK_EQ_INT(png_decode(s_png, (size_t)n, s_pic, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT, &w, &h),
                  PNG_OK);
-    CHECK_EQ_INT(w == BLOCKTEX_SIZE && h == BLOCKTEX_SIZE, 1);
+    CHECK_EQ_INT(w == BLOCKTEX_SIZE && h == BLOCKTEX_HEIGHT, 1);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_ref), 0);
     /* Chosen as a pack, it gives the game's own picture. */
     memset(s_atlas, 0, sizeof s_atlas);

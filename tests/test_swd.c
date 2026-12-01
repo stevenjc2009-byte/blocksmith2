@@ -236,7 +236,7 @@ static void cobweb(void)
     CHECK_EQ_INT(dropped_one(&k_survival, BLOCK_SUGAR_CANE, ITEM_STONE_SWORD, &n), BLOCK_SUGAR_CANE);
 }
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 /* Tile t's pixels: *grey stone-grey ones, *wood a wood head's, and its mask's bits hashed. */
 static uint32_t tile_look(int t, int *grey, int *wood)

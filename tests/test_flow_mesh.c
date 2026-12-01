@@ -117,7 +117,7 @@ static void test_thin(void)
     blocktex_tile_uv(TILE_WATER_FLOW, side);
     blocktex_sub_uv(TILE_WATER_FLOW, 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
                     BLOCKTEX_TILE, low);
-    top_v = side[3] - (1.0f - 1.0f / 9.0f) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
+    top_v = side[3] - (1.0f - 1.0f / 9.0f) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_HEIGHT);
     for (i = 0; i < s_n; i++) {
         const MeshVertex *v = &s_v[i];
 

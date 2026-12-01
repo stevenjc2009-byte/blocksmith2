@@ -163,7 +163,7 @@ static void test_table(void)
  * see-through in the other two corners, lit on its upper side. */
 static void test_stick_icon(void)
 {
-    static uint32_t atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+    static uint32_t atlas[BLOCKTEX_TEXELS];
     int tx = (TILE_STICK % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
     int ty = (TILE_STICK / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
     uint32_t mid, lit, shade;

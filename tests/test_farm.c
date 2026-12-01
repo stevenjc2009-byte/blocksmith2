@@ -23,7 +23,7 @@
 
 static World s_w;
 static const GameRules k_survival = { GAMEMODE_SURVIVAL, DEATH_NORMAL };
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 /* Texel (x, y) of a tile, y from the top of the tile. */
 static uint32_t texel(int tile, int x, int y)

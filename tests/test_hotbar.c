@@ -16,7 +16,7 @@
 #define Y0 HOTBAR_Y0
 
 static unsigned char s_bottom[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static void test_layout(void)
 {

@@ -21,7 +21,7 @@
  * shades no corners, lets torch light through; sand cooks into it, it
  * breaks to nothing. */
 
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 static Chunk s_c;
 static World s_w;
 static const Chunk *const k_none[NB_COUNT] = { NULL, NULL, NULL, NULL };

@@ -26,7 +26,7 @@
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
-static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
 
 static int lx(int i) { return CRAFT_X0 + (i % CRAFT_LIST_COLS) * P + P / 2; }
 static int ly(int i) { return CRAFT_Y0 + (i / CRAFT_LIST_COLS) * P + P / 2; }

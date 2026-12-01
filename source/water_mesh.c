@@ -187,7 +187,7 @@ static void put_face(MeshVertex *out, float ox, float oz, int x, int y, int z, i
         else if (!low || hc == WATER_TOP)
             v->v = uv[3];
         else
-            v->v = full[3] - (1.0f - hc) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_SIZE);
+            v->v = full[3] - (1.0f - hc) * ((float)BLOCKTEX_TILE / (float)BLOCKTEX_HEIGHT);
         if (dir != WATER_DIR_NONE) {
             float tv[2];
 

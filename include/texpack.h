@@ -12,8 +12,10 @@
  *   <root>/packs/<name>/atlas.png
  *
  * one picture the same size and layout as the game's own block picture
- * (blocktex.h): 256 x 256, a 16 x 16 grid of 16 x 16 tiles, tile i in
- * column i % 16 and row i / 16. Each tile of the pack takes the place of
+ * (blocktex.h): 256 x 512, two pages of a 16 x 16 grid of 16 x 16 tiles
+ * (page 2 under page 1), tile i in column i % 16 and row i / 16. A 256 x
+ * 256 picture (a pack made before row 9-02) is also read: it is page 1,
+ * tiles 0 .. 255, in the same places. Each tile of the pack takes the place of
  * the game's, except a tile left wholly see-through (every texel's alpha
  * 0), which keeps the game's own. MAKE TEMPLATE writes the game's own
  * picture out as packs/template/atlas.png, to paint over
@@ -37,7 +39,7 @@ enum {
     TEXPACK_MISSING,    /* no atlas.png in the pack's folder */
     TEXPACK_TOO_BIG,    /* atlas.png is past TEXPACK_FILE_MAX bytes */
     TEXPACK_BAD,        /* not a PNG, damaged, or a kind not read (png.h) */
-    TEXPACK_WRONG_SIZE, /* not 256 x 256 */
+    TEXPACK_WRONG_SIZE, /* not 256 x 512 or 256 x 256 */
     TEXPACK_NO_MEMORY,
     TEXPACK_SAVED,      /* the template was written */
     TEXPACK_NOT_SAVED,  /* it could not be */
@@ -54,7 +56,7 @@ bool texpack_name_valid(const char *name);
  * says it is missing. */
 int texpack_list(const char *root, char names[][TEXPACK_NAME_SIZE], int cap);
 
-/* Lay a decoded pack picture (BLOCKTEX_SIZE square, 0xRRGGBBAA) over
+/* Lay a decoded pack picture (BLOCKTEX_TEXELS, 0xRRGGBBAA, 256 across) over
  * atlas, tile by tile: every tile not wholly see-through is copied.
  * Returns how many tiles were. */
 int texpack_overlay(uint32_t *atlas, const uint32_t *pack);
