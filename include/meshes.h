@@ -32,6 +32,12 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);
  * torch is told by w->torch_edits moving on since the last call. */
 bool meshes_rebuild_around(const World *w, int x, int y, int z);
 
+/* After farm_grow() changed (x, y, z): wheat as meshes_rebuild_around();
+ * a tree grown from a sapling (sapling.h) rebuilds every built mesh it can
+ * touch, and marks stale those within torch light's reach of it. False if
+ * out of memory. */
+bool meshes_rebuild_grown(const World *w, const int at[3]);
+
 /* Rebuild the built meshes the n changes the flowing water just made touch
  * (water_flow.h: f->changed after water_flow_update()), each once: only a
  * chunk's water mesh, as the blocks' mesh treats water as air, but both

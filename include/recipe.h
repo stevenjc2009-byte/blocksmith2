@@ -9,7 +9,8 @@
  * A recipe is a shape, w across and h down (1 to 3 each), of what each
  * cell must hold: a block or item id (block.h, item.h), BLOCK_AIR for a
  * cell that must stay empty, RECIPE_ANY_LOG for any of the six logs, or
- * RECIPE_ANY_FLOWER for any of the four flowers (row 5-10).
+ * RECIPE_ANY_FLOWER for any of the four flowers (row 5-10), or
+ * RECIPE_ANY_PLANKS for the planks of any wood (blk-, 11-30).
  * The grid matches when the cells that hold something fit inside a w by h
  * box anywhere in it, every cell of the box holds what the shape says,
  * and nothing lies outside the box; a shape turned left to right matches
@@ -20,6 +21,7 @@
 #define CRAFT_CELLS (CRAFT_SIDE * CRAFT_SIDE)
 #define RECIPE_ANY_LOG (-2) /* a shape cell any log fills (block_is_log()) */
 #define RECIPE_ANY_FLOWER (-3) /* one a dandelion, poppy, oxeye daisy or blue orchid fills */
+#define RECIPE_ANY_PLANKS (-4) /* one any planks fill (blk_is_planks()) */
 
 typedef struct {
     int w, h;
@@ -32,11 +34,16 @@ typedef struct {
 int recipe_count(void);
 const Recipe *recipe_at(int i);
 
-/* shp-: the shaped blocks' recipes (recipe_shape.c), the last
- * recipe_shape_count() of the list: recipe_shape_at(i) is recipe_at(i +
- * recipe_count() - recipe_shape_count()). */
+/* shp-: the shaped blocks' recipes (recipe_shape.c), after the plain
+ * ones and before the blk- group's: recipe_shape_at(i) is recipe_at(i +
+ * recipe_count() - recipe_blk_count() - recipe_shape_count()). */
 int recipe_shape_count(void);
 const Recipe *recipe_shape_at(int i);
+/* The blk- group's recipes (recipe_blk.c): the last recipe_blk_count()
+ * of recipe_at(), after the upgrades; recipe_blk_at(i) is recipe_at(i +
+ * recipe_count() - recipe_blk_count()). */
+int recipe_blk_count(void);
+const Recipe *recipe_blk_at(int i);
 
 /* The recipe grid (CRAFT_CELLS ids, row by row, BLOCK_AIR empty) makes,
  * or 0 (NULL) for none. */

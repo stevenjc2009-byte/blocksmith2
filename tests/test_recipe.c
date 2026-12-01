@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "blk.h"
 #include "blocktex.h"
 #include "item.h"
 #include "recipe.h"
@@ -42,12 +43,12 @@ static void test_planks(void)
 {
     int g[CRAFT_CELLS], i, l;
 
-    /* Any of the six logs in any one slot: four planks. */
+    /* Any of the six logs in any one slot: four of its own planks (blk-). */
     for (l = 0; l < 6; l++)
         for (i = 0; i < CRAFT_CELLS; i++) {
             grid_clear(g);
             g[i] = k_logs[l];
-            check_made(g, BLOCK_PLANKS, 4);
+            check_made(g, blk_planks_of(k_logs[l]), 4);
         }
     /* Not planks, stone or a leaf block; not two logs. */
     grid_clear(g);
@@ -133,7 +134,7 @@ static void test_table(void)
 {
     int i, j, k, g[CRAFT_CELLS];
 
-    CHECK_EQ_INT(recipe_count() - recipe_shape_count(), 45); /* shp-: the shaped blocks' after; cav- group: coal's torches and the iron pickaxe */ /* sto-: string, the rod, the barrel and the enchanting table; row 7-10: the sign; row 6-07: 16 upgrades; row 6-06: the rail, the minecart and the boat; row 6-03: 2 hoes and bread; 3, 6 tools from row 5-08, the crafting table, the chest, the furnace and charcoal's torches (5-09), the ladder, the door and the bed (5-10) */
+    CHECK_EQ_INT(recipe_count() - recipe_blk_count() - recipe_shape_count(), 45); /* blk-: its own last; shp-: the shaped blocks' after; cav- group: coal's torches and the iron pickaxe */ /* sto-: string, the rod, the barrel and the enchanting table; row 7-10: the sign; row 6-07: 16 upgrades; row 6-06: the rail, the minecart and the boat; row 6-03: 2 hoes and bread; 3, 6 tools from row 5-08, the crafting table, the chest, the furnace and charcoal's torches (5-09), the ladder, the door and the bed (5-10) */
     CHECK_EQ_INT(recipe_at(-1) == 0, 1);
     CHECK_EQ_INT(recipe_at(recipe_count()) == 0, 1);
     grid_clear(g);
@@ -149,6 +150,7 @@ static void test_table(void)
         for (k = 0; k < r->w * r->h; k++)
             g[(k / r->w) * CRAFT_SIDE + k % r->w] = r->cell[k] == RECIPE_ANY_LOG      ? BLOCK_LOG
                                                     : r->cell[k] == RECIPE_ANY_FLOWER ? BLOCK_POPPY
+                                                    : r->cell[k] == RECIPE_ANY_PLANKS ? BLOCK_PLANKS /* blk- */
                                                                                       : r->cell[k];
         CHECK_EQ_INT(recipe_match(g) == r, 1);
         for (j = 0; j < i; j++) /* row 5-09: the whole shape (the chest and the pickaxe share a corner) */

@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "blk.h"
 #include "block.h"
 #include "chunk_state.h"
 #include "terrain.h"
@@ -147,7 +148,7 @@ void world_set(World *w, int x, int y, int z, int block)
         slot_of(w, cx, cz)->changed = true;
         if (w->map) /* row 7-04: the one place every block change goes through */
             mapstore_set_column(w->map, c, cx, cz, lx, y, lz);
-        if (block_emits_light(before) || block_emits_light(block)) /* cav- group: lava too */
+        if (block_emits_light(before) || block_emits_light(block)) /* cav- group: lava; blk-: lanterns */
             w->torch_edits++;
         if (w->watch && w->watch->set)
             w->watch->set(w->watch->ctx, w, x, y, z);
@@ -191,7 +192,7 @@ bool world_break(World *w, int x, int y, int z)
             world_set(w, ox, y, oz, BLOCK_AIR);
     }
     b = world_get(w, x, y + 1, z);
-    if (b == BLOCK_TORCH || block_is_plant(b) || block_is_rail(b)) /* what stood on it (plants: row 4-03, rails: 6-06) */
+    if (b == BLOCK_TORCH || b == BLOCK_LANTERN || block_is_plant(b) || block_is_rail(b)) /* what stood on it (plants: row 4-03, rails: 6-06) */
         world_set(w, x, y + 1, z, BLOCK_AIR);
     else if (block_is_door(b) && !block_door_upper(b)) /* a door stood on it: both halves */
         world_break(w, x, y + 1, z);

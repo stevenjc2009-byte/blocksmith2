@@ -147,6 +147,15 @@ int mesh_bed(MeshVertex out[MESH_BED_VERTS], float x, float y, float z, int bloc
 #define MESH_RAIL_VERTS (MESH_RAIL_FACES * MESH_FACE_VERTS)
 int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int block, float t);
 
+/* blk- group: a lantern (mesh_blk.c) stands in its cell as a box, x and z
+ * 4/16 to 12/16, 10/16 high, under a cap 4/16 wide and 2/16 high: five
+ * faces of each (no bottoms), in mesh_torch()'s order, the body first,
+ * each showing its part of TILE_LANTERN; every corner glows (t = 1), as a
+ * torch's does. Returns MESH_LANTERN_VERTS. */
+#define MESH_LANTERN_FACES 10
+#define MESH_LANTERN_VERTS (MESH_LANTERN_FACES * MESH_FACE_VERTS)
+int mesh_lantern(MeshVertex out[MESH_LANTERN_VERTS], float x, float y, float z);
+
 /* Write all six faces of a block (MESH_BLOCK_VERTS vertices), or a torch's
  * shape (mesh_torch()) for a torch, the crossed quads (mesh_plant()) for a
  * plant, the panel through the middle (mesh_ladder()) for a ladder and the

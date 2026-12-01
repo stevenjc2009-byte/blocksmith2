@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "blk.h"
 #include "block.h"
 #include "shape.h"
 
@@ -41,6 +42,8 @@ static const SfxShape k_shapes[SFX_COUNT] = {
 int sfx_material(int block)
 {
     block = shape_base(block); /* shp-: a shaped block sounds as what it is cut from */
+    if (blk_is(block)) /* the blk- group: its table (blk.c) */
+        return blk_sfx(block);
     if (block == BLOCK_PLANKS || block == BLOCK_LOG || block == BLOCK_BIRCH_LOG ||
         block == BLOCK_SPRUCE_LOG || block == BLOCK_JUNGLE_LOG || block == BLOCK_ACACIA_LOG ||
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||

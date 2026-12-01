@@ -63,7 +63,7 @@ static void test_pop(void)
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_AIR, 1);
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_WATER, 1);
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_FLOW_3, 1);
-    dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_COUNT, 1);
+    dropped_pop(&d, 0.5f, 11.0f, 0.5f, TEST_NO_BLOCK, 1); /* blk-: none, whatever BLOCK_COUNT */
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, ITEM_END, 1);
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_DIRT, 0);
     dropped_pop(&d, 0.5f, 11.0f, 0.5f, BLOCK_DIRT, -3);
@@ -342,6 +342,10 @@ static void test_build(void)
     /* A torch: its own shape, and many at once all fit. */
     still(&d, 0.5f, 11.0f, 0.5f, BLOCK_TORCH, 1);
     CHECK_EQ_INT(dropped_build(&d, &cam, v), 30);
+    /* blk-: a lantern, its own shape, glowing by itself as a torch does. */
+    still(&d, 0.5f, 11.0f, 0.5f, BLOCK_LANTERN, 1);
+    n = dropped_build(&d, &cam, v);
+    CHECK_EQ_INT(n == MESH_LANTERN_VERTS && v[0].t == 1.0f && v[n - 1].t == 1.0f, 1);
     dropped_init(&d);
     for (k = 0; k < DROPPED_MAX; k++)
         dropped_pop(&d, (float)k * 2.0f - 30.0f, 11.0f, 0.5f, BLOCK_LOG, 1);

@@ -347,7 +347,7 @@ int main(void)
         survive_step(&sp, dt); /* falls, food (settings open too) */
         if (farm_grow(&s_farm, &s_world, block_to_chunk((int)floorf(player.x)),
                       block_to_chunk((int)floorf(player.z)), dt, grown) &&
-            !meshes_rebuild_around(&s_world, grown[0], grown[1], grown[2]))
+            !meshes_rebuild_grown(&s_world, grown)) /* blk-: or a tree (sapling.h) */
             break; /* out of memory for a mesh */
         water_flow_update(&s_flow, &s_world, dt); /* settings open too, like the sky */
         if (!meshes_water_changed(&s_world, s_flow.changed, s_flow.changed_n))

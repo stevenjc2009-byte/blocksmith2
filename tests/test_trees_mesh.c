@@ -4,6 +4,7 @@
 
 #include "alpha_test.h"
 #include "biome.h"
+#include "blk.h"
 #include "block.h"
 #include "blocktex.h"
 #include "chunk.h"
@@ -31,7 +32,7 @@ static void test_solidity(void)
         int is_new_solid = b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_SHORT_GRASS);
         int is_plant = b >= BLOCK_SHORT_GRASS && b <= BLOCK_DEAD_BUSH; /* not row 5-09's */
 
-        bad += block_is_plant(b) != (is_plant || block_is_crop(b)); /* row 6-03: wheat too */
+        bad += block_is_plant(b) != (is_plant || block_is_crop(b) || block_is_sapling(b)); /* row 6-03: wheat too; blk-: saplings */
         if (is_new_solid) {
             bad += !block_solid(b);
             solid_new++;
@@ -96,7 +97,8 @@ static void test_alpha(void)
             t == TILE_COOKED_CHICKEN || (t >= TILE_WHEAT_0 && t <= TILE_MINECART) ||
             (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END) ||
             (t >= TILE_FISHING_ROD && t <= TILE_BOBBER) ||
-            (t >= TILE_COAL && t <= TILE_IRON_PICKAXE)) { /* row 6-03; row 7-10 the letters; sto-'s and cav- group's items */
+            (t >= TILE_COAL && t <= TILE_IRON_PICKAXE) ||
+            (t >= TILE_OAK_SAPLING && t <= TILE_ACACIA_SAPLING) || t == TILE_LANTERN) { /* row 6-03; row 7-10 the letters; sto-'s and cav- group's items; blk- */
             /* a plant, an item, glass or a ladder (5-10), the bed's side and icon: some picture, mostly see-through */
             bad += solid < 8 || clear < 100;
         } else if (t != TILE_WATER && t != TILE_WATER_FLOW) { /* the leaves and logs among them, row 5-09's blocks: every texel drawn */

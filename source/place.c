@@ -3,7 +3,9 @@
 
 #include "place.h"
 
+#include "blk.h"
 #include "block.h"
+#include "sapling.h"
 
 /* The same touching-is-not-overlapping margin as player.c. */
 #define EPS 1e-4f
@@ -45,7 +47,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
 {
     int here;
     bool ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
-    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b); /* rails: row 6-06 */
+    bool stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b) || /* rails: row 6-06 */
+                  b == BLOCK_LANTERN; /* blk- */
 
     place_spot(hit, x, y, z);
     /* Row 4-03: aimed at a plant, the block takes the plant's place (as in
@@ -98,6 +101,8 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
             place_hits_player(p, hx, *y, hz))
             return false;
         world_set(w, hx, *y, hz, block_bed_other(b));
+    } else if (block_is_sapling(b) && !sapling_ground_ok(world_get(w, *x, *y - 1, *z))) {
+        return false; /* blk-: on grass, snowy grass, dirt or farmland only */
     } else if (stands ? !block_solid(world_get(w, *x, *y - 1, *z)) : place_hits_player(p, *x, *y, *z)) {
         return false;
     }

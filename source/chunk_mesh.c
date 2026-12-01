@@ -265,8 +265,8 @@ int chunk_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
 
                 if (b == BLOCK_AIR || block_is_water(b)) /* water: water_mesh.h */
                     continue;
-                if (b == BLOCK_TORCH) {
-                    n += MESH_TORCH_FACES;
+                if (b == BLOCK_TORCH || b == BLOCK_LANTERN) { /* blk-: the lantern */
+                    n += b == BLOCK_TORCH ? MESH_TORCH_FACES : MESH_LANTERN_FACES;
                     continue;
                 }
                 if (block_is_plant(b)) {
@@ -321,10 +321,10 @@ int chunk_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, 
 
                 if (b == BLOCK_AIR || block_is_water(b)) /* water: water_mesh.h */
                     continue;
-                if (b == BLOCK_TORCH) {
-                    if (n + MESH_TORCH_VERTS > max_verts)
+                if (b == BLOCK_TORCH || b == BLOCK_LANTERN) { /* blk-: the lantern */
+                    if (n + (b == BLOCK_TORCH ? MESH_TORCH_VERTS : MESH_LANTERN_VERTS) > max_verts)
                         return -1;
-                    n += mesh_torch(out + n, ox + (float)x, (float)y, oz + (float)z);
+                    n += (b == BLOCK_TORCH ? mesh_torch : mesh_lantern)(out + n, ox + (float)x, (float)y, oz + (float)z);
                     continue;
                 }
                 if (block_is_plant(b)) { /* crossed quads (row 4-03) */

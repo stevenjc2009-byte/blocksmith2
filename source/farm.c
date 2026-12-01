@@ -3,6 +3,7 @@
 #include "block.h"
 #include "chunk.h"
 #include "item.h"
+#include "sapling.h"
 #include "tool.h"
 
 /* A hash of the world's seed and a place, its bits well mixed. */
@@ -98,6 +99,16 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
         b = &ch->blocks[0][0][0]; /* [y][z][x] */
         for (s = 0; s < n; s++) {
             int i = (int)(next(&f->rng) & (FARM_CELLS - 1));
+
+            if (b[i] >= BLOCK_OAK_SAPLING && b[i] <= BLOCK_ACACIA_SAPLING && /* blk-: a tree, at times */
+                next(&f->rng) % SAPLING_ODDS == 0 && i >= FARM_LAYER) {
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (sapling_grow(w, at[0], at[1], at[2], next(&f->rng)))
+                    return true;
+                continue;
+            }
 
             if (b[i] >= BLOCK_WHEAT && b[i] < BLOCK_WHEAT_RIPE && i >= FARM_LAYER &&
                 b[i - FARM_LAYER] == BLOCK_FARMLAND) {

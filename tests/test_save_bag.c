@@ -56,8 +56,9 @@ static void test_bag_kept(void)
 {
     SaveInfo in, out;
     uint8_t buf[SAVE_INFO_SIZE], bad[SAVE_INFO_SIZE];
-    static const uint8_t wrong[3] = { BLOCK_COUNT, (BLOCK_COUNT + 255) / 2, 255 }; /* shp-: past every id, however many */
-    int k, n, refused = 0;
+    /* blk-: past the last block, whatever BLOCK_COUNT is (none past it at 256) */
+    static const uint8_t wrong[3] = { (uint8_t)BLOCK_COUNT, (uint8_t)((BLOCK_COUNT + 255) / 2), 255 };
+    int k, n, refused = 0, expect = 0;
 
     CHECK_EQ_INT(SAVE_INFO_SIZE_V5, 88);
     CHECK_EQ_INT(BAG_AT + BAG_SLOTS + 4, SAVE_INFO_SIZE_V5);
@@ -88,8 +89,10 @@ static void test_bag_kept(void)
             bad[BAG_AT + k] = wrong[n];
             reseal(bad, sizeof bad);
             refused += !save_info_unpack(bad, sizeof bad, &out);
+            expect += !block_id_ok(wrong[n]);
         }
-    CHECK_EQ_INT(refused, 9);
+    CHECK_EQ_INT(refused, expect);
+    CHECK_EQ_INT(expect == 9 || BLOCK_COUNT == 256, 1);
     /* The highest block there is still reads. */
     memcpy(bad, buf, sizeof bad);
     bad[BAG_AT + 26] = BLOCK_COUNT - 1;

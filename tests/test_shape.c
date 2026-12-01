@@ -324,7 +324,7 @@ static void shape_recipes(void)
     CHECK_EQ_INT(recipe_shape_count(), 2 * shape_materials() + 4);
     CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_ALL, 1);
     for (i = 0; i < recipe_shape_count(); i++)
-        CHECK_EQ_INT(recipe_shape_at(i) == recipe_at(recipe_count() - recipe_shape_count() + i), 1);
+        CHECK_EQ_INT(recipe_shape_at(i) == recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() + i), 1);
     for (i = 0; i < shape_materials(); i++) {
         shape_material(i, &base, &stairs, &slab);
         memset(g, 0, sizeof g);

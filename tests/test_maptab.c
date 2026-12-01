@@ -93,20 +93,16 @@ static void test_layout(void)
     /* Survival: FPS, MAP, CRAFT, BAG, SAVE. */
     row[0] = fps; row[1] = map; row[2] = craft; row[3] = bag; row[4] = save;
     check_row(row, 5);
-    /* Creative: FPS, MAP, the picker's page buttons, BLOCKS, SAVE. */
+    /* Creative: FPS, MAP, the picker's two arrow buttons, BLOCKS, SAVE. */
     n = 0;
     row[n++] = fps; row[n++] = map; row[n++] = bag; row[n++] = save;
-    for (k = 0; k < picker_pages() && n < (int)(sizeof row / sizeof row[0]); k++) { /* overnight 11-30: ids, no overrun */
+    for (k = 0; k < PICKER_PAGE_BUTTONS; k++) { /* blk-: two, however many pages */
         Rect pg = { PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP), PICKER_PAGE_Y,
                     PICKER_PAGE_W, BAG_TAB_H };
         row[n++] = pg;
     }
-    CHECK_EQ_INT(picker_pages() <= 4, 1);
-    /* shp-: the shaped blocks' ids made one page button more than fits
-     * before BLOCKS (the paging agent's change fixes the picker); the row
-     * is checked again once it fits. */
-    if (PICKER_PAGE_X0 + (picker_pages() - 1) * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W < BAG_TAB_X)
-        check_row(row, n);
+    CHECK_EQ_INT(PICKER_PAGE_BUTTONS, 2);
+    check_row(row, n);
     /* The pieces that make the row. */
     CHECK_EQ_INT(MAP_TAB_X, 52);
     CHECK_EQ_INT(MAP_TAB_W, 44);

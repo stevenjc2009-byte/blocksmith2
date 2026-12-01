@@ -244,7 +244,7 @@ static void test_make(void)
     craft_init(&c);
     craft_press(&c, &hb, &bag, TAB_X, TAB_Y);
     CHECK_EQ_INT(craft_recipe(&c) == 0, 1);
-    c.cell[4] = BLOCK_SPRUCE_LOG;
+    c.cell[4] = BLOCK_LOG; /* blk-: the other woods' logs make their own planks (test_blk.c) */
     c.count[4] = 2;
     CHECK_EQ_INT(craft_recipe(&c) != 0 && craft_recipe(&c)->out == BLOCK_PLANKS, 1);
     /* A tap on the made slot: four planks, one log used. */

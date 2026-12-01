@@ -83,7 +83,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/save_shape.c source/blocktex_shape.c source/recipe_shape.c \
 			source/enchant.c source/blocktex_sto.c source/xp.c source/fish.c \
 			source/chest_pair.c source/enchant_ui.c \
-			source/caves.c source/ores.c source/lava.c source/blocktex_ores.c
+			source/caves.c source/ores.c source/lava.c source/blocktex_ores.c \
+			source/blk.c source/blocktex_blk.c source/recipe_blk.c source/sapling.c source/mesh_blk.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 #---------------------------------------------------------------------------------

@@ -42,8 +42,9 @@ static void test_times(void)
     for (b = BLOCK_AIR + 1; b < BLOCK_COUNT; b++) {
         float t = mine_time(b);
 
-        if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b) || b == BLOCK_LAVA) /* cav- group: lava never breaks */
-            continue;
+        if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b) || b == BLOCK_LAVA || /* cav- group: lava never breaks */
+            b == BLOCK_OBSIDIAN)
+            continue; /* blk- group: obsidian, Minecraft's hardest at 50, takes 75 s */
         bad += !(t > 0.0f && t <= 5.25f);
     }
     CHECK_EQ_INT(bad, 0);

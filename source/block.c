@@ -1,4 +1,5 @@
 #include "block.h"
+#include "blk.h"
 #include "blocktex.h"
 #include "rail.h"
 #include "shape.h"
@@ -172,6 +173,8 @@ int block_face_tile(int block, int face)
     case BLOCK_LAVA:
         return TILE_LAVA;
     default:
+        if (blk_is(block)) /* the blk- group: its table (blk.c) */
+            return blk_face_tile(block, face);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
         if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
@@ -205,7 +208,8 @@ bool block_solid(int block)
            block_is_sign(block) || /* row 7-10 */
            shape_kind(block) != SHAPE_NONE || /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
            block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE || /* sto- */
-           block_is_ore(block) || block == BLOCK_LAVA; /* cav- group: lava stops the player too */
+           block_is_ore(block) || block == BLOCK_LAVA || /* cav- group: lava stops the player too */
+           blk_solid(block); /* blk- group: all but the saplings and the lantern */
 }
 
 bool block_opaque(int block)

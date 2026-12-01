@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "blk.h"
 #include "block.h"
 #include "light.h"
 #include "light_sky.h"
@@ -48,7 +49,7 @@ bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, i
             int rx = ry - (dz < 0 ? -dz : dz);
 
             for (dx = -rx; dx <= rx; dx++)
-                if (block_emits_light(world_get(w, x + dx, y + dy, z + dz))) /* cav- group: lava too */
+                if (block_emits_light(world_get(w, x + dx, y + dy, z + dz))) /* cav- group: lava; blk-: lanterns */
                     grow(b, x + dx, z + dz);
         }
     }
@@ -93,16 +94,13 @@ static bool torch_near(const Chunk *at[3][3], int lx, int y, int lz)
 
     for (j = 0; j < 3; j++)
         for (i = 0; i < 3; i++) {
-            static const uint8_t k_emit[2] = { BLOCK_TORCH, BLOCK_LAVA }; /* cav- group */
             const uint8_t *base, *p, *end;
-            int e;
 
             if (at[j][i] == NULL)
                 continue;
-            base = &at[j][i]->blocks[y0][0][0];
+            base = p = &at[j][i]->blocks[y0][0][0];
             end = base + (size_t)(y1 - y0 + 1) * CHUNK_SIZE * CHUNK_SIZE;
-            for (e = 0, p = base; e < 2; e++, p = base)
-            while ((p = memchr(p, k_emit[e], (size_t)(end - p))) != NULL) {
+            while ((p = blk_find_light(p, end)) != NULL) { /* blk-: lanterns; cav- group: lava */
                 size_t off = (size_t)(p - base);
                 int ty = y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
                 int tz = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + (j - 1) * CHUNK_SIZE;
@@ -127,7 +125,7 @@ int light_world_level(const World *w, int x, int y, int z)
     if (c == NULL || y < 0 || y >= WORLD_HEIGHT)
         return 0;
     b = c->blocks[y][lz][lx];
-    if (block_emits_light(b)) /* cav- group: lava too */
+    if (block_emits_light(b)) /* cav- group: lava; blk-: lanterns */
         return LIGHT_TORCH;
     if (block_opaque(b)) /* row 5-10: not glass, which light goes through */
         return 0;

@@ -340,6 +340,8 @@ static uint32_t tile_texel(int tile, int x, int y)
             return skin_texel(&skin_default, tile, x, y);
         if (tile == TILE_TRAPDOOR) /* shp- */
             return blocktex_shape_texel(tile, x, y);
+        if (tile >= TILE_BIRCH_PLANKS && tile <= TILE_LANTERN) /* the blk- group */
+            return blocktex_blk_texel(tile, x, y);
         return missing_texel(x, y);
     }
 }

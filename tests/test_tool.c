@@ -58,7 +58,7 @@ static void test_table(void)
         CHECK_EQ_INT(w >= TOOL_NONE && w <= TOOL_SHOVEL, 1);
         wants[w]++;
         needed += tool_needed(b);
-        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && b != BLOCK_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too */
+        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && b != BLOCK_ICE && b != BLOCK_PACKED_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too; blk-: packed ice as ice */
         /* Only a pickaxe, of either kind, gets what needs one. */
         CHECK_EQ_INT(tool_harvests(b, HAND), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_STICK), !tool_needed(b));
@@ -70,10 +70,10 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), b != BLOCK_GOLD_ORE && b != BLOCK_DIAMOND_ORE);
         CHECK_EQ_INT(tool_harvests(b, ITEM_IRON_PICKAXE), 1);
     }
-    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24 + 6 + 1 + 4); /* sto-: the enchanting table; cav- the 4 ores */ /* shp-: the cobblestone, stone and sandstone stairs and slabs;  row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
-    CHECK_EQ_INT(wants[TOOL_AXE], 36 + 5 + 1); /* sto-: the barrel */ /* shp-: the oak stairs, slab, trapdoor, fence and gate;  row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16; row 7-10 the sign's 4 */
-    CHECK_EQ_INT(wants[TOOL_SHOVEL], 7);
-    CHECK_EQ_INT(needed, 13 + 6 + 1 + 4); /* sto-: the enchanting table; cav- the 4 ores */ /* shp-: the stone kinds' stairs and slabs */
+    CHECK_EQ_INT(wants[TOOL_PICKAXE], 24 + 6 + 1 + 4 + 10); /* blk-: bricks, 3 stone bricks, smooth stone, 2 sandstones, packed ice, obsidian, the lantern; sto-: the enchanting table; cav- the 4 ores */ /* shp-: the cobblestone, stone and sandstone stairs and slabs;  row 5-09: and the furnace's 4 ids; row 6-06 the rail's 10 */
+    CHECK_EQ_INT(wants[TOOL_AXE], 36 + 5 + 1 + 10); /* blk-: 5 planks, the bookshelf, 3 pumpkins, the melon; sto-: the barrel */ /* shp-: the oak stairs, slab, trapdoor, fence and gate;  row 5-09: and the crafting table, and the chest's 4 ids; row 5-10 the ladder's 4, the door's 16; row 7-10 the sign's 4 */
+    CHECK_EQ_INT(wants[TOOL_SHOVEL], 7 + 1); /* blk-: clay */
+    CHECK_EQ_INT(needed, 13 + 6 + 1 + 4 + 9); /* blk-: all its pickaxe's but packed ice; sto-: the enchanting table; cav- the 4 ores */ /* shp-: the stone kinds' stairs and slabs */
     CHECK_EQ_INT(tool_wants(BLOCK_STONE), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_TERRACOTTA_RED), TOOL_PICKAXE);
     CHECK_EQ_INT(tool_wants(BLOCK_JUNGLE_LOG), TOOL_AXE);

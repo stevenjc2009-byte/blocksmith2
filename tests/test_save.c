@@ -89,10 +89,11 @@ static void test_rle(void)
     s_buf[0] = 0;
     CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), 0);       /* an empty run */
     s_buf[0] = 255;
-    s_buf[1] = BLOCK_COUNT;
-    CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), 0);       /* no such block */
+    s_buf[1] = (uint8_t)BLOCK_COUNT; /* blk-: no such block while BLOCK_COUNT < 256 */
+    CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), block_id_ok((uint8_t)BLOCK_COUNT));
+    CHECK_EQ_INT(block_id_ok((uint8_t)BLOCK_COUNT), BLOCK_COUNT == 256);
     s_buf[1] = 255;
-    CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), 0);
+    CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), block_id_ok(255));
     s_buf[1] = BLOCK_AIR;
     CHECK_EQ_INT(save_rle_unpack(s_buf, n, &s_b), 1);       /* (put back) */
     /* The last run reaching past the end. */

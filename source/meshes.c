@@ -7,6 +7,7 @@
 #include "light_sky.h"
 #include "mesh.h"
 #include "meshes.h"
+#include "sapling.h"
 #include "stream.h"
 #include "water_look.h"
 #include "water_mesh.h"
@@ -170,6 +171,29 @@ bool meshes_rebuild_around(const World *w, int x, int y, int z)
         stale_box(w, box, touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */
         stale_box(w, box, touched, n);
+    return true;
+}
+
+bool meshes_rebuild_grown(const World *w, const int at[3])
+{
+    int near[4], far[4], cx, cz;
+
+    if (!sapling_tree_box(w, at[0], at[1], at[2], 0, near))
+        return meshes_rebuild_around(w, at[0], at[1], at[2]);
+    sapling_tree_box(w, at[0], at[1], at[2], LIGHT_REACH, far);
+    for (cz = far[1]; cz <= far[3]; cz++)
+        for (cx = far[0]; cx <= far[2]; cx++) {
+            int i = world_slot(cx), j = world_slot(cz);
+
+            if (!world_chunk(w, cx, cz) || !s_meshed[j][i])
+                continue;
+            if (cx >= near[0] && cx <= near[2] && cz >= near[1] && cz <= near[3]) {
+                if (!build_mesh(w, cx, cz))
+                    return false;
+            } else {
+                s_meshed[j][i] = false; /* stale for torch light: kept, drawn */
+            }
+        }
     return true;
 }
 

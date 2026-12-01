@@ -1,6 +1,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "blk.h"
 #include "block.h"
 #include "blocktex.h"
 #include "dropped.h"
@@ -291,7 +292,7 @@ static int copy(MeshVertex *out, float x, float y, float z, int id, float a, flo
         o->x = x + lx * c - lz * s;
         o->y = y + o->y * DROPPED_SIZE;
         o->z = z + lx * s + lz * c;
-        if (id != BLOCK_TORCH) /* a torch glows by itself */
+        if (!block_emits_light(id)) /* a torch glows by itself (blk-: lanterns too) */
             o->t = t;
     }
     return n;

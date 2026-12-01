@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 #include "chunk_mesh.h"
+#include "item.h"
 #include "village.h"
 #include "world.h"
 
@@ -49,6 +50,11 @@ void test_world_small(World *w, uint32_t seed);
  * and lighting real ground, which a sea or a river would get in the way of.
  * Found once, then kept (test_world_small.c). */
 uint32_t test_land_seed(void);
+
+/* An id no block or item has, for a 16-bit slot's "no such block" check
+ * that stays true however many blocks are added (blk-, 11-30): past the
+ * blocks, or past the items once the blocks fill all 256 ids. */
+#define TEST_NO_BLOCK (BLOCK_COUNT < ITEM_FIRST ? BLOCK_COUNT : ITEM_END)
 
 /* The small test world with every block air (test_world_small.c). */
 void test_world_cleared(World *w);
@@ -239,6 +245,9 @@ void test_enchant_ui(void);    /* sto-: the enchanting table's screen */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
 void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */
 void test_lava(void);          /* cav- group: lava's touch, burn and light */
+void test_blk(void);           /* blk- group: wood, saplings and decor blocks */
+void test_sapling(void);       /* blk- group: saplings drop, go down and grow */
+void test_blk_light(void);     /* blk- group: lanterns light and their shape */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

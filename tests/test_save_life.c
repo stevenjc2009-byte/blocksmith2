@@ -148,10 +148,10 @@ static void test_life_kept(void)
     CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_END - 1), 1);
     CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_END), 0);
     CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, ITEM_FIRST - 1), ITEM_FIRST - 1 < BLOCK_COUNT);
-    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, BLOCK_COUNT), 0);
+    CHECK_EQ_INT(reads_with_id(buf, 32 + 2, 2, TEST_NO_BLOCK), 0); /* blk- */
     CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, ITEM_APPLE), 1);
     CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, ITEM_END), 0);
-    CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, BLOCK_COUNT), 0);
+    CHECK_EQ_INT(reads_with_id(buf, BAG_AT + 20, HOTBAR_SLOTS + 20, TEST_NO_BLOCK), 0);
 }
 
 /* A world.dat saved before row 5-04: version 5, no health or food. */

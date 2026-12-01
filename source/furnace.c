@@ -1,6 +1,7 @@
 #include "furnace.h"
 
 #include "achieve.h"
+#include "blk.h"
 #include "block.h"
 #include "item.h"
 #include "recipe.h"
@@ -19,8 +20,12 @@ int furnace_fuel_ms(int id)
         return 10000;
     if (shape_kind(id) != SHAPE_NONE && shape_base(id) == BLOCK_PLANKS) /* shp-: wooden, a slab half */
         return shape_kind(id) == SHAPE_SLAB ? 7500 : 15000;
+    if (blk_is_planks(id)) /* blk-: any wood's */
+        return 15000;
+    if (block_is_sapling(id)) /* blk- */
+        return 5000;
     switch (id) {
-    case BLOCK_PLANKS:
+    case BLOCK_BOOKSHELF: /* blk- */
     case BLOCK_CRAFTING_TABLE:
     case BLOCK_CHEST:
     case BLOCK_LADDER: /* row 5-10 */
@@ -44,6 +49,12 @@ int furnace_result(int id)
         return BLOCK_STONE;
     if (id == BLOCK_SAND || id == BLOCK_RED_SAND)
         return BLOCK_GLASS; /* row 5-10 */
+    if (id == BLOCK_STONE) /* blk- */
+        return BLOCK_SMOOTH_STONE;
+    if (id == BLOCK_STONE_BRICKS) /* blk- */
+        return BLOCK_CRACKED_STONE_BRICKS;
+    if (id == BLOCK_CLAY) /* blk- */
+        return BLOCK_TERRACOTTA;
     if (id == ITEM_RAW_PORK)
         return ITEM_COOKED_PORK; /* row 6-01e */
     if (id == ITEM_RAW_BEEF)

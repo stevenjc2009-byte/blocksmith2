@@ -171,6 +171,9 @@ int main(void)
     test_trees_mesh();
     test_shaped();
     test_shape_world();
+    test_blk();
+    test_sapling();
+    test_blk_light();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

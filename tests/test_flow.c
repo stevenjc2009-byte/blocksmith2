@@ -311,19 +311,20 @@ static void test_decay(void)
     CHECK_EQ_INT(wet, 0);
 }
 
-/* Water washes a torch away, along the floor or falling on it. */
-static void test_torch(void)
+/* Water washes a torch (blk-: or a lantern) away, along the floor or
+ * falling on it. */
+static void wash(int lit)
 {
     unsigned edits;
 
     scene();
     channel();
-    put(3, AT, 0, BLOCK_TORCH);
+    put(3, AT, 0, lit);
     put(0, AT, 0, BLOCK_WATER);
     edits = s_w.torch_edits;
     start(0, AT, 0);
     steps(2);
-    CHECK_EQ_INT(at(3, AT, 0), BLOCK_TORCH);
+    CHECK_EQ_INT(at(3, AT, 0), lit);
     CHECK_EQ_INT(s_washed, 0);
     step();
     CHECK_EQ_INT(at(3, AT, 0), BLOCK_FLOW_3);
@@ -332,15 +333,21 @@ static void test_torch(void)
     CHECK_EQ_INT((int)(s_w.torch_edits - edits), 1); /* relit as when broken */
 
     scene();
-    put(0, AT, 0, BLOCK_TORCH);
+    put(0, AT, 0, lit);
     put(0, AT + 2, 0, BLOCK_WATER);
     start(0, AT + 2, 0);
     step();
     CHECK_EQ_INT(at(0, AT + 1, 0), BLOCK_FALL);
-    CHECK_EQ_INT(at(0, AT, 0), BLOCK_TORCH);
+    CHECK_EQ_INT(at(0, AT, 0), lit);
     step();
     CHECK_EQ_INT(at(0, AT, 0), BLOCK_FALL);
     CHECK_EQ_INT(s_washed, 1);
+}
+
+static void test_torch(void)
+{
+    wash(BLOCK_TORCH);
+    wash(BLOCK_LANTERN);
 }
 
 /* Row 4-03: water washes a plant away like a torch, but no light changes;

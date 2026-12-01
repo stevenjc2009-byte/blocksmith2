@@ -1,12 +1,14 @@
 #include "use.h"
 
 #include "achieve.h"
+#include "blk.h"
 #include "block.h"
 #include "enchant.h"
 #include "farm.h"
 #include "item.h"
 #include "mine.h"
 #include "monster.h"
+#include "sapling.h"
 #include "stats.h"
 #include "tool.h"
 
@@ -43,6 +45,8 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
         made += pop(d, x, y, z, item_drop_of(block), 1);
     if (item_apple_drops(seed, x, y, z, block))
         made += pop(d, x, y, z, ITEM_APPLE, 1);
+    if (sapling_drops(seed, x, y, z, block)) /* blk- */
+        made += pop(d, x, y, z, blk_sapling_of(block), 1);
     made += pop(d, x, y + 1, z, item_drop_of(above), 1);
     made += seeds(d, seed, x, y, z, block);
     made += seeds(d, seed, x, y + 1, z, above);

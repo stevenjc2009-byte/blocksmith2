@@ -8,36 +8,41 @@
  * apart from chunk_mesh.c only for its length (row 5-10). */
 
 _Static_assert(BLOCK_AIR == 0, "solid_top() compares layers against zero bytes");
-/* first_air_layer() takes every id from BLOCK_SHORT_GRASS up for maybe not
- * opaque: the plants and, since row 5-09, the special blocks after them (a
- * layer holding one just meshes from lower down). A block that is not
- * opaque must be air, the torch, water or have an id from the short grass
- * up, as row 5-10's glass and ladder have. */
+/* first_air_layer() looks at the ids from BLOCK_SHORT_GRASS up one by one
+ * (block_opaque()): the plants and the later blocks, see-through or not.
+ * A block that is not opaque must be air, the torch, water or have an id
+ * from the short grass up, as row 5-10's glass and ladder have. */
 _Static_assert(BLOCK_GLASS > BLOCK_DEAD_BUSH, "first_air_layer(): glass is not opaque");
 _Static_assert(BLOCK_LADDER > BLOCK_DEAD_BUSH, "first_air_layer(): a ladder is not opaque");
+_Static_assert(BLOCK_LANTERN > BLOCK_DEAD_BUSH, "first_air_layer(): a lantern is not opaque (blk-)");
 _Static_assert(BLOCK_SHORT_GRASS > BLOCK_CACTUS && BLOCK_DEAD_BUSH < BLOCK_COUNT, "first_air_layer(): the plants are the ids from the short grass to the dead bush, after every other block of row 4-03");
 _Static_assert(BLOCK_SHORT_GRASS <= 128, "chunk_any_at_least() takes k up to 128");
 
-/* Does a layer (n bytes, n a multiple of 4) hold a plant (row 4-03: the
- * last ids, BLOCK_SHORT_GRASS up, and every block after them, up to 255
- * since overnight 11-30: ids)? Four bytes at a time (chunk_layers.h). */
-static bool row_has_plant(const uint8_t *row, int n)
+/* Does a layer (n bytes, n a multiple of 4) hold a block with an id from
+ * BLOCK_SHORT_GRASS up (up to 255 since overnight 11-30: ids) that is not
+ * opaque: a plant, glass, a ladder, a shaped block, a sapling, a lantern?
+ * Four bytes at a time (chunk_layers.h); only a word with such an id in it
+ * is looked at byte by byte, so the opaque ones (ores, lava, a barrel, wool,
+ * bricks ...) do not stop the skipping. */
+static bool row_has_see_through(const uint8_t *row, int n)
 {
-    int i;
+    int i, k;
 
     for (i = 0; i < n; i += 4) {
         uint32_t x;
 
         memcpy(&x, row + i, sizeof x);
         if (chunk_any_at_least(x, BLOCK_SHORT_GRASS))
-            return true;
+            for (k = 0; k < 4; k++)
+                if (row[i + k] >= BLOCK_SHORT_GRASS && !block_opaque(row[i + k]))
+                    return true;
     }
     return false;
 }
 
-/* The first layer, from the bottom, with anything not solid in it (air, a
- * torch, water of any kind or a plant; WORLD_HEIGHT if none; 0 for a
- * missing chunk, which is all air). */
+/* The first layer, from the bottom, with anything not opaque in it (air, a
+ * torch, water of any kind, a plant or another see-through block;
+ * WORLD_HEIGHT if none; 0 for a missing chunk, which is all air). */
 static int first_air_layer(const Chunk *c)
 {
     int y;
@@ -48,7 +53,7 @@ static int first_air_layer(const Chunk *c)
         if (memchr(c->blocks[y], BLOCK_AIR, sizeof c->blocks[y]) != NULL ||
             memchr(c->blocks[y], BLOCK_TORCH, sizeof c->blocks[y]) != NULL ||
             water_row_has(c->blocks[y][0], sizeof c->blocks[y]) ||
-            row_has_plant(c->blocks[y][0], sizeof c->blocks[y]))
+            row_has_see_through(c->blocks[y][0], sizeof c->blocks[y]))
             break;
     return y;
 }

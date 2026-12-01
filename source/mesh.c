@@ -350,6 +350,8 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return 0;
     if (block == BLOCK_TORCH)
         return mesh_torch(out, x, y, z);
+    if (block == BLOCK_LANTERN) /* blk- */
+        return mesh_lantern(out, x, y, z);
     if (block_is_plant(block))
         return mesh_plant(out, x, y, z, block_face_tile(block, 0), 0.0f);
     if (block_is_ladder(block)) /* row 5-10 */

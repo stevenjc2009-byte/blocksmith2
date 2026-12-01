@@ -1,6 +1,7 @@
 #include <3ds.h>
 #include <math.h>
 
+#include "blk.h"
 #include "block.h"
 #include "gpu.h"
 #include "hand.h"
@@ -70,11 +71,11 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
     broke->y = hit.y;
     broke->z = hit.z;
     t = light_world_t(w, hit.x, hit.y, hit.z); /* overnight 11-30: torch and sky */
-    particles_burst(&s_bits, hit.x, hit.y, hit.z, b, b == BLOCK_TORCH ? 1.0f : t);
-    if ((above == BLOCK_TORCH || block_is_plant(above) || block_is_rail(above) || /* rails: row 6-06 */
+    particles_burst(&s_bits, hit.x, hit.y, hit.z, b, block_emits_light(b) ? 1.0f : t);
+    if ((above == BLOCK_TORCH || above == BLOCK_LANTERN || block_is_plant(above) || block_is_rail(above) || /* rails: row 6-06 */
          (block_is_door(above) && !block_door_upper(above))) &&
         world_get(w, hit.x, hit.y + 1, hit.z) != above) { /* a door stood on it: row 5-10 */
-        particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, above == BLOCK_TORCH ? 1.0f : t);
+        particles_burst(&s_bits, hit.x, hit.y + 1, hit.z, above, block_emits_light(above) ? 1.0f : t);
         broke->above = above;
     }
     for (f = 0; f < FACE_COUNT; f++) { /* row 5-10: the ladders that fell */

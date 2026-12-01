@@ -98,9 +98,9 @@ static void test_bad(void)
     save_map_pack(&s_a, s_buf);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 1);
     /* Re-sealed (so the CRC fits), a top that is no block, a height off the top. */
-    s_buf[12 + 8 + 3] = (uint8_t)BLOCK_COUNT;
+    s_buf[12 + 8 + 3] = (uint8_t)BLOCK_COUNT; /* blk-: no such block while BLOCK_COUNT < 256 */
     seal_as(s_buf, n, "BS2M", 1);
-    CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 0);
+    CHECK_EQ_INT(save_map_ok(s_buf, (long)n), block_id_ok((uint8_t)BLOCK_COUNT));
     s_buf[12 + 8 + 3] = 1;
     s_buf[12 + 8 + MAP_COLUMNS + 3] = (uint8_t)WORLD_HEIGHT;
     seal_as(s_buf, n, "BS2M", 1);

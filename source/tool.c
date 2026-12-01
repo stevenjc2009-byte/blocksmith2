@@ -1,5 +1,6 @@
 #include "tool.h"
 
+#include "blk.h"
 #include "block.h"
 #include "enchant.h"
 #include "item.h"
@@ -134,6 +135,8 @@ int tool_wants(int block)
         return TOOL_PICKAXE;
     if (shape_kind(block) != SHAPE_NONE) /* shp-: what it is cut from wants */
         return tool_wants(shape_base(block));
+    if (blk_is(block)) /* the blk- group: its table (blk.c) */
+        return blk_tool(block);
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:
@@ -192,6 +195,8 @@ int tool_wants(int block)
 
 bool tool_needed(int block)
 {
+    if (blk_is(block))
+        return blk_tool_needed(block);
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 

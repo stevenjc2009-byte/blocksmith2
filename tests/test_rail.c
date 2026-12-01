@@ -377,7 +377,7 @@ static void test_rail_recipes(void)
     r = recipe_match(k_boat);
     CHECK_EQ_INT(r != NULL && r->out == ITEM_BOAT && r->n == 1, 1);
     CHECK_EQ_INT(recipe_match(k_not) == NULL, 1); /* no stick: nothing */
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_shape_count() - 16 - 2 - 4)->out, BLOCK_RAIL); /* after every older one; row 7-10's sign after it */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 4)->out, BLOCK_RAIL); /* after every older one; row 7-10's sign after it */
 #undef CO
 #undef PL
 #undef NO

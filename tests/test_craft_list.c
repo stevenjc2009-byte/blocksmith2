@@ -55,13 +55,14 @@ static void test_can_make(void)
     CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 0);
     CHECK_EQ_INT(craft_can_make(R(1), &hb, &bag), 0);
     CHECK_EQ_INT(craft_can_make(R(2), &hb, &bag), 0);
-    /* One log anywhere, any of the six: planks. */
+    /* One oak log anywhere: planks (blk-: another wood's log makes its
+     * own, a recipe of recipe_blk.c, not this one). */
     put(&bag.block[20], &bag.count[20], BLOCK_LOG, 1);
     CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 1);
     put(&bag.block[20], &bag.count[20], BLOCK_ACACIA_LOG, 1);
-    CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 1);
+    CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 0);
     empty(&hb, &bag);
-    put(&hb.block[8], &hb.count[8], BLOCK_BIRCH_LOG, 1);
+    put(&hb.block[8], &hb.count[8], BLOCK_LOG, 1);
     CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 1);
     put(&hb.block[8], &hb.count[8], BLOCK_PLANKS, 1); /* a plank is not a log */
     CHECK_EQ_INT(craft_can_make(R(0), &hb, &bag), 0);
@@ -114,7 +115,7 @@ static void test_list(void)
     CHECK_EQ_INT(out[0] == R(2), 1);
     /* All three, in the table's order whatever the slots' order. */
     put(&hb.block[2], &hb.count[2], BLOCK_PLANKS, 2);
-    put(&bag.block[9], &bag.count[9], BLOCK_JUNGLE_LOG, 1);
+    put(&bag.block[9], &bag.count[9], BLOCK_LOG, 1); /* blk-: oak, for recipe 0 */
     CHECK_EQ_INT(craft_list(&hb, &bag, CRAFT_SIDE, out, CRAFT_LIST_MAX), 3);
     CHECK_EQ_INT(out[0] == R(0), 1);
     CHECK_EQ_INT(out[1] == R(1), 1);
@@ -143,7 +144,7 @@ static void test_make(void)
     CHECK_EQ_INT(hb.count[5], 4);
     /* The bag's go before the hotbar's: the block in hand stays. */
     put(&hb.block[6], &hb.count[6], BLOCK_LOG, 3);
-    put(&bag.block[7], &bag.count[7], BLOCK_SPRUCE_LOG, 2);
+    put(&bag.block[7], &bag.count[7], BLOCK_LOG, 2); /* blk-: oak, for recipe 0 */
     CHECK_EQ_INT(craft_list_make(R(0), &hb, &bag), 1);
     CHECK_EQ_INT(hb.count[6], 3);
     CHECK_EQ_INT(bag.count[7], 1);

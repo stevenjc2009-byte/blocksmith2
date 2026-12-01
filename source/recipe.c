@@ -2,11 +2,12 @@
 
 #include <stddef.h>
 
+#include "blk.h"
 #include "block.h"
 #include "item.h"
 #include "tool.h"
 
-#define PL BLOCK_PLANKS
+#define PL RECIPE_ANY_PLANKS /* blk-: any wood's planks */
 #define SA BLOCK_SAND
 #define CO BLOCK_COBBLESTONE
 #define ST ITEM_STICK
@@ -26,7 +27,7 @@
  * n is a new tool's uses (tool.h: a tool's count is its uses left). The
  * special blocks (rows 5-09, 5-10) add theirs here. */
 static const Recipe RECIPES[] = {
-    { 1, 1, { RECIPE_ANY_LOG }, BLOCK_PLANKS, 4 },      /* a log: four planks */
+    { 1, 1, { BLOCK_LOG }, BLOCK_PLANKS, 4 },           /* an oak log: four planks (blk-: the others' own, recipe_blk.c) */
     { 1, 2, { PL, PL }, ITEM_STICK, 4 },                /* two planks, one over the other */
     { 2, 2, { SA, SA, SA, SA }, BLOCK_SANDSTONE, 1 },   /* four sand in a square */
     /* Three across the top on two sticks; two and one beside a stick on
@@ -109,11 +110,13 @@ static const Recipe RECIPES[] = {
 
 int recipe_count(void)
 {
-    return PLAIN + recipe_shape_count(); /* shp-: the shaped blocks' after */
+    return PLAIN + recipe_shape_count() + recipe_blk_count(); /* shp-: the shaped blocks' after; blk-: its own last */
 }
 
 const Recipe *recipe_at(int i)
 {
+    if (i >= PLAIN + recipe_shape_count())
+        return recipe_blk_at(i - PLAIN - recipe_shape_count());
     if (i >= PLAIN)
         return recipe_shape_at(i - PLAIN);
     return i >= 0 ? &RECIPES[i] : NULL;
@@ -134,6 +137,8 @@ int recipe_fills(int want, int got)
 {
     if (want == RECIPE_ANY_FLOWER) /* row 5-10 */
         return is_flower(got);
+    if (want == RECIPE_ANY_PLANKS) /* blk- */
+        return blk_is_planks(got);
     return want == RECIPE_ANY_LOG ? is_log(got) : want == got;
 }
 

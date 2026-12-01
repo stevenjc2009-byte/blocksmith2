@@ -225,7 +225,7 @@ static void test_list_view(void)
     hb.count[0] = 4;
     hb.block[5] = BLOCK_PLANKS;
     hb.count[5] = 2;
-    s_bag.block[26] = BLOCK_DARK_OAK_LOG;
+    s_bag.block[26] = BLOCK_LOG; /* blk-: an oak log's are these planks */
     s_bag.count[26] = 1;
     draw(&c, &hb);
     CHECK_EQ_INT(slot_is(list_x(0), list_y(0), BLOCK_PLANKS, 4), 1);

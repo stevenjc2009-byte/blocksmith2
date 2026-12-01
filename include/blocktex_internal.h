@@ -64,4 +64,7 @@ uint32_t blocktex_shape_texel(int tile, int x, int y);   /* TILE_TRAPDOOR (shp-)
 uint32_t blocktex_sto_texel(int tile, int x, int y);     /* TILE_BARREL_SIDE .. TILE_BOBBER (sto-) */
 uint32_t blocktex_ore_texel(int tile, int x, int y);     /* TILE_COAL_ORE .. TILE_IRON_PICKAXE (cav- group) */
 
+/* The blk- group's tiles, in source/blocktex_blk.c. */
+uint32_t blocktex_blk_texel(int tile, int x, int y);     /* TILE_BIRCH_PLANKS .. TILE_LANTERN */
+
 #endif

@@ -1,5 +1,6 @@
 #include "mine.h"
 
+#include "blk.h"
 #include "block.h"
 #include "blocktex.h"
 #include "shape.h"
@@ -20,6 +21,8 @@ float mine_time(int block)
         return 1.05f; /* 0.7 */
     if (shape_kind(block) != SHAPE_NONE) /* shp-: as long as what it is cut from */
         return mine_time(shape_base(block));
+    if (blk_is(block)) /* the blk- group: its table (blk.c) */
+        return blk_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_SNOW:
         return 0.3f; /* 0.2 */

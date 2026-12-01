@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "bag.h"
@@ -26,7 +27,8 @@ static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];
 static uint32_t s_atlas[BLOCKTEX_SIZE * BLOCKTEX_SIZE];
 
-/* The middle of picker slot s, of hotbar slot k and of page button k. */
+/* The middle of picker slot s, of hotbar slot k and of arrow button k
+ * (0 back a page, 1 on a page). */
 static int sx(int s) { return BAG_X0 + (s % BAG_COLS) * P + P / 2; }
 static int sy(int s) { return BAG_Y0 + (s / BAG_COLS) * P + P / 2; }
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }
@@ -46,16 +48,6 @@ static int place_of(int b)
     return -1;
 }
 
-/* shp-: the shaped blocks' 12 ids made more pages than the buttons have
- * room for before the BAG tab (the paging agent's change fixes the
- * picker); the checks that need them clear of it wait for that. */
-static int overflows(void)
-{
-    int last = picker_pages() - 1;
-
-    return PICKER_PAGE_X0 + last * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W >= BAG_TAB_X;
-}
-
 static void test_list(void)
 {
     int seen[BLOCK_COUNT] = { 0 };
@@ -69,7 +61,7 @@ static void test_list(void)
     CHECK_EQ_INT(turned, TURNED);
     CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4); /* row 6-03: no wheat stage */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
-    CHECK_EQ_INT(picker_pages() >= 2, 1);
+    CHECK_EQ_INT(picker_pages() >= 4, 1); /* blk-: 44 more blocks */
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);
     CHECK_EQ_INT(picker_block(3), BLOCK_TORCH);
     CHECK_EQ_INT(picker_block(f), BLOCK_FURNACE); /* its turned ids after it */
@@ -82,6 +74,14 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
     CHECK_EQ_INT(picker_block(picker_count() - 1), BLOCK_COUNT - 1); /* the last id, whatever it is */
+    /* Every block of the later groups, in id order after the sign: shp-'s
+     * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
+    for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)
+        ok &= picker_block(f + 8 + b - BLOCK_OAK_STAIRS) == b;
+    CHECK_EQ_INT(ok, 1);
+    CHECK_EQ_INT(BLOCK_LANTERN - BLOCK_OAK_STAIRS + 1, 12 + 2 + 5 + 44);
+    CHECK_EQ_INT(place_of(BLOCK_BIRCH_PLANKS) >= 0 && place_of(BLOCK_ACACIA_SAPLING) >= 0 &&
+                     place_of(BLOCK_LAVA) >= 0 && place_of(BLOCK_BARREL) >= 0, 1);
     CHECK_EQ_INT(picker_block(-1), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(picker_count()), BLOCK_AIR);
     CHECK_EQ_INT(picker_block(1000), BLOCK_AIR);
@@ -100,12 +100,25 @@ static void test_list(void)
 
 static void test_layout(void)
 {
-    int k, last = picker_pages() - 1;
+    int k, last = PICKER_PAGE_BUTTONS - 1;
+    char label[24];
 
-    /* The page buttons: clear of the frame counter and of the tab. */
+    /* The two arrow buttons: clear of the frame counter and of the tab,
+     * however many pages (blk-, 11-30). */
+    CHECK_EQ_INT(PICKER_PAGE_BUTTONS, 2);
     CHECK_EQ_INT(PICKER_PAGE_X0 > FPS_BOX_X + 2 * FPS_PAD + font_text_width("XXXXXX", FPS_SCALE), 1);
-    if (!overflows())
-        CHECK_EQ_INT(PICKER_PAGE_X0 + last * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W < BAG_TAB_X, 1);
+    CHECK_EQ_INT(PICKER_PAGE_X0 + last * (PICKER_PAGE_W + PICKER_PAGE_GAP) + PICKER_PAGE_W < BAG_TAB_X, 1);
+    /* PAGE N OF M: between the tab row and the panel, on the screen, even
+     * at three-digit pages. */
+    picker_label(0, label);
+    CHECK_EQ_INT(strncmp(label, "PAGE 1 OF ", 10), 0);
+    CHECK_EQ_INT(atoi(label + 10), picker_pages());
+    picker_label(picker_pages() - 1, label);
+    CHECK_EQ_INT(atoi(label + 5), picker_pages());
+    CHECK_EQ_INT(PICKER_LABEL_Y - PICKER_LABEL_PAD > BAG_TAB_Y + BAG_TAB_H, 1);
+    CHECK_EQ_INT(PICKER_LABEL_Y + FONT_H * PICKER_LABEL_SCALE + PICKER_LABEL_PAD < BAG_Y0 - BAG_PAD, 1);
+    CHECK_EQ_INT(BAG_X0 - BAG_PAD + font_text_width("PAGE 100 OF 100", PICKER_LABEL_SCALE) +
+                     2 * PICKER_LABEL_PAD <= BW, 1);
     for (k = 0; k <= last; k++) {
         int x0 = PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP);
 
@@ -117,8 +130,7 @@ static void test_layout(void)
     }
     CHECK_EQ_INT(picker_page_at(PICKER_PAGE_X0 - 1, py()), -1);
     CHECK_EQ_INT(picker_page_at(px(last + 1), py()), -1);
-    if (!overflows())
-        CHECK_EQ_INT(picker_page_at(BAG_TAB_X + 5, BAG_TAB_Y + 5), -1);
+    CHECK_EQ_INT(picker_page_at(BAG_TAB_X + 5, BAG_TAB_Y + 5), -1);
 }
 
 static void test_touch(void)
@@ -154,18 +166,29 @@ static void test_touch(void)
     hb.chosen = 7;
     CHECK_EQ_INT(picker_touch(&pk, &hb, sx(5), sy(5)), 1);
     CHECK_EQ_INT(hb.block[7] == picker_block(5) && hb.block[2] == picker_block(5), 1);
-    /* Page 2: its first slot is block 27; past the last block, nothing. */
+    /* On a page: its first slot is block 27. */
     CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 1);
     CHECK_EQ_INT(pk.page, 1);
     CHECK_EQ_INT(picker_touch(&pk, &hb, sx(0), sy(0)), 1);
     CHECK_EQ_INT(hb.block[7], picker_block(PICKER_PER_PAGE));
+    /* On again, and back: one page each way. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()) && pk.page == 2, 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(0), py()) && pk.page == 1, 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(0), py()) && pk.page == 0, 1);
+    /* Back from the first: round to the last page; past its last block,
+     * nothing (93 blocks: the last page holds 12). */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(0), py()), 1);
+    CHECK_EQ_INT(pk.page, picker_pages() - 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(0), sy(0)), 1);
+    CHECK_EQ_INT(hb.block[7], picker_block((picker_pages() - 1) * PICKER_PER_PAGE));
     before = hb;
     CHECK_EQ_INT(picker_touch(&pk, &hb, sx(PICKER_PER_PAGE - 1), sy(PICKER_PER_PAGE - 1)), 1);
-    /* shp-: page 2 is full now; past the last block only while it is not. */
-    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb) == 0, picker_count() < 2 * PICKER_PER_PAGE);
-    /* Somewhere that is nothing: not its tap. */
+    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb), 0);
+    /* Somewhere that is nothing: not its tap (the label strip too). */
     CHECK_EQ_INT(picker_touch(&pk, &hb, 160, 60), 0);
-    CHECK_EQ_INT(picker_touch(&pk, &hb, px(0), py()), 1);
+    CHECK_EQ_INT(picker_touch(&pk, &hb, 20, PICKER_LABEL_Y + 4), 0);
+    /* On from the last: round to the first. */
+    CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 1);
     CHECK_EQ_INT(pk.page, 0);
     /* The tab shuts it; the page is kept for next time. */
     CHECK_EQ_INT(picker_touch(&pk, &hb, px(1), py()), 1);
@@ -199,8 +222,8 @@ static void gold_frame(unsigned char *buf, int x0, int y0)
 /* The picture the picker should leave over the green fill and the hotbar. */
 static void expect(const Picker *pk, const Hotbar *hb)
 {
-    int s, k, b;
-    char d[2] = { 0, 0 };
+    int s, k, b, x, y, i;
+    char label[24];
 
     fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
     hotbar_draw_bgr8(s_ref, BW, BH, hb, s_atlas);
@@ -222,17 +245,26 @@ static void expect(const Picker *pk, const Hotbar *hb)
         if (b != BLOCK_AIR && b == hb->block[hb->chosen])
             gold_frame(s_ref, BAG_X0 + (s % BAG_COLS) * P, BAG_Y0 + (s / BAG_COLS) * P);
     }
-    for (k = 0; k < picker_pages(); k++) {
+    /* Grey buttons with white arrows: a pixel i columns back from the
+     * point is white if it is within i + 1 rows of the middle line. */
+    for (k = 0; k < PICKER_PAGE_BUTTONS; k++) {
         int x0 = PICKER_PAGE_X0 + k * (PICKER_PAGE_W + PICKER_PAGE_GAP);
+        int mid = PICKER_PAGE_Y + PICKER_PAGE_W / 2; /* the row under the middle line */
 
-        if (k == pk->page)
-            rect(s_ref, x0, PICKER_PAGE_Y, PICKER_PAGE_W, PICKER_PAGE_W, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B);
-        else
-            rect(s_ref, x0, PICKER_PAGE_Y, PICKER_PAGE_W, PICKER_PAGE_W, SAVEUI_R, SAVEUI_G, SAVEUI_B);
-        d[0] = (char)('1' + k);
-        font_draw_bgr8(s_ref, BW, BH, x0 + (PICKER_PAGE_W - font_text_width(d, 2)) / 2,
-                       PICKER_PAGE_Y + (PICKER_PAGE_W - FONT_H * 2) / 2, d, 2, 255, 255, 255);
+        rect(s_ref, x0, PICKER_PAGE_Y, PICKER_PAGE_W, PICKER_PAGE_W, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+        for (y = PICKER_PAGE_Y; y < PICKER_PAGE_Y + PICKER_PAGE_W; y++)
+            for (x = x0; x < x0 + PICKER_PAGE_W; x++) {
+                i = k ? x0 + 17 - x : x - (x0 + 10); /* the point: column 10 (left) or 17 (right) */
+                if (i >= 0 && i < PICKER_ARROW && y >= mid - 1 - i && y <= mid + i)
+                    rect(s_ref, x, y, 1, 1, 255, 255, 255);
+            }
     }
+    picker_label(pk->page, label);
+    rect(s_ref, BAG_X0 - BAG_PAD, PICKER_LABEL_Y - PICKER_LABEL_PAD,
+         font_text_width(label, PICKER_LABEL_SCALE) + 2 * PICKER_LABEL_PAD,
+         FONT_H * PICKER_LABEL_SCALE + 2 * PICKER_LABEL_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
+    font_draw_bgr8(s_ref, BW, BH, BAG_X0 - BAG_PAD + PICKER_LABEL_PAD, PICKER_LABEL_Y, label,
+                   PICKER_LABEL_SCALE, 255, 255, 255);
 }
 
 /* Pixels of s_pic unlike s_ref. */
@@ -292,31 +324,38 @@ static void test_draw(void)
     pk.open = true;
     draw(&pk, &hb);
     CHECK_EQ_INT(unlike(), 0);
-    if (!overflows())
-        CHECK_EQ_INT(is_rgb(BAG_TAB_X, BAG_TAB_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
+    CHECK_EQ_INT(is_rgb(BAG_TAB_X, BAG_TAB_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
     CHECK_EQ_INT(is_rgb(BAG_X0 - BAG_PAD, BAG_Y0 - BAG_PAD, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B), 1);
     CHECK_EQ_INT(gold_at(0), 1);
     CHECK_EQ_INT(gold_at(1), 0);
-    CHECK_EQ_INT(is_rgb(px(0) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
+    CHECK_EQ_INT(is_rgb(px(0) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
     CHECK_EQ_INT(is_rgb(px(1) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    /* The back arrow points left: white at its point, grey past it; the on
+     * arrow points right. */
+    CHECK_EQ_INT(is_rgb(px(0) - 4, py() - 1, 255, 255, 255), 1);
+    CHECK_EQ_INT(is_rgb(px(0) - 5, py() - 1, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    CHECK_EQ_INT(is_rgb(px(0) + 3, py() - 8, 255, 255, 255), 1);
+    CHECK_EQ_INT(is_rgb(px(1) + 3, py() - 1, 255, 255, 255), 1);
+    CHECK_EQ_INT(is_rgb(px(1) + 4, py() - 1, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
+    CHECK_EQ_INT(is_rgb(px(1) - 4, py() + 7, 255, 255, 255), 1);
+    CHECK_EQ_INT(is_rgb(BAG_X0 - BAG_PAD, PICKER_LABEL_Y - PICKER_LABEL_PAD, SETTINGS_BG_R, SETTINGS_BG_G,
+                        SETTINGS_BG_B), 1);
     /* The torch chosen: its frame moves to slot 3. */
     hb.chosen = 3;
     draw(&pk, &hb);
     CHECK_EQ_INT(unlike(), 0);
     CHECK_EQ_INT(gold_at(3) && !gold_at(0), 1);
-    /* Page 2: its blocks, the empty slots after them, no frame; button 2 lit. */
+    /* Page 2: its blocks, the frame on one of them; PAGE 2 OF M. */
     pk.page = 1;
     hb.chosen = 0;
     hb.block[0] = picker_block(PICKER_PER_PAGE + 2);
     draw(&pk, &hb);
     CHECK_EQ_INT(unlike(), 0);
     CHECK_EQ_INT(gold_at(2) && !gold_at(0), 1);
-    CHECK_EQ_INT(is_rgb(px(1) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1);
-    CHECK_EQ_INT(is_rgb(px(0) - PICKER_PAGE_W / 2, PICKER_PAGE_Y, SAVEUI_R, SAVEUI_G, SAVEUI_B), 1);
-    /* An empty chosen slot: no frame anywhere, not even round page 2's
-     * empty slots (air is not in the picker). */
+    /* An empty chosen slot: no frame anywhere, not even round the last
+     * page's empty slots (air is not in the picker). */
     hb.block[0] = BLOCK_AIR;
-    pk.page = 1;
+    pk.page = picker_pages() - 1;
     draw(&pk, &hb);
     CHECK_EQ_INT(unlike(), 0);
     CHECK_EQ_INT(gold_at(0) || gold_at(1) || gold_at(26), 0);

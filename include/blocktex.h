@@ -256,6 +256,44 @@ enum {
     TILE_GOLD_INGOT,
     TILE_DIAMOND,
     TILE_IRON_PICKAXE,
+    /* blk- group (blocktex_blk.c, blk.h): planks in the logs' order;
+     * saplings in the leaves' order (cut out round them, like the plants);
+     * then the decor blocks, wool in the BLOCK_WOOL_WHITE.. order; the
+     * lantern's tile is cut out round its parts (mesh_lantern()). The
+     * pumpkins and the melon wear their side tile on top too: 45 tiles,
+     * after the cav- group's (158..202), inside the free 138..205 (206/207
+     * and 222.. are the sky's). */
+    TILE_BIRCH_PLANKS,
+    TILE_SPRUCE_PLANKS,
+    TILE_DARK_OAK_PLANKS,
+    TILE_JUNGLE_PLANKS,
+    TILE_ACACIA_PLANKS,
+    TILE_OAK_SAPLING,
+    TILE_BIRCH_SAPLING,
+    TILE_SPRUCE_SAPLING,
+    TILE_DARK_OAK_SAPLING,
+    TILE_JUNGLE_SAPLING,
+    TILE_ACACIA_SAPLING,
+    TILE_BOOKSHELF,
+    TILE_WOOL_WHITE,
+    TILE_WOOL_BLACK = TILE_WOOL_WHITE + 15,
+    TILE_BRICKS,
+    TILE_STONE_BRICKS,
+    TILE_MOSSY_STONE_BRICKS,
+    TILE_CRACKED_STONE_BRICKS,
+    TILE_SMOOTH_STONE,
+    TILE_CUT_SANDSTONE,
+    TILE_CHISELED_SANDSTONE,
+    TILE_HAY_SIDE,
+    TILE_HAY_TOP,
+    TILE_PUMPKIN_SIDE,
+    TILE_PUMPKIN_FACE,
+    TILE_JACK_FACE,
+    TILE_MELON_SIDE,
+    TILE_CLAY,
+    TILE_PACKED_ICE,
+    TILE_OBSIDIAN,
+    TILE_LANTERN,
     TILE_COUNT
 };
 

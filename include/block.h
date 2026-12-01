@@ -174,8 +174,59 @@ enum {
     BLOCK_GOLD_ORE,
     BLOCK_DIAMOND_ORE,
     BLOCK_LAVA,
+    /* blk- group (overnight 11-30, blk.h): planks in the logs' order. */
+    BLOCK_BIRCH_PLANKS,
+    BLOCK_SPRUCE_PLANKS,
+    BLOCK_DARK_OAK_PLANKS,
+    BLOCK_JUNGLE_PLANKS,
+    BLOCK_ACACIA_PLANKS,
+    /* Saplings (plants; past 128, which chunk_layers.c takes) in the leaves' order. */
+    BLOCK_OAK_SAPLING,
+    BLOCK_BIRCH_SAPLING,
+    BLOCK_SPRUCE_SAPLING,
+    BLOCK_DARK_OAK_SAPLING,
+    BLOCK_JUNGLE_SAPLING,
+    BLOCK_ACACIA_SAPLING,
+    BLOCK_BOOKSHELF,
+    /* Wool in Minecraft's sixteen colours, white first. */
+    BLOCK_WOOL_WHITE,
+    BLOCK_WOOL_ORANGE,
+    BLOCK_WOOL_MAGENTA,
+    BLOCK_WOOL_LIGHT_BLUE,
+    BLOCK_WOOL_YELLOW,
+    BLOCK_WOOL_LIME,
+    BLOCK_WOOL_PINK,
+    BLOCK_WOOL_GRAY,
+    BLOCK_WOOL_LIGHT_GRAY,
+    BLOCK_WOOL_CYAN,
+    BLOCK_WOOL_PURPLE,
+    BLOCK_WOOL_BLUE,
+    BLOCK_WOOL_BROWN,
+    BLOCK_WOOL_GREEN,
+    BLOCK_WOOL_RED,
+    BLOCK_WOOL_BLACK,
+    BLOCK_BRICKS,
+    BLOCK_STONE_BRICKS,
+    BLOCK_MOSSY_STONE_BRICKS,
+    BLOCK_CRACKED_STONE_BRICKS,
+    BLOCK_SMOOTH_STONE,
+    BLOCK_CUT_SANDSTONE,
+    BLOCK_CHISELED_SANDSTONE,
+    BLOCK_HAY_BALE,
+    BLOCK_PUMPKIN,
+    BLOCK_CARVED_PUMPKIN, /* a face on every side: one id, not four turned ones */
+    BLOCK_MELON,
+    BLOCK_CLAY,
+    BLOCK_PACKED_ICE,
+    BLOCK_OBSIDIAN,
+    BLOCK_JACK_O_LANTERN, /* a carved pumpkin lit inside; solid */
+    BLOCK_LANTERN,        /* a small lamp on the floor; not solid (mesh_lantern()) */
     BLOCK_COUNT
 };
+
+/* The blk- group's first and last ids (blk.h). */
+#define BLOCK_BLK_FIRST BLOCK_BIRCH_PLANKS
+#define BLOCK_BLK_LAST BLOCK_LANTERN
 
 /* Overnight 11-30 (ids): a block's id is a byte in a chunk (chunk.h), a
  * chunk file and map.dat, so every id from 0 to 255 may be a block's, and
@@ -218,13 +269,14 @@ static inline int block_face_dz(int face)
  * value out of range. */
 int block_face_tile(int block, int face);
 
-/* A plant (row 4-03): short grass up to the dead bush, and row 6-03's
- * wheat at any stage. Not solid, drawn as crossed quads, gone when the
- * block under it goes. */
+/* A plant (row 4-03): short grass up to the dead bush, row 6-03's wheat
+ * at any stage and the blk- group's saplings. Not solid, drawn as crossed
+ * quads, gone when the block under it goes. */
 static inline bool block_is_plant(int block)
 {
     return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
-           (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE);
+           (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) ||
+           (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING);
 }
 
 /* Row 6-03: wheat, at any stage of its growth. */
@@ -314,12 +366,14 @@ static inline bool block_is_ore(int block)
     return block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE;
 }
 
-/* Does the block give off light of its own (light.h): a torch, or lava
- * (cav- group)? Both shine at LIGHT_TORCH, the brightest the light grid
- * holds. */
+/* Does the block give off light of its own (light.h): a torch, lava (cav-
+ * group), a jack o'lantern or a lantern (blk- group)? All shine at
+ * LIGHT_TORCH, the brightest the light grid holds. blk_find_light() finds
+ * them in a run of blocks. */
 static inline bool block_emits_light(int block)
 {
-    return block == BLOCK_TORCH || block == BLOCK_LAVA;
+    return block == BLOCK_TORCH || block == BLOCK_LAVA || block == BLOCK_JACK_O_LANTERN ||
+           block == BLOCK_LANTERN;
 }
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
