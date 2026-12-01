@@ -40,6 +40,17 @@ bool light_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int y
  * for; 0 for any other cell, or when the last build returned false. */
 int light_level(int x, int y, int z);
 
+/* fxp- (12-01): may the last light_build() stand for light_build(c, nb,
+ * ylo, yhi)? True, with its answer in *lit, when it was for the same chunk
+ * and neighbours and its rows take in ylo .. yhi, and light_forget() has
+ * not been called since: light_level() then gives every cell of those rows
+ * the same level (a cell's level never depends on the rows asked for).
+ * Only the caller knows that no block changed since that build: meshes.c
+ * calls light_forget() before building a chunk's two meshes, so the water
+ * mesh takes the blocks' mesh's light only when that was built just now. */
+bool light_reuse(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi, bool *lit);
+void light_forget(void);
+
 /* A level as a brightness: 0 for level 0 (or less), 1 for LIGHT_TORCH (or
  * more), and between them (level / LIGHT_TORCH) to the power 1.5
  * (overnight 11-30: lighting), so a torch's pool stays bright close to it
@@ -82,6 +93,17 @@ float light_shade(float t, float sky_light);
  * (cx0, cz0, cx1, cz1, inclusive) and returns true, or returns false when
  * no light can have changed. Some of those chunks may not be loaded. */
 bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, int box[4]);
+
+/* fxp- (12-01): light_touched_box()'s chunks one by one, for meshes.c to
+ * leave the box's far corners alone: bit (dz + 2) * LIGHT_TOUCH_SIDE +
+ * (dx + 2) for chunk (block_to_chunk(x) + dx, block_to_chunk(z) + dz), dx
+ * and dz from -2 to 2, is set when that chunk's sampled ring (local x and
+ * z from -1 to CHUNK_SIZE) is within LIGHT_REACH steps, across x and z, of
+ * one of the lights light_touched_box() goes by. 0 when no light can have
+ * changed. Every chunk left out keeps its torch light
+ * (tests/test_light_touch.c). */
+#define LIGHT_TOUCH_SIDE 5
+uint32_t light_touched_mask(const World *w, int x, int y, int z, bool torch_edited);
 
 /* The level (0 to LIGHT_TORCH) of world cell (x, y, z) from the torches of
  * the loaded chunks round it (row 3-05: the held block's and the break

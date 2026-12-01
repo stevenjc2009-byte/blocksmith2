@@ -32,14 +32,19 @@ static void grow(int box[4], int x, int z)
     if (z > box[3]) box[3] = z;
 }
 
-bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, int box[4])
+/* Each light the change at (x, y, z) can have relit round it (light.h,
+ * light_touched_box()): the cell itself when a torch was put or taken
+ * there, and every light within LIGHT_REACH steps of it. fn gets each
+ * one's x and z; returns whether there was any. */
+static bool each_light(const World *w, int x, int y, int z, bool torch_edited,
+                       void (*fn)(void *, int, int), void *arg)
 {
     const int r = LIGHT_REACH;
-    int b[4] = { INT_MAX, INT_MAX, INT_MIN, INT_MIN };
     int dx, dy, dz;
+    bool any = torch_edited;
 
     if (torch_edited)
-        grow(b, x, z);
+        fn(arg, x, z);
     for (dy = -r; dy <= r; dy++) {
         int ry = r - (dy < 0 ? -dy : dy);
 
@@ -49,11 +54,26 @@ bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, i
             int rx = ry - (dz < 0 ? -dz : dz);
 
             for (dx = -rx; dx <= rx; dx++)
-                if (block_emits_light(world_get(w, x + dx, y + dy, z + dz))) /* cav- group: lava; blk-: lanterns */
-                    grow(b, x + dx, z + dz);
+                if (block_emits_light(world_get(w, x + dx, y + dy, z + dz))) { /* cav- group: lava; blk-: lanterns */
+                    fn(arg, x + dx, z + dz);
+                    any = true;
+                }
         }
     }
-    if (b[0] > b[2])
+    return any;
+}
+
+static void grow_fn(void *box, int x, int z)
+{
+    grow(box, x, z);
+}
+
+bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, int box[4])
+{
+    const int r = LIGHT_REACH;
+    int b[4] = { INT_MAX, INT_MAX, INT_MIN, INT_MIN };
+
+    if (!each_light(w, x, y, z, torch_edited, grow_fn, b))
         return false;
     /* A changed cell is within r of a torch; a mesh samples one cell past
      * its chunk on each side. */
@@ -62,6 +82,47 @@ bool light_touched_box(const World *w, int x, int y, int z, bool torch_edited, i
     box[2] = block_to_chunk(b[2] + r + 1);
     box[3] = block_to_chunk(b[3] + r + 1);
     return true;
+}
+
+/* fxp- (12-01): light_touched_mask() marks, round one light at (tx, tz),
+ * the chunks whose sampled ring (local -1 to CHUNK_SIZE) is within
+ * LIGHT_REACH steps of it across x and z; a cell it relights is no farther
+ * than that, whatever its y. */
+typedef struct {
+    uint32_t mask;
+    int cx0, cz0; /* the chunk of the change */
+} Touch;
+
+static int ring_steps(int t, int c)
+{
+    int lo = c * CHUNK_SIZE - 1, hi = c * CHUNK_SIZE + CHUNK_SIZE;
+
+    return t < lo ? lo - t : t > hi ? t - hi : 0;
+}
+
+static void touch_fn(void *arg, int tx, int tz)
+{
+    Touch *m = arg;
+    int cx, cz;
+
+    for (cz = block_to_chunk(tz - LIGHT_REACH - 1); cz <= block_to_chunk(tz + LIGHT_REACH + 1); cz++)
+        for (cx = block_to_chunk(tx - LIGHT_REACH - 1); cx <= block_to_chunk(tx + LIGHT_REACH + 1); cx++)
+            if (ring_steps(tx, cx) + ring_steps(tz, cz) <= LIGHT_REACH)
+                m->mask |= 1u << ((cz - m->cz0 + 2) * LIGHT_TOUCH_SIDE + (cx - m->cx0 + 2));
+}
+
+_Static_assert(2 * LIGHT_REACH + 1 < 2 * CHUNK_SIZE, "every chunk marked is within 2 of the change's");
+_Static_assert(LIGHT_TOUCH_SIDE == 5, "light_touched_mask(): chunks -2 to 2 over");
+
+uint32_t light_touched_mask(const World *w, int x, int y, int z, bool torch_edited)
+{
+    Touch m;
+
+    m.mask = 0;
+    m.cx0 = block_to_chunk(x);
+    m.cz0 = block_to_chunk(z);
+    each_light(w, x, y, z, torch_edited, touch_fn, &m);
+    return m.mask;
 }
 
 /* light_world_level() searches breadth first out from the cell itself, over

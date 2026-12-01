@@ -97,10 +97,15 @@ static bool build_mesh(const World *w, int cx, int cz)
     s_meshed[j][i] = true;
     s_water_at[j][i][0] = cx; /* overnight 11-30: water */
     s_water_at[j][i][1] = cz;
+    /* fxp- (12-01): the water reuses the light the blocks' mesh works out
+     * here, and no older light: forgotten first, as the blocks' mesh may
+     * have no faces and build none. */
+    light_forget();
+    light_sky_forget();
     if (!build_verts(&s_mesh[j][i], &s_verts[j][i], c, nb, cx, cz, chunk_mesh_count,
                      chunk_mesh_build) ||
         !build_verts(&s_water[j][i], &s_water_verts[j][i], c, nb, cx, cz, water_mesh_count,
-                     water_mesh_build)) {
+                     water_mesh_build_after)) {
         free_mesh(i, j);
         return false;
     }
@@ -155,6 +160,24 @@ static void stale_box(const World *w, const int box[4], const int touched[WORLD_
                 s_meshed[world_slot(cz)][world_slot(cx)] = false;
 }
 
+/* The same for the chunks light_touched_mask() set round block (x, z):
+ * the torch light's box less its far corners (fxp- 12-01). */
+static void stale_mask(const World *w, int x, int z, uint32_t mask,
+                       const int touched[WORLD_TOUCHED_MAX][2], int n)
+{
+    int dx, dz, cx, cz;
+
+    for (dz = 0; dz < LIGHT_TOUCH_SIDE; dz++)
+        for (dx = 0; dx < LIGHT_TOUCH_SIDE; dx++) {
+            if (!(mask >> (dz * LIGHT_TOUCH_SIDE + dx) & 1u))
+                continue;
+            cx = block_to_chunk(x) + dx - 2;
+            cz = block_to_chunk(z) + dz - 2;
+            if (world_chunk(w, cx, cz) && !in_list(touched, n, cx, cz))
+                s_meshed[world_slot(cz)][world_slot(cx)] = false;
+        }
+}
+
 bool meshes_rebuild_around(const World *w, int x, int y, int z)
 {
     int touched[WORLD_TOUCHED_MAX][2], box[4];
@@ -167,8 +190,7 @@ bool meshes_rebuild_around(const World *w, int x, int y, int z)
         if (s_meshed[world_slot(touched[k][1])][world_slot(touched[k][0])] &&
             !build_mesh(w, touched[k][0], touched[k][1]))
             return false;
-    if (light_touched_box(w, x, y, z, torch, box))
-        stale_box(w, box, touched, n);
+    stale_mask(w, x, z, light_touched_mask(w, x, y, z, torch), touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */
         stale_box(w, box, touched, n);
     return true;
@@ -225,7 +247,7 @@ enum { REDO_NONE, REDO_WATER, REDO_ALL };
 bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
 {
     static uint8_t redo[WORLD_SLOTS][WORLD_SLOTS];
-    int touched[WORLD_TOUCHED_MAX][2], box[4];
+    int touched[WORLD_TOUCHED_MAX][2];
     int k, t, m, i, j, cx, cz;
 
     if (n == 0)
@@ -246,12 +268,17 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
     /* A torch washed away: the chunks round it it lit go stale, as when one
      * is broken (meshes_rebuild_around()). Water lets light through like
      * air, so no other change of water changes any light. */
-    for (k = 0; k < n; k++)
-        if (ch[k].torch && light_touched_box(w, ch[k].x, ch[k].y, ch[k].z, true, box))
-            for (cz = box[1]; cz <= box[3]; cz++)
-                for (cx = box[0]; cx <= box[2]; cx++)
-                    if (world_chunk(w, cx, cz) && redo[world_slot(cz)][world_slot(cx)] != REDO_ALL)
-                        s_meshed[world_slot(cz)][world_slot(cx)] = false; /* stale: kept, drawn */
+    for (k = 0; k < n; k++) {
+        uint32_t mask = ch[k].torch ? light_touched_mask(w, ch[k].x, ch[k].y, ch[k].z, true) : 0;
+
+        for (t = 0; t < LIGHT_TOUCH_SIDE * LIGHT_TOUCH_SIDE; t++) /* fxp- 12-01: its far corners left */
+            if (mask >> t & 1u) {
+                cx = block_to_chunk(ch[k].x) + t % LIGHT_TOUCH_SIDE - 2;
+                cz = block_to_chunk(ch[k].z) + t / LIGHT_TOUCH_SIDE - 2;
+                if (world_chunk(w, cx, cz) && redo[world_slot(cz)][world_slot(cx)] != REDO_ALL)
+                    s_meshed[world_slot(cz)][world_slot(cx)] = false; /* stale: kept, drawn */
+            }
+    }
     s_torch_edits = w->torch_edits;
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++) {

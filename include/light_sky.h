@@ -46,6 +46,11 @@ bool light_sky_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
  * for any other cell. */
 int light_sky_level(int x, int y, int z);
 
+/* fxp- (12-01): light_reuse() (light.h) for sky light, with
+ * light_sky_build()'s answer in *shaded. */
+bool light_sky_reuse(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi, bool *shaded);
+void light_sky_forget(void);
+
 /* A sky level as a brightness, 0 for 0 up to 1 for LIGHT_SKY: (level /
  * LIGHT_SKY) to the power 1.5, so the light fades gently near the opening
  * and faster deep inside, as Minecraft's does. */

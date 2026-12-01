@@ -66,4 +66,13 @@ int water_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT]);
 int water_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                      MeshVertex *out, int max_verts);
 
+/* fxp- (12-01): water_mesh_build(), the same vertices, but with the torch
+ * and sky light that chunk_mesh_build() of the same chunk worked out just
+ * before, when they take in the water's rows (light_reuse(),
+ * light_sky_reuse()), instead of working them out again. Only straight
+ * after light_forget() and light_sky_forget(), then the blocks' mesh, with
+ * no block changed between (meshes.c, build_mesh()). */
+int water_mesh_build_after(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
+                           MeshVertex *out, int max_verts);
+
 #endif

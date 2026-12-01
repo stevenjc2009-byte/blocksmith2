@@ -227,9 +227,10 @@ static int face_tile(int f, int k, int dir)
 }
 
 /* Count the faces (out NULL) or write them; the vertex count, or -1 when
- * they would not fit in max_verts. */
+ * they would not fit in max_verts. reuse: take the last light builds'
+ * levels when they stand for these rows (light_reuse(), fxp- 12-01). */
 static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                MeshVertex *out, int max_verts)
+                MeshVertex *out, int max_verts, bool reuse)
 {
     int x, y, z, f, n = 0, lo, hi;
     bool lit = false, shaded = false;
@@ -243,8 +244,10 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
             blocktex_sub_uv(k_tiles[f], 0, BLOCKTEX_TILE - WATER_TOP_TEXELS, BLOCKTEX_TILE,
                             BLOCKTEX_TILE, s_low[f]); /* a lowered side: the tile's bottom rows */
         }
-        lit = light_build(c, nb, lo, hi - 1);
-        shaded = light_sky_build(c, nb, lo, hi - 1); /* overnight 11-30: lighting */
+        if (!(reuse && light_reuse(c, nb, lo, hi - 1, &lit)))
+            lit = light_build(c, nb, lo, hi - 1);
+        if (!(reuse && light_sky_reuse(c, nb, lo, hi - 1, &shaded)))
+            shaded = light_sky_build(c, nb, lo, hi - 1); /* overnight 11-30: lighting */
     }
     for (y = lo; y < hi; y++)
         for (z = 0; z < CHUNK_SIZE; z++)
@@ -287,11 +290,17 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
 
 int water_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
 {
-    return walk(c, nb, 0.0f, 0.0f, NULL, 0) / MESH_FACE_VERTS;
+    return walk(c, nb, 0.0f, 0.0f, NULL, 0, false) / MESH_FACE_VERTS;
 }
 
 int water_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                      MeshVertex *out, int max_verts)
 {
-    return walk(c, nb, ox, oz, out, max_verts);
+    return walk(c, nb, ox, oz, out, max_verts, false);
+}
+
+int water_mesh_build_after(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
+                           MeshVertex *out, int max_verts)
+{
+    return walk(c, nb, ox, oz, out, max_verts, true);
 }

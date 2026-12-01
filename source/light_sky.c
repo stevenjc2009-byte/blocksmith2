@@ -249,7 +249,7 @@ static void spread(unsigned dark, unsigned tail)
     }
 }
 
-bool light_sky_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
+static bool build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
 {
     unsigned tail = 0;
     int i, j, y, top = 0, lit_low;
@@ -299,6 +299,38 @@ bool light_sky_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
     if (s_full)
         settle();
     return true;
+}
+
+/* fxp- (12-01): the last build's chunks, rows and answer, kept for
+ * light_sky_reuse() until light_sky_forget() or a build that works nothing out. */
+static bool s_kept, s_kept_shaded;
+
+bool light_sky_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
+{
+    s_kept_shaded = build(c, nb, ylo, yhi);
+    s_kept = c != NULL && s_ylo <= s_yhi; /* build() set s_at and the rows */
+    return s_kept_shaded;
+}
+
+bool light_sky_reuse(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi, bool *shaded)
+{
+    int i, j;
+
+    ylo = ylo < 0 ? 0 : ylo;
+    yhi = yhi > WORLD_HEIGHT - 1 ? WORLD_HEIGHT - 1 : yhi;
+    if (!s_kept || ylo < s_ylo || yhi > s_yhi)
+        return false;
+    for (j = 0; j < 3; j++)
+        for (i = 0; i < 3; i++)
+            if (s_at[j][i] != ((i == 1 && j == 1) ? c : nb ? nb[k_nb_at[j][i]] : NULL))
+                return false;
+    *shaded = s_kept_shaded;
+    return true;
+}
+
+void light_sky_forget(void)
+{
+    s_kept = false;
 }
 
 int light_sky_level(int x, int y, int z)

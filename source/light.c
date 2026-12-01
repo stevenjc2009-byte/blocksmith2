@@ -205,7 +205,7 @@ static bool seed_chunk(const Chunk *o, int dx, int dz, bool any, unsigned *tail)
     return any;
 }
 
-bool light_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
+static bool build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
 {
     unsigned head = 0, tail = 0;
     bool any = false;
@@ -262,6 +262,38 @@ bool light_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int y
     if (s_full)
         settle();
     return true;
+}
+
+/* fxp- (12-01): the last build's chunks, rows and answer, kept for
+ * light_reuse() until light_forget() or a build that works nothing out. */
+static bool s_kept, s_kept_lit;
+
+bool light_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
+{
+    s_kept_lit = build(c, nb, ylo, yhi);
+    s_kept = c != NULL && s_ylo <= s_yhi; /* build() set s_at and the rows */
+    return s_kept_lit;
+}
+
+bool light_reuse(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi, bool *lit)
+{
+    int i, j;
+
+    ylo = ylo < 0 ? 0 : ylo;
+    yhi = yhi > WORLD_HEIGHT - 1 ? WORLD_HEIGHT - 1 : yhi;
+    if (!s_kept || ylo < s_ylo || yhi > s_yhi)
+        return false;
+    for (j = 0; j < 3; j++)
+        for (i = 0; i < 3; i++)
+            if (s_at[j][i] != ((i == 1 && j == 1) ? c : nb ? nb[k_nb_at[j][i]] : NULL))
+                return false;
+    *lit = s_kept_lit;
+    return true;
+}
+
+void light_forget(void)
+{
+    s_kept = false;
 }
 
 int light_level(int x, int y, int z)
