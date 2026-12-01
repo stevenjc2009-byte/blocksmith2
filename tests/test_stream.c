@@ -220,25 +220,25 @@ static void test_put_away_and_keep(void)
     CHECK_EQ_INT(stream_keep_mesh(&s_w, world_slot(-3), world_slot(-4), 0, 0, 3), 0);
 }
 
-/* The view distance itself: 2 to 5 (6 on a New 3DS), 3 at start, anything
+/* The view distance itself: 2 to 5 (8 on a New 3DS), 3 at start, anything
  * outside counts as the nearer end. */
 static void test_view_range(void)
 {
     CHECK_EQ_INT(STREAM_VIEW_MIN, 2);
     CHECK_EQ_INT(STREAM_VIEW_MAX, 5);
-    CHECK_EQ_INT(STREAM_VIEW_MAX_NEW, 6);
+    CHECK_EQ_INT(STREAM_VIEW_MAX_NEW, 8);
     CHECK_EQ_INT(WORLD_SLOTS >= 2 * (STREAM_VIEW_MAX_NEW + 1) + 1, 1);
-    CHECK_EQ_INT(WORLD_SLOTS, 15);
+    CHECK_EQ_INT(WORLD_SLOTS, 19);
     CHECK_EQ_INT(STREAM_VIEW_DEFAULT, 3);
     CHECK_EQ_INT(stream_view(2), 2);
     CHECK_EQ_INT(stream_view(3), 3);
     CHECK_EQ_INT(stream_view(4), 4);
     CHECK_EQ_INT(stream_view(5), 5);
     CHECK_EQ_INT(stream_view(1), 2);
-    CHECK_EQ_INT(stream_view(6), 6);
-    CHECK_EQ_INT(stream_view(7), 6);
+    CHECK_EQ_INT(stream_view(8), 8);
+    CHECK_EQ_INT(stream_view(9), 8);
     CHECK_EQ_INT(stream_view(-2147483647 - 1), 2);
-    CHECK_EQ_INT(stream_view(2147483647), 6);
+    CHECK_EQ_INT(stream_view(2147483647), 8);
 }
 
 /* Changing the view distance with the player standing still: a longer one
@@ -269,11 +269,11 @@ static void test_view_changes(void)
     CHECK_EQ_INT(s_meshes, 7 * 7 - 5 * 5);
     check_settled(0, 0, true);
 
-    /* Outside 2..6: the nearer end. */
+    /* Outside 2..8: the nearer end. */
     fresh(2026u, 9);
     settle(0, 0);
-    CHECK_EQ_INT(s_loads, 15 * 15);
-    CHECK_EQ_INT(s_meshes, 13 * 13);
+    CHECK_EQ_INT(s_loads, 19 * 19);
+    CHECK_EQ_INT(s_meshes, 17 * 17);
     check_settled(0, 0, false);
     s_view = 0;
     settle(0, 0);

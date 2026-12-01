@@ -35,7 +35,7 @@
 
 #define STREAM_VIEW_MIN 2
 #define STREAM_VIEW_MAX 5     /* the longest view on an old 3DS */
-#define STREAM_VIEW_MAX_NEW 6 /* ...and on a New 3DS (settings.h) */
+#define STREAM_VIEW_MAX_NEW 8 /* ...and on a New 3DS (settings.h) */
 #define STREAM_VIEW_DEFAULT 3
 
 #if WORLD_SLOTS < 2 * (STREAM_VIEW_MAX_NEW + 1) + 1
@@ -48,6 +48,13 @@ typedef struct {
     StreamJobKind kind;
     int cx, cz; /* the chunk to load or mesh */
 } StreamJob;
+
+/* Row 9-10: keep chunks loaded out to ring r instead of putting them away
+ * at ring view + 1, so walking back finds them (a New 3DS with the memory
+ * for it, n3ds_keep_ring()). Never less than ring view + 1, never more than
+ * the world holds ((WORLD_SLOTS - 1) / 2). 0, as at start: no extra. Only
+ * put-away reads it: nothing is loaded or meshed past ring view + 1. */
+void stream_cache_ring(int ring);
 
 /* The view distance actually used for view: kept within STREAM_VIEW_MIN ..
  * STREAM_VIEW_MAX_NEW (an old 3DS never gets more than STREAM_VIEW_MAX:

@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <malloc.h>
 
 #include "n3ds.h"
 
@@ -27,7 +28,21 @@ static bool big_memory(void)
     return envGetLinearHeapSize() >= BIG_LINEAR;
 }
 
-static const N3dsHw HW = { is_new, speedup, big_memory };
+/* Row 9-10: the heap (what malloc() gives the chunks past the static pool)
+ * and the linear memory (the meshes) still free, from the system's totals. */
+static size_t heap_free(void)
+{
+    size_t total = envGetHeapSize(), used = (size_t)mallinfo().uordblks;
+
+    return total > used ? total - used : 0;
+}
+
+static size_t linear_free(void)
+{
+    return linearSpaceFree();
+}
+
+static const N3dsHw HW = { is_new, speedup, big_memory, heap_free, linear_free };
 
 void n3ds_start(void)
 {

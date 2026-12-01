@@ -236,6 +236,7 @@ void test_upgrade(void);       /* row 6-07: tools upgraded twice at a table */
 void test_title(void);         /* row 7-01: the title screen's camera and name */
 void test_keymap(void);        /* row 7-03: which button does each action */
 void test_n3ds(void);          /* row 7-13: NEW 3DS SPEED, ZL and ZR on the hotbar */
+void test_n3ds_budget(void);   /* row 9-10: New 3DS view limit, pools and cache from the memory free */
 void test_n3ds_save(void);     /* row 7-13: settings.dat version 4, the greyed row */
 void test_vehicle_mesh(void);  /* row 6-06c: what they look like */
 void test_save_vehicles(void); /* row 6-06c: vehicles.dat */

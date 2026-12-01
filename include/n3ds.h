@@ -2,6 +2,7 @@
 #define N3DS_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /* Row 7-13: the New 3DS's extra speed. A New 3DS can run its CPU at 804
  * MHz with its L2 cache on (osSetSpeedupEnable()) instead of an old 3DS's
@@ -18,6 +19,8 @@ typedef struct {
     bool (*is_new)(void);     /* a New 3DS? asked once, by n3ds_use() */
     void (*speedup)(bool on); /* the speed on (804 MHz, L2 cache) or off */
     bool (*big_memory)(void); /* view-: is the linear heap the extended one? NULL: no */
+    size_t (*heap_free)(void);   /* row 9-10: bytes of heap (malloc) free now; NULL: not known */
+    size_t (*linear_free)(void); /* ...and of linear memory; NULL: not known */
 } N3dsHw;
 
 /* Use hw from now on (kept, not copied; NULL: none): asks whether this is
@@ -36,6 +39,17 @@ bool n3ds_new(void);
  * Homebrew Launcher may be, has the old size)? Asked once, by n3ds_use().
  * The view distance past STREAM_VIEW_MAX needs it (settings.h). */
 bool n3ds_big_memory(void);
+
+/* Row 9-10: the longest view this run may use: STREAM_VIEW_MAX unless this
+ * is a New 3DS with the extended memory, then as far as n3ds_view_fit()
+ * says for the heap and linear memory free at n3ds_use() (6, today's, when
+ * the hardware cannot say). Asked once. */
+int n3ds_view_max(void);
+
+/* Row 9-10: how far out chunks are kept loaded for walking back
+ * (stream_cache_ring()): 0, nothing extra, unless a New 3DS with the
+ * extended memory; then n3ds_keep_fit() of the heap free at n3ds_use(). */
+int n3ds_keep_ring(void);
 
 /* The speed as NEW 3DS SPEED says (on or off). On a New 3DS the system is
  * told the first time after n3ds_use() and then whenever on changes, never
