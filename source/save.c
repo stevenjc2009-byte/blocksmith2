@@ -8,6 +8,7 @@
 #include "block.h"
 #include "chunk_state.h"
 #include "keymap.h"
+#include "outfit.h"
 #include "texpack.h"
 #include "sky.h"
 #include "save_internal.h"
@@ -18,7 +19,6 @@
  * save_files.c). world.dat's packing is in save_info.c. */
 
 #define VERSION 1u      /* every file but world.dat */
-#define SET_CAP_MAX (1 << 24) /* the chunk set's most places: 8 million saved chunks */
 
 /* --- Packing --- */
 
@@ -83,18 +83,21 @@ bool save_rle_unpack(const uint8_t *in, size_t n, Chunk *c)
     return i == SAVE_CHUNK_BLOCKS;
 }
 
-/* row 7-12; 5 (row 7-13) had no texture pack, 4 (row 7-08) 8 buttons and
- * the camera, 3 (7-03) 7 buttons, 2 none, 1 view and last */
-#define SETTINGS_VERSION 6u
+/* row 7-09; 6 (row 7-12) had no look, 5 (row 7-13) no texture pack, 4
+ * (row 7-08) 8 buttons and the camera, 3 (7-03) 7 buttons, 2 none, 1 view and last */
+#define SETTINGS_VERSION 7u
 #define SETTINGS_CAMERA_AT 25 /* the camera view (row 7-08), where version 4 kept it too */
 #define SETTINGS_SPEED_AT 26  /* NEW 3DS SPEED (row 7-13) */
 #define SETTINGS_KEYS2_AT 27  /* the buttons of the actions past SAVE_KEY_ACTIONS_V4 */
 #define SETTINGS_PACK_AT 29   /* the texture pack's name, SAVE_PACK_MAX bytes (row 7-12) */
+#define SETTINGS_OUTFIT_AT 45 /* the look's choices, SAVE_OUTFIT_PARTS bytes (row 7-09) */
 _Static_assert(SETTINGS_CAMERA_AT == 17 + SAVE_KEY_ACTIONS_V4, "version 4's camera byte");
 _Static_assert(SETTINGS_PACK_AT == SETTINGS_KEYS2_AT + SAVE_KEY_ACTIONS - SAVE_KEY_ACTIONS_V4,
                "the pack's name follows version 5's bytes");
 _Static_assert(SETTINGS_PACK_AT + 4 == SAVE_SETTINGS_SIZE_V5, "version 5 is version 6 without the pack");
-_Static_assert(SETTINGS_PACK_AT + SAVE_PACK_MAX + 4 == SAVE_SETTINGS_SIZE,
+_Static_assert(SETTINGS_PACK_AT + SAVE_PACK_MAX == SETTINGS_OUTFIT_AT, "the look follows the pack");
+_Static_assert(SETTINGS_OUTFIT_AT + 4 == SAVE_SETTINGS_SIZE_V6, "version 6 is version 7 without the look");
+_Static_assert(SETTINGS_OUTFIT_AT + SAVE_OUTFIT_PARTS + 4 == SAVE_SETTINGS_SIZE,
                "settings.dat ends with its CRC");
 
 void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
@@ -118,10 +121,14 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     memset(out + SETTINGS_PACK_AT, 0, SAVE_PACK_MAX);
     if (named)
         memcpy(out + SETTINGS_PACK_AT, s->pack, strlen(s->pack));
+    if (outfit_valid(s->outfit)) /* a look never set is written as the default one */
+        memcpy(out + SETTINGS_OUTFIT_AT, s->outfit, SAVE_OUTFIT_PARTS);
+    else
+        outfit_default(out + SETTINGS_OUTFIT_AT);
     seal_as(out, SAVE_SETTINGS_SIZE, "BS2S", SETTINGS_VERSION);
 }
 
-/* Row 7-12: a version 6 file's pack name, then nothing but zeros, into
+/* Row 7-12: a version 6 or 7 file's pack name, then nothing but zeros, into
  * pack; false for a name texpack_name_valid() turns down. */
 static bool unpack_pack(const uint8_t *in, char pack[SAVE_PACK_MAX + 1])
 {
@@ -142,15 +149,18 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     bool v3 = n == SAVE_SETTINGS_SIZE_V3 && sealed_as(in, n, "BS2S", 3u);
     bool v4 = n == SAVE_SETTINGS_SIZE_V4 && sealed_as(in, n, "BS2S", 4u);
     bool v5 = n == SAVE_SETTINGS_SIZE_V5 && sealed_as(in, n, "BS2S", 5u);
-    bool v6 = n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION);
-    bool v56 = v5 || v6; /* every action's button, the camera and the speed */
+    bool v6 = n == SAVE_SETTINGS_SIZE_V6 && sealed_as(in, n, "BS2S", 6u);
+    bool v7 = n == SAVE_SETTINGS_SIZE && sealed_as(in, n, "BS2S", SETTINGS_VERSION);
+    bool v56 = v5 || v6 || v7; /* every action's button, the camera and the speed */
     char pack[SAVE_PACK_MAX + 1] = ""; /* the game's own before version 6 */
     uint32_t last;
     KeyMap keys;
 
     if (!v1 && !v2 && !v3 && !v4 && !v56)
         return false;
-    if (v6 && !unpack_pack(in, pack))
+    if ((v6 || v7) && !unpack_pack(in, pack))
+        return false;
+    if (v7 && !outfit_valid(in + SETTINGS_OUTFIT_AT)) /* row 7-09 */
         return false;
     keymap_default(&keys); /* a version 1 or 2 file's buttons: as out of the box */
     if (v3 || v4 || v56) {
@@ -186,8 +196,12 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->invert = !v1 && (in[16] & 2) != 0;
     memcpy(s->keys, keys.button, SAVE_KEY_ACTIONS);
     s->camera = v4 || v56 ? in[SETTINGS_CAMERA_AT] : 0;
-    s->speed = !v56 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5 or 6 file says off */
+    s->speed = !v56 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5+ file says off */
     memcpy(s->pack, pack, sizeof s->pack);
+    if (v7)
+        memcpy(s->outfit, in + SETTINGS_OUTFIT_AT, SAVE_OUTFIT_PARTS);
+    else /* row 7-09: the look out of the box before version 7 */
+        outfit_default(s->outfit);
     return true;
 }
 
@@ -263,93 +277,6 @@ bool save_chunk_name_parse(const char *name, int *cx, int *cz)
     *cx = x;
     *cz = z;
     return true;
-}
-
-/* --- Chunk sets --- */
-
-void save_set_init(SaveChunkSet *s)
-{
-    s->xz = NULL;
-    s->used = NULL;
-    s->count = 0;
-    s->cap = 0;
-}
-
-static uint32_t hash_xz(int cx, int cz)
-{
-    uint32_t h = (uint32_t)cx * 0x9E3779B1u ^ (uint32_t)cz * 0x85EBCA77u;
-
-    h ^= h >> 15;
-    h *= 0x2C1B3C6Du;
-    return h ^ (h >> 12);
-}
-
-/* The index where (cx, cz) is, or the free one where it would go. */
-static int find(const SaveChunkSet *s, int cx, int cz)
-{
-    int i = (int)(hash_xz(cx, cz) & (uint32_t)(s->cap - 1));
-
-    while (s->used[i] && (s->xz[2 * i] != cx || s->xz[2 * i + 1] != cz))
-        i = (i + 1) & (s->cap - 1);
-    return i;
-}
-
-static bool grow(SaveChunkSet *s)
-{
-    SaveChunkSet bigger;
-    int i;
-
-    if (s->cap < 0 || s->cap >= SET_CAP_MAX)
-        return false;
-    bigger.cap = s->cap ? s->cap * 2 : 64;
-    bigger.count = 0;
-    bigger.xz = malloc((size_t)bigger.cap * 2 * sizeof(int32_t));
-    bigger.used = calloc((size_t)bigger.cap, 1);
-    if (!bigger.xz || !bigger.used) {
-        free(bigger.xz);
-        free(bigger.used);
-        return false;
-    }
-    for (i = 0; i < s->cap; i++)
-        if (s->used[i]) {
-            int k = find(&bigger, s->xz[2 * i], s->xz[2 * i + 1]);
-
-            bigger.used[k] = 1;
-            bigger.xz[2 * k] = s->xz[2 * i];
-            bigger.xz[2 * k + 1] = s->xz[2 * i + 1];
-            bigger.count++;
-        }
-    save_set_free(s);
-    *s = bigger;
-    return true;
-}
-
-bool save_set_add(SaveChunkSet *s, int cx, int cz)
-{
-    int k;
-
-    if (save_set_has(s, cx, cz))
-        return true;
-    if ((s->count + 1) * 2 > s->cap && !grow(s))
-        return false;
-    k = find(s, cx, cz);
-    s->used[k] = 1;
-    s->xz[2 * k] = cx;
-    s->xz[2 * k + 1] = cz;
-    s->count++;
-    return true;
-}
-
-bool save_set_has(const SaveChunkSet *s, int cx, int cz)
-{
-    return s->cap > 0 && s->used[find(s, cx, cz)];
-}
-
-void save_set_free(SaveChunkSet *s)
-{
-    free(s->xz);
-    free(s->used);
-    save_set_init(s);
 }
 
 /* --- Chunk files --- */

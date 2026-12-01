@@ -13,15 +13,16 @@
 
 /* After gpu_init(): look for packs, build atlas (the game's
  * BLOCKTEX_SIZE-square picture, which the hotbar and the bottom screen draw
- * from too) with the pack the settings name, and send it to the GPU. A
+ * from too) with the pack the settings name, paint the player's look over
+ * it (row 7-09: the look always wins), and send it to the GPU. A
  * pack that cannot be used leaves the game's own, and s->pack_status says
  * why. atlas is kept for texpack_glue_poll(). Always true: a bool so it
  * sits in gpu_init()'s test in main.c. */
 bool texpack_glue_start(uint32_t *atlas, Settings *s);
 
-/* Each frame the settings screen is open, after its keys and touches: do
- * what the textures page asks for (settings_pack_apply()); a new pack goes
- * to the GPU at once. */
+/* Each frame a settings page is up, after its keys and touches: do what
+ * the textures page asks for (settings_pack_apply()) and paint a new look
+ * (settings_outfit_apply()); either goes to the GPU at once. */
 void texpack_glue_poll(Settings *s);
 
 #endif

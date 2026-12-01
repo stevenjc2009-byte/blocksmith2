@@ -35,6 +35,10 @@ void settings_init(Settings *s)
     s->pack_ask = SETTINGS_PACK_NONE;
     s->pack_row = 0;
     s->pack_count = 0;
+    s->outfit_page = false; /* row 7-09 */
+    s->outfit_row = 0;
+    outfit_default(s->outfit);
+    s->outfit_changed = false;
 }
 
 int settings_row_at(int y)
@@ -67,7 +71,7 @@ static bool flip(bool *v, int by)
 /* The controls, stats or textures page is up over the list. */
 static bool paged(const Settings *s)
 {
-    return s->controls || s->stats_page || s->pack_page;
+    return s->controls || s->stats_page || s->pack_page || s->outfit_page;
 }
 
 bool settings_step(Settings *s, int by)
@@ -104,6 +108,10 @@ bool settings_press(Settings *s)
 {
     if (paged(s))
         return false;
+    if (s->row == SETTINGS_OUTFIT) { /* row 7-09 */
+        settings_outfit_open(s);
+        return false;
+    }
     if (s->row == SETTINGS_TEXTURES) { /* row 7-12 */
         settings_pack_open(s);
         return false;
@@ -130,6 +138,8 @@ bool settings_touch(Settings *s, int x, int y)
 
     if (s->controls)
         return settings_key_touch(s, x, y);
+    if (s->outfit_page) /* row 7-09 */
+        return settings_outfit_touch(s, x, y);
     if (s->pack_page) { /* row 7-12 */
         settings_pack_touch(s, x, y);
         return false;
@@ -144,7 +154,7 @@ bool settings_touch(Settings *s, int x, int y)
     if (r < 0)
         return false;
     s->row = r;
-    if (r >= SETTINGS_CONTROLS) /* CONTROLS, STATS and TEXTURES open a page */
+    if (r >= SETTINGS_CONTROLS) /* CONTROLS, STATS, TEXTURES and CHARACTER open a page */
         return settings_press(s);
     if (x < SETTINGS_LESS_X) /* its name: only chosen */
         return false;
@@ -162,6 +172,7 @@ void settings_toggle(Settings *s)
     s->stats_page = false;
     s->goals = false;
     s->pack_page = false;
+    s->outfit_page = false;
     s->waiting = false;
 }
 
@@ -198,6 +209,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     memcpy(kept->keys, s->keys.button, sizeof kept->keys);
     kept->camera = s->camera; /* row 7-08 */
     memcpy(kept->pack, s->pack, sizeof kept->pack);
+    memcpy(kept->outfit, s->outfit, sizeof kept->outfit); /* row 7-09 */
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -216,6 +228,8 @@ void settings_take(Settings *s, const SaveSettings *kept)
     if (memchr(kept->pack, '\0', sizeof kept->pack) != NULL &&
         (kept->pack[0] == '\0' || texpack_name_valid(kept->pack)))
         memcpy(s->pack, kept->pack, sizeof s->pack); /* row 7-12 */
+    if (outfit_valid(kept->outfit)) /* row 7-09 */
+        memcpy(s->outfit, kept->outfit, sizeof s->outfit);
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

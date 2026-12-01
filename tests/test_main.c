@@ -91,6 +91,9 @@ int main(void)
     test_png_bad();
     test_texpack();
     test_pack_page();
+    test_outfit();
+    test_outfit_page();
+    test_outfit_save();
     test_dropped();
     test_drop_gaps();
     test_light_edge();

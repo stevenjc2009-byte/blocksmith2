@@ -248,6 +248,9 @@ void test_lava(void);          /* cav- group: lava's touch, burn and light */
 void test_blk(void);           /* blk- group: wood, saplings and decor blocks */
 void test_sapling(void);       /* blk- group: saplings drop, go down and grow */
 void test_blk_light(void);     /* blk- group: lanterns light and their shape */
+void test_outfit(void);        /* row 7-09: the look's choices, painted */
+void test_outfit_page(void);   /* row 7-09: the character page */
+void test_outfit_save(void);   /* row 7-09: the look in settings.dat v7 */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

@@ -33,13 +33,25 @@ enum {
     SKIN_PARTS
 };
 
-/* Colours as 0xRRGGBB. */
+/* Row 7-09's hair styles: SHORT as row 7-08 drew it; LONG down the back
+ * and framing the face; BUZZ cut close; FRINGE over the brow; BALD. */
+enum {
+    SKIN_STYLE_SHORT,
+    SKIN_STYLE_LONG,
+    SKIN_STYLE_BUZZ,
+    SKIN_STYLE_FRINGE,
+    SKIN_STYLE_BALD,
+    SKIN_STYLES
+};
+
+/* Colours as 0xRRGGBB; style a SKIN_STYLE_* (row 7-09; out of range: SHORT). */
 typedef struct {
     uint32_t skin, hair, eyes, shirt, trousers, shoes;
+    int style;
 } SkinLook;
 
 /* Out of the box: light brown skin, dark brown hair, blue eyes, a teal
- * shirt, blue trousers, grey shoes. */
+ * shirt, blue trousers, grey shoes, short hair. */
 extern const SkinLook skin_default;
 
 /* The texel (0xRRGGBBAA, solid) at (x, y), 0..15 from the top left, of

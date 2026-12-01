@@ -16,7 +16,7 @@
 
 static const char *const NAMES[SETTINGS_ROWS] = {
     "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "NEW 3DS SPEED",
-    "CONTROLS", "STATS", "TEXTURES",
+    "CONTROLS", "STATS", "TEXTURES", "CHARACTER",
 };
 
 /* The controls page's line of the buttons that never move (row 7-03). */
@@ -44,7 +44,7 @@ static void centred(unsigned char *buf, int w, int h, int x, int y, const char *
  * pointing left (dir -1) or right (1). */
 static void arrow(unsigned char *buf, int w, int h, int x0, int y0, int dir)
 {
-    int mid = y0 + SETTINGS_ROW_H / 2 - 1;
+    int mid = y0 + (SETTINGS_ROW_H - 1) / 2; /* the box's middle row */
     int tip = x0 + SETTINGS_ARROW_W / 2 + (dir < 0 ? -ARROW_HALF / 2 : ARROW_HALF / 2);
     int i;
 
@@ -196,6 +196,8 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
         stats_page(buf, w, h, s);
     else if (s->pack_page)
         pack_page(buf, w, h, s);
+    else if (s->outfit_page) /* row 7-09 */
+        settings_outfit_draw_bgr8(buf, w, h, s);
     else
         list(buf, w, h, s);
 }

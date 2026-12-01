@@ -124,6 +124,7 @@ bool settings_pack_apply(Settings *s, const char *root, uint32_t *atlas)
         return false;
     case SETTINGS_PACK_USE:
         s->pack_status = texpack_build(root, s->pack, atlas);
+        settings_outfit_paint(s, atlas); /* row 7-09: the look wins over the pack's skin */
         return true;
     case SETTINGS_PACK_TEMPLATE:
         s->pack_status = texpack_write_template(root);

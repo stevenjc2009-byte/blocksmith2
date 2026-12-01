@@ -1,10 +1,13 @@
+#include <stdbool.h>
+
 #include "block.h"
 #include "blocktex_internal.h"
 #include "skin.h"
 
 /* The player figure's skin (skin.h), row 7-08. */
 
-const SkinLook skin_default = { 0xC69070u, 0x4A3020u, 0x3050C0u, 0x2A9A9Au, 0x3040A0u, 0x505050u };
+const SkinLook skin_default = { 0xC69070u, 0x4A3020u, 0x3050C0u, 0x2A9A9Au,
+                                0x3040A0u, 0x505050u, SKIN_STYLE_SHORT };
 
 /* Colour c (0xRRGGBB) scaled to pct % and moved by d. */
 static uint32_t shade(uint32_t c, int d, int pct)
@@ -19,15 +22,37 @@ static uint32_t cloth(uint32_t c, int x, int y, uint32_t seed)
     return shade(c, wobble(hash3((uint32_t)x, (uint32_t)y, seed), 6), 100);
 }
 
+/* Row 7-09: is (lx, ly) of the head's square q (0 the face, 1 a side, 2
+ * the back, 3 the top) hair in style? Never on the eyes, nose or mouth. */
+static bool is_hair(int style, int q, int lx, int ly)
+{
+    bool edge = lx == 0 || lx == 7; /* the face's sides */
+
+    switch (style) {
+    case SKIN_STYLE_LONG: /* down the back and the face's sides, over the ears */
+        return q == 0 ? ly < 2 || (ly < 7 && edge) : q == 1 ? ly < 2 || lx < 5 : true;
+    case SKIN_STYLE_BUZZ: /* close to the head */
+        return q == 0 ? ly < 1 : q == 1 ? ly < 1 || (lx < 2 && ly < 4) : q == 2 ? ly < 3 : true;
+    case SKIN_STYLE_FRINGE: /* down over the brow */
+        return q == 0 ? ly < 3 || (ly < 5 && edge) : q == 1 ? ly < 3 || (lx < 3 && ly < 6)
+                                                   : q == 2 ? ly < 6 : true;
+    case SKIN_STYLE_BALD:
+        return false;
+    default: /* SHORT, as row 7-08 drew it */
+        return q == 0 ? ly < 2 || (ly == 2 && edge) : q == 1 ? ly < 2 || (lx < 3 && ly < 6)
+                                                    : q == 2 ? ly < 6 : true;
+    }
+}
+
 /* The head: the face, a side, the back, the top (8 by 8 each). */
 static uint32_t head(const SkinLook *k, int x, int y)
 {
     int q = (x / 8) + (y / 8) * 2, lx = x % 8, ly = y % 8;
 
+    if (is_hair(k->style, q, lx, ly))
+        return cloth(k->hair, x, y, 801 + (uint32_t)q);
     switch (q) {
     case 0: /* the face, as seen from in front */
-        if (ly < 2 || (ly == 2 && (lx == 0 || lx == 7)))
-            return cloth(k->hair, x, y, 801);
         if (ly == 3 && (lx == 1 || lx == 6))
             return rgb(240, 240, 240); /* the whites of the eyes */
         if (ly == 3 && (lx == 2 || lx == 5))
@@ -38,15 +63,11 @@ static uint32_t head(const SkinLook *k, int x, int y)
             return shade(k->skin, 0, 60); /* the mouth */
         return shade(k->skin, 0, 100);
     case 1: /* a side: the back of the head on the left, the face's side on the right */
-        if (ly < 2 || (lx < 3 && ly < 6))
-            return cloth(k->hair, x, y, 802);
         if (lx == 4 && (ly == 4 || ly == 5))
             return shade(k->skin, 0, 85); /* the ear */
         return shade(k->skin, 0, 100);
-    case 2: /* the back: hair down to the neck */
-        return ly < 6 ? cloth(k->hair, x, y, 803) : shade(k->skin, 0, 100);
-    default: /* the top */
-        return cloth(k->hair, x, y, 804);
+    default: /* the back's neck, a bald top */
+        return shade(k->skin, 0, 100);
     }
 }
 

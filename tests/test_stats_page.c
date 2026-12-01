@@ -25,23 +25,26 @@ static void test_row(void)
 {
     Settings s;
 
-    CHECK_EQ_INT(SETTINGS_ROWS, 10); /* NEW 3DS SPEED (row 7-13), TEXTURES (row 7-12) */
+    CHECK_EQ_INT(SETTINGS_ROWS, 11); /* NEW 3DS SPEED (7-13), TEXTURES (7-12), CHARACTER (7-09) */
     CHECK_EQ_INT(SETTINGS_STATS, SETTINGS_CONTROLS + 1); /* after CONTROLS */
     CHECK_EQ_INT(SETTINGS_TEXTURES, SETTINGS_STATS + 1); /* row 7-12, after STATS */
-    CHECK_EQ_INT(SETTINGS_ROW_H, 18);
-    /* STATS takes y 174 .. 191, TEXTURES 192 .. 209; the hint starts at
-     * 218, clear of them. */
-    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 174);
-    CHECK_EQ_INT(settings_row_at(173), SETTINGS_CONTROLS);
-    CHECK_EQ_INT(settings_row_at(174), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(191), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(192), SETTINGS_TEXTURES);
-    CHECK_EQ_INT(settings_row_at(209), SETTINGS_TEXTURES);
-    CHECK_EQ_INT(settings_row_at(210), -1);
+    CHECK_EQ_INT(SETTINGS_OUTFIT, SETTINGS_TEXTURES + 1); /* row 7-09, last */
+    CHECK_EQ_INT(SETTINGS_ROW_H, 17);
+    /* STATS takes y 162 .. 178, TEXTURES 179 .. 195, CHARACTER 196 .. 212;
+     * the hint starts at 218, clear of them. */
+    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 162);
+    CHECK_EQ_INT(settings_row_at(161), SETTINGS_CONTROLS);
+    CHECK_EQ_INT(settings_row_at(162), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(178), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(179), SETTINGS_TEXTURES);
+    CHECK_EQ_INT(settings_row_at(195), SETTINGS_TEXTURES);
+    CHECK_EQ_INT(settings_row_at(196), SETTINGS_OUTFIT);
+    CHECK_EQ_INT(settings_row_at(212), SETTINGS_OUTFIT);
+    CHECK_EQ_INT(settings_row_at(213), -1);
     CHECK_EQ_INT(settings_row_at(SETTINGS_HINT_Y), -1);
     CHECK_EQ_INT(ROW_TOP(SETTINGS_ROWS) + 4 <= SETTINGS_HINT_Y, 1);
-    CHECK_EQ_INT(settings_row_at(47), SETTINGS_VIEW);
-    CHECK_EQ_INT(settings_row_at(48), SETTINGS_MUSIC);
+    CHECK_EQ_INT(settings_row_at(42), SETTINGS_VIEW);
+    CHECK_EQ_INT(settings_row_at(43), SETTINGS_MUSIC);
     /* Its value is OPEN, like CONTROLS; it has nothing to step. */
     settings_init(&s);
     {
@@ -53,15 +56,17 @@ static void test_row(void)
     s.row = SETTINGS_STATS;
     CHECK_EQ_INT(settings_step(&s, 1) || settings_step(&s, -1), 0);
     CHECK_EQ_INT(s.stats_page, 0);
-    /* Down from STATS is TEXTURES, the list's last row: moving down stops
-     * there (row 7-12). */
+    /* Down from STATS is TEXTURES, then CHARACTER, the list's last row:
+     * moving down stops there (rows 7-12, 7-09). */
     s.row = SETTINGS_CONTROLS;
     settings_move(&s, 1);
     CHECK_EQ_INT(s.row, SETTINGS_STATS);
     settings_move(&s, 1);
     CHECK_EQ_INT(s.row, SETTINGS_TEXTURES);
     settings_move(&s, 1);
-    CHECK_EQ_INT(s.row, SETTINGS_TEXTURES);
+    CHECK_EQ_INT(s.row, SETTINGS_OUTFIT);
+    settings_move(&s, 1);
+    CHECK_EQ_INT(s.row, SETTINGS_OUTFIT);
 }
 
 static void test_open_close(void)

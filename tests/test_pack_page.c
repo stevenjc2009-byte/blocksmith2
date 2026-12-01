@@ -43,7 +43,7 @@ static int reads_with(const SaveSettings *k, int at, int v, SaveSettings *out)
 
     save_settings_pack(k, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 6u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 7u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, out);
 }
 
@@ -57,7 +57,7 @@ static void test_file(void)
     CHECK_EQ_INT(k.pack[0], '\0');
     strcpy(k.pack, "Stone-Age_2");
     save_settings_pack(&k, buf);
-    CHECK_EQ_INT(memcmp(buf + 4, "\6\0\0\0", 4), 0); /* version 6 */
+    CHECK_EQ_INT(memcmp(buf + 4, "\7\0\0\0", 4), 0); /* version 7 (row 7-09) */
     CHECK_EQ_INT(memcmp(buf + PACK_AT, "Stone-Age_2", 11), 0);
     for (i = 11; i < SAVE_PACK_MAX; i++)
         zeros += buf[PACK_AT + i] == 0;

@@ -115,7 +115,7 @@ static void test_move_press(void)
         CHECK_EQ_INT(s.row, i);
     }
     settings_move(&s, 1);
-    CHECK_EQ_INT(s.row, SETTINGS_ROWS - 1); /* the last row, TEXTURES since row 7-12 */
+    CHECK_EQ_INT(s.row, SETTINGS_ROWS - 1); /* the last row, CHARACTER since row 7-09 */
     settings_move(&s, -2);
     CHECK_EQ_INT(s.row, SETTINGS_ROWS - 3);
 

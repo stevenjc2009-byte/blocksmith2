@@ -37,7 +37,7 @@ static int with(const SaveSettings *in, int at, int v, SaveSettings *out)
 
     save_settings_pack(in, buf);
     buf[at] = (uint8_t)v;
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 6u);
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 7u);
     return save_settings_unpack(buf, SAVE_SETTINGS_SIZE, out);
 }
 
@@ -47,11 +47,11 @@ static void test_v5(void)
     uint8_t buf[SAVE_SETTINGS_SIZE];
 
     CHECK_EQ_INT(SAVE_SETTINGS_SIZE_V5, 33);
-    CHECK_EQ_INT(SAVE_SETTINGS_SIZE, 49);
+    CHECK_EQ_INT(SAVE_SETTINGS_SIZE, 56);
     fill(&in);
     memset(buf, 0xEE, sizeof buf);
     save_settings_pack(&in, buf);
-    CHECK_EQ_INT(memcmp(buf, "BS2S", 4) == 0 && buf[4] == 6 && buf[5] == 0, 1);
+    CHECK_EQ_INT(memcmp(buf, "BS2S", 4) == 0 && buf[4] == 7 && buf[5] == 0, 1);
     CHECK_EQ_INT(buf[17 + KEYMAP_CAMERA] == KEYMAP_DUP && buf[25] == 0, 1); /* row 7-08's */
     CHECK_EQ_INT(buf[26], 1);
     CHECK_EQ_INT(buf[27] == KEYMAP_ZL && buf[28] == KEYMAP_ZR, 1);
@@ -115,7 +115,7 @@ static void test_v5(void)
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 5u);
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
-    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 7u); /* no version 7 yet */
+    seal_as(buf, SAVE_SETTINGS_SIZE, "BS2S", 8u); /* no version 8 yet */
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE, &out), 0);
     seal_as(buf, SAVE_SETTINGS_SIZE_V5, "BS2S", 6u); /* a 33-byte version 6 */
     CHECK_EQ_INT(save_settings_unpack(buf, SAVE_SETTINGS_SIZE_V5, &out), 0);

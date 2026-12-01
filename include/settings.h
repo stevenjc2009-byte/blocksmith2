@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "keymap.h"
+#include "outfit.h"
 #include "save.h"
 #include "stats.h"
 #include "stream.h"
@@ -31,6 +32,8 @@
  *                  stats.h, below)
  *   TEXTURES       opens a page of the texture packs on the SD card
  *                  (row 7-12, texpack.h, below)
+ *   CHARACTER      opens a page where the player's look is picked (row
+ *                  7-09, outfit.h, below)
  *
  * Each row's value has an arrow box either side: the left one takes a
  * step down, the right one a step up (an ON/OFF row flips). A tap on a row
@@ -53,6 +56,7 @@ enum {
     SETTINGS_CONTROLS,
     SETTINGS_STATS,    /* row 7-06 */
     SETTINGS_TEXTURES, /* row 7-12 */
+    SETTINGS_OUTFIT,   /* row 7-09: CHARACTER */
     SETTINGS_ROWS
 };
 
@@ -63,8 +67,8 @@ enum {
 
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
-#define SETTINGS_ROW_Y0 30
-#define SETTINGS_ROW_H 18 /* rows 7-12 and 7-13: 10 rows end at 210, above the hint */
+#define SETTINGS_ROW_Y0 26
+#define SETTINGS_ROW_H 17 /* row 7-09: 11 rows end at 213, above the hint */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
@@ -117,6 +121,27 @@ enum {
     SETTINGS_PACK_TEMPLATE, /* write the template, then look again */
 };
 
+/* The character page (row 7-09, settings_outfit.c, outfit_draw.c): a row
+ * for each part of the look (outfit.h), its name at LABEL_X, an arrow box
+ * at OUTFIT_LESS_X and one at OUTFIT_MORE_X (OUTFIT_ARROW_W wide each) and
+ * between them the choice: a swatch of its colour, or the hair style's
+ * name. Row i takes y OUTFIT_Y0 + i * OUTFIT_H .. that + OUTFIT_H - 1. To
+ * their right the figure as it will look, flat, front then back, each
+ * 16 x 32 texels of OUTFIT_SCALE screen pixels from (OUTFIT_FIG_X,
+ * OUTFIT_FIG_Y), the back OUTFIT_FIG_STEP further right. D-pad Up and Down
+ * or a tap choose a row; Left and Right, A, or a tap on an arrow box or
+ * the choice step it (round its list); B or a tap off the rows shuts the
+ * page. A change shows on the figure at once. */
+#define SETTINGS_OUTFIT_Y0 30
+#define SETTINGS_OUTFIT_H 22 /* 7 rows end at 184 */
+#define SETTINGS_OUTFIT_LESS_X 108
+#define SETTINGS_OUTFIT_MORE_X 180
+#define SETTINGS_OUTFIT_ARROW_W 24
+#define SETTINGS_OUTFIT_FIG_X 212
+#define SETTINGS_OUTFIT_FIG_Y 60
+#define SETTINGS_OUTFIT_FIG_STEP 56
+#define SETTINGS_OUTFIT_SCALE 3
+
 #define SETTINGS_BG_R 36
 #define SETTINGS_BG_G 40
 #define SETTINGS_BG_B 52
@@ -154,13 +179,19 @@ typedef struct {
     int pack_row;    /* the page's chosen row, 0 .. settings_pack_rows() - 1 */
     int pack_count;  /* packs found */
     char packs[TEXPACK_MAX][TEXPACK_NAME_SIZE];
+    /* Row 7-09, the character page. */
+    bool outfit_page;              /* it is up over the list */
+    int outfit_row;                /* its chosen row, 0 .. OUTFIT_PARTS - 1 */
+    uint8_t outfit[OUTFIT_PARTS];  /* the look chosen (outfit.h); kept */
+    bool outfit_changed;           /* not yet painted (settings_outfit_apply()) */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
  * not inverted, NEW 3DS SPEED on (an old 3DS until settings_hardware()
  * says), the buttons as out of the box, no world's stats, first person
- * (row 7-08), the game's own textures, no packs found yet (row 7-12). */
+ * (row 7-08), the game's own textures, no packs found yet (row 7-12),
+ * the look out of the box (row 7-09). */
 void settings_init(Settings *s);
 
 /* The row at screen row y, or -1 for none. */
@@ -229,9 +260,26 @@ bool settings_pack_in_use(const Settings *s, int r);
 void settings_pack_scan(Settings *s, const char *root);
 /* Do what pack_ask asks, with the packs under root, then ask nothing:
  * look for packs again, build atlas (BLOCKTEX_SIZE square) with the chosen
- * pack (texpack_build()), or write the template. pack_status says how it
+ * pack (texpack_build()) and the look chosen over it (row 7-09,
+ * settings_outfit_paint()), or write the template. pack_status says how it
  * went. True if atlas changed and must go to the GPU again. */
 bool settings_pack_apply(Settings *s, const char *root, uint32_t *atlas);
+
+/* Row 7-09, the character page (settings_outfit.c). */
+int settings_outfit_row_at(int y); /* -1 for none */
+void settings_outfit_open(Settings *s);
+/* The page's buttons (key bits, keymap.h) and touches, as above. True if
+ * the look changed. */
+bool settings_outfit_key(Settings *s, uint32_t down);
+bool settings_outfit_touch(Settings *s, int x, int y);
+/* Paint the look chosen into atlas's skin tiles (skin_paint()), over
+ * whatever a texture pack put there: the player's look always wins. */
+void settings_outfit_paint(const Settings *s, uint32_t *atlas);
+/* If the look changed since it was last painted: paint it, and true (atlas
+ * must go to the GPU again). */
+bool settings_outfit_apply(Settings *s, uint32_t *atlas);
+/* The page (outfit_draw.c), as settings_draw_bgr8() draws the rest. */
+void settings_outfit_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
 
 /* What the settings mean for the game. */
 float settings_look_deg(const Settings *s); /* degrees a second at full turn */
