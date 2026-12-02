@@ -1,5 +1,7 @@
 #include "chatinput.h"
 
+#include <stddef.h>
+
 #include "net_msg.h"
 #include "netname.h"
 
