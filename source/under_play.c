@@ -17,14 +17,11 @@
 /* The rift in play (under_play.h). */
 
 #define UNDER_VIEW 2 /* the stream's view at the far rift (stream_view() makes it 2 at least) */
-#define UNDER_JOBS 25 /* made at once there: the next ring's 16 loads and the 3 x 3's 9 meshes, nearest
-                      * first (stream_next()); the rest stream in. All 5 x 5 froze a crossing 4.2 s on
-                      * the emulator, 3.2 s of it meshes (12-02) */
 
 static UnderTimer s_timer;
 static bool s_timed;
 
-/* To the other world: the one left saved, every chunk put away, the other's
+/* To the other world: the one left packed (written on the save thread), every chunk put away, the other's
  * store and files, and what moves with the world (drops, water, meshes)
  * started again. False only if the underworld's folder would not open. */
 static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ)
@@ -83,7 +80,7 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
     p->vy = 0.0f;
     sp->survival->top = pos[1]; /* no fall from the height left */
     meshes_stream(sp->world, block_to_chunk((int)floorf(pos[0])), block_to_chunk((int)floorf(pos[2])), UNDER_VIEW,
-                  UNDER_JOBS);
+                  UNDER_ARRIVE_JOBS);
     return true;
 }
 

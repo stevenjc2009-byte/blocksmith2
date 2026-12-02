@@ -168,7 +168,7 @@ static bool wait_load(void *ctx, Chunk *c, int cx, int cz)
     const SaveJobStore *h = ctx;
 
     if (save_set_has(h->saved, cx, cz))
-        h->wait();
+        (h->wait_read != NULL ? h->wait_read : h->wait)();
     return h->inner->load(h->inner->ctx, c, cx, cz);
 }
 
@@ -189,4 +189,5 @@ void save_job_store_init(SaveJobStore *h, const WorldStore *inner, const SaveChu
     h->inner = inner;
     h->saved = saved;
     h->wait = wait;
+    h->wait_read = NULL;
 }

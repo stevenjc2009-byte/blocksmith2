@@ -22,8 +22,10 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw);
  * nothing is done, while the last one is still to be collected
  * (savebg_poll()). */
 /* und- (row 9-21): the files of the world the player is leaving by rift
- * (chunks, boxes, animals, rides, signs, in save_here(sw)'s folder) saved
- * on the spot; then, after under_switch(), savebg_rebind() gives w the
+ * (chunks, boxes, animals, rides, signs, in save_here(sw)'s folder) packed
+ * on the spot and written on the save thread (cross-, save_leave.h; a save
+ * still being written is waited for first, here and before the way back, so
+ * a folder is never read or written twice at once); then, after under_switch(), savebg_rebind() gives w the
  * store of the world arrived in and reads those files from its folder.
  * savebg_init() is under_open() and savebg_rebind(), then the files kept
  * in sw's own folder (the map, stats and achievements). */

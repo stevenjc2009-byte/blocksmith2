@@ -3,6 +3,7 @@
 #include "save_boxes.h"
 #include "save_creatures.h"
 #include "save_job.h"
+#include "save_leave.h"
 #include "save_map.h"
 #include "save_stats.h"
 #include "save_signs.h"
@@ -16,6 +17,17 @@
 static SaveJob s_job;
 static SaveJobStore s_hz;
 static bool s_mine; /* the job started on bgjob.h's thread is a save */
+static bool s_leave; /* ...of the world left by rift (cross-), not of the one the player is in */
+static bool s_other; /* ...and the store now bound is the other world's (its loads need not wait) */
+
+/* cross-: a chunk load from the card waits for a save of the same world to
+ * be written; while a leave is being written the world loaded from is the
+ * other one, in another folder, so it need not. */
+static void wait_read(void)
+{
+    if (!s_other)
+        bgjob_wait();
+}
 
 static int run_job(void *arg)
 {
@@ -27,6 +39,8 @@ void savebg_rebind(World *w, Creatures *cs, SaveWorld *sw)
     SaveWorld *here = save_here(sw); /* und-: the underworld's folder while there */
 
     save_job_store_init(&s_hz, &here->store, &here->saved, bgjob_wait);
+    s_hz.wait_read = wait_read;
+    s_other = s_mine && s_leave;
     world_set_store(w, &s_hz.store);
     save_boxes_read(here, &w->boxes); /* row 5-09: none in a new world, or one saved before */
     save_creatures_read(here, cs);    /* row 6-01: likewise */
@@ -72,6 +86,11 @@ bool savebg_poll(World *w, bool *ok)
     if (!s_mine || !bgjob_collect(&result))
         return false;
     s_mine = false;
+    if (s_leave) { /* its chunks are not in w now: no slot to mark, a file not written is written again */
+        s_leave = s_other = false;
+        *ok = save_leave_end(&s_job);
+        return !*ok; /* a leave that came out whole is no news */
+    }
     *ok = save_job_end(&s_job, w);
     return true;
 }
@@ -95,14 +114,16 @@ bool savebg_leave(World *w, const Creatures *cs, SaveWorld *sw)
 {
     bool ok;
 
-    if (s_mine) {
+    if (s_mine) { /* the last save is written first: it may be of this very folder */
         bgjob_wait();
         savebg_poll(w, &ok);
     }
-    s_job.n = 0;
-    s_job.failed = 0;
-    save_job_take_dim(&s_job, w, cs, survive_rides(), save_here(sw));
-    save_signs_job_add(&s_job, &w->signs, save_here(sw));
-    save_job_run(&s_job);
-    return save_job_end(&s_job, w);
+    save_leave_take(&s_job, w, cs, survive_rides(), save_here(sw)); /* packed here, now */
+    s_leave = bgjob_start(run_job, &s_job); /* written on the thread while the other world loads */
+    s_mine = s_leave;
+    s_other = false; /* until savebg_rebind() binds the other world's store */
+    if (s_leave)
+        return true;
+    save_job_run(&s_job); /* the thread is taken by a backup or a check: on the spot, as before */
+    return save_leave_end(&s_job);
 }

@@ -35,6 +35,16 @@ typedef struct {
 
 #define UNDER_DAT_SIZE 52
 
+/* cross- (12-02): the stream jobs run on the spot at arrival (meshes_stream(),
+ * under_play.c); the rest of the view streams in over the next frames (7 ms
+ * a frame, fps-) instead of freezing the crossing: the 3 x 3 meshes at once
+ * cost 1.0 s on the emulator. Jobs run nearest first (stream.h): any loads
+ * the player's chunk still needs (the rift's bottom row can be one chunk over
+ * from the one arrive loads round: 3 at most), then the mesh of the chunk the
+ * player stands in, so there is ground under the feet drawn from the first
+ * frame. */
+#define UNDER_ARRIVE_JOBS 5
+
 void under_link_pack(const UnderLink *l, uint8_t out[UNDER_DAT_SIZE]);
 
 /* False, with *l as it was, unless buf (n bytes) is a whole under.dat. */
