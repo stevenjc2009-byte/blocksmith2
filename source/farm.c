@@ -71,6 +71,21 @@ void farm_clock_init(FarmClock *f, uint32_t seed)
     if (f->rng == 0)
         f->rng = 1; /* xorshift's one stuck state */
     f->carry = 0.0f;
+    f->rain = false;
+}
+
+bool farm_wet(const World *w, bool rain, int x, int y, int z)
+{
+    int dx, dz, dy;
+
+    if (rain)
+        return true;
+    for (dy = 0; dy <= 1; dy++)
+        for (dz = -FARM_WET_RANGE; dz <= FARM_WET_RANGE; dz++)
+            for (dx = -FARM_WET_RANGE; dx <= FARM_WET_RANGE; dx++)
+                if (block_is_water(world_get(w, x + dx, y + dy, z + dz)))
+                    return true;
+    return false;
 }
 
 bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
@@ -129,11 +144,24 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 continue;
             }
 
+            if (b[i] == BLOCK_FARMLAND && i + FARM_LAYER < FARM_CELLS && /* dry and bare: back to dirt */
+                !block_is_crop(b[i + FARM_LAYER])) {
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (!farm_wet(w, f->rain, at[0], at[1], at[2])) {
+                    world_set(w, at[0], at[1], at[2], BLOCK_DIRT);
+                    return true;
+                }
+                continue;
+            }
             if (b[i] >= BLOCK_WHEAT && b[i] < BLOCK_WHEAT_RIPE && i >= FARM_LAYER &&
                 b[i - FARM_LAYER] == BLOCK_FARMLAND) {
                 at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
                 at[1] = i / FARM_LAYER;
                 at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) && next(&f->rng) % FARM_DRY_ODDS != 0)
+                    continue; /* dry: slower */
                 world_set(w, at[0], at[1], at[2], b[i] + 1);
                 return true;
             }

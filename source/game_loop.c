@@ -148,6 +148,7 @@ GameEnd game_loop(Game *g)
                 return GAME_TITLE;
             }
         } else {
+            g->farm.rain = g->weather.raining; /* rain waters the farmland */
             if (farm_grow(&g->farm, &g->world, block_to_chunk((int)floorf(player->x)),
                           block_to_chunk((int)floorf(player->z)), dt, grown) &&
                 !meshes_rebuild_grown(&g->world, grown)) /* blk-: or a tree (sapling.h) */
