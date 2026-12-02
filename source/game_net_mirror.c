@@ -3,6 +3,7 @@
 
 #include "game_net.h"
 #include "light.h"
+#include "netmobs.h"
 #include "world_coords.h"
 
 /* Row 9-15: the server's animals and drops copied into survive.c's each
@@ -68,6 +69,10 @@ static void mirror_animals(const NetClient *nc, const World *w, Creatures *cs, f
         c->walking = (t->flags & NET_T_WALK) != 0;
         c->hurt = (t->flags & NET_T_HURT) ? HURT_FLASH : 0.0f;
         c->afloat = (t->flags & NET_T_AFLOAT) != 0;
+        c->pet = (uint8_t)(((t->flags & NET_T_TAMED) ? CREATURE_PET_TAMED : 0) | /* mp-: a pet's, a villager's */
+                           ((t->flags & NET_T_SIT) ? CREATURE_PET_SITTING : 0));
+        c->collar = (uint8_t)(t->count & 15);
+        c->owner = (t->flags & NET_T_MINE) ? NETMOBS_ME : NETMOBS_OTHER;
         c->lit_age += dt;
     }
     for (i = 0; i < CREATURE_MAX && *lights < LIGHTS_A_FRAME; i++) { /* round, so none waits */

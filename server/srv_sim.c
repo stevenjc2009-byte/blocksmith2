@@ -5,7 +5,6 @@
 #include <string.h>
 
 #include "block.h"
-#include "creature_squid.h"
 #include "furnace.h"
 #include "knock.h"
 #include "shape_world.h"
@@ -181,7 +180,6 @@ static int nearest(const Server *s, float x, float z, float y, bool alive)
 static void monsters(Server *s, SrvConn *c, float light, float dt)
 {
     int i, hidden = 0, damage, foe;
-    int16_t owner_foe = s->cs.owner_foe;
     float fx = 0.0f, fz = 0.0f;
 
     for (i = 0; i < CREATURE_MAX && hidden < SRV_HIDE_MAX; i++) {
@@ -200,9 +198,9 @@ static void monsters(Server *s, SrvConn *c, float light, float dt)
     if (foe > 0) {
         fx = s->cs.c[foe - 1].x;
         fz = s->cs.c[foe - 1].z;
-    } else {
-        s->cs.owner_foe = owner_foe;
+        c->foe = foe; /* its wolves go for it (srv_mob.c) */
     }
+    s->cs.owner_foe = 0;
     for (i = 0; i < hidden; i++) {
         Creature *k = &s->cs.c[s->hide_at[i]];
 
@@ -291,10 +289,10 @@ void srv_sim_step(Server *s, float dt)
         c->tokens += SRV_EDIT_RATE * dt;
         if (c->tokens > SRV_EDIT_BURST)
             c->tokens = SRV_EDIT_BURST;
-        creature_squids_keep(&s->cs, &s->world, c->x, c->z);
         monsters(s, c, look.light, dt);
         farm_grow(&c->farm, &s->world, pcx(c), pcz(c), dt, at);
     }
+    srv_mobs_step(s, dt); /* mp-: squid, pets, villagers round every player */
     creatures_think(&s->cs, &s->world, dt);
     creatures_step(&s->cs, &s->world, dt);
     water_flow_update(&s->flow, &s->world, dt);

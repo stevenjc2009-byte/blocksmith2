@@ -326,6 +326,8 @@ void test_server_things(void); /* mp-: creatures sent only on change, far ones a
 void test_server_circ(void);   /* mp-: a lever one bot throws lights a lamp and opens a door for the other */
 void test_survive_world(void); /* mp-: a new world starts with no drops, digging, line or stats from the last */
 void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
+void test_server_mobs(void); /* mp-: pets and trades run by the server */
+void test_server_rift(void); /* mp-: no rift is lit on a server */
 void test_knock(void);        /* mp-: a monster's hit on a server knocks the player away from it */
 void test_server_box(void);    /* mp-: both halves of a double chest, no taps before they come, a furnace runs on */
 void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */

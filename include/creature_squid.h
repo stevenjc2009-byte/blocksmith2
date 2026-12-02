@@ -79,6 +79,10 @@ int creature_squid_make(Creatures *cs, const World *w, int cx, int cz);
  * how many were made. */
 int creature_squids_keep(Creatures *cs, const World *w, float px, float pz);
 
+/* creature_squids_keep() without the going: only the making (mp-: a
+ * server, whose squid go only when far from every player, srv_mob.c). */
+int creature_squids_near(Creatures *cs, const World *w, float px, float pz);
+
 /* A squid chooses, swims, floats or dries for the next dt seconds
  * (creatures_think() calls it for each one in a loaded chunk). Its drying
  * may kill it: then it is no longer live. */

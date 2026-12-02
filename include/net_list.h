@@ -38,6 +38,9 @@
 #define NET_T_WALK 0x01   /* a creature's flags */
 #define NET_T_HURT 0x02
 #define NET_T_AFLOAT 0x04
+#define NET_T_TAMED 0x08 /* mp-: a pet tamed; count: its collar (a villager's: its job) */
+#define NET_T_SIT 0x10
+#define NET_T_MINE 0x20  /* ... and its owner is the player told */
 
 #define NET_E_CLEAR 0x01 /* NET_S_EDITS: forget the chunk's edits first */
 #define NET_E_ENTRY 4

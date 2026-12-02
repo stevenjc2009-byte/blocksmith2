@@ -253,6 +253,33 @@ void netclient_hit(NetClient *nc, int creature)
     out_done(nc, &w);
 }
 
+static void mob(NetClient *nc, int type, int creature, int held, int offer)
+{
+    NetMob m;
+    NetW w;
+
+    if (nc->phase != NETC_PLAYING || creature < 0 || creature > 65535 || held < 0 || held > NET_ITEM_MAX ||
+        offer < 0 || offer > 15)
+        return;
+    memset(&m, 0, sizeof m);
+    m.creature = (uint16_t)creature;
+    m.held = (uint16_t)held;
+    m.offer = (uint8_t)offer;
+    out_begin(nc, &w);
+    net_put_mob(&w, type, &m);
+    out_done(nc, &w);
+}
+
+void netclient_use(NetClient *nc, int creature, int held)
+{
+    mob(nc, NET_C_USE, creature, held, 0);
+}
+
+void netclient_trade(NetClient *nc, int creature, int offer)
+{
+    mob(nc, NET_C_TRADE, creature, 0, offer);
+}
+
 void netclient_set_inv(NetClient *nc, const NetSlot inv[NET_INV_SLOTS])
 {
     if (memcmp(inv, nc->inv_sent, sizeof nc->inv) == 0 && !nc->inv_new)

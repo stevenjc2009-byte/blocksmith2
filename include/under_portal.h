@@ -39,6 +39,10 @@ void under_gate_fill(World *w, const UnderGate *g, int block);
  * the doorway is lit (every cell BLOCK_RIFT). True if it was. */
 bool under_portal_light(World *w, int x, int y, int z);
 
+/* mp-: a server has no underworld: the game on one turns lighting off
+ * (false), and back on when it leaves (true, as at start). */
+void under_portal_allow(bool on);
+
 /* Build a lit gate at g: the frame, the rift, and either side of the
  * frame's width a step of obsidian at the doorway's foot with air over it
  * the doorway's height (so the player can step out). */

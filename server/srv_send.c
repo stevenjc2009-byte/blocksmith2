@@ -294,8 +294,8 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
         sent->seen = false;
         return true;
     }
-    if (!sent->seen || sent->kind != kind || abs(d[0]) > 4 * NET_POS_ONE || abs(d[1]) > 4 * NET_POS_ONE ||
-        abs(d[2]) > 4 * NET_POS_ONE)
+    if (!sent->seen || sent->kind != kind || sent->count != (count > 255 ? 255 : count) || /* mp-: a collar too */
+        abs(d[0]) > 4 * NET_POS_ONE || abs(d[1]) > 4 * NET_POS_ONE || abs(d[2]) > 4 * NET_POS_ONE)
         e->mask = NET_T_NEW | NET_T_YAW | NET_T_FLAGS;
     else
         e->mask = (uint8_t)(((d[0] | d[1] | d[2]) ? NET_T_POS : 0) | (yaw != sent->yaw ? NET_T_YAW : 0) |
@@ -312,6 +312,7 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
     e->flags = flags;
     sent->seen = true;
     sent->kind = (uint16_t)kind;
+    sent->count = e->count;
     sent->pos = pos;
     sent->yaw = yaw;
     sent->flags = flags;
@@ -321,7 +322,7 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
 static void things_to(Server *s, SrvConn *c, int type)
 {
     bool cr = type == NET_S_CREATURES;
-    int n = cr ? CREATURE_MAX : DROPPED_MAX, i, at = -1, count = 0;
+    int n = cr ? CREATURE_MAX : DROPPED_MAX, i, at = -1, count = 0, me = cr ? srv_owner(s, c) : -1;
     NetW w;
 
     if (!srv_send_begin(c, &w))
@@ -334,13 +335,13 @@ static void things_to(Server *s, SrvConn *c, int type)
         e.id = (uint16_t)i;
         if (cr) {
             const Creature *k = &s->cs.c[i];
-            uint8_t flags = (uint8_t)((k->walking ? NET_T_WALK : 0) | (k->hurt > 0.0f ? NET_T_HURT : 0) |
-                                      (k->afloat ? NET_T_AFLOAT : 0));
+            int has;
+            uint8_t flags = srv_mob_flags(k, me, &has); /* mp-: a pet's and villager's too */
 
             if ((c->tick & 1) && far_apart(k->x, k->z, c->x, c->z, SRV_THING_NEAR))
                 continue; /* far ones at 5 Hz, near ones at 10 */
             ok = thing_entry(&c->sc[i], k->live && !far_apart(k->x, k->z, c->x, c->z, SRV_THING_RANGE),
-                             k->kind, 0, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
+                             k->kind, has, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
         } else {
             const DroppedItem *d = &s->drops.d[i];
 

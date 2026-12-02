@@ -48,6 +48,7 @@ static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
 static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 static void (*s_net_hit)(int animal); /* row 9-15: on a server (survive_net()) */
+static bool (*s_net_use)(const SurviveParts *sp, int animal); /* mp-: L on an animal there */
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
  * on first use (as hand.c's bits): with no memory nothing is drawn, but
  * mining and picking up still work. */
@@ -167,10 +168,9 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         chest_close(sp->chest, &sp->world->boxes);
         return true;
     }
-    if (!s_net_hit && survive_vill_use(sp, animal_looked_at(sp, f))) /* vil-: a villager's trade panel, or shut it; not the server's */
-        return true;
-    if (!s_net_hit && survive_pet_use(sp, animal_looked_at(sp, f))) /* pets-: tames, sits; not the server's */
-        return true;
+    if (s_net_use ? s_net_use(sp, animal_looked_at(sp, f)) /* mp-: the server's say */
+                  : survive_vill_use(sp, animal_looked_at(sp, f)) || survive_pet_use(sp, animal_looked_at(sp, f)))
+        return true; /* vil-: a trade panel, or shut it; pets-: tames, sits */
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_sw->dropped);
     { /* row 5-09: L on a crafting table or a chest opens it */
@@ -374,9 +374,10 @@ Dropped *survive_drops(void)
     return &s_sw->dropped;
 }
 
-void survive_net(void (*hit)(int animal))
+void survive_net(void (*hit)(int animal), bool (*use)(const SurviveParts *sp, int animal))
 {
     s_net_hit = hit;
+    s_net_use = use;
 }
 
 Creatures *survive_animals(void)

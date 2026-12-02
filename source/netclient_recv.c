@@ -322,6 +322,12 @@ static bool on_other(NetClient *nc, int type, const uint8_t *p, int n)
             return false;
         ev.type = NETC_EV_SIGN;
         break;
+    case NET_S_PET:
+    case NET_S_TRADED: /* mp- */
+        if (!net_get_mob(p, n, type, &ev.mob))
+            return false;
+        ev.type = type == NET_S_PET ? NETC_EV_PET : NETC_EV_TRADED;
+        break;
     default:
         return false;
     }

@@ -253,6 +253,8 @@ int main(void)
     test_server_box();
     test_netchat();
     test_knock();
+    test_server_mobs();
+    test_server_rift();
     test_netplay();
     test_joinform();
     test_game_net_mirror();

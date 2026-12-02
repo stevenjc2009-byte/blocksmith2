@@ -147,6 +147,10 @@ static void lighting(void)
         test_world_cleared(&s_w);
         frame(axis, 99, 99);
         world_set(&s_w, axis == 0 ? 1 : 0, 41, axis == 1 ? 1 : 0, BLOCK_LAVA);
+        under_portal_allow(false); /* mp-: on a server: never lit */
+        CHECK_EQ_INT(under_portal_light(&s_w, axis == 0 ? 1 : 0, 41, axis == 1 ? 1 : 0), 0);
+        CHECK_EQ_INT(rifts(), 0);
+        under_portal_allow(true);
         CHECK_EQ_INT(under_portal_light(&s_w, axis == 0 ? 1 : 0, 41, axis == 1 ? 1 : 0), 1);
         CHECK_EQ_INT(rifts(), UNDER_GATE_W * UNDER_GATE_H);
         /* A corner missing. */

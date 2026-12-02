@@ -157,10 +157,8 @@ static int region_of(int c)
 
 int pets_keep(Creatures *cs, const World *w, float px, float pz)
 {
-    int side = 2 * PET_RING + 1, cell, cx, cz, mx, mz, n, k, rx, rz;
-    bool first = cs->pet_turn < (unsigned)(side * side);
-    float dx, dz, d2;
-    const VillagePlan *vp;
+    int k;
+    float dx, dz;
 
 #ifdef BS2_TEST_PET
     test_pets(cs, w, px, pz);
@@ -174,6 +172,16 @@ int pets_keep(Creatures *cs, const World *w, float px, float pz)
             dx * dx + dz * dz > PET_FAR * PET_FAR)
             c->live = false;
     }
+    return pets_near(cs, w, px, pz);
+}
+
+int pets_near(Creatures *cs, const World *w, float px, float pz)
+{
+    int side = 2 * PET_RING + 1, cell, cx, cz, mx, mz, n, rx, rz;
+    bool first = cs->pet_turn < (unsigned)(side * side);
+    float dx, dz, d2;
+    const VillagePlan *vp;
+
     cell = (int)(cs->pet_turn % (unsigned)(side * side));
     cs->pet_turn++;
     cx = block_to_chunk((int)floorf(px)) + cell % side - PET_RING;

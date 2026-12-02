@@ -7,6 +7,12 @@
 /* vil- group: the trade panel (trade_ui.h). */
 
 static TradeUi s_ui = { false, 0, 0, TRADE_UI_NONE };
+static void (*s_net)(int villager, int offer); /* mp-: on a server (trade_ui_net()) */
+
+void trade_ui_net(void (*send)(int villager, int offer))
+{
+    s_net = send;
+}
 
 TradeUi *trade_ui_get(void)
 {
@@ -62,6 +68,10 @@ bool trade_ui_touch(TradeUi *t, Hotbar *hb, Bag *bag, bool creative, int x, int 
 
     if (!t->open)
         return false;
+    if (k >= 0 && k < n && s_net) {
+        s_net(t->villager, k); /* the server makes it: netmobs_event() */
+        return true;
+    }
     if (k >= 0 && k < n) {
         t->last = trade_make(hb, bag, creative, &o[k]);
         return true;

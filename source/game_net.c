@@ -5,16 +5,21 @@
 #include "block.h"
 #include "box.h"
 #include "game_net.h"
+#include "hand.h"
 #include "item.h"
 #include "knock.h"
 #include "meshes.h"
 #include "monster.h"
 #include "netbox.h"
 #include "netchat.h"
+#include "netmobs.h"
 #include "netsock.h"
 #include "remoteplayer_draw.h"
 #include "ride.h"
 #include "survive_ride.h"
+#include "survive_vill.h"
+#include "trade_ui.h"
+#include "under_portal.h"
 #include "use.h"
 #include "world_coords.h"
 
@@ -74,6 +79,24 @@ static void on_hit(int animal)
     netclient_hit(&s_np.nc, animal);
 }
 
+/* mp-: L on an animal: a villager's panel opens or shuts here and the
+ * server is told; a pet asks it (netmobs.h). */
+static bool on_use(const SurviveParts *sp, int animal)
+{
+    TradeUi *t = trade_ui_get();
+
+    if (survive_vill_use(sp, animal)) {
+        netclient_use(&s_np.nc, t->open ? t->villager : (int)NET_MOB_NONE, BLOCK_AIR);
+        return true;
+    }
+    return netmobs_pet_use(&s_np.nc, survive_animals(), sp->hotbar->block[sp->hotbar->chosen], animal);
+}
+
+static void on_trade(int villager, int offer)
+{
+    netclient_trade(&s_np.nc, villager, offer);
+}
+
 static void take_time(void)
 {
     *s_daytime = (float)(s_np.nc.daytime & 0xFFFFu) / 65536.0f;
@@ -98,7 +121,10 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_daytime = daytime;
     s_weather = weather;
     netplay_attach(&s_np, sp->world);
-    survive_net(on_hit);
+    survive_net(on_hit, on_use);
+    trade_ui_net(on_trade);
+    trade_ui_close(trade_ui_get());
+    under_portal_allow(false); /* mp-: the server has the one world */
     dropped_init(survive_drops());
     creatures_init(survive_animals());
     if (wl->has_inv) {
@@ -155,6 +181,7 @@ static void on_event(void *ctx, const NetEvent *ev)
 {
     const SurviveParts *sp = ctx;
     Player *p = sp->player;
+    bool tamed = false;
     int got;
 
     switch (ev->type) {
@@ -186,6 +213,15 @@ static void on_event(void *ctx, const NetEvent *ev)
         break;
     case NETC_EV_BOX_SLOT:
         netbox_take_slot(&s_box, &ev->box_slot, &sp->world->boxes);
+        break;
+    case NETC_EV_PET: /* mp-: what the server made of a bone or a trade */
+    case NETC_EV_TRADED:
+        if (netmobs_event(ev, sp->hotbar, sp->bag, trade_ui_get(), sp->rules->mode == GAMEMODE_SURVIVAL, &tamed) &&
+            ev->mob.creature < CREATURE_MAX) {
+            const Creature *c = &survive_animals()->c[ev->mob.creature];
+
+            hand_pet_burst(sp->world, c->x, c->y + creature_height(c->kind) + 0.1f, c->z, tamed);
+        }
         break;
     default: /* mp-: chat (and who came and went) and signs; the roster's names go on the players' tags */
         netchat_event(&s_chat, &s_np.nc, ev, &sp->world->signs);
@@ -297,6 +333,7 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
         return false;
     }
     game_net_mirror(&s_np.nc, sp->world, survive_animals(), survive_drops(), dt);
+    netmobs_frame(survive_animals(), trade_ui_get(), sp->player->x, sp->player->z);
     game_net_remotes_sync(&s_sync, &s_np.nc, remote_players()); /* row 9-16 draws them (view.c) */
     send_inv(sp);
     netbox_sync(&s_box, &s_np.nc, sp->chest, &sp->world->boxes);
@@ -341,7 +378,10 @@ void game_net_free(void)
 {
     netplay_end(&s_np, "LEFT"); /* closes the socket, if still open */
     if (s_on) {
-        survive_net(NULL);
+        survive_net(NULL, NULL);
+        trade_ui_net(NULL);
+        trade_ui_close(trade_ui_get());
+        under_portal_allow(true);
         dropped_init(survive_drops());
         creatures_init(survive_animals());
         rides_init(survive_rides()); /* boats put on the server's water */

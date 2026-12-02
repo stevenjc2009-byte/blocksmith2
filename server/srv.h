@@ -78,7 +78,7 @@ typedef struct {
 typedef struct {
     bool seen;
     uint16_t kind;
-    uint8_t yaw, flags;
+    uint8_t yaw, flags, count; /* mp-: count: a drop's, or a pet's collar / a villager's job */
     NetPos pos;
 } SrvSentT;
 
@@ -131,6 +131,8 @@ typedef struct {
     /* its own monsters and crops */
     Monsters mon;
     FarmClock farm;
+    int foe;     /* mp-: the monster (index + 1) that last hit it, for its wolves; 0 none */
+    int trading; /* mp-: the villager (index + 1) it trades with; 0 none */
 } SrvConn;
 
 /* A cell changed this step, to go to the players whose square holds it. */
@@ -277,6 +279,10 @@ bool srv_box_block(int block);
 void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n); /* srv_use.c */
 bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n);
 void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z);
+bool srv_mob(Server *s, SrvConn *c, const uint8_t *p, int n); /* srv_mob.c: USE, TRADE */
+void srv_mobs_step(Server *s, float dt); /* squid, pets, villagers round every player */
+uint8_t srv_mob_flags(const Creature *k, int me, int *count); /* NET_T_*, for player me */
+int srv_owner(Server *s, const SrvConn *c); /* its pets' owner number, -1 none */
 /* srv_dash.c: the console's screen, and an admin's typed line. */
 int srv_dash_text(const Server *s, char *out, int cap);
 bool srv_admin(Server *s, const char *line, char *reply, int cap);

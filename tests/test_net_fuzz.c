@@ -38,6 +38,7 @@ static bool get_any(const uint8_t *p, int n)
         NetDrop drop;
         NetSign sign;
         NetHurt hurt;
+        NetMob mob;
         NetPos pos;
         NetPlayers players;
         NetThings things;
@@ -75,6 +76,7 @@ static bool get_any(const uint8_t *p, int n)
     case NET_S_GIVE: return net_get_give(p, n, u.inv);
     case NET_S_HURT: return net_get_hurt(p, n, &u.hurt);
     case NET_S_TELEPORT: return net_get_pos(p, n, NET_S_TELEPORT, &u.pos);
+    case NET_C_USE: case NET_C_TRADE: case NET_S_PET: case NET_S_TRADED: return net_get_mob(p, n, p[0], &u.mob);
     }
     return false;
 }

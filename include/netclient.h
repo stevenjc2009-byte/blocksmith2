@@ -50,7 +50,9 @@ enum {
     NETC_EV_HURT,        /* hurt: a monster hit you */
     NETC_EV_TELEPORT,    /* pos: the server put you here */
     NETC_EV_SIGN,        /* sign: a sign's words */
-    NETC_EV_TIME         /* NetClient.daytime / raining / strength changed */
+    NETC_EV_TIME,        /* NetClient.daytime / raining / strength changed */
+    NETC_EV_PET,         /* mob: what our USE on a pet did (mp-) */
+    NETC_EV_TRADED       /* mob: what our TRADE did (mp-) */
 };
 
 typedef struct {
@@ -63,6 +65,7 @@ typedef struct {
     NetHurt hurt;
     NetPos pos;
     NetSign sign;
+    NetMob mob;
 } NetEvent;
 
 /* Where something is drawn: from (at t0) easing to (at t0 + dur). dur is
@@ -181,6 +184,10 @@ void netclient_hit(NetClient *nc, int creature);
 void netclient_set_inv(NetClient *nc, const NetSlot inv[NET_INV_SLOTS]);
 void netclient_drop(NetClient *nc, int item, int count, float x, float y, float z);
 void netclient_sign(NetClient *nc, int x, int y, int z, const char *text);
+/* mp-: L on pet or villager creature with held in the hand (creature
+ * NET_MOB_NONE: trading is over); an offer of the villager we trade with. */
+void netclient_use(NetClient *nc, int creature, int held);
+void netclient_trade(NetClient *nc, int creature, int offer);
 void netclient_bye(NetClient *nc);
 
 /* The next event (false: none). */

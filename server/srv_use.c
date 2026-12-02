@@ -42,7 +42,7 @@ static void edit_one(Server *s, SrvConn *c, const NetCell *e)
     int x = e->x, y = e->y, z = e->z, old, old_state;
     bool loaded = world_chunk(w, block_to_chunk(x), block_to_chunk(z)) != NULL;
 
-    if (y < 1 || y >= 128 || !block_id_ok(e->block) || !loaded || c->dead || c->tokens < 1.0f ||
+    if (y < 1 || y >= 128 || !block_id_ok(e->block) || e->block == BLOCK_RIFT /* no underworld here */ || !loaded || c->dead || c->tokens < 1.0f ||
         !cell_reach(c, x, y, z)) {
         c->refused++;
         s->edits_refused++;
@@ -249,5 +249,5 @@ bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n)
         sign(s, c, &u.sign);
         return true;
     }
-    return false;
+    return srv_mob(s, c, p, n); /* mp-: USE, TRADE */
 }
