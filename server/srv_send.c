@@ -158,7 +158,7 @@ void srv_flush_dirty(Server *s)
     s->dirty_n = 0;
 }
 
-void srv_send_box(SrvConn *c, const Box *b)
+void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b)
 {
     NetBox m;
     NetW w;
@@ -179,31 +179,33 @@ void srv_send_box(SrvConn *c, const Box *b)
         net_put_box(&w, &m);
         srv_send_end(c, &w);
     }
-    c->box_sent = m;
+    sb->sent = m;
 }
 
-/* An open chest or furnace that changed: again, its progress at most
- * twice a second. Gone: closed. */
-static void box_refresh(Server *s, SrvConn *c)
+/* An open chest or furnace that changed: again at once for its slots or
+ * its fire lit or out, its progress alone every SRV_BOX_TICK (the client
+ * runs a furnace between, netbox.h). Gone: closed. */
+static void box_refresh(Server *s, SrvConn *c, SrvBox *sb)
 {
     Box *b;
     int i;
-    bool slots = false;
+    bool now = false;
 
-    if (!c->box_open)
+    if (!sb->open)
         return;
-    b = box_at(&s->world.boxes, c->bx, c->by, c->bz);
-    if (!b || !srv_box_block(world_get(&s->world, c->bx, c->by, c->bz))) {
-        c->box_open = false;
+    b = box_at(&s->world.boxes, sb->x, sb->y, sb->z);
+    if (!b || !srv_box_block(world_get(&s->world, sb->x, sb->y, sb->z))) {
+        sb->open = false;
         return;
     }
-    for (i = 0; i < NET_BOX_SLOTS && !slots; i++)
-        slots = c->box_sent.slot[i].id != (b->count[i] > 0 ? b->block[i] : 0) ||
-                c->box_sent.slot[i].count != (b->count[i] > 0 ? b->count[i] : 0);
-    if (slots || ((b->burn != c->box_sent.burn || b->cook != c->box_sent.cook ||
-                   b->burn_max != c->box_sent.burn_max) && s->now - c->box_sent_at >= 0.5)) {
-        srv_send_box(c, b);
-        c->box_sent_at = s->now;
+    for (i = 0; i < NET_BOX_SLOTS && !now; i++)
+        now = sb->sent.slot[i].id != (b->count[i] > 0 ? b->block[i] : 0) ||
+              sb->sent.slot[i].count != (b->count[i] > 0 ? b->count[i] : 0);
+    now = now || (b->burn > 0) != (sb->sent.burn > 0);
+    if (now || ((b->burn != sb->sent.burn || b->cook != sb->sent.cook || b->burn_max != sb->sent.burn_max) &&
+                s->now - sb->sent_at >= SRV_BOX_TICK)) {
+        srv_send_box(sb, c, b);
+        sb->sent_at = s->now;
     }
 }
 
@@ -292,8 +294,8 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
         sent->seen = false;
         return true;
     }
-    if (!sent->seen || sent->kind != kind || abs(d[0]) > 4 * NET_POS_ONE || abs(d[1]) > 4 * NET_POS_ONE ||
-        abs(d[2]) > 4 * NET_POS_ONE)
+    if (!sent->seen || sent->kind != kind || sent->count != (count > 255 ? 255 : count) || /* mp-: a collar too */
+        abs(d[0]) > 4 * NET_POS_ONE || abs(d[1]) > 4 * NET_POS_ONE || abs(d[2]) > 4 * NET_POS_ONE)
         e->mask = NET_T_NEW | NET_T_YAW | NET_T_FLAGS;
     else
         e->mask = (uint8_t)(((d[0] | d[1] | d[2]) ? NET_T_POS : 0) | (yaw != sent->yaw ? NET_T_YAW : 0) |
@@ -310,6 +312,7 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
     e->flags = flags;
     sent->seen = true;
     sent->kind = (uint16_t)kind;
+    sent->count = e->count;
     sent->pos = pos;
     sent->yaw = yaw;
     sent->flags = flags;
@@ -319,7 +322,7 @@ static bool thing_entry(SrvSentT *sent, bool here, int kind, int count, float x,
 static void things_to(Server *s, SrvConn *c, int type)
 {
     bool cr = type == NET_S_CREATURES;
-    int n = cr ? CREATURE_MAX : DROPPED_MAX, i, at = -1, count = 0;
+    int n = cr ? CREATURE_MAX : DROPPED_MAX, i, at = -1, count = 0, me = cr ? srv_owner(s, c) : -1;
     NetW w;
 
     if (!srv_send_begin(c, &w))
@@ -332,13 +335,13 @@ static void things_to(Server *s, SrvConn *c, int type)
         e.id = (uint16_t)i;
         if (cr) {
             const Creature *k = &s->cs.c[i];
-            uint8_t flags = (uint8_t)((k->walking ? NET_T_WALK : 0) | (k->hurt > 0.0f ? NET_T_HURT : 0) |
-                                      (k->afloat ? NET_T_AFLOAT : 0));
+            int has;
+            uint8_t flags = srv_mob_flags(k, me, &has); /* mp-: a pet's and villager's too */
 
             if ((c->tick & 1) && far_apart(k->x, k->z, c->x, c->z, SRV_THING_NEAR))
                 continue; /* far ones at 5 Hz, near ones at 10 */
             ok = thing_entry(&c->sc[i], k->live && !far_apart(k->x, k->z, c->x, c->z, SRV_THING_RANGE),
-                             k->kind, 0, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
+                             k->kind, has, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
         } else {
             const DroppedItem *d = &s->drops.d[i];
 
@@ -379,6 +382,7 @@ void srv_send_all(Server *s)
         players_to(s, c);
         things_to(s, c, NET_S_CREATURES);
         things_to(s, c, NET_S_DROPS);
-        box_refresh(s, c);
+        box_refresh(s, c, &c->box[0]);
+        box_refresh(s, c, &c->box[1]);
     }
 }

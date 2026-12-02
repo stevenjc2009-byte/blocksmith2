@@ -323,6 +323,13 @@ void test_server(void);       /* mp-: three bots on the server: moves and edits 
 void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a restart */
 void test_server_seed(void);  /* mp-: a missing seed is picked and written into server.cfg */
 void test_server_things(void); /* mp-: creatures sent only on change, far ones at 5 Hz */
+void test_server_circ(void);   /* mp-: a lever one bot throws lights a lamp and opens a door for the other */
+void test_survive_world(void); /* mp-: a new world starts with no drops, digging, line or stats from the last */
+void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
+void test_server_mobs(void); /* mp-: pets and trades run by the server */
+void test_server_rift(void); /* mp-: no rift is lit on a server */
+void test_knock(void);        /* mp-: a monster's hit on a server knocks the player away from it */
+void test_server_box(void);    /* mp-: both halves of a double chest, no taps before they come, a furnace runs on */
 void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */
 void test_joinform(void); /* join-: name tags and codes checked, the join form kept */
 void test_game_net_mirror(void); /* join-: the server's animals and drops into the game's */

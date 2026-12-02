@@ -114,4 +114,8 @@ bool pet_spot(const World *w, int x, int z, bool grass, float *y);
  * made. */
 int pets_keep(Creatures *cs, const World *w, float px, float pz);
 
+/* pets_keep() without the going: only the making (mp-: a server, whose
+ * wild ones go only when far from every player, srv_mob.c). */
+int pets_near(Creatures *cs, const World *w, float px, float pz);
+
 #endif

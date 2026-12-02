@@ -24,6 +24,7 @@
 
 #define NETC_OUT_CAP 32768
 #define NETC_EVENTS 512
+#define NETC_BOX_RING 4 /* mp-: boxes kept for their events (a double chest's two, again) */
 #define NETC_CHUNKS 512      /* chunks whose edits are kept (a hash) */
 #define NETC_CREATURES 512
 #define NETC_DROPS 128
@@ -43,13 +44,15 @@ enum {
     NETC_EV_CHUNK,       /* cx, cz: the chunk's edits changed as a whole: apply them again */
     NETC_EV_FORGET,      /* cx, cz: out of range; its edits are forgotten */
     NETC_EV_CHAT,        /* slot (or NET_FROM_SERVER), text */
-    NETC_EV_BOX,         /* a box opened: NetClient.box */
-    NETC_EV_BOX_SLOT,    /* box_slot: one slot of the open box changed */
+    NETC_EV_BOX,         /* a box opened or sent again: NetClient.box_ring[slot] (box the last) */
+    NETC_EV_BOX_SLOT,    /* box_slot: one slot of an open box changed */
     NETC_EV_GIVE,        /* item: picked up, put it in the bag */
     NETC_EV_HURT,        /* hurt: a monster hit you */
     NETC_EV_TELEPORT,    /* pos: the server put you here */
     NETC_EV_SIGN,        /* sign: a sign's words */
-    NETC_EV_TIME         /* NetClient.daytime / raining / strength changed */
+    NETC_EV_TIME,        /* NetClient.daytime / raining / strength changed */
+    NETC_EV_PET,         /* mob: what our USE on a pet did (mp-) */
+    NETC_EV_TRADED       /* mob: what our TRADE did (mp-) */
 };
 
 typedef struct {
@@ -62,6 +65,7 @@ typedef struct {
     NetHurt hurt;
     NetPos pos;
     NetSign sign;
+    NetMob mob;
 } NetEvent;
 
 /* Where something is drawn: from (at t0) easing to (at t0 + dur). dur is
@@ -141,6 +145,8 @@ typedef struct {
     int chunk_count;
     NetBox box;
     bool box_open;
+    NetBox box_ring[NETC_BOX_RING]; /* mp-: the last boxes sent, each NETC_EV_BOX's own */
+    int box_next;
     NetEvent ev[NETC_EVENTS];
     int ev_head, ev_n;
     unsigned ev_lost;
@@ -178,6 +184,10 @@ void netclient_hit(NetClient *nc, int creature);
 void netclient_set_inv(NetClient *nc, const NetSlot inv[NET_INV_SLOTS]);
 void netclient_drop(NetClient *nc, int item, int count, float x, float y, float z);
 void netclient_sign(NetClient *nc, int x, int y, int z, const char *text);
+/* mp-: L on pet or villager creature with held in the hand (creature
+ * NET_MOB_NONE: trading is over); an offer of the villager we trade with. */
+void netclient_use(NetClient *nc, int creature, int held);
+void netclient_trade(NetClient *nc, int creature, int offer);
 void netclient_bye(NetClient *nc);
 
 /* The next event (false: none). */

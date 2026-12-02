@@ -66,11 +66,18 @@ void under_gate_fill(World *w, const UnderGate *g, int block)
         }
 }
 
+static bool s_allow = true; /* mp-: false on a server */
+
+void under_portal_allow(bool on)
+{
+    s_allow = on;
+}
+
 bool under_portal_light(World *w, int x, int y, int z)
 {
     UnderGate g;
 
-    if (world_get(w, x, y, z) != BLOCK_LAVA || !under_gate_find(w, x, y, z, &g))
+    if (!s_allow || world_get(w, x, y, z) != BLOCK_LAVA || !under_gate_find(w, x, y, z, &g))
         return false;
     under_gate_fill(w, &g, BLOCK_RIFT);
     return true;

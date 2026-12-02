@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "joinform.h"
+#include "netchat.h"
 #include "netplay.h"
 #include "remoteplayer.h"
 #include "survive.h"
@@ -15,7 +16,7 @@
  * world's edits go to it; its animals and drops are copied into
  * survive.c's each frame (survive_net()); what it gives, hurts, moves,
  * the time and the weather land in the game; a chest open is kept in step
- * with it; the bag goes to it when it changes; where the player is goes
+ * with it (netbox.h); the bag goes to it when it changes; where the player is goes
  * at most 10 times a second, and only when it moved more than a little.
  * One game at a time. 3DS only, so not in the PC tests (but for
  * game_net_mirror()). */
@@ -40,6 +41,16 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
  * goes onto the server's ground (survive.c's own drops are the server's
  * copy there). */
 void game_net_spill(const SurviveParts *sp);
+/* mp-: BottomParts.box_wait on a server: the chest open waits for the
+ * server's slots (netbox_waiting()). */
+bool game_net_box_wait(const Chest *ch);
+/* mp-: BottomParts.chat on a server: its chat and who came and went. */
+const ChatLog *game_net_chat(void);
+/* mp-: the walk (blocks a second) with a monster's knock added (knock.h);
+ * nothing off a server. */
+void game_net_knock(float *vx, float *vz, float dt);
+/* mp-: the words now on sign (x, y, z) (blank: rubbed out) to the server. */
+void game_net_sign(int x, int y, int z, const char *text);
 /* QUIT: say goodbye and close. */
 void game_net_leave(void);
 /* Why the game ended, in capitals. */

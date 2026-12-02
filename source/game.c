@@ -16,6 +16,7 @@
 #include "start.h"
 #include "stats.h"
 #include "survive_ride.h"
+#include "survive_world.h"
 #include "terrain.h"
 #include "texpack_glue.h"
 #include "use.h"
@@ -57,7 +58,7 @@ bool game_boot(Game *g)
                        &g->daytime, &g->weather, &g->rules, &g->survival,
                        &g->craft };
     BottomParts bp = { &g->settings, &g->rules, &g->hotbar, &g->bag,         &g->picker, &g->survival,
-                       g->atlas,     &g->craft, &g->chest,  &g->world.boxes, &g->map, false };
+                       g->atlas,     &g->craft, &g->chest,  &g->world.boxes, &g->map, false, NULL, NULL };
     SurviveParts sp = { &g->world, &g->cam,      &g->player, &g->hotbar, &g->bag,
                         &g->rules, &g->survival, &g->craft,  &g->chest,  &g->daytime };
 
@@ -149,6 +150,8 @@ GameEnd game_play(Game *g)
     g->saving = false;
     g->net = start == START_JOIN;
     g->bp.online = g->net; /* no SAVE button on a server */
+    g->bp.box_wait = g->net ? game_net_box_wait : NULL; /* mp-: a chest waits for the server's slots */
+    g->bp.chat = g->net ? game_net_chat() : NULL;      /* mp-: what the server says */
     if (g->net)
         net_rules(&seed, &rules);
     else
@@ -157,6 +160,7 @@ GameEnd game_play(Game *g)
     gamerules_settle(&g->rules); /* a broken save's new world: as shown */
     world_release(&g->world);
     world_init(&g->world, seed);
+    survive_world_reset(); /* mp-: no drops, digging, fishing line or stats left from the last world */
     maptab_start(&g->map, &g->world); /* before any chunk loads */
     g->settings.stats = stats_live(); /* row 7-06: the STATS page shows this world's */
     farm_clock_init(&g->farm, seed);

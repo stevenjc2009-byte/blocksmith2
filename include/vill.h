@@ -88,6 +88,10 @@ int vills_keep(Creatures *cs, const World *w, float px, float pz);
  * -1 none. */
 void vills_step(Creatures *cs, const World *w, bool night, int trading, float px, float pz, float dt);
 
+/* c stands still, facing the player at (px, pz) (vills_step()'s trading
+ * one; mp-: a server's, one for each player trading, srv_mob.c). */
+void vill_face(Creature *c, float px, float pz);
+
 /* May the player at (px, pz) go on trading with villager i: it is a live
  * villager within VILL_TRADE_REACH? */
 bool vill_can_trade(const Creatures *cs, int i, float px, float pz);

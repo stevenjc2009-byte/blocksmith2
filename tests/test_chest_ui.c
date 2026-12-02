@@ -331,6 +331,41 @@ static void test_chest_use(void)
     CHECK_EQ_INT(use_chest_broke(&s_d, &s_p.boxes, &s_p.rules, 9, 9, 9, BLOCK_CHEST), 0);
 }
 
+static bool s_wait;
+
+static bool box_wait(const Chest *ch)
+{
+    return s_wait && ch->open;
+}
+
+/* mp-: on a server, a chest whose slots have not come takes no move
+ * (BottomParts.box_wait): what it showed is the old copy; CLOSE still
+ * shuts it. Once they come, moves go as ever. */
+static void test_wait_taps(void)
+{
+    Chest *c = &s_p.chest;
+    Box *b;
+
+    parts_new();
+    s_p.bp.box_wait = box_wait;
+    s_wait = true;
+    s_p.hotbar.block[0] = BLOCK_DIRT;
+    s_p.hotbar.count[0] = 10;
+    chest_open(c, &s_p.boxes, 1, 2, 3);
+    b = box_at(&s_p.boxes, 1, 2, 3);
+    bottom_touch(&s_p.bp, hx(0), HY);
+    bottom_touch(&s_p.bp, sx(13), sy(13));
+    CHECK_EQ_INT(b->count[13] == 0 && s_p.hotbar.count[0] == 10 && c->held == CHEST_NONE, 1);
+    s_wait = false; /* they came */
+    bottom_touch(&s_p.bp, hx(0), HY);
+    bottom_touch(&s_p.bp, sx(13), sy(13));
+    CHECK_EQ_INT(b->count[13] == 10 && s_p.hotbar.count[0] == 0, 1);
+    s_wait = true;
+    CHECK_EQ_INT(bottom_touch(&s_p.bp, CLOSE_X, CLOSE_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(c->open, 0);
+    s_p.bp.box_wait = NULL;
+}
+
 void test_chest_ui(void)
 {
     test_open_close();
@@ -338,4 +373,5 @@ void test_chest_ui(void)
     test_moves();
     test_bottom_taps();
     test_chest_use();
+    test_wait_taps();
 }

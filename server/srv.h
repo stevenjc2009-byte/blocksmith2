@@ -50,6 +50,8 @@
 #define SRV_LOG_LINES 8
 #define SRV_LOG_LEN 72
 #define SRV_HIDE_MAX 256
+#define SRV_BOXES 2            /* mp-: boxes a player has open: a chest and a double chest's other half */
+#define SRV_BOX_TICK 2.0       /* mp-: seconds between a furnace's progress-only resends (the client runs it between) */
 
 enum { SRV_FREE, SRV_HELLO, SRV_PLAYING };
 
@@ -76,9 +78,16 @@ typedef struct {
 typedef struct {
     bool seen;
     uint16_t kind;
-    uint8_t yaw, flags;
+    uint8_t yaw, flags, count; /* mp-: count: a drop's, or a pet's collar / a villager's job */
     NetPos pos;
 } SrvSentT;
+
+typedef struct { /* mp-: a box a player has open, and what it was last sent of it */
+    bool open;
+    int x, y, z;
+    NetBox sent;
+    double sent_at;
+} SrvBox;
 
 typedef struct {
     int phase; /* SRV_* */
@@ -117,14 +126,13 @@ typedef struct {
     SrvSentT sc[CREATURE_MAX];
     SrvSentT sd[DROPPED_MAX];
     uint16_t tick;
-    /* an open box */
-    bool box_open;
-    int bx, by, bz;
-    NetBox box_sent;
-    double box_sent_at;
+    /* mp-: an open chest or furnace, and a double chest's other half */
+    SrvBox box[SRV_BOXES];
     /* its own monsters and crops */
     Monsters mon;
     FarmClock farm;
+    int foe;     /* mp-: the monster (index + 1) that last hit it, for its wolves; 0 none */
+    int trading; /* mp-: the villager (index + 1) it trades with; 0 none */
 } SrvConn;
 
 /* A cell changed this step, to go to the players whose square holds it. */
@@ -199,6 +207,9 @@ typedef struct Server {
     /* numbers for the dashboard */
     unsigned long bytes_in, bytes_out, edits_total, edits_refused;
     float tick_ms; /* how long the last world step took (server_main.c measures) */
+    double tick_sum, tick_max; /* mp-: ms, over tick_n steps since the last T */
+    unsigned long tick_n, tick_out_at;
+    double tick_at;
     double rate_left;              /* a second's clock for: */
     unsigned long rate_in_at, rate_out_at;
     float rate_in, rate_out;       /* bytes a second in and out, the last second */
@@ -257,7 +268,7 @@ void srv_leave(Server *s, SrvConn *c);
 void srv_send_all(Server *s);                 /* srv_send.c */
 void srv_send_square(Server *s, SrvConn *c);
 void srv_flush_dirty(Server *s);
-void srv_send_box(SrvConn *c, const Box *b);
+void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b);
 void srv_send_cell(SrvConn *c, int x, int y, int z, int block, int state);
 void srv_sim_attach(Server *s);               /* srv_sim.c */
 void srv_sim_step(Server *s, float dt);
@@ -268,6 +279,10 @@ bool srv_box_block(int block);
 void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n); /* srv_use.c */
 bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n);
 void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z);
+bool srv_mob(Server *s, SrvConn *c, const uint8_t *p, int n); /* srv_mob.c: USE, TRADE */
+void srv_mobs_step(Server *s, float dt); /* squid, pets, villagers round every player */
+uint8_t srv_mob_flags(const Creature *k, int me, int *count); /* NET_T_*, for player me */
+int srv_owner(Server *s, const SrvConn *c); /* its pets' owner number, -1 none */
 /* srv_dash.c: the console's screen, and an admin's typed line. */
 int srv_dash_text(const Server *s, char *out, int cap);
 bool srv_admin(Server *s, const char *line, char *reply, int cap);

@@ -174,9 +174,8 @@ static void test_squid(Creatures *cs, const World *w, float px, float pz)
 
 int creature_squids_keep(Creatures *cs, const World *w, float px, float pz)
 {
-    int side = 2 * CREATURE_SQUID_RING + 1, cell, cx, cz, mx, mz, k;
-    bool first = cs->squid_turn < (unsigned)(side * side);
-    float dx, dz, d2;
+    int k;
+    float dx, dz;
 
 #ifdef BS2_TEST_SQUID
     test_squid(cs, w, px, pz);
@@ -190,6 +189,15 @@ int creature_squids_keep(Creatures *cs, const World *w, float px, float pz)
         if (c->live && c->kind == CREATURE_SQUID && dx * dx + dz * dz > CREATURE_SQUID_FAR * CREATURE_SQUID_FAR)
             c->live = false;
     }
+    return creature_squids_near(cs, w, px, pz);
+}
+
+int creature_squids_near(Creatures *cs, const World *w, float px, float pz)
+{
+    int side = 2 * CREATURE_SQUID_RING + 1, cell, cx, cz, mx, mz;
+    bool first = cs->squid_turn < (unsigned)(side * side);
+    float dx, dz, d2;
+
     cell = (int)(cs->squid_turn % (unsigned)(side * side));
     cs->squid_turn++;
     cx = block_to_chunk((int)floorf(px)) + cell % side - CREATURE_SQUID_RING;

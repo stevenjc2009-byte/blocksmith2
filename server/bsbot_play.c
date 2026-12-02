@@ -4,9 +4,11 @@
 
 #include "block.h"
 #include "bsbot.h"
+#include "circ.h"
 
 /* mp-: what bsbot's "play" bots do together (bsbot.h): stand, walk round,
- * dig and fill back, put down a chest and fill it, chat, and check each
+ * dig and fill back, put down a chest and fill it, throw a lever that
+ * lights a lamp the server's circuits run, chat, and check each
  * saw the others do it. A "far" bot walks 150 blocks off first and must
  * be told nothing of them. */
 
@@ -76,13 +78,40 @@ static void watch(int total, int x, int y, int z)
         g_b[i].edit_at[2] = z;
         g_b[i].edit_hits = 0;
         g_b[i].edits_seen = 0;
+        g_b[i].edit_block = -1;
     }
+}
+
+/* Bot 1 lays a lever, three dust and a lamp on a stone floor two cells
+ * on, and throws the lever: how many of the others (not the far one) are
+ * sent the lamp lit, by the server's circuits. */
+static int lamp(int n, int total)
+{
+    int x = floori(g_b[0].x), y = floori(g_b[0].y), z = floori(g_b[0].z) + 2, i, lit = 0;
+    NetClient *nc = &g_b[0].nc;
+
+    for (i = 0; i <= 4; i++) {
+        netclient_edit(nc, x + i, y - 1, z, BLOCK_STONE, 0);
+        netclient_edit(nc, x + i, y, z, BLOCK_AIR, 0);
+        netclient_edit(nc, x + i, y + 1, z, BLOCK_AIR, 0);
+    }
+    netclient_edit(nc, x, y, z, BLOCK_LEVER, 0);
+    for (i = 1; i <= 3; i++)
+        netclient_edit(nc, x + i, y, z, BLOCK_RED_DUST, 0);
+    netclient_edit(nc, x + 4, y, z, BLOCK_LAMP, 0);
+    bsbot_run(g_b, total, 1.0);
+    watch(total, x + 4, y, z);
+    netclient_edit(nc, x, y, z, BLOCK_LEVER, CIRC_ON);
+    bsbot_run(g_b, total, 1.0);
+    for (i = 1; i < n; i++)
+        lit += g_b[i].edit_block == BLOCK_LAMP_LIT;
+    return lit;
 }
 
 bool bsbot_play(int n, double secs, bool far)
 {
     int total, i, k, x, y, z, edits_ok = 0, moves_ok = 0, moves_n = 0, chat_ok = 0, chats[BSBOT_MAX];
-    int far_edits = 0, far_saw = 0;
+    int far_edits = 0, far_saw = 0, lit;
     float idle_in, idle_out, walk_in, walk_out;
     double part = secs / 3.0 < 3.0 ? 3.0 : secs / 3.0;
     bool chest = false, ok;
@@ -145,6 +174,11 @@ bool bsbot_play(int n, double secs, bool far)
     bsbot_run(g_b, total, 0.5);
     chest = g_b[1].boxes_seen >= 1;
 
+    /* bot 1 throws a lever; the others see the lamp light */
+    lit = lamp(n, total);
+    if (far)
+        far_edits += g_b[n].edits_seen;
+
     /* the last one chats */
     for (i = 0; i < total; i++)
         chats[i] = g_b[i].chats_seen;
@@ -157,12 +191,12 @@ bool bsbot_play(int n, double secs, bool far)
 
     printf("bsbot: idle    in %.0f B/s  out %.0f B/s  a bot\n", idle_in, idle_out);
     printf("bsbot: walking in %.0f B/s  out %.0f B/s  a bot\n", walk_in, walk_out);
-    printf("bsbot: moves seen %d/%d, dig seen %d/%d, chest %s, chat heard %d/%d\n", moves_ok, moves_n, edits_ok, n - 1,
-           chest ? "opened" : "NOT OPENED", chat_ok, total);
+    printf("bsbot: moves seen %d/%d, dig seen %d/%d, chest %s, lamp lit for %d/%d, chat heard %d/%d\n", moves_ok,
+           moves_n, edits_ok, n - 1, chest ? "opened" : "NOT OPENED", lit, n - 1, chat_ok, total);
     if (far)
         printf("bsbot: far bot told of %d edits, saw %d players (both should be 0)\n", far_edits, far_saw);
     printf("KEPT %d %d %d %d\n", x, y, z, BLOCK_CHEST);
-    ok = moves_ok == moves_n && edits_ok == n - 1 && chest && chat_ok == total && far_edits == 0 && far_saw == 0;
+    ok = moves_ok == moves_n && edits_ok == n - 1 && chest && lit == n - 1 && chat_ok == total && far_edits == 0 && far_saw == 0;
     for (i = 0; i < total; i++) {
         ok = ok && !g_b[i].gone;
         bsbot_close(&g_b[i]);

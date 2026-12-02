@@ -47,10 +47,22 @@ void net_list_player(NetW *w, const NetPEntry *e)
         netw_u8(w, e->health);
 }
 
+static bool short_step(const NetTEntry *e)
+{
+    int i;
+
+    for (i = 0; i < 3; i++)
+        if (e->d[i] < -128 || e->d[i] > 127)
+            return false;
+    return true;
+}
+
 void net_list_thing(NetW *w, const NetTEntry *e)
 {
+    bool step = (e->mask & NET_T_POS) && short_step(e); /* mp-: a creature's step is mostly a few 32nds */
+
     netw_u16(w, e->id);
-    netw_u8(w, e->mask);
+    netw_u8(w, step ? (e->mask & ~NET_T_POS) | NET_T_STEP : e->mask);
     if (e->mask & NET_T_GONE)
         return;
     if (e->mask & NET_T_NEW) {
@@ -58,7 +70,11 @@ void net_list_thing(NetW *w, const NetTEntry *e)
         netw_u8(w, e->count);
         net_msg_put_pos(w, &e->abs);
     }
-    if (e->mask & NET_T_POS) {
+    if (step) {
+        netw_u8(w, (uint8_t)(int8_t)e->d[0]);
+        netw_u8(w, (uint8_t)(int8_t)e->d[1]);
+        netw_u8(w, (uint8_t)(int8_t)e->d[2]);
+    } else if (e->mask & NET_T_POS) {
         netw_i16(w, e->d[0]);
         netw_i16(w, e->d[1]);
         netw_i16(w, e->d[2]);
@@ -145,14 +161,20 @@ bool net_get_things(const uint8_t *p, int n, int type, NetThings *m)
         memset(e, 0, sizeof *e);
         e->id = (uint16_t)netr_u16(&r);
         e->mask = (uint8_t)netr_u8(&r);
-        if (r.err || e->id > NET_T_ID_MAX || ((e->mask & NET_T_GONE) && e->mask != NET_T_GONE))
+        if (r.err || e->id > NET_T_ID_MAX || ((e->mask & NET_T_GONE) && e->mask != NET_T_GONE) ||
+            (e->mask & (NET_T_POS | NET_T_STEP)) == (NET_T_POS | NET_T_STEP))
             return false;
         if (e->mask & NET_T_NEW) {
             e->kind = (uint16_t)netr_u16(&r);
             e->count = (uint8_t)netr_u8(&r);
             net_msg_get_pos(&r, &e->abs);
         }
-        if (e->mask & NET_T_POS) {
+        if (e->mask & NET_T_STEP) {
+            e->mask = (uint8_t)((e->mask & ~NET_T_STEP) | NET_T_POS);
+            e->d[0] = (int16_t)netr_i8(&r);
+            e->d[1] = (int16_t)netr_i8(&r);
+            e->d[2] = (int16_t)netr_i8(&r);
+        } else if (e->mask & NET_T_POS) {
             e->d[0] = (int16_t)netr_i16(&r);
             e->d[1] = (int16_t)netr_i16(&r);
             e->d[2] = (int16_t)netr_i16(&r);

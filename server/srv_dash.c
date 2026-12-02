@@ -189,6 +189,19 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
         s->quit = true;
         put(&o, "saving and stopping\n");
         return true;
+    case 'T': /* mp-: the world step's time and bytes out since the last T */
+    {
+        double secs = s->now - s->tick_at;
+
+        put(&o, "ticks %lu  avg %.3f ms  max %.2f ms  out %.0f B/s over %.1f s\n", s->tick_n,
+            s->tick_n ? s->tick_sum / (double)s->tick_n : 0.0, s->tick_max,
+            secs > 0.0 ? (double)(s->bytes_out - s->tick_out_at) / secs : 0.0, secs);
+        s->tick_sum = s->tick_max = 0.0;
+        s->tick_n = 0;
+        s->tick_out_at = s->bytes_out;
+        s->tick_at = s->now;
+        return true;
+    }
     case 'P':
         for (i = 0; i < NET_SLOTS; i++)
             if (s->player[i])
@@ -196,6 +209,6 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
                     (int)s->player[i]->y, (int)s->player[i]->z);
         return true;
     }
-    put(&o, "K <slot or name> kick, B ban, U bans, U <n> unban, I [address] invite, S save, Q quit, P players\n");
+    put(&o, "K <slot or name> kick, B ban, U bans, U <n> unban, I [address] invite, S save, Q quit, P players, T tick times\n");
     return false;
 }

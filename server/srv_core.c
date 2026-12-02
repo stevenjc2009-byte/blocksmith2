@@ -284,7 +284,7 @@ void srv_tick(Server *s, double now)
     if (dt > 1.0)
         dt = 1.0;
     if (s->last_tick < 0.0)
-        s->started = now;
+        s->started = s->tick_at = now;
     s->last_tick = now;
     s->now = now;
     for (i = 0; i < SRV_CONNS; i++) {

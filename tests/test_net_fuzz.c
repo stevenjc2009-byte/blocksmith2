@@ -38,6 +38,7 @@ static bool get_any(const uint8_t *p, int n)
         NetDrop drop;
         NetSign sign;
         NetHurt hurt;
+        NetMob mob;
         NetPos pos;
         NetPlayers players;
         NetThings things;
@@ -75,6 +76,7 @@ static bool get_any(const uint8_t *p, int n)
     case NET_S_GIVE: return net_get_give(p, n, u.inv);
     case NET_S_HURT: return net_get_hurt(p, n, &u.hurt);
     case NET_S_TELEPORT: return net_get_pos(p, n, NET_S_TELEPORT, &u.pos);
+    case NET_C_USE: case NET_C_TRADE: case NET_S_PET: case NET_S_TRADED: return net_get_mob(p, n, p[0], &u.mob);
     }
     return false;
 }
@@ -265,9 +267,48 @@ static void test_client_garbage(void)
     CHECK_EQ_INT((int)netr_over, 0);
 }
 
+/* mp-: a step that fits a byte each way goes as 3 bytes, not 6, and
+ * reads back as NET_T_POS; a longer one keeps the i16s. */
+static int step_frame(int dx, int dy, int dz, NetThings *m)
+{
+    static uint8_t buf[256];
+    NetTEntry te;
+    NetW w;
+    int st;
+
+    memset(&te, 0, sizeof te);
+    te.id = 9;
+    te.mask = NET_T_POS | NET_T_YAW;
+    te.d[0] = (int16_t)dx;
+    te.d[1] = (int16_t)dy;
+    te.d[2] = (int16_t)dz;
+    te.yaw = 77;
+    netw_init(&w, buf, sizeof buf);
+    st = net_list_begin(&w, NET_S_CREATURES, 3);
+    net_list_thing(&w, &te);
+    net_list_end(&w, st, 1);
+    if (!net_get_things(buf + 2, buf[0] | (buf[1] << 8), NET_S_CREATURES, m) || m->n != 1)
+        return -1;
+    return w.n;
+}
+
+static void test_step(void)
+{
+    static NetThings m;
+    int small = step_frame(-128, 127, 5, &m), big;
+
+    CHECK_EQ_INT(m.e[0].mask, NET_T_POS | NET_T_YAW);
+    CHECK_EQ_INT(m.e[0].d[0] == -128 && m.e[0].d[1] == 127 && m.e[0].d[2] == 5 && m.e[0].yaw == 77, 1);
+    big = step_frame(3, 128, -1, &m);
+    CHECK_EQ_INT(big - small, 3);
+    CHECK_EQ_INT(m.e[0].mask == (NET_T_POS | NET_T_YAW) && m.e[0].d[1] == 128 && m.e[0].d[2] == -1, 1);
+    CHECK_EQ_INT(step_frame(-129, 0, 0, &m) == big && m.e[0].d[0] == -129, 1);
+}
+
 void test_net_fuzz(void)
 {
     netr_over = 0;
+    test_step();
     test_cut_short();
     test_random_bytes();
     test_frames();

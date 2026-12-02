@@ -5,8 +5,8 @@
 #include <string.h>
 
 #include "block.h"
-#include "creature_squid.h"
 #include "furnace.h"
+#include "knock.h"
 #include "shape_world.h"
 #include "sky.h"
 #include "world_coords.h"
@@ -179,7 +179,8 @@ static int nearest(const Server *s, float x, float z, float y, bool alive)
  * MONSTER_GONE count only its own. */
 static void monsters(Server *s, SrvConn *c, float light, float dt)
 {
-    int i, hidden = 0, damage;
+    int i, hidden = 0, damage, foe;
+    float fx = 0.0f, fz = 0.0f;
 
     for (i = 0; i < CREATURE_MAX && hidden < SRV_HIDE_MAX; i++) {
         Creature *k = &s->cs.c[i];
@@ -191,7 +192,15 @@ static void monsters(Server *s, SrvConn *c, float light, float dt)
         }
     }
     monsters_step(&c->mon, &s->cs, &s->world, &s->cfg.rules, c->x, c->y, c->z, light, dt);
+    s->cs.owner_foe = 0;
     damage = monsters_hunt(&s->cs, &s->cfg.rules, !c->dead, c->x, c->y, c->z, dt);
+    foe = s->cs.owner_foe; /* mp-: the one that hit c, for which way c is knocked */
+    if (foe > 0) {
+        fx = s->cs.c[foe - 1].x;
+        fz = s->cs.c[foe - 1].z;
+        c->foe = foe; /* its wolves go for it (srv_mob.c) */
+    }
+    s->cs.owner_foe = 0;
     for (i = 0; i < hidden; i++) {
         Creature *k = &s->cs.c[s->hide_at[i]];
 
@@ -216,6 +225,9 @@ static void monsters(Server *s, SrvConn *c, float light, float dt)
     if (damage > 0 && s->cfg.rules.mode == GAMEMODE_SURVIVAL) {
         NetHurt h = {(uint8_t)(damage > 255 ? 255 : damage), 0, 0};
         NetW w;
+
+        if (foe > 0)
+            knock_from(fx, fz, c->x, c->z, &h.kx, &h.kz);
 
         if (srv_send_begin(c, &w)) {
             net_put_hurt(&w, &h);
@@ -277,10 +289,10 @@ void srv_sim_step(Server *s, float dt)
         c->tokens += SRV_EDIT_RATE * dt;
         if (c->tokens > SRV_EDIT_BURST)
             c->tokens = SRV_EDIT_BURST;
-        creature_squids_keep(&s->cs, &s->world, c->x, c->z);
         monsters(s, c, look.light, dt);
         farm_grow(&c->farm, &s->world, pcx(c), pcz(c), dt, at);
     }
+    srv_mobs_step(s, dt); /* mp-: squid, pets, villagers round every player */
     creatures_think(&s->cs, &s->world, dt);
     creatures_step(&s->cs, &s->world, dt);
     water_flow_update(&s->flow, &s->world, dt);

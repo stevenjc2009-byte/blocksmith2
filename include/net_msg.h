@@ -22,7 +22,7 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 1
+#define NET_VERSION 3 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP */
 #define NET_PORT 25570
 #define NET_FRAME_MAX 4096 /* payload bytes */
 #define NET_NAME_MAX 16
@@ -57,6 +57,8 @@ enum {
     NET_C_DROP,
     NET_C_SIGN,
     NET_C_BYE,
+    NET_C_USE,   /* mp-: L on a pet or villager (NetMob) */
+    NET_C_TRADE, /* mp-: an offer tapped on a villager's panel */
     NET_S_WELCOME = 64,
     NET_S_REJECT,
     NET_S_ROSTER,
@@ -75,6 +77,8 @@ enum {
     NET_S_HURT,
     NET_S_TELEPORT,
     NET_S_SIGN,
+    NET_S_PET,    /* mp-: what a USE on a pet did */
+    NET_S_TRADED, /* mp-: what a TRADE did */
     NET_S_LAST
 };
 
@@ -193,6 +197,17 @@ typedef struct {
     int8_t kx, kz;  /* knocked this way, NET_POS_ONE to a block a second / 4 */
 } NetHurt;
 
+/* mp-: a pet or villager used, a trade asked and what each did (C_USE,
+ * C_TRADE, S_PET, S_TRADED; all the fields go each time). A USE of
+ * NET_MOB_NONE: trading is over. */
+#define NET_MOB_NONE 0xFFFFu
+typedef struct {
+    uint16_t creature; /* its index, both sides the same */
+    uint16_t held;     /* USE, PET: the id in the hand */
+    uint8_t job, offer; /* TRADE, TRADED: the villager's job, the offer (0 .. 15) */
+    uint8_t result;     /* PET: PET_USE_*; TRADED: TRADE_* (0 .. 15) */
+} NetMob;
+
 /* Frames that carry one simple field. */
 bool net_put_simple(NetW *w, int type);                 /* BOX_CLOSE, BYE */
 bool net_put_u32(NetW *w, int type, uint32_t v);        /* PONG */
@@ -240,6 +255,8 @@ bool net_put_pos(NetW *w, int type, const NetPos *pos); /* TELEPORT */
 bool net_get_pos(const uint8_t *p, int n, int type, NetPos *pos);
 bool net_put_forget(NetW *w, int32_t cx, int32_t cz);
 bool net_get_forget(const uint8_t *p, int n, int32_t *cx, int32_t *cz);
+bool net_put_mob(NetW *w, int type, const NetMob *m); /* USE, TRADE, PET, TRADED */
+bool net_get_mob(const uint8_t *p, int n, int type, NetMob *m);
 
 /* Frame plumbing (net_msg.c): start a frame of type (returns where it
  * starts), then end it (writes its length; false if it grew past

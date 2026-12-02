@@ -89,6 +89,11 @@ static bool close_hit(int x, int y)
            y < CHEST_CLOSE_Y + CHEST_CLOSE_H;
 }
 
+bool chest_close_hit(int x, int y)
+{
+    return close_hit(x, y);
+}
+
 /* The id and count of held slot s (chest.h), b2 a double chest's other
  * half (NULL for none): NULL if s is in a half not there. */
 static int *cell(Box *b, Box *b2, Bag *bag, Hotbar *hb, int s, int **count)

@@ -300,3 +300,41 @@ bool net_get_forget(const uint8_t *p, int n, int32_t *cx, int32_t *cz)
     *cz = netr_i32(&r);
     return !r.err;
 }
+
+/* mp-: USE, TRADE, PET, TRADED: the same fields each. */
+static bool mob_type(int type)
+{
+    return type == NET_C_USE || type == NET_C_TRADE || type == NET_S_PET || type == NET_S_TRADED;
+}
+
+bool net_put_mob(NetW *w, int type, const NetMob *m)
+{
+    int s;
+
+    if (!mob_type(type) || m->held > NET_ITEM_MAX || m->job > 15 || m->offer > 15 || m->result > 15) {
+        w->err = true;
+        return false;
+    }
+    s = net_frame_begin(w, type);
+    netw_u16(w, m->creature);
+    netw_u16(w, m->held);
+    netw_u8(w, (uint8_t)(m->job | m->offer << 4));
+    netw_u8(w, m->result);
+    return net_frame_end(w, s);
+}
+
+bool net_get_mob(const uint8_t *p, int n, int type, NetMob *m)
+{
+    NetR r;
+    unsigned b;
+
+    if (!mob_type(type) || !net_msg_open(&r, p, n, type))
+        return false;
+    m->creature = netr_u16(&r);
+    m->held = netr_u16(&r);
+    b = netr_u8(&r);
+    m->job = (uint8_t)(b & 15);
+    m->offer = (uint8_t)(b >> 4);
+    m->result = netr_u8(&r);
+    return !r.err && m->held <= NET_ITEM_MAX && m->result <= 15;
+}

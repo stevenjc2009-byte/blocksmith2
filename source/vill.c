@@ -176,8 +176,7 @@ void vills_step(Creatures *cs, const World *w, bool is_night, int trading, float
         if (!vill_is(c) || !world_chunk(w, block_to_chunk((int)floorf(c->x)), block_to_chunk((int)floorf(c->z))))
             continue;
         if (k == trading) { /* stands, facing the player */
-            stop(c);
-            c->yaw = c->aim = atan2f(pz - c->z, px - c->x);
+            vill_face(c, px, pz);
             continue;
         }
         p = vill_plan_at(w->seed, c->x, c->z);
@@ -187,6 +186,12 @@ void vills_step(Creatures *cs, const World *w, bool is_night, int trading, float
         else
             day(c, p, home, ox, oz, ix, iz);
     }
+}
+
+void vill_face(Creature *c, float px, float pz)
+{
+    stop(c);
+    c->yaw = c->aim = atan2f(pz - c->z, px - c->x);
 }
 
 bool vill_can_trade(const Creatures *cs, int i, float px, float pz)

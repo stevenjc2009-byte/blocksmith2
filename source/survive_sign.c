@@ -1,5 +1,6 @@
 #include <3ds.h>
 
+#include "game_net.h"
 #include "gpu.h"
 #include "lidsave.h"
 #include "sign_mesh.h"
@@ -27,8 +28,16 @@ void survive_sign_edit(const SurviveParts *sp, int x, int y, int z)
     swkbdSetValidation(&kb, SWKBD_ANYTHING, 0, 0); /* blank is fine: a blank sign */
     text[0] = '\0';
     lidsave_hook_pause(true); /* the keyboard is no trip to the HOME Menu: no save */
-    if (swkbdInputText(&kb, text, sizeof text) == SWKBD_BUTTON_CONFIRM)
-        sign_write(&sp->world->signs, x, y, z, text); /* false: SIGN_MAX full, it stays blank */
+    if (swkbdInputText(&kb, text, sizeof text) == SWKBD_BUTTON_CONFIRM &&
+        sign_write(&sp->world->signs, x, y, z, text)) { /* false: SIGN_MAX full, it stays blank */
+        s = sign_at(&sp->world->signs, x, y, z);
+        if (s != NULL) /* mp-: the words as written (capitals, the font's letters) to a server */
+            sign_text(s, now);
+        else
+            now[0] = 0;
+        if (game_net_on())
+            game_net_sign(x, y, z, now);
+    }
     lidsave_hook_pause(false);
     hidScanInput(); /* the keys that shut the keyboard press nothing here (start.c) */
 }

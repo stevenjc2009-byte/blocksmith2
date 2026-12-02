@@ -61,6 +61,10 @@ int trade_ui_offer_at(int x, int y);
  * (taken), false if not (the caller sees to it). */
 bool trade_ui_touch(TradeUi *t, Hotbar *hb, Bag *bag, bool creative, int x, int y);
 
+/* mp-: in a game on a server, a tap on an offer sends it (send) instead
+ * of making it; the server's answer makes it (netmobs.h). NULL: alone. */
+void trade_ui_net(void (*send)(int villager, int offer));
+
 /* Draw the panel while open (else nothing). */
 void trade_ui_draw_bgr8(unsigned char *buf, int w, int h, const TradeUi *t, const Hotbar *hb, const Bag *bag,
                         bool creative, const uint32_t *atlas);

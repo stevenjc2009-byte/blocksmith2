@@ -88,6 +88,6 @@ Creatures *survive_animals(void);
  * On one the furnaces, drops, animals and monsters are the server's
  * (game_net.c copies them in): none of them step here, nothing is picked
  * up here, R on an animal goes to hit, and pets are not tamed here. */
-void survive_net(void (*hit)(int animal));
+void survive_net(void (*hit)(int animal), bool (*use)(const SurviveParts *sp, int animal));
 
 #endif
