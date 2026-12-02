@@ -50,7 +50,7 @@ static int differs(const MeshVertex *a, const MeshVertex *b)
 
 /* Chunk (cx, cz)'s blocks' mesh packed and back; *packed_bytes and
  * *float_bytes add what it takes packed and as MeshVertex, *water_bytes
- * its water's (MeshVertex, not packed). */
+ * its water's (OPT-12: packed too; MeshVertex before). */
 static void one_chunk(int cx, int cz, size_t *packed_bytes, size_t *float_bytes,
                       size_t *water_bytes, int *chunks_bad)
 {
@@ -65,7 +65,7 @@ static void one_chunk(int cx, int cz, size_t *packed_bytes, size_t *float_bytes,
     light_forget();
     light_sky_forget();
     faces = chunk_mesh_count(c, nb);
-    *water_bytes += (size_t)water_mesh_count(c, nb) * MESH_FACE_VERTS * sizeof(MeshVertex);
+    *water_bytes += (size_t)water_mesh_count(c, nb) * MESH_QUAD_VERTS * sizeof(PackedVertex);
     if (faces == 0)
         return;
     v = malloc((size_t)faces * MESH_FACE_VERTS * sizeof *v);
@@ -94,7 +94,7 @@ static void one_chunk(int cx, int cz, size_t *packed_bytes, size_t *float_bytes,
 }
 
 /* Every chunk of the view round the spot; *packed is what the view's
- * meshes take now (blocks packed, water as it was), *old as before. */
+ * meshes take now (blocks and water packed), *old as before. */
 static void view_meshes_at(int bx, int bz, int view, size_t *packed, size_t *old)
 {
     int pcx = block_to_chunk(bx), pcz = block_to_chunk(bz), cx, cz, bad = 0;
@@ -109,7 +109,7 @@ static void view_meshes_at(int bx, int bz, int view, size_t *packed, size_t *old
             one_chunk(cx, cz, &pb, &fb, &wb, &bad);
     CHECK_EQ_INT(bad, 0);
     *packed = pb + wb;
-    *old = fb + wb;
+    *old = fb + wb / sizeof(PackedVertex) / MESH_QUAD_VERTS * MESH_FACE_VERTS * sizeof(MeshVertex);
     printf("     (oom-: spot %d, %d, view %d: chunk meshes %.2f MB, were %.2f MB)\n", bx,
            bz, view, *packed / 1048576.0, *old / 1048576.0);
 }

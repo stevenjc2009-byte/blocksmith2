@@ -17,7 +17,7 @@
  *   light since);
  * - MESH_JOB_FACES faces at a time packed into the room the first of these
  *   pieces asked for (a mesh that does not pack is kept as built, at once);
- * - the water's mesh, with the same light (water_mesh_build_after()).
+ * - the water's mesh, with the same light (water_mesh_packed_after()).
  * The meshes come out exactly as meshes.c built them whole before.
  *
  * Between pieces no block of the chunk or its eight neighbours may change,
@@ -30,6 +30,7 @@
 #include <stddef.h>
 
 #include "chunk_mesh.h"
+#include "mesh_pack.h"
 #include "meshes_build.h"
 
 #define MESH_JOB_ROWS 4     /* face layers a piece */
@@ -56,12 +57,12 @@ typedef struct {
     int faces;          /* faces packed so far */
     /* Once done: what it came to (MESHES_*, meshes_build.h); when built,
      * the blocks' mesh (packed: PackedVertex, else MeshVertex) and the
-     * water's, from room() and now the caller's, NULL when none. */
+     * water's (OPT-12: always packed), from room() and now the caller's, NULL when none. */
     int result;
     void *mesh;
     int verts;
     bool packed;
-    MeshVertex *water;
+    PackedVertex *water;
     int water_verts;
 } MeshJob;
 

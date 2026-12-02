@@ -4,6 +4,7 @@
 #include "chunk.h"
 #include "chunk_mesh.h"
 #include "mesh.h"
+#include "mesh_pack.h"
 
 /* The water's triangles for a whole chunk (roadmap row 4-01), apart from
  * the solid mesh (chunk_mesh.h leaves water out) so they can be drawn after
@@ -66,13 +67,21 @@ int water_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT]);
 int water_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                      MeshVertex *out, int max_verts);
 
-/* fxp- (12-01): water_mesh_build(), the same vertices, but with the torch
+/* OPT-12 (12-02): the same faces in the same order, packed (mesh_pack.h) as
+ * they are built, MESH_QUAD_VERTS vertices each from the chunk's own
+ * corner: what the game draws. Returns the number of faces, or -1 if they
+ * would not fit in max_faces. A height comes back within a 256th of a
+ * block, the same in every chunk. */
+int water_mesh_packed(const Chunk *c, const Chunk *const nb[NB_COUNT], PackedVertex *out,
+                      int max_faces);
+
+/* fxp- (12-01): water_mesh_packed(), the same vertices, but with the torch
  * and sky light that chunk_mesh_build() of the same chunk worked out just
  * before, when they take in the water's rows (light_reuse(),
  * light_sky_reuse()), instead of working them out again. Only straight
  * after light_forget() and light_sky_forget(), then the blocks' mesh, with
  * no block changed between (mesh_job.c). */
-int water_mesh_build_after(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                           MeshVertex *out, int max_verts);
+int water_mesh_packed_after(const Chunk *c, const Chunk *const nb[NB_COUNT], PackedVertex *out,
+                            int max_faces);
 
 #endif

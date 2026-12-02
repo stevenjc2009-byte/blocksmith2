@@ -57,8 +57,8 @@ static void t_flush(void *ctx, const void *p, size_t bytes)
 
 /* A chunk's meshes built whole, the way meshes.c built them before. */
 typedef struct {
-    MeshVertex *v, *wv;
-    PackedVertex *p;
+    MeshVertex *v;
+    PackedVertex *p, *wp;
     int n, q, wn;
 } Whole;
 
@@ -73,13 +73,16 @@ static void whole(int cx, int cz, Whole *r)
     const Chunk *nb[NB_COUNT], *c = chunk_at(cx, cz, nb);
     float ox = (float)(cx * CHUNK_SIZE), oz = (float)(cz * CHUNK_SIZE);
     int faces = chunk_mesh_count(c, nb), water = water_mesh_count(c, nb);
+    MeshVertex *wv;
 
     r->v = malloc((size_t)(faces + 1) * MESH_FACE_VERTS * sizeof *r->v);
     r->p = malloc((size_t)(faces + 1) * MESH_QUAD_VERTS * sizeof *r->p);
-    r->wv = malloc((size_t)(water + 1) * MESH_FACE_VERTS * sizeof *r->wv);
+    wv = malloc((size_t)(water + 1) * MESH_FACE_VERTS * sizeof *wv);
+    r->wp = malloc((size_t)(water + 1) * MESH_QUAD_VERTS * sizeof *r->wp);
     r->n = chunk_mesh_build(c, nb, ox, oz, r->v, faces * MESH_FACE_VERTS);
     r->q = r->n > 0 ? mesh_pack(r->v, r->n, ox, oz, r->p) : 0;
-    r->wn = water_mesh_build(c, nb, ox, oz, r->wv, water * MESH_FACE_VERTS);
+    r->wn = mesh_pack(wv, water_mesh_build(c, nb, ox, oz, wv, water * MESH_FACE_VERTS), ox, oz, r->wp);
+    free(wv);
     CHECK_EQ_INT(r->n, faces * MESH_FACE_VERTS);
 }
 
@@ -87,7 +90,7 @@ static void whole_free(Whole *r)
 {
     free(r->v);
     free(r->p);
-    free(r->wv);
+    free(r->wp);
 }
 
 /* Somebody else's light worked out between pieces (another chunk's). */
@@ -171,7 +174,7 @@ static void job(int cx, int cz, const Whole *r, bool clob)
     CHECK_EQ_INT(j.verts == r->q && (r->q == 0 || memcmp(j.mesh, r->p, (size_t)r->q * sizeof *r->p) == 0), 1);
     CHECK_EQ_INT(j.water_verts, r->wn);
     CHECK_EQ_INT(j.water_verts == r->wn &&
-                     (r->wn == 0 || memcmp(j.water, r->wv, (size_t)r->wn * sizeof *r->wv) == 0), 1);
+                     (r->wn == 0 || memcmp(j.water, r->wp, (size_t)r->wn * sizeof *r->wp) == 0), 1);
     t_release(&m, j.mesh);
     t_release(&m, j.water);
     CHECK_EQ_INT(m.live, 0);

@@ -157,26 +157,26 @@ static bool water_layers(const Chunk *c, int *lo, int *hi)
     return true;
 }
 
-/* One face of the water cell at local (x, y, z), its top corners h[dx +
- * 2 * dz] high (dx, dz 0 or 1 across the cell). A lowered side (low: a
+/* The four corners (OPT-12) of one face of the water cell at local
+ * (x, y, z), its top corners h[dx + 2 * dz] high (dx, dz 0 or 1 across the
+ * cell). A lowered side (low: a
  * side of a cell with no water above) shows the tile's rows up to each top
  * corner's height, so the ripples are not squeezed. Its colours are the
  * face's shade times its column's biome water colour (rgb).
  * Overnight 11-30: water. Which tile (tex, T_*): a top running way dir
  * (water_look.h) shows flowing water's turned that way; WATER_DIR_NONE
  * shows the tile upright. */
-static void put_face(MeshVertex *out, float ox, float oz, int x, int y, int z, int f,
+static void put_face(MeshVertex out[MESH_QUAD_VERTS], float ox, float oz, int x, int y, int z, int f,
                      const float h[4], int tex, int dir, bool low, float t, const float rgb[3])
 {
     const float *full = s_full[tex], *uv = low ? s_low[tex] : full;
-    float shade = mesh_face_shade(f);
-    int i;
+    float shade = mesh_face_shade(f), r = shade * rgb[0], g = shade * rgb[1], b = shade * rgb[2];
+    int c;
 
-    for (i = 0; i < MESH_FACE_VERTS; i++) {
-        int c = k_tri[i];
+    for (c = 0; c < MESH_QUAD_VERTS; c++) {
         const signed char *p = mesh_face_corner(f, c);
         float hc = h[p[0] + 2 * p[2]];
-        MeshVertex *v = &out[i];
+        MeshVertex *v = &out[c];
 
         v->x = ox + (float)x + (float)p[0];
         v->y = (float)y + (p[1] ? hc : 0.0f);
@@ -195,11 +195,25 @@ static void put_face(MeshVertex *out, float ox, float oz, int x, int y, int z, i
             v->u = tv[0];
             v->v = tv[1];
         }
-        v->r = shade * rgb[0];
-        v->g = shade * rgb[1];
-        v->b = shade * rgb[2];
+        v->r = r;
+        v->g = g;
+        v->b = b;
         v->t = t;
     }
+}
+
+/* OPT-12: face number n of the mesh from its corners: packed (its four,
+ * from the chunk's own corner) or its two triangles. */
+static void write_face(const MeshVertex q[MESH_QUAD_VERTS], int n, void *out, bool packed)
+{
+    int i;
+
+    if (packed) {
+        mesh_pack_face(q, (PackedVertex *)out + n * MESH_QUAD_VERTS);
+        return;
+    }
+    for (i = 0; i < MESH_FACE_VERTS; i++)
+        ((MeshVertex *)out)[n * MESH_FACE_VERTS + i] = q[k_tri[i]];
 }
 
 /* The heights of the top corners of the water cell at local (x, y, z)
@@ -226,11 +240,11 @@ static int face_tile(int f, int k, int dir)
     return f == FACE_NEG_Y || k == K_WATER ? T_STILL : T_FLOW;
 }
 
-/* Count the faces (out NULL) or write them; the vertex count, or -1 when
- * they would not fit in max_verts. reuse: take the last light builds'
+/* Count the faces (out NULL) or write them (PackedVertex or MeshVertex);
+ * the face count, or -1 when they would not fit in max_faces. reuse: take the last light builds'
  * levels when they stand for these rows (light_reuse(), fxp- 12-01). */
 static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                MeshVertex *out, int max_verts, bool reuse)
+                void *out, int max_faces, bool packed, bool reuse)
 {
     int x, y, z, f, n = 0, lo, hi;
     bool lit = false, shaded = false;
@@ -267,7 +281,9 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                                         : k != K_OPEN && (k != K_SHAPED || shaped_hides(c, nb, x, y, z, f)))
                         continue;
                     if (out) {
-                        if (n + MESH_FACE_VERTS > max_verts)
+                        MeshVertex q[MESH_QUAD_VERTS];
+
+                        if (n >= max_faces)
                             return -1;
                         if (!ready) { /* once a cell, at its first face */
                             cell_heights(y, x, z, topped, h);
@@ -277,12 +293,13 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
                                 t = light_vertex_t(t, light_sky_brightness(light_sky_level(x, y, z)));
                             ready = true;
                         }
-                        put_face(out + n, ox, oz, x, y, z, f, h, face_tile(f, *p, dir),
+                        put_face(q, ox, oz, x, y, z, f, h, face_tile(f, *p, dir),
                                  f == FACE_POS_Y ? dir : WATER_DIR_NONE,
                                  !topped && f != FACE_POS_Y && f != FACE_NEG_Y, t,
                                  s_tint[c->biome[z][x] < BIOME_COUNT ? c->biome[z][x] : 0]);
+                        write_face(q, n, out, packed);
                     }
-                    n += MESH_FACE_VERTS;
+                    n++;
                 }
             }
     return n;
@@ -290,17 +307,25 @@ static int walk(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float
 
 int water_mesh_count(const Chunk *c, const Chunk *const nb[NB_COUNT])
 {
-    return walk(c, nb, 0.0f, 0.0f, NULL, 0, false) / MESH_FACE_VERTS;
+    return walk(c, nb, 0.0f, 0.0f, NULL, 0, false, false);
 }
 
 int water_mesh_build(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
                      MeshVertex *out, int max_verts)
 {
-    return walk(c, nb, ox, oz, out, max_verts, false);
+    int n = walk(c, nb, ox, oz, out, max_verts / MESH_FACE_VERTS, false, false);
+
+    return n < 0 ? -1 : n * MESH_FACE_VERTS;
 }
 
-int water_mesh_build_after(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                           MeshVertex *out, int max_verts)
+int water_mesh_packed(const Chunk *c, const Chunk *const nb[NB_COUNT], PackedVertex *out,
+                      int max_faces)
 {
-    return walk(c, nb, ox, oz, out, max_verts, true);
+    return walk(c, nb, 0.0f, 0.0f, out, max_faces, true, false);
+}
+
+int water_mesh_packed_after(const Chunk *c, const Chunk *const nb[NB_COUNT], PackedVertex *out,
+                            int max_faces)
+{
+    return walk(c, nb, 0.0f, 0.0f, out, max_faces, true, true);
 }

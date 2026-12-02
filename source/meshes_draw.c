@@ -68,7 +68,8 @@ void meshes_draw_water(const Mat4 *mvp, float ex, float ez)
     gpu_see_through(true);
     for (k = 0; k < n; k++) {
         meshes_slot(slot[k] % WORLD_SLOTS, slot[k] / WORLD_SLOTS, &s);
-        gpu_draw(s.water, s.water_verts, mvp);
+        gpu_draw_packed(s.water, s.water_verts / MESH_QUAD_VERTS, (float)(s.cx * CHUNK_SIZE),
+                        (float)(s.cz * CHUNK_SIZE), mvp); /* OPT-12 */
     }
     gpu_see_through(false);
 }

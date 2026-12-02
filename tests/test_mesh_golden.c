@@ -87,6 +87,7 @@ static void hash_chunk(int cx, int cz, uint32_t h[G_COUNT])
     MeshJobOps ops = { g_room, g_release, g_flush, &m };
     MeshJob j;
     MeshVertex *v;
+    PackedVertex *p;
     int faces, n, x, y, z;
 
     world_neighbours(&s_w, cx, cz, nb);
@@ -109,9 +110,18 @@ static void hash_chunk(int cx, int cz, uint32_t h[G_COUNT])
     if (j.mesh)
         h[G_JOB] = fnv(h[G_JOB], j.mesh,
                        (size_t)j.verts * (j.packed ? sizeof(PackedVertex) : sizeof(MeshVertex)));
-    h[G_JOB] = fnv_int(h[G_JOB], j.water_verts);
-    if (j.water)
-        h[G_JOB] = fnv(h[G_JOB], j.water, (size_t)j.water_verts * sizeof(MeshVertex));
+    /* OPT-12: the water as before it was packed, and the job's, its packing. */
+    faces = water_mesh_count(c, nb);
+    v = malloc((size_t)(faces + 1) * MESH_FACE_VERTS * sizeof *v);
+    p = malloc((size_t)(faces + 1) * MESH_QUAD_VERTS * sizeof *p);
+    n = water_mesh_build(c, nb, ox, oz, v, faces * MESH_FACE_VERTS);
+    h[G_JOB] = fnv_int(h[G_JOB], n);
+    if (n > 0)
+        h[G_JOB] = fnv(h[G_JOB], v, (size_t)n * sizeof *v);
+    CHECK_EQ_INT(mesh_pack(v, n, ox, oz, p), j.water_verts);
+    CHECK_EQ_INT(n == 0 || memcmp(p, j.water, (size_t)j.water_verts * sizeof *p) == 0, 1);
+    free(v);
+    free(p);
     g_release(&m, j.mesh);
     g_release(&m, j.water);
     CHECK_EQ_INT(m.live, 0);
