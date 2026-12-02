@@ -6,9 +6,11 @@
 #include "box.h"
 #include "game_net.h"
 #include "item.h"
+#include "knock.h"
 #include "meshes.h"
 #include "monster.h"
 #include "netbox.h"
+#include "netchat.h"
 #include "netsock.h"
 #include "remoteplayer_draw.h"
 #include "ride.h"
@@ -28,6 +30,8 @@ static bool s_on;            /* game_net_play() ran: playing on a server */
 static float *s_daytime;
 static Weather *s_weather;
 static NetBoxSync s_box;     /* mp-: the chest or furnace open, both halves of a double chest */
+static Knock s_knock;        /* mp-: a monster's push, dying away */
+static ChatLog s_chat;       /* mp-: the server's chat and who came and went */
 static uint8_t s_hits;
 static bool s_was_dead;
 static float s_respawn;      /* seconds left to send NET_F_RESPAWN */
@@ -116,6 +120,8 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_np.nc.strength = wl->strength;
     take_time();
     netbox_reset(&s_box);
+    netchat_init(&s_chat);
+    s_knock.vx = s_knock.vz = 0.0f;
     s_hits = 0;
     s_was_dead = false;
     s_respawn = 0.0f;
@@ -160,8 +166,11 @@ static void on_event(void *ctx, const NetEvent *ev)
             netclient_drop(&s_np.nc, ev->item.id, ev->item.count - got, p->x, p->y + 0.5f, p->z);
         break;
     case NETC_EV_HURT:
-        if (!survival_dead(sp->survival) && survival_hurt(sp->survival, sp->rules, ev->hurt.damage) > 0)
-            p->vy = MONSTER_KNOCK_UP;
+        if (!survival_dead(sp->survival) && survival_hurt(sp->survival, sp->rules, ev->hurt.damage) > 0) {
+            if (p->on_ground) /* as survive_life.c: a bump up from the ground */
+                p->vy = MONSTER_KNOCK_UP;
+            knock_hit(&s_knock, ev->hurt.kx, ev->hurt.kz); /* mp-: and away from it */
+        }
         break;
     case NETC_EV_TELEPORT:
         p->x = net_unfix(ev->pos.x);
@@ -178,7 +187,8 @@ static void on_event(void *ctx, const NetEvent *ev)
     case NETC_EV_BOX_SLOT:
         netbox_take_slot(&s_box, &ev->box_slot, &sp->world->boxes);
         break;
-    default: /* chat, signs, the roster: not shown yet */
+    default: /* mp-: chat (and who came and went) and signs; the roster's names go on the players' tags */
+        netchat_event(&s_chat, &s_np.nc, ev, &sp->world->signs);
         break;
     }
 }
@@ -200,6 +210,23 @@ static void send_inv(const SurviveParts *sp)
     for (i = 0; i < BAG_SLOTS; i++)
         put_slot(&inv[HOTBAR_SLOTS + i], sp->bag->block[i], sp->bag->count[i]);
     netclient_set_inv(&s_np.nc, inv);
+}
+
+const ChatLog *game_net_chat(void)
+{
+    return &s_chat;
+}
+
+void game_net_sign(int x, int y, int z, const char *text)
+{
+    if (s_on)
+        netclient_sign(&s_np.nc, x, y, z, text);
+}
+
+void game_net_knock(float *vx, float *vz, float dt)
+{
+    if (s_on)
+        knock_walk(&s_knock, vx, vz, dt);
 }
 
 bool game_net_box_wait(const Chest *ch)
@@ -274,6 +301,7 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
     send_inv(sp);
     netbox_sync(&s_box, &s_np.nc, sp->chest, &sp->world->boxes);
     netbox_step(&s_box, &sp->world->boxes, dt);
+    netchat_step(&s_chat, dt);
     send_state(sp, sneak, down, dt);
     return true;
 }

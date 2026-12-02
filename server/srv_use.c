@@ -168,13 +168,14 @@ void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z)
     NetSign m;
     int cx = block_to_chunk(x), cz = block_to_chunk(z), i;
 
-    if (!sg)
-        return;
     memset(&m, 0, sizeof m);
     m.at.x = x;
     m.at.y = (uint8_t)y;
     m.at.z = z;
-    sign_text(sg, text);
+    if (sg)
+        sign_text(sg, text);
+    else /* mp-: rubbed out: blank, so the others' goes too (it was not sent) */
+        text[0] = 0;
     snprintf(m.text, sizeof m.text, "%s", text);
     for (i = 0; i < NET_SLOTS; i++) {
         SrvConn *o = s->player[i];

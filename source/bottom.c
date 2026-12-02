@@ -1,4 +1,5 @@
 #include "bottom.h"
+#include "netchat.h"
 
 #include "buildui.h"
 
@@ -164,6 +165,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             compass_draw_bgr8(buf, w, h, bp->map);
         if (bp->map != NULL)
             maptab_draw_bgr8(buf, w, h, bp->map);
+        if (bp->chat != NULL && (bp->map == NULL || !bp->map->open) && !others_open(bp))
+            netchat_draw_bgr8(bp->chat, buf, w, h); /* mp- */
         if (!bp->online)
             saveui_draw_bgr8(buf, w, h, msg);
     }

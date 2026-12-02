@@ -86,7 +86,7 @@ static void bt_bottom_wiring(void)
     chest_init(&p.chest);
     box_init(&p.boxes);
     p.bp = (BottomParts){ &p.settings, &p.rules, &p.hotbar, &p.bag, &p.picker, &p.survival,
-                          s_atlas, &p.craft, &p.chest, &p.boxes, NULL, false, NULL };
+                          s_atlas, &p.craft, &p.chest, &p.boxes, NULL, false, NULL, NULL };
     build_init(build_get());
     /* TOOLS opens; BLOCKS opens the picker and shuts TOOLS; TOOLS shuts the picker. */
     bottom_touch(&p.bp, BUILDUI_TAB_X + 2, BUILDUI_TAB_Y + 2);

@@ -52,6 +52,7 @@ typedef struct {
      * a move made on what it showed before would be lost under them.
      * NULL: never (a game of one's own). */
     bool (*box_wait)(const Chest *ch);
+    const struct ChatLog *chat; /* mp-: a server's chat (netchat.h), shown when nothing is open; NULL: none */
 } BottomParts;
 
 typedef enum {

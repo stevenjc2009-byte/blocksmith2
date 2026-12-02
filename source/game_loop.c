@@ -96,6 +96,7 @@ GameEnd game_loop(Game *g)
             view_switch(&g->settings); /* row 7-08: first person, behind, in front */
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
+                game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
                 player_step(player, &g->world, vx, vz, dt);
             }
         }

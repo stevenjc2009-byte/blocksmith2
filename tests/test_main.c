@@ -251,6 +251,8 @@ int main(void)
     test_server_circ();
     test_survive_world();
     test_server_box();
+    test_netchat();
+    test_knock();
     test_netplay();
     test_joinform();
     test_game_net_mirror();
