@@ -99,18 +99,21 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
     else
         hand_draw_held(sp->world, sp->cam, proj, hotbar_block(sp->hotbar));
-    remote_draw_tags(&at, &mvp); /* row 9-16: over everything, the frame's last */
+    remote_draw_tags(&at, &mvp); /* row 9-16: over everything */
+    if (!photo && camview_crosshair(s->camera))
+        frame_crosshair(); /* OPT-6: by the GPU, over everything, the frame's last */
     gpu_frame_end();
     if (photo)
         photo_capture(&s->photo);
     else if (camview_crosshair(s->camera))
-        frame_crosshair();
+        frame_banner(); /* only while an achievement's banner shows */
 }
 
 void view_exit(void)
 {
     skydraw_exit();
     remote_draw_exit();
+    frame_exit(); /* OPT-6: the crosshair's memory */
     if (s_fig)
         linearFree(s_fig);
     s_fig = NULL;

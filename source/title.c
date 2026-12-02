@@ -41,7 +41,7 @@ void title_begin(World *w)
 }
 
 /* The name over the world, drawn by the CPU once the GPU has copied the
- * frame to the top screen, as frame_crosshair() draws the crosshair. */
+ * frame to the top screen, as frame_banner() draws an achievement's banner. */
 static void name(void)
 {
     u16 fw = 0, fh = 0;
