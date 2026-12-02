@@ -102,6 +102,7 @@ void gpu_frame_begin(void)
     gpu_state_framebuffer(s_color_buf, s_depth_buf);
     gpu_state_viewport();
     shaderProgramUse(&s_prog);
+    gpu_state_forget(); /* OPT-2: a new command list: send all state again */
     gpu_state_fragment_ops();
     gpu_state_texture(s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     gpu_state_texenv();
@@ -123,19 +124,10 @@ void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp)
 
 void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp)
 {
-    const PackedVertex *v = verts;
-    int k, n;
-
-    if (faces <= 0 || !v)
+    if (faces <= 0 || !verts)
         return;
     packed_scales(true);
-    gpu_state_uniform_vec4(s_packoff_reg, ox, 0.0f, oz, 0.0f);
-    gpu_state_uniform(s_mvp_reg, mvp);
-    for (k = 0; k < faces; k += n) {
-        n = faces - k < MESH_PACK_DRAW_FACES ? faces - k : MESH_PACK_DRAW_FACES;
-        gpu_state_draw_elements(n * MESH_QUAD_INDICES,
-                                gpu_state_packed_input(v + k * MESH_QUAD_VERTS, s_quads));
-    }
+    gpu_state_draw_packed(verts, faces, s_quads, s_packoff_reg, s_mvp_reg, ox, oz, mvp);
 }
 
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp)

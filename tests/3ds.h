@@ -10,6 +10,10 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+#ifdef GPU_FAKE /* OPT-2: test_gpu_state.c */
+#include "gpu_fake.h"
+#endif
+
 #define SYSCLOCK_ARM11 268111856u
 
 static uint64_t g_medit_tick;
