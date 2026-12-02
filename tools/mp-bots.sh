@@ -4,7 +4,7 @@
 #
 #   sh tools/mp-bots.sh [WORK_DIR] [PORT]
 #
-# Bots join, walk, dig, fill a chest and chat, and check they saw each
+# Bots join, walk, dig, fill a chest, light a lamp and chat, and check they saw each
 # other (a far one must hear nothing); then a kick, an edit kept over a
 # restart, and a ban kept over a restart. Prints bytes a second idle and
 # walking. Every step is bounded: the whole run is about a minute and a
@@ -63,7 +63,7 @@ start || exit 1
 
 # 1. three bots near each other and one far off
 timeout 60 "$BOT" --port "$P" play 3 12 far > "$W/play.log" 2>&1
-check $? "bots play together: moves, digs, chest, chat seen; far bot told nothing"
+check $? "bots play together: moves, digs, chest, lamp, chat seen; far bot told nothing"
 sed -n 's/^bsbot: /      /p' "$W/play.log"
 KEPT=$(sed -n 's/^KEPT //p' "$W/play.log")
 

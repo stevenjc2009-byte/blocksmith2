@@ -23,6 +23,7 @@ typedef struct {
     int chats_seen;
     int edit_at[4]; /* watch for an edit here (x, y, z), counted in edit_hits */
     int edit_hits;
+    int edit_block; /* the last block sent there */
     int boxes_seen;
 } BsBot;
 

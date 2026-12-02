@@ -8,7 +8,8 @@
 /* mp-: bsbot (bsbot.h), for tools/mp-bots.sh and by hand:
  *
  *   bsbot [--host IP|CODE] [--port N] play BOTS SECONDS [far]
- *        bots join, stand, walk, dig, fill a chest, chat; each checks it
+ *        bots join, stand, walk, dig, fill a chest, throw a lever that
+ *        lights a lamp, chat; each checks it
  *        saw the others; "far" adds one that walks 150 blocks off and must
  *        hear nothing of them. Prints bytes a second idle and walking.
  *   bsbot hold ID NAME SECONDS   stay on; exit 0 once kicked, 3 if never
@@ -67,8 +68,10 @@ static void events(BsBot *b)
             break;
         case NETC_EV_EDIT:
             b->edits_seen++;
-            if (ev.x == b->edit_at[0] && ev.y == b->edit_at[1] && ev.z == b->edit_at[2])
+            if (ev.x == b->edit_at[0] && ev.y == b->edit_at[1] && ev.z == b->edit_at[2]) {
                 b->edit_hits++;
+                b->edit_block = ev.block;
+            }
             break;
         case NETC_EV_CHAT:
             b->chats_seen++;
