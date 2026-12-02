@@ -232,6 +232,8 @@ void test_under_link(void); /* und-: crossing and coming home, saved apart, old 
 void test_cross(void); /* cross-: the world left by rift saved on the save thread */
 void test_vill(void);  /* vil-: villagers made in villages, home at night, saved */
 void test_trade(void); /* vil-: trading with villagers, the trade panel */
+void test_vill_work(void); /* vil-: jobs from work blocks, one villager to a block, work blocks in village houses */
+void test_emerald(void); /* vil-: emerald ore, deep in mountains, iron pickaxe, one emerald */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */

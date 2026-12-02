@@ -21,6 +21,8 @@ bool survive_vill_use(const SurviveParts *sp, int animal)
         return false;
     if (sp->craft->open)
         craft_close(sp->craft, sp->hotbar, sp->bag);
+    if (c->collar >= VILL_JOBS) /* no work block, no trades */
+        return true;
     sp->bag->open = false;
     sp->bag->held = BAG_NONE;
     trade_ui_open(t, animal, c->collar);

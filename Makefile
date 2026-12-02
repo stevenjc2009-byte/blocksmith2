@@ -70,7 +70,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/creature_squid.c source/blocktex_food.c source/blocktex_monsters.c \
 			source/pet.c source/pet_spawn.c source/blocktex_pet.c source/blocktex_spare.c source/creature_mesh_pet.c \
-			source/vill.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/creature_mesh_vill.c \
+			source/vill.c source/vill_work.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/creature_mesh_vill.c \
 			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \
@@ -86,7 +86,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/save_shape.c source/blocktex_shape.c source/recipe_shape.c \
 			source/enchant.c source/blocktex_sto.c source/xp.c source/fish.c \
 			source/chest_pair.c source/enchant_ui.c source/silk.c \
-			source/caves.c source/ores.c source/lava.c source/blocktex_ores.c \
+			source/caves.c source/ores.c source/ores_emerald.c source/lava.c source/blocktex_ores.c \
 			source/blk.c source/blocktex_blk.c source/recipe_blk.c source/sapling.c source/mesh_blk.c \
 			source/bucket.c source/blocktex_bucket.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \

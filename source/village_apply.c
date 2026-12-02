@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "structure_templates.h"
+#include "vill_work.h"
 
 /* Putting a planned village into blocks (see village.h). Each column of a
  * building is done on its own from the plan, so it makes no difference
@@ -35,9 +36,27 @@ static void apply_building(const StructCanvas *cv, const VillagePlan *p, const V
         }
 }
 
+/* The work block of house b (the n-th with a doorway): in the room, on its
+ * floor, beside the cell inside the doorway (the one on its right if that
+ * is open, else its left). */
+static void apply_work(const StructCanvas *cv, const VillagePlan *p, const VillageBuilding *b, int n)
+{
+    const Template *t = template_get(b->tmpl);
+    int side, ax, lx, lz;
+
+    for (side = 1; side >= -1; side -= 2) {
+        ax = t->door_x + side;
+        if (template_part(t, ax, 1, t->d - 2) != PART_AIR)
+            continue;
+        struct_map(t->w, t->d, b->rot, b->mirror, ax, t->d - 2, &lx, &lz);
+        structure_canvas_set(cv, b->x0 + lx, b->fy + 1, b->z0 + lz, vill_work_block(vill_house_job(p, n)));
+        return;
+    }
+}
+
 void village_apply(const StructCanvas *cv, const VillagePlan *p)
 {
-    int i;
+    int i, n;
 
     if (!p->valid || p->x0 >= cv->x0 + cv->w || p->x1 < cv->x0 ||
         p->z0 >= cv->z0 + cv->d || p->z1 < cv->z0)
@@ -46,4 +65,11 @@ void village_apply(const StructCanvas *cv, const VillagePlan *p)
         structure_canvas_set(cv, p->path[i].x, p->path[i].y, p->path[i].z, style_path_block(p->style));
     for (i = 0; i < p->nbuild; i++)
         apply_building(cv, p, &p->b[i]);
+    for (i = 0, n = 0; i < p->nbuild && n < VILL_PER_VILLAGE; i++) { /* a work block in each house a villager has */
+        int dx, dz;
+
+        if (!village_door_outside(&p->b[i], &dx, &dz))
+            continue;
+        apply_work(cv, p, &p->b[i], n++);
+    }
 }

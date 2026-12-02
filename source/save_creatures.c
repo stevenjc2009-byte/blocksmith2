@@ -96,7 +96,7 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
 static bool pet_bytes_ok(uint32_t version, int kind, uint8_t flags, uint8_t owner)
 {
     if (version != CREATURES_VERSION_1 && kind == CREATURE_VILLAGER)
-        return (flags & 0x0F) == 4 && (flags >> 4) < VILL_JOBS && owner < VILLAGE_MAX_BUILD;
+        return (flags & 0x0F) == 4 && ((flags >> 4) < VILL_JOBS || (flags >> 4) == VILL_JOBLESS) && owner < VILLAGE_MAX_BUILD;
     if (version == CREATURES_VERSION_1 || !(flags & 1))
         return flags == 0 && owner == 0;
     return pet_kind(kind) && (flags & 0x0C) == 0 && owner < PET_OWNERS;

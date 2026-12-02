@@ -77,6 +77,8 @@ int main(void)
     test_cross();
     test_vill();
     test_trade();
+    test_vill_work();
+    test_emerald();
     test_creature_mesh_farm();
     test_creature_walk();
     test_save_creatures();

@@ -182,6 +182,7 @@ int tool_wants(int block)
     case BLOCK_GOLD_ORE:
     case BLOCK_DIAMOND_ORE:
     case BLOCK_LAPIS_ORE: /* dye- group */
+    case BLOCK_EMERALD_ORE: /* vil- */
         return TOOL_PICKAXE;
     case BLOCK_PLANKS:
     case BLOCK_LOG:
@@ -252,7 +253,7 @@ int tool_tier(int id)
 
 int tool_tier_needed(int block)
 {
-    if (block == BLOCK_GOLD_ORE || block == BLOCK_DIAMOND_ORE)
+    if (block == BLOCK_GOLD_ORE || block == BLOCK_DIAMOND_ORE || block == BLOCK_EMERALD_ORE) /* vil-: iron or better */
         return 3;
     if (block == BLOCK_IRON_ORE || block == BLOCK_LAPIS_ORE || /* dye-: lapis, stone or better */
         block == BLOCK_RED_ORE) /* circ-: red ore too */

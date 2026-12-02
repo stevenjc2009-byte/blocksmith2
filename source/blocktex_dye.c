@@ -138,6 +138,12 @@ static uint32_t lapis_ore(int x, int y)
     return stone(x, y);
 }
 
+/* The stone every ore tile is drawn on (the emerald ore's, blocktex_vill.c). */
+uint32_t blocktex_ore_stone(int x, int y)
+{
+    return stone(x, y);
+}
+
 uint32_t blocktex_dye_texel(int tile, int x, int y)
 {
     int d = wobble(hash3((uint32_t)x, (uint32_t)y, (uint32_t)tile * 31u + 0x29u), 8);

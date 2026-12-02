@@ -155,6 +155,8 @@ int item_drop_of(int block)
         return ITEM_DIAMOND;
     case BLOCK_LAPIS_ORE: /* dye- group: several (dye_drop_count()) */
         return ITEM_LAPIS_LAZULI;
+    case BLOCK_EMERALD_ORE: /* vil-: one emerald */
+        return ITEM_EMERALD;
     case BLOCK_RED_ORE: /* circ- group: 4 or 5 dust (dye_drop_count()) */
         return BLOCK_RED_DUST;
     case BLOCK_COCOA:

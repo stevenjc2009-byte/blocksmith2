@@ -66,6 +66,7 @@ enum {
     TILE_VILL_FACE,
     TILE_VILL_HAIR,
     TILE_VILL_CLOTH,
+    TILE_EMERALD_ORE, /* the ore block: stone with green clumps */
     TILE_VILL_END
 };
 

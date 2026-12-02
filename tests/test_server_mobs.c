@@ -187,6 +187,9 @@ static void trades(float x, float y, float z)
         return;
     i = (int)(v - g_srv->dim[0].cs.c);
     v->think = 30.0f;
+    world_set(&g_srv->world, (int)floorf(v->x) - 1, (int)floorf(v->y), (int)floorf(v->z), BLOCK_HAY_BALE); /* its job: a grower's work block */
+    bots_run(1.2);
+    CHECK_EQ_INT(v->collar, VILL_GROWER);
     netclient_trade(&g_bot[A].nc, i, 1); /* not trading with it: nothing */
     bots_run(0.3);
     CHECK_EQ_INT(s_trades[A], 0);
@@ -219,6 +222,13 @@ static void trades(float x, float y, float z)
     CHECK_EQ_INT(s_trades[A], 2);
     bots_move(A, x, y, z);
     bots_run(0.5);
+    /* Its work block broken: jobless, and the server will not start a trade with it. */
+    world_set(&g_srv->world, (int)floorf(v->x) - 1, (int)floorf(v->y), (int)floorf(v->z), BLOCK_AIR);
+    bots_run(1.5);
+    CHECK_EQ_INT(v->collar, VILL_JOBLESS);
+    netclient_use(&g_bot[A].nc, i, BLOCK_AIR);
+    bots_run(0.3);
+    CHECK_EQ_INT(conn(A)->trading, 0);
 }
 
 static int count_of(const Hotbar *hb, const Bag *bag, int id)
