@@ -46,6 +46,7 @@ typedef struct {
     Chest *chest;          /* the chest open (survival, row 5-09); NULL: none */
     Boxes *boxes;          /* what the world's chests hold */
     MapTab *map;           /* the MAP tab and the live map (row 7-04); NULL: none */
+    bool online;           /* row 9-15: a server game: nothing saved, no SAVE button */
 } BottomParts;
 
 typedef enum {

@@ -22,8 +22,9 @@ void font_draw_bgr8(unsigned char *buf, int w, int h, int x, int y, const char *
 
 /* Row 7-10: the font's letters one by one, for drawing them other ways (a
  * sign's words, blocktex_sign.c and sign_mesh.h). There are FONT_GLYPHS:
- * '0' to '9' (0 to 9), '-' (10), then 'A' to 'Z' (11 on). */
-#define FONT_GLYPHS 37
+ * '0' to '9' (0 to 9), '-' (10), 'A' to 'Z' (11 to 36), then '.' (37)
+ * and ':' (38). */
+#define FONT_GLYPHS 39
 
 /* Which letter c is, or -1 for ' ' and anything the font lacks. */
 int font_glyph_index(char c);

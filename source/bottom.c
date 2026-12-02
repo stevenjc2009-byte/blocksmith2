@@ -59,8 +59,8 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
 {
     if (bottom_dead(bp))
         return deathui_hit(bp->rules->death, x, y) ? BOTTOM_RESPAWN : BOTTOM_NONE;
-    if (saveui_hit(x, y))
-        return BOTTOM_SAVE;
+    if (saveui_hit(x, y)) /* row 9-15: a server game saves nothing */
+        return bp->online ? BOTTOM_NONE : BOTTOM_SAVE;
     if (map_tap(bp, x, y))
         return BOTTOM_NONE;
     if (bp->rules->mode == GAMEMODE_CREATIVE) {
@@ -145,7 +145,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             compass_draw_bgr8(buf, w, h, bp->map);
         if (bp->map != NULL)
             maptab_draw_bgr8(buf, w, h, bp->map);
-        saveui_draw_bgr8(buf, w, h, msg);
+        if (!bp->online)
+            saveui_draw_bgr8(buf, w, h, msg);
     }
     if (bp->settings->fps) /* row 7-02: SHOW FPS */
         fps_draw_bgr8(buf, w, h, fps_shown);

@@ -29,12 +29,16 @@ static MeshVertex s_v[SIGN_MESH_VERTS];
  * none. */
 static void test_glyph_index(void)
 {
-    CHECK_EQ_INT(FONT_GLYPHS, 37);
+    CHECK_EQ_INT(FONT_GLYPHS, 39);
     CHECK_EQ_INT(font_glyph_index('0'), 0);
     CHECK_EQ_INT(font_glyph_index('9'), 9);
     CHECK_EQ_INT(font_glyph_index('-'), 10);
     CHECK_EQ_INT(font_glyph_index('A'), 11);
-    CHECK_EQ_INT(font_glyph_index('Z'), FONT_GLYPHS - 1);
+    CHECK_EQ_INT(font_glyph_index('Z'), 36);
+    CHECK_EQ_INT(font_glyph_index('.'), 37); /* a server's address (row 9-15) */
+    CHECK_EQ_INT(font_glyph_index(':'), FONT_GLYPHS - 1);
+    CHECK_EQ_INT(font_glyph_rows(37)[6] != 0 && font_glyph_rows(37)[0] == 0, 1); /* a dot at the foot */
+    CHECK_EQ_INT(font_glyph_rows(38)[1] != 0 && font_glyph_rows(38)[3] == 0 && font_glyph_rows(38)[5] != 0, 1);
     CHECK_EQ_INT(font_glyph_index(' '), -1);
     CHECK_EQ_INT(font_glyph_index('a'), -1);
     CHECK_EQ_INT(font_glyph_index('\0'), -1);

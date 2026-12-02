@@ -57,6 +57,7 @@ static void parts_new(Parts *p, GameMode mode, DeathRule death)
     p->bp.chest = &p->chest;
     p->bp.boxes = &p->boxes;
     p->bp.map = NULL; /* row 7-04: no map here */
+    p->bp.online = false;
 }
 
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }
@@ -265,10 +266,33 @@ static void test_draw(void)
     CHECK_EQ_INT(unlike(), 0);
 }
 
+/* A server game (row 9-15): nothing is saved here, so no SAVE button,
+ * drawn or tapped. */
+static void test_online(void)
+{
+    Parts p;
+
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    p.bp.online = true;
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_NONE);
+    draw(&p, SAVEUI_NONE, 29);
+    fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
+    hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
+    hud_draw_bgr8(s_ref, BW, BH, &p.survival);
+    hud_xp_draw_bgr8(s_ref, BW, BH, &p.survival);
+    bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
+    craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, &p.bag, s_atlas);
+    fps_draw_bgr8(s_ref, BW, BH, 29);
+    CHECK_EQ_INT(unlike(), 0);
+    p.bp.online = false; /* offline the same tap saves */
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_SAVE);
+}
+
 void test_bottom(void)
 {
     test_dead();
     test_touch();
     test_craft_routes();
     test_draw();
+    test_online();
 }
