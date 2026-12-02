@@ -4,6 +4,7 @@
 
 #include "blocktex.h"
 #include "gpu.h"
+#include "gpu_shade.h"
 #include "gpu_state.h"
 #include "mesh_pack.h"
 #include "texswizzle.h"
@@ -24,14 +25,16 @@
 static DVLB_s *s_dvlb;
 static shaderProgram_s s_prog;
 static bool s_prog_ready;
-static s8 s_mvp_reg;
-static s8 s_light_reg;
-static s8 s_eye_reg; /* row 3-04: the fog's eye and its start and slope */
-static s8 s_fog_reg;
-static s8 s_axes_reg; /* overnight 11-30: water: which ways the fog counts */
-static s8 s_packk_reg; /* oom- (12-01): packed meshes' scales and corner */
-static s8 s_packoff_reg;
-static bool s_packed_on; /* packk and packoff set for packed meshes */
+/* OPT-9: the vertex shader's uniforms (gpu_shade.h) and their registers. */
+enum { U_MVP, U_POSOFF, U_PACKK, U_LIGHTK, U_LIGHTD, U_CAVEK, U_WARMK, U_FOGK, U_COUNT };
+static const char *const k_uniform[U_COUNT] = { "mvp",    "posoff", "packk", "lightk",
+                                                "lightd", "cavek",  "warmk", "fogk" };
+static s8 s_reg[U_COUNT];
+static Shade s_shade; /* the draws' light and fog */
+/* The last packed draw's, while the numbers the GPU holds are still its. */
+static ShadeUni s_packed;
+static Mat4 s_packed_mvp;
+static bool s_packed_on;
 static u16 *s_quads; /* linear memory: mesh_pack_indices() for the most a draw takes */
 static u32 s_clear = CLEAR_RGBA; /* gpu_set_clear() */
 static u32 *s_color_buf; /* VRAM bank A, RGBA8, GPU_TOP_W x GPU_TOP_H */
@@ -51,6 +54,7 @@ void gpu_upload_atlas(const uint32_t *flat)
 bool gpu_init(void)
 {
     const size_t fb_bytes = GPU_TOP_W * GPU_TOP_H * 4;
+    int k;
 
     s_color_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_A);
     s_depth_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_B);
@@ -69,31 +73,30 @@ bool gpu_init(void)
     shaderProgramInit(&s_prog);
     s_prog_ready = true;
     shaderProgramSetVsh(&s_prog, &s_dvlb->DVLE[0]);
-    s_mvp_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "mvp");
-    s_light_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "light");
-    s_eye_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "eye");
-    s_fog_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fog");
-    s_axes_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "fogaxes");
-    s_packk_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "packk");
-    s_packoff_reg = shaderInstanceGetUniformLocation(s_prog.vertexShader, "packoff");
-    return s_mvp_reg >= 0 && s_light_reg >= 0 && s_eye_reg >= 0 && s_fog_reg >= 0 &&
-           s_axes_reg >= 0 && s_packk_reg >= 0 && s_packoff_reg >= 0;
+    for (k = 0; k < U_COUNT; k++) {
+        s_reg[k] = shaderInstanceGetUniformLocation(s_prog.vertexShader, k_uniform[k]);
+        if (s_reg[k] < 0)
+            return false;
+    }
+    return true;
 }
 
-/* oom-: the shader's scales for packed meshes (mesh_pack.h), or 1s and no
- * corner for MeshVertex. */
-static void packed_scales(bool on)
+static void send_vec4(int u, const float v[4])
 {
-    if (on == s_packed_on)
-        return;
-    s_packed_on = on;
-    if (on) {
-        gpu_state_uniform_vec4(s_packk_reg, 1.0f / MESH_PACK_POS, 1.0f / MESH_PACK_UV,
-                               1.0f / MESH_PACK_RGB, 1.0f / MESH_PACK_T);
-    } else {
-        gpu_state_uniform_vec4(s_packk_reg, 1.0f, 1.0f, 1.0f, 1.0f);
-        gpu_state_uniform_vec4(s_packoff_reg, 0.0f, 0.0f, 0.0f, 0.0f);
-    }
+    gpu_state_uniform_vec4(s_reg[u], v[0], v[1], v[2], v[3]);
+}
+
+/* OPT-9: the uniforms for a draw of mesh m, sent (only if changed) but for
+ * mvp and posoff, left in u. */
+static void shade(const ShadeMesh *m, const Mat4 *mvp, ShadeUni *u)
+{
+    shade_uniforms(&s_shade, m, mvp, u);
+    send_vec4(U_PACKK, u->packk);
+    send_vec4(U_LIGHTK, u->lightk);
+    send_vec4(U_LIGHTD, u->lightd);
+    send_vec4(U_CAVEK, u->cavek);
+    send_vec4(U_WARMK, u->warmk);
+    send_vec4(U_FOGK, u->fogk);
 }
 
 void gpu_frame_begin(void)
@@ -106,28 +109,43 @@ void gpu_frame_begin(void)
     gpu_state_fragment_ops();
     gpu_state_texture(s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     gpu_state_texenv();
+    s_packed_on = false;
     gpu_set_light(1.0f);
     gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f);
-    s_packed_on = true;
-    packed_scales(false);
 }
 
 void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp)
 {
+    ShadeMesh m;
+    ShadeUni u;
+
     if (count <= 0)
         return;
-    packed_scales(false);
+    s_packed_on = false;
+    shade_mesh_plain(&m);
+    shade(&m, mvp, &u);
     gpu_state_vertex_input(verts, sizeof *verts);
-    gpu_state_uniform(s_mvp_reg, mvp);
+    send_vec4(U_POSOFF, u.posoff);
+    gpu_state_uniform(s_reg[U_MVP], &u.mvp);
     gpu_state_draw_triangles(count);
 }
 
 void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp)
 {
+    ShadeMesh m;
+
     if (faces <= 0 || !verts)
         return;
-    packed_scales(true);
-    gpu_state_draw_packed(verts, faces, s_quads, s_packoff_reg, s_mvp_reg, ox, oz, mvp);
+    shade_mesh_packed(&m, ox, 0.0f, oz, 1.0f / MESH_PACK_POS);
+    if (s_packed_on && memcmp(mvp, &s_packed_mvp, sizeof *mvp) == 0) {
+        shade_place(&s_shade, &m, &s_packed); /* the next chunk: only its corner is new */
+    } else {
+        shade(&m, mvp, &s_packed);
+        s_packed_mvp = *mvp;
+        s_packed_on = true;
+    }
+    gpu_state_draw_packed(verts, faces, s_quads, s_reg[U_POSOFF], s_reg[U_MVP], s_packed.posoff,
+                          &s_packed.mvp);
 }
 
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp)
@@ -154,33 +172,26 @@ void gpu_set_clear(uint32_t rgba)
 
 void gpu_set_light(float light)
 {
-    gpu_state_uniform_vec4(s_light_reg, light, light, light, 1.0f);
+    s_packed_on = false;
+    shade_light(&s_shade, light, light, light);
 }
 
 void gpu_set_light_rgb(float r, float g, float b)
 {
-    gpu_state_uniform_vec4(s_light_reg, r, g, b, 1.0f);
-}
-
-/* The fog's eye, start and slope, and which ways count (up and down too,
- * or across the ground only). */
-static void set_fog(float ex, float ey, float ez, float start, float end, bool all_ways)
-{
-    float slope = end > start ? 1.0f / (end - start) : 0.0f;
-
-    gpu_state_uniform_vec4(s_eye_reg, ex, ey, ez, 0.0f);
-    gpu_state_uniform_vec4(s_fog_reg, start, slope, 0.0f, 0.0f);
-    gpu_state_uniform_vec4(s_axes_reg, 1.0f, all_ways ? 1.0f : 0.0f, 1.0f, 0.0f);
+    s_packed_on = false;
+    shade_light(&s_shade, r, g, b);
 }
 
 void gpu_set_fog(float ex, float ez, float start, float end)
 {
-    set_fog(ex, 0.0f, ez, start, end, false);
+    s_packed_on = false;
+    shade_fog(&s_shade, ex, 0.0f, ez, start, end, false);
 }
 
 void gpu_set_fog_under(float ex, float ey, float ez, float start, float end)
 {
-    set_fog(ex, ey, ez, start, end, true);
+    s_packed_on = false;
+    shade_fog(&s_shade, ex, ey, ez, start, end, true);
 }
 
 void gpu_water_animate(uint64_t ms)

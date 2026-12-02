@@ -121,10 +121,11 @@ static void model_reset(void)
 static long packed(const PackedVertex *v, int faces, float ox, float oz, const Mat4 *mvp, bool old)
 {
     long before = s_cmd_words;
+    float off[4] = { ox, 0.0f, oz, 0.0f };
 
     if (old)
         gpu_state_forget();
-    gpu_state_draw_packed(v, faces, s_quads, REG_PACKOFF, REG_MVP, ox, oz, mvp);
+    gpu_state_draw_packed(v, faces, s_quads, REG_PACKOFF, REG_MVP, off, mvp);
     return s_cmd_words - before;
 }
 

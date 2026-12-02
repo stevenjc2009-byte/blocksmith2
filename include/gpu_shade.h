@@ -1,0 +1,56 @@
+#ifndef GPU_SHADE_H
+#define GPU_SHADE_H
+
+/* OPT-9 (12-02): the numbers the vertex shader (vshader.v.pica) needs for a
+ * draw, worked out once on the CPU instead of for every vertex. Pure C, so
+ * tests/test_vshader.c can run the shader itself on the PC with them. */
+
+#include <stdbool.h>
+
+#include "mat4.h"
+
+/* The light and the fog the draws are drawn with (gpu.h's gpu_set_light(),
+ * gpu_set_fog()). */
+typedef struct {
+    float light[3];
+    float eye[3]; /* where the fog is measured from, on steps the GPU's numbers hold (shade_fog()) */
+    float start, slope;
+    float axes[3]; /* 1 for the ways the fog counts */
+} Shade;
+
+/* How a mesh's numbers are scaled: whole numbers for a packed mesh
+ * (mesh_pack.h), 1s for MeshVertex; and its place. */
+typedef struct {
+    float step;       /* a position's unit, in blocks */
+    float uv, rgb, t; /* what the others are times to be themselves again */
+    float at[3];      /* the mesh's corner, in blocks */
+} ShadeMesh;
+
+/* The shader's uniforms, in its order, each (x, y, z, w). */
+typedef struct {
+    Mat4 mvp;
+    float posoff[4], packk[4], lightk[4], lightd[4], cavek[4], warmk[4], fogk[4];
+} ShadeUni;
+
+void shade_light(Shade *s, float r, float g, float b);
+
+/* Fog as gpu_set_fog_under()'s (all_ways) or gpu_set_fog()'s; end not past
+ * start is none. The eye goes on the nearest 128th of a block (coarser past
+ * 1024 blocks out: the GPU's numbers hold 17 bits), so a packed mesh's
+ * positions from it are whole and chunks side by side meet exactly. */
+void shade_fog(Shade *s, float ex, float ey, float ez, float start, float end, bool all_ways);
+
+/* A mesh as MeshVertex holds it. */
+void shade_mesh_plain(ShadeMesh *m);
+
+/* A packed mesh (mesh_pack.h) whose corner is (x, y, z), its positions in
+ * steps of `step` blocks (1 / MESH_PACK_POS for a chunk's). */
+void shade_mesh_packed(ShadeMesh *m, float x, float y, float z, float step);
+
+/* The uniforms for mesh m through mvp. */
+void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUni *out);
+
+/* posoff alone: for the next mesh when only its corner is new. */
+void shade_place(const Shade *s, const ShadeMesh *m, ShadeUni *out);
+
+#endif

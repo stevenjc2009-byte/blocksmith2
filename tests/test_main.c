@@ -231,6 +231,7 @@ int main(void)
     test_bucket();
     test_bucket_flow();
     test_mesh_pack();
+    test_vshader();
     test_mesh_pool();
     test_update_ca();
     test_update_pem();
