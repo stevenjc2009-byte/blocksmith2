@@ -7,12 +7,20 @@
 
 /* The map's store of where the player has been (mapstore.h, row 7-04). */
 
+static unsigned s_stamp; /* the last stamp given to any store */
+
+static void mapstore_touch(MapStore *ms)
+{
+    ms->stamp = ++s_stamp;
+}
+
 void mapstore_init(MapStore *ms)
 {
     ms->used = 0;
     ms->cx0 = 0;
     ms->cz0 = 0;
     ms->last = 0;
+    mapstore_touch(ms);
 }
 
 void mapstore_center(MapStore *ms, int cx, int cz)
@@ -98,6 +106,7 @@ void mapstore_record_chunk(MapStore *ms, const Chunk *c, int cx, int cz)
         ms->chunk[i].cz = cz;
     }
     ms->last = i;
+    mapstore_touch(ms);
     m = &ms->chunk[i];
     for (lz = 0; lz < CHUNK_SIZE; lz++)
         for (lx = 0; lx < CHUNK_SIZE; lx++)
@@ -113,6 +122,11 @@ void mapstore_set_column(MapStore *ms, const Chunk *c, int cx, int cz, int lx, i
         return;
     }
     ms->last = i;
-    if (y >= ms->chunk[i].height[k]) /* a change below the top cannot alter it */
+    if (y >= ms->chunk[i].height[k]) { /* a change below the top cannot alter it */
+        uint8_t top = ms->chunk[i].top[k], height = ms->chunk[i].height[k];
+
         scan(c, lx, lz, &ms->chunk[i].top[k], &ms->chunk[i].height[k]);
+        if (ms->chunk[i].top[k] != top || ms->chunk[i].height[k] != height) /* flowing water: mostly not */
+            mapstore_touch(ms);
+    }
 }

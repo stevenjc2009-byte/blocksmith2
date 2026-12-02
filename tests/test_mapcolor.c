@@ -146,6 +146,53 @@ static int white_at(int u, int v)
     return px_is(MAP_ARROW_X + u, MAP_ARROW_Y + v, 255, 255, 255);
 }
 
+/* map-fps (12-02): the drawing is kept between frames, but a change to what is
+ * stored still shows, and a block change that leaves the tops alone keeps it. */
+static void test_kept(void)
+{
+    int stone[3], sand[3];
+    unsigned stamp;
+    int i;
+
+    maptab_init(&s_m);
+    chunk_clear(&s_c);
+    for (i = 0; i < CHUNK_SIZE * CHUNK_SIZE; i++)
+        chunk_set(&s_c, i % CHUNK_SIZE, 10, i / CHUNK_SIZE, BLOCK_STONE);
+    mapstore_record_chunk(&s_m.store, &s_c, 0, 0);
+    s_m.open = true;
+    maptab_follow(&s_m, 0.0f, 0.0f, 0.0f);
+    maptab_draw_bgr8(s_pic, BW, BH, &s_m);
+    map_block_rgb(BLOCK_STONE, stone);
+    CHECK_EQ_INT(px_is(sx(10), sy(10), stone[0], stone[1], stone[2]), 1);
+    CHECK_EQ_INT(px_is(sx(20), sy(10), MAP_UNSEEN_R, MAP_UNSEEN_G, MAP_UNSEEN_B), 1); /* chunk (1, 0) */
+    /* Under the top, and the top set again as it was: the same stamp, the drawing kept. */
+    stamp = s_m.store.stamp;
+    chunk_set(&s_c, 10, 5, 10, BLOCK_SAND);
+    mapstore_set_column(&s_m.store, &s_c, 0, 0, 10, 5, 10);
+    mapstore_set_column(&s_m.store, &s_c, 0, 0, 10, 10, 10);
+    CHECK_EQ_INT(s_m.store.stamp == stamp, 1);
+    /* A new top: drawn, though the player has not moved. */
+    chunk_set(&s_c, 10, 11, 10, BLOCK_SAND);
+    mapstore_set_column(&s_m.store, &s_c, 0, 0, 10, 11, 10);
+    CHECK_EQ_INT(s_m.store.stamp != stamp, 1);
+    memset(s_pic, 7, sizeof s_pic);
+    maptab_draw_bgr8(s_pic, BW, BH, &s_m);
+    map_block_rgb(BLOCK_SAND, sand);
+    map_shade(sand, map_relief(11, 10));
+    CHECK_EQ_INT(px_is(sx(10), sy(10), sand[0], sand[1], sand[2]), 1);
+    CHECK_EQ_INT(px_is(sx(11), sy(10), stone[0], stone[1], stone[2]), 1); /* the rest still drawn */
+    /* A chunk seen for the first time shows too. */
+    mapstore_record_chunk(&s_m.store, &s_c, 1, 0);
+    maptab_draw_bgr8(s_pic, BW, BH, &s_m);
+    CHECK_EQ_INT(px_is(sx(20), sy(10), stone[0], stone[1], stone[2]), 1);
+    /* A store made anew (a world loaded): nothing seen. */
+    maptab_init(&s_m);
+    s_m.open = true;
+    maptab_follow(&s_m, 0.0f, 0.0f, 0.0f);
+    maptab_draw_bgr8(s_pic, BW, BH, &s_m);
+    CHECK_EQ_INT(px_is(sx(10), sy(10), MAP_UNSEEN_R, MAP_UNSEEN_G, MAP_UNSEEN_B), 1);
+}
+
 static void test_arrow(void)
 {
     int u, v, n = 0;
@@ -195,5 +242,6 @@ void test_mapcolor(void)
     test_colours();
     test_shade();
     test_draw();
+    test_kept();
     test_arrow();
 }

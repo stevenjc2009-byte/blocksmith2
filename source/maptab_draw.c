@@ -1,4 +1,5 @@
 #include <math.h>
+#include <string.h>
 
 #include "block.h"
 #include "font.h"
@@ -13,6 +14,16 @@
 
 #define GRID_X 12 /* the chunks the drawing area can touch: 152 columns... */
 #define GRID_Z 7  /* ...and 64 rows, one more row north for the shading */
+#define VIEW_W (MAP_COLS * MAP_PX) /* the drawing area in pixels: 304 by 128 */
+#define VIEW_H (MAP_ROWS * MAP_PX)
+
+/* map-fps (12-02): the drawing area as last drawn, in the screen's own order (a column of
+ * pixels bottom up, as fb_put_bgr8()), kept till the player moves a block or the store
+ * changes. Drawn afresh each frame it took the game from 30 fps to 24 on the emulator. */
+static unsigned char s_view[VIEW_W][VIEW_H * 3];
+static bool s_have;                /* s_view drawn */
+static unsigned s_stamp;           /* the store's stamp then (mapstore.h) */
+static int s_x0, s_z0;             /* the top left column then */
 
 /* The colour of a column from what is known of it and of its -Z neighbour. */
 static void colour(bool seen, int top, int h, bool seen_n, int top_n, int h_n, int rgb[3])
@@ -74,19 +85,14 @@ static void draw_tab(unsigned char *buf, int w, int h, const MapTab *m)
                    MAP_TAB_Y + (MAP_TAB_H - FONT_H * 2) / 2, "MAP", 2, 255, 255, 255);
 }
 
-void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
+/* Draw the area into s_view, top left column (x0, z0). */
+static void draw_view(const MapTab *m, int x0, int z0)
 {
     const MapChunk *grid[GRID_Z][GRID_X];
-    int x0 = (int)floorf(m->x) - MAP_COLS / 2, z0 = (int)floorf(m->z) - MAP_ROWS / 2;
     int gx0 = block_to_chunk(x0), gz0 = block_to_chunk(z0 - 1);
     int gx1 = block_to_chunk(x0 + MAP_COLS - 1), gz1 = block_to_chunk(z0 + MAP_ROWS - 1);
     int i, j, u, v;
 
-    draw_tab(buf, w, h, m);
-    if (!m->open)
-        return;
-    bag_rect_bgr8(buf, w, h, MAP_PANEL_X, MAP_PANEL_Y, MAP_PANEL_W, MAP_PANEL_H, SETTINGS_BG_R,
-                  SETTINGS_BG_G, SETTINGS_BG_B);
     for (j = 0; j < GRID_Z; j++) /* each chunk looked up once, not each column */
         for (i = 0; i < GRID_X; i++)
             grid[j][i] = gx0 + i <= gx1 && gz0 + j <= gz1
@@ -100,10 +106,36 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
 
             colour(seen, top, ht, seen_n, top_n, h_n, rgb);
             for (v = 0; v < MAP_PX; v++)
-                for (u = 0; u < MAP_PX; u++)
-                    fb_put_bgr8(buf, w, h, MAP_VIEW_X + i * MAP_PX + u, MAP_VIEW_Y + j * MAP_PX + v,
-                                (unsigned char)rgb[0], (unsigned char)rgb[1], (unsigned char)rgb[2]);
+                for (u = 0; u < MAP_PX; u++) {
+                    unsigned char *q = &s_view[i * MAP_PX + u][(VIEW_H - 1 - (j * MAP_PX + v)) * 3];
+
+                    q[0] = (unsigned char)rgb[2];
+                    q[1] = (unsigned char)rgb[1];
+                    q[2] = (unsigned char)rgb[0];
+                }
         }
+}
+
+void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
+{
+    int x0 = (int)floorf(m->x) - MAP_COLS / 2, z0 = (int)floorf(m->z) - MAP_ROWS / 2;
+    int i, u, v;
+
+    draw_tab(buf, w, h, m);
+    if (!m->open)
+        return;
+    bag_rect_bgr8(buf, w, h, MAP_PANEL_X, MAP_PANEL_Y, MAP_PANEL_W, MAP_PANEL_H, SETTINGS_BG_R,
+                  SETTINGS_BG_G, SETTINGS_BG_B);
+    if (!s_have || s_stamp != m->store.stamp || s_x0 != x0 || s_z0 != z0) {
+        draw_view(m, x0, z0);
+        s_have = true;
+        s_stamp = m->store.stamp;
+        s_x0 = x0;
+        s_z0 = z0;
+    }
+    if (w >= MAP_VIEW_X + VIEW_W && h >= MAP_VIEW_Y + VIEW_H) /* a screen it fits (all of them) */
+        for (i = 0; i < VIEW_W; i++)
+            memcpy(buf + ((MAP_VIEW_X + i) * h + (h - MAP_VIEW_Y - VIEW_H)) * 3, s_view[i], VIEW_H * 3);
     font_draw_bgr8(buf, w, h, MAP_N_X + 1, MAP_N_Y + 1, "N", 2, 0, 0, 0); /* north, shadowed */
     font_draw_bgr8(buf, w, h, MAP_N_X, MAP_N_Y, "N", 2, 255, 255, 255);
     for (v = -2; v <= 2; v++)

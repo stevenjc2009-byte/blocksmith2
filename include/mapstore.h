@@ -35,6 +35,8 @@ typedef struct {
     int used;
     int cx0, cz0; /* the player's chunk, for the dropping */
     int last;     /* the chunk found last: tried first */
+    unsigned stamp; /* new (never used before) each time what is stored may have changed: the map's
+                     * drawing is kept till it does (maptab_draw.c); mapstore_init() gives one too */
 } MapStore;
 
 /* Nothing seen yet; the player's chunk (0, 0). */
