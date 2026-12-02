@@ -11,4 +11,9 @@
  * think and move, and monsters hunt the player. 3DS only. */
 void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *ms, float dt);
 
+/* A monster's push on the walk (*vx, *vz, blocks a second) for dt seconds
+ * (knock_walk), and the push cleared (respawn, leaving the world). */
+void survive_knock(float *vx, float *vz, float dt);
+void survive_knock_clear(void);
+
 #endif

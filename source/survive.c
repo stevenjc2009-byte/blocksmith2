@@ -292,6 +292,7 @@ bool survive_respawn(const SurviveParts *sp, int view)
     use_spill(&s_sw->dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
               sp->player->z); /* where the player died */
     mine_init(&s_sw->mine);
+    survive_knock_clear(); /* the push is not carried over a death */
     survive_ride_respawn(); /* row 6-06c */
     stats_live()->placed = false; /* row 7-06: the way to the spawn is not walked */
     if (sp->survival->bed && /* row 5-10: beside the player's bed, if it still stands */
@@ -356,6 +357,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
 void survive_exit(void)
 {
     sound_exit();
+    survive_knock_clear(); /* a new world starts still */
     survive_ride_exit();
     survive_sign_exit();
     build_view_exit();

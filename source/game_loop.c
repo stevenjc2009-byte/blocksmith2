@@ -16,6 +16,7 @@
 #include "sky.h"
 #include "sneak.h"
 #include "stats.h"
+#include "survive_life.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
 #include "walk.h"
@@ -97,6 +98,7 @@ GameEnd game_loop(Game *g)
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
                 game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
+                survive_knock(&vx, &vz, dt); /* and offline, the same push */
                 player_step(player, &g->world, vx, vz, dt);
             }
         }

@@ -34,3 +34,19 @@ void knock_walk(Knock *k, float *vx, float *vz, float dt)
     if (fabsf(k->vx) + fabsf(k->vz) < KNOCK_STILL)
         k->vx = k->vz = 0.0f;
 }
+
+void knock_strike(Knock *k, int hurt, int foe, const Creatures *cs, float px, float pz)
+{
+    int8_t kx, kz;
+
+    if (hurt <= 0 || foe <= 0 || foe > CREATURE_MAX)
+        return;
+    knock_from(cs->c[foe - 1].x, cs->c[foe - 1].z, px, pz, &kx, &kz);
+    knock_hit(k, kx, kz);
+}
+
+void knock_dead(Knock *k, bool dead)
+{
+    if (dead)
+        k->vx = k->vz = 0.0f;
+}
