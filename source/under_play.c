@@ -10,6 +10,7 @@
 #include "savebg.h"
 #include "sign.h"
 #include "survive_ride.h"
+#include "survive_world.h"
 #include "under.h"
 #include "under_link.h"
 #include "world_coords.h"
@@ -42,7 +43,12 @@ static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ)
         creatures_init(survive_animals());
         rides_init(survive_rides());
     }
-    dropped_init(survive_drops());
+    if (flow != NULL) { /* bugs-1: each world's drops wait while the player is in the other */
+        survive_world_swap_drops();
+    } else { /* a server's drops are its own (the mirror) */
+        dropped_init(survive_drops());
+        dropped_init(&g_survive_world.other_drops);
+    }
     if (flow != NULL) { /* und-: none on a server (it runs them) */
         water_flow_init(flow);
         water_flow_attach(flow, w);
@@ -86,9 +92,11 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
 
 bool under_respawn(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int view)
 {
-    if (sp->world->dim == UNDER_BELOW)
+    if (sp->world->dim == UNDER_BELOW) {
+        survive_spill(sp); /* bugs-1: the death's drops lie where it happened, below */
         swap(sp, flow, circ);
-    return survive_respawn(sp, view);
+    }
+    return survive_respawn_spilled(sp, view);
 }
 
 bool under_net_cross(const SurviveParts *sp, int dim, const float pos[3])

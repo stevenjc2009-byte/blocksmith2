@@ -283,16 +283,11 @@ void survive_step(const SurviveParts *sp, float dt)
     }
 }
 
-bool survive_respawn(const SurviveParts *sp, int view)
+bool survive_respawn_spilled(const SurviveParts *sp, int view)
 {
     int sx = 0, sz = 0;
 
     start();
-    chest_close(sp->chest, &sp->world->boxes);
-    use_grid_death(&s_sw->dropped, sp->craft, sp->hotbar, sp->bag, sp->rules, sp->player->x,
-                   sp->player->y, sp->player->z);
-    use_spill(&s_sw->dropped, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
-              sp->player->z); /* where the player died */
     mine_init(&s_sw->mine);
     survive_knock_clear(); /* the push is not carried over a death */
     survive_ride_respawn(); /* row 6-06c */

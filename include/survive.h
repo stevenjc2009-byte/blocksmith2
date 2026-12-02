@@ -65,6 +65,12 @@ void survive_step(const SurviveParts *sp, float dt);
  * only if out of memory for a mesh. */
 bool survive_respawn(const SurviveParts *sp, int view);
 
+/* bugs-1: survive_respawn() in two halves: what the death rule spills (the
+ * open chest and grid closed, the drops put where the player stands, in the
+ * world they are in), then the rest (the bed or spawn, the bag emptied). */
+void survive_spill(const SurviveParts *sp);
+bool survive_respawn_spilled(const SurviveParts *sp, int view);
+
 /* Draw the drops and the cracks on the block being dug, in the world (mvp,
  * with the world's fog): after meshes_draw(), before meshes_draw_water(). */
 void survive_draw(const SurviveParts *sp, const Mat4 *mvp);

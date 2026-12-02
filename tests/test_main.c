@@ -273,6 +273,7 @@ int main(void)
     test_server_things();
     test_server_circ();
     test_survive_world();
+    test_drop_dim();
     test_server_box();
     test_netchat();
     test_chatinput();
