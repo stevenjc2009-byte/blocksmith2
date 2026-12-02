@@ -342,6 +342,34 @@ static void test_monster_hurt(void)
     CHECK_EQ_INT(s.health, SURVIVAL_MAX);
 }
 
+/* PERF-2: the cap an Old 3DS plays with; a server's and a New 3DS's stay. */
+static void test_monster_cap(void)
+{
+    int tries, k, before;
+
+    CHECK_EQ_INT(monsters_cap_for(true), MONSTER_MAX);
+    CHECK_EQ_INT(monsters_cap_for(false), MONSTER_MAX_OLD);
+    CHECK_EQ_INT(MONSTER_MAX_OLD > 0 && MONSTER_MAX_OLD < MONSTER_MAX, 1);
+    floor_world(BLOCK_STONE);
+    CHECK_EQ_INT(s_m.cap, MONSTER_MAX); /* monsters_init(): a server asks for nothing else */
+    s_m.cap = monsters_cap_for(false);
+    for (tries = 0; tries < 300; tries++)
+        try_once(NIGHT);
+    CHECK_EQ_INT(monsters_live(&s_cs), MONSTER_MAX_OLD);
+    CHECK_EQ_INT(creatures_live(&s_cs), MONSTER_MAX_OLD);
+    s_m.cap = monsters_cap_for(true); /* up again: it fills to the full cap */
+    for (tries = 0; tries < 300; tries++)
+        try_once(NIGHT);
+    CHECK_EQ_INT(monsters_live(&s_cs), MONSTER_MAX);
+    /* A lower cap with more about (a game's cap came down): none taken away, none added. */
+    before = creatures_live(&s_cs);
+    s_m.cap = MONSTER_MAX_OLD;
+    for (k = 0; k < 20; k++)
+        CHECK_EQ_INT(try_once(NIGHT), 0);
+    CHECK_EQ_INT(creatures_live(&s_cs), before);
+    CHECK_EQ_INT(monsters_live(&s_cs), MONSTER_MAX);
+}
+
 void test_monster(void)
 {
     test_monster_kinds();
@@ -351,4 +379,5 @@ void test_monster(void)
     test_monster_gone();
     test_monster_hunt();
     test_monster_hurt();
+    test_monster_cap();
 }

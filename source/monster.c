@@ -11,9 +11,15 @@
 
 #define TURN 6.2831853f
 
+int monsters_cap_for(bool new3ds)
+{
+    return new3ds ? MONSTER_MAX : MONSTER_MAX_OLD;
+}
+
 void monsters_init(Monsters *m, uint32_t seed)
 {
     m->clock = 0.0f;
+    m->cap = MONSTER_MAX;
     m->rng = seed * 2654435761u + 0x6D2B79F5u;
     if (m->rng == 0)
         m->rng = 1u;
@@ -207,7 +213,7 @@ int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r
                  next(m) % MONSTER_FADE_ONE_IN == 0)
             c->live = false; /* faded in the sun */
     }
-    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= MONSTER_MAX)
+    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= m->cap)
         return 0;
     return try_make(m, cs, w, px, py, pz, sky_light);
 }
