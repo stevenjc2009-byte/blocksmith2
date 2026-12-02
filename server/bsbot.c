@@ -3,11 +3,12 @@
 #include <string.h>
 
 #include "bsbot.h"
+#include "hostaddr.h"
 #include "invite.h"
 
 /* mp-: bsbot (bsbot.h), for tools/mp-bots.sh and by hand:
  *
- *   bsbot [--host IP|CODE] [--port N] play BOTS SECONDS [far]
+ *   bsbot [--host IP|CODE|NAME:PORT] [--port N] [--proxy A.B.C.D] play BOTS SECONDS [far]
  *        bots join, stand, walk, dig, fill a chest, throw a lever that
  *        lights a lamp, chat; each checks it
  *        saw the others; "far" adds one that walks 150 blocks off and must
@@ -20,6 +21,47 @@
 
 uint32_t g_bs_ip = 0x7F000001u;
 int g_bs_port = NET_PORT;
+uint32_t g_bs_proxy; /* --proxy: every connection starts with a PROXY v2 header naming this player address */
+
+/* The header a tunnel sends: v2, PROXY, TCP over IPv4, from src to 127.0.0.1:port. */
+static void proxy_header(uint32_t src, int port, uint8_t h[28])
+{
+    static const uint8_t sig[12] = {'\r', '\n', '\r', '\n', 0, '\r', '\n', 'Q', 'U', 'I', 'T', '\n'};
+    int i;
+
+    memcpy(h, sig, 12);
+    h[12] = 0x21;
+    h[13] = 0x11;
+    h[14] = 0;
+    h[15] = 12;
+    for (i = 0; i < 4; i++)
+        h[16 + i] = (uint8_t)(src >> (24 - 8 * i));
+    h[20] = 127;
+    h[21] = h[22] = 0;
+    h[23] = 1;
+    h[24] = 0x9C; /* source port 40000 */
+    h[25] = 0x40;
+    h[26] = (uint8_t)(port >> 8);
+    h[27] = (uint8_t)port;
+}
+
+static bool send_proxy(Sock s)
+{
+    uint8_t h[28];
+    int done = 0, tries = 0;
+
+    proxy_header(g_bs_proxy, g_bs_port, h);
+    while (done < 28 && tries++ < 1000) {
+        int k = sock_write(s, h + done, 28 - done);
+
+        if (k < 0)
+            return false;
+        done += k;
+        if (k == 0)
+            sock_sleep_ms(1);
+    }
+    return done == 28;
+}
 
 bool bsbot_open(BsBot *b, uint8_t id0, const char *name)
 {
@@ -32,6 +74,10 @@ bool bsbot_open(BsBot *b, uint8_t id0, const char *name)
     b->s = sock_connect(g_bs_ip, g_bs_port);
     if (b->s == SOCK_NONE)
         return false;
+    if (g_bs_proxy && !send_proxy(b->s)) {
+        sock_close(b->s);
+        return false;
+    }
     netclient_init(&b->nc, id, name, outfit);
     netclient_start(&b->nc);
     return true;
@@ -229,12 +275,23 @@ int main(int argc, char **argv)
 
     while (i + 1 < argc && argv[i][0] == '-') {
         if (!strcmp(argv[i], "--host")) {
-            int port = g_bs_port;
+            HostAddr a;
 
-            if (!invite_parse(argv[i + 1], &g_bs_ip, &port))
+            if (!hostaddr_parse(argv[i + 1], &a))
                 return 2;
-            if (port != NET_PORT)
-                g_bs_port = port;
+            if (a.named) {
+                if (!sock_start() || !sock_resolve(a.host, &a.ip))
+                    return 4;
+                sock_stop();
+            }
+            g_bs_ip = a.ip;
+            if (a.port != NET_PORT)
+                g_bs_port = a.port;
+        } else if (!strcmp(argv[i], "--proxy")) {
+            int port;
+
+            if (!invite_parse(argv[i + 1], &g_bs_proxy, &port))
+                return 2;
         } else if (!strcmp(argv[i], "--port")) {
             g_bs_port = atoi(argv[i + 1]);
         } else {

@@ -23,6 +23,7 @@ static int last_error(void)
 #include <errno.h>
 #include <fcntl.h>
 #include <ifaddrs.h>
+#include <netdb.h>
 #include <net/if.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -114,6 +115,24 @@ Sock sock_accept(Sock l, uint32_t *ip)
     *ip = ntohl(a.sin_addr.s_addr);
     quick(s);
     return s;
+}
+
+bool sock_resolve(const char *host, uint32_t *ip)
+{
+    struct addrinfo hint, *list;
+    bool ok = false;
+
+    memset(&hint, 0, sizeof hint);
+    hint.ai_family = AF_INET;
+    hint.ai_socktype = SOCK_STREAM;
+    if (getaddrinfo(host, NULL, &hint, &list) != 0)
+        return false;
+    if (list && list->ai_addr && list->ai_addr->sa_family == AF_INET) {
+        *ip = ntohl(((struct sockaddr_in *)list->ai_addr)->sin_addr.s_addr);
+        ok = true;
+    }
+    freeaddrinfo(list);
+    return ok;
 }
 
 Sock sock_connect(uint32_t ip, int port)

@@ -48,6 +48,8 @@ death = normal
 max_players = 8
 view = 6
 motd = WELCOME
+# proxy_protocol: on only behind a playit.gg tunnel with proxy protocol v2 (docs/multiplayer.md)
+proxy_protocol = off
 EOF
     chown bs2:bs2 "$WORLD/server.cfg"
     chmod 644 "$WORLD/server.cfg"

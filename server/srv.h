@@ -36,7 +36,8 @@
 #define SRV_SAVE_EVERY 120.0f  /* autosave */
 #define SRV_HELLO_WAIT 10.0f   /* seconds a new connection has to say hello */
 #define SRV_QUIET_WAIT 30.0f   /* seconds with no pong before a player is dropped */
-#define SRV_PER_IP 8           /* connections from one address */
+#define SRV_PER_IP 8           /* connections from one address (never counted for 127.x: see srv_loopback) */
+#define SRV_PROXY_MAX 232      /* bytes of a PROXY header read before giving up (v2: 16 + 216) */
 #define SRV_SIM 2              /* chunks round each player the world runs (5 x 5) */
 #define SRV_PLAYER_RANGE 96.0f /* blocks across the ground other players are seen */
 #define SRV_THING_RANGE 48.0f  /* and creatures and drops */
@@ -64,6 +65,7 @@ typedef struct {
     int view;        /* chunks either way edits are sent (1 .. 16) */
     char motd[NET_MOTD_MAX + 1];
     char dir[200];   /* the world's folder */
+    bool proxy_protocol; /* connections from 127.x start with a PROXY header (playit.gg tunnel) */
 } SrvConfig;
 
 /* What one player has been sent of another player, creature or drop. */
@@ -96,6 +98,9 @@ typedef struct {
     NetRx rx;
     uint8_t *out; /* SRV_OUT_CAP bytes, malloc()ed */
     int out_n;
+    bool proxy; /* a PROXY header is still due: nothing else is read first */
+    uint8_t phead[SRV_PROXY_MAX];
+    int phead_n;
     bool close; /* close once the output is sent */
     bool broken; /* its output filled up: dropped at the next tick */
     unsigned long bytes_in, bytes_out;
@@ -296,6 +301,16 @@ bool srv_edits_save(SrvEdits *e);
 bool srv_bans_read(Server *s);                /* srv_files.c */
 bool srv_bans_write(const Server *s);
 bool srv_banned(const Server *s, const uint8_t id[NET_ID_BYTES], uint32_t ip);
+/* srv_proxy.c: 127.x.x.x (a local tunnel's address: never banned or counted by address). */
+bool srv_loopback(uint32_t ip);
+/* A PROXY protocol header (v2 binary, or v1 text) at the start of p (n bytes):
+ * bytes it takes (> 0) with *ip the client's address if it names one (left
+ * as it was for LOCAL, UNKNOWN), 0 if more is needed, -1 if it is not one. */
+int srv_proxy_parse(const uint8_t *p, int n, uint32_t *ip);
+/* srv_input() on a connection still owed its header: false while it is not
+ * whole (or bad: closed); true with data and n moved past it, c->ip the
+ * player's own address, and the refusals srv_accept() could not make done. */
+bool srv_proxy_take(Server *s, SrvConn *c, const uint8_t **data, int *n);
 bool srv_world_read(Server *s);
 bool srv_world_write(Server *s);
 SrvSeen *srv_seen(Server *s, const uint8_t id[NET_ID_BYTES], bool make);

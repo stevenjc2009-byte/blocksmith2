@@ -29,6 +29,7 @@ typedef struct {
 
 extern uint32_t g_bs_ip;
 extern int g_bs_port;
+extern uint32_t g_bs_proxy;
 
 /* Connect bot b with lasting id id0 and name; false if no socket. */
 bool bsbot_open(BsBot *b, uint8_t id0, const char *name);

@@ -73,6 +73,11 @@ void bots_server_stop(void)
 
 bool bots_connect(int b, uint32_t ip, const char *name, uint8_t id0)
 {
+    return bots_connect_pre(b, ip, NULL, 0, false, name, id0);
+}
+
+bool bots_connect_pre(int b, uint32_t ip, const uint8_t *pre, int n, bool split, const char *name, uint8_t id0)
+{
     Bot *bot = &g_bot[b];
     uint8_t id[NET_ID_BYTES] = {id0, 0x5A, 1, 2, 3, 4, 5, 6}, outfit[NET_OUTFIT] = {0};
 
@@ -80,9 +85,19 @@ bool bots_connect(int b, uint32_t ip, const char *name, uint8_t id0)
     bot->edit_n = 0;
     bot->closed_by_server = false;
     bot->ip = ip;
+    bot->pre_n = 0;
     bot->id = srv_accept(g_srv, ip, g_now);
     if (bot->id < 0)
         return false;
+    if (n > 0 && split) {
+        int i;
+
+        for (i = 0; i < n; i++)
+            srv_input(g_srv, bot->id, pre + i, 1);
+    } else if (n > 0) {
+        memcpy(bot->pre, pre, (size_t)n);
+        bot->pre_n = n;
+    }
     netclient_init(&bot->nc, id, name, outfit);
     netclient_start(&bot->nc);
     bot->open = true;
@@ -129,7 +144,16 @@ void bots_pump(void)
             if (!bot->open)
                 continue;
             if ((n = netclient_out(&bot->nc, &p)) > 0) {
-                srv_input(g_srv, bot->id, p, n);
+                if (bot->pre_n > 0 && n <= 400) { /* one piece: the header, then the hello */
+                    static uint8_t joined[512];
+
+                    memcpy(joined, bot->pre, (size_t)bot->pre_n);
+                    memcpy(joined + bot->pre_n, p, (size_t)n);
+                    srv_input(g_srv, bot->id, joined, bot->pre_n + n);
+                } else {
+                    srv_input(g_srv, bot->id, p, n);
+                }
+                bot->pre_n = 0;
                 netclient_sent(&bot->nc, n);
                 moved = true;
             }

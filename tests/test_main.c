@@ -243,6 +243,8 @@ int main(void)
     test_net_msg();
     test_net_fuzz();
     test_invite();
+    test_hostaddr();
+    test_proxy();
     test_netclient();
     test_server();
     test_server_admin();

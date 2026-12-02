@@ -318,6 +318,8 @@ void test_qr(void);            /* qr- group: the QR writer, the seed code, readi
 void test_net_msg(void);   /* mp-: every multiplayer message there and back */
 void test_net_fuzz(void);  /* mp-: random, cut-short and oversized messages never over-read */
 void test_invite(void);    /* mp-: invite codes, typos refused; name tags */
+void test_hostaddr(void);  /* host.name:port for a server behind a tunnel */
+void test_proxy(void);     /* mp-: PROXY protocol v1/v2 from a local tunnel; loopback never banned or counted */
 void test_netclient(void); /* mp-: the client core: join, players, edits, ping, kick */
 void test_server(void);       /* mp-: three bots on the server: moves and edits in range only, reach, chest */
 void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a restart */

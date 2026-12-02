@@ -108,11 +108,11 @@ int srv_accept(Server *s, uint32_t ip, double now)
         if (s->conn[i].phase == SRV_FREE) {
             if (free_at < 0)
                 free_at = i;
-        } else if (s->conn[i].ip == ip) {
+        } else if (s->conn[i].ip == ip && !s->conn[i].proxy) {
             from_ip++;
         }
     }
-    if (free_at < 0 || from_ip >= SRV_PER_IP || srv_banned(s, NULL, ip))
+    if (free_at < 0 || (!srv_loopback(ip) && from_ip >= SRV_PER_IP) || srv_banned(s, NULL, ip))
         return -1;
     {
         SrvConn *c = &s->conn[free_at];
@@ -125,6 +125,7 @@ int srv_accept(Server *s, uint32_t ip, double now)
         c->phase = SRV_HELLO;
         c->ip = ip;
         c->since = now;
+        c->proxy = s->cfg.proxy_protocol && srv_loopback(ip); /* only a local tunnel is believed */
         c->slot = -1;
         netrx_init(&c->rx);
     }
@@ -139,6 +140,8 @@ void srv_input(Server *s, int id, const uint8_t *data, int n)
         return;
     c->bytes_in += (unsigned long)n;
     s->bytes_in += (unsigned long)n;
+    if (c->proxy && !c->close && !srv_proxy_take(s, c, &data, &n))
+        return;
     while (n > 0 && !c->close) {
         int k = netrx_push(&c->rx, data, n), len;
         const uint8_t *p;
@@ -347,7 +350,7 @@ bool srv_ban(Server *s, int slot)
         return false;
     b = &s->bans[s->bans_n++];
     memcpy(b->id, c->hello.id, NET_ID_BYTES);
-    b->ip = c->ip;
+    b->ip = srv_loopback(c->ip) ? 0 : c->ip; /* a tunnel's address is everyone's: the id bans */
     snprintf(b->name, sizeof b->name, "%s", c->name);
     if (!srv_bans_write(s))
         srv_log(s, "could not write bans.txt");

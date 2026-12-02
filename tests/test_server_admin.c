@@ -39,8 +39,11 @@ static void test_ban(void)
     bots_pump();
     CHECK_EQ_INT(g_bot[C].closed_by_server, 1);
     CHECK_EQ_INT(g_srv->bans_n, 1);
-    /* the same address: shut at once; another address, the same id: turned away */
-    CHECK_EQ_INT(bots_connect(C, 0x7F000002u, "carol", 3), 0);
+    /* a local address is never banned by address (a tunnel's), only by id: the
+     * same one gets in the door and is turned away; so is another address */
+    CHECK_EQ_INT(bots_connect(C, 0x7F000002u, "carol", 3), 1);
+    CHECK_EQ_INT(g_bot[C].nc.reject_code, NET_REJ_BANNED);
+    bots_run(0.2);
     CHECK_EQ_INT(bots_connect(C, 0x7F000009u, "carol", 3), 1);
     CHECK_EQ_INT(bots_events(C, NETC_EV_REJECTED), 1);
     CHECK_EQ_INT(g_bot[C].nc.reject_code, NET_REJ_BANNED);

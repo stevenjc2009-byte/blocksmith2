@@ -33,6 +33,15 @@ const char *joinform_code(const char *typed, uint32_t *ip, int *port)
     return NULL;
 }
 
+const char *joinform_target(const char *typed, HostAddr *a)
+{
+    if (!typed[0])
+        return "TYPE THE SERVER CODE";
+    if (!hostaddr_parse(typed, a))
+        return "THAT CODE IS NOT RIGHT";
+    return NULL;
+}
+
 /* A fresh lasting id: the seed (the clock) stirred. */
 static void fresh_id(uint8_t id[NET_ID_BYTES], uint32_t seed)
 {

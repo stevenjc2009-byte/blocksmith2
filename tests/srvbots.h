@@ -19,6 +19,8 @@ typedef struct {
     bool open;  /* the "socket" is open */
     bool closed_by_server;
     uint32_t ip;
+    uint8_t pre[64]; /* a PROXY header still to go in front of its first bytes (bots_connect_pre) */
+    int pre_n;
     /* what it was told since bots_clear(): events by type, the edits */
     int count[32];
     int edit[256][4]; /* x, y, z, block */
@@ -40,6 +42,9 @@ void bots_server_stop(void);
 /* Bot b connects from ip and says hello as name; false if the server
  * would not take the connection at all. */
 bool bots_connect(int b, uint32_t ip, const char *name, uint8_t id0);
+/* The same, with a PROXY header (n <= 64 bytes) sent first: a byte at a
+ * time (split), or joined to the front of the hello (not split). */
+bool bots_connect_pre(int b, uint32_t ip, const uint8_t *pre, int n, bool split, const char *name, uint8_t id0);
 /* Bytes go both ways until nothing moves. */
 void bots_pump(void);
 /* secs of time pass, in server ticks, with the bots' ticks and the pump. */
