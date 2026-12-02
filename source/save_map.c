@@ -109,6 +109,7 @@ static bool layout(const uint8_t *in, long n, uint32_t *nf, uint32_t *nr, const 
 {
     uint32_t version;
 
+    *nf = 0;
     *nr = 0;
     *far = NULL;
     if (n < (long)SAVE_MAP_V1_SIZE(0))
