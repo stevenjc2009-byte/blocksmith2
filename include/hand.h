@@ -33,6 +33,9 @@ bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit);
  * the surface): a splash of drops (particles_splash()). */
 void hand_splash(const World *w, float x, float y, float z);
 
+/* pets-: a taming try at (x, y, z): hearts if ok, else smoke (particles_pet()). */
+void hand_pet_burst(const World *w, float x, float y, float z, bool ok);
+
 /* R held on a block being dug (row 5-05): swing again whenever the last
  * swing is over. */
 void hand_dig(void);

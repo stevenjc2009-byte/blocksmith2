@@ -7,6 +7,7 @@
 #include "creature_squid.h"
 #include "enchant.h"
 #include "item.h"
+#include "pet.h"
 #include "tool.h"
 
 int creature_health(int kind)
@@ -19,6 +20,8 @@ int creature_health(int kind)
     case CREATURE_GHOUL: return CREATURE_GHOUL_HEALTH; /* row 6-02 */
     case CREATURE_CRAWLER: return CREATURE_CRAWLER_HEALTH;
     case CREATURE_SQUID: return CREATURE_SQUID_HEALTH; /* sq- */
+    case CREATURE_WOLF: return PET_WOLF_HEALTH; /* pets- */
+    case CREATURE_CAT: return PET_CAT_HEALTH;
     default:           return 0;
     }
 }
@@ -145,6 +148,7 @@ int creature_extra(int kind)
     switch (kind) {
     case CREATURE_SHEEP: return BLOCK_WOOL_WHITE; /* itm- group, as Minecraft's */
     case CREATURE_COW:   return ITEM_LEATHER;
+    case CREATURE_GHOUL: return ITEM_BONE; /* pets-: the wolf's taming bone */
     default:             return BLOCK_AIR;
     }
 }
@@ -153,6 +157,8 @@ int creature_extra_count(int kind, uint32_t roll)
 {
     if (kind == CREATURE_SHEEP)
         return 1;
+    if (kind == CREATURE_GHOUL) /* pets-: 0 to 2 */
+        return (int)(((roll * 0x85EBCA77u) >> 16) % 3);
     if (kind == CREATURE_COW) /* 0 to CREATURE_LEATHER_MAX, not the meat's roll */
         return (int)(((roll * 0x85EBCA77u) >> 16) % (CREATURE_LEATHER_MAX + 1));
     return 0;

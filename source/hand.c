@@ -93,6 +93,11 @@ void hand_splash(const World *w, float x, float y, float z)
     particles_splash(&s_bits, x, y, z, light_world_t(w, bx, by, bz)); /* overnight 11-30: torch and sky */
 }
 
+void hand_pet_burst(const World *w, float x, float y, float z, bool ok)
+{
+    particles_pet(&s_bits, x, y, z, ok, light_world_t(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));
+}
+
 void hand_dig(void)
 {
     start();

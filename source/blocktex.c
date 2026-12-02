@@ -368,7 +368,9 @@ void blocktex_build(uint32_t *atlas)
         for (x = 0; x < BLOCKTEX_SIZE; x++) {
             int tile = (y / BLOCKTEX_TILE) * BLOCKTEX_PER_ROW + x / BLOCKTEX_TILE;
 
-            if (tile >= TILE_SPARE_FIRST)
+            if (tile >= TILE_PET_FIRST && tile < TILE_PET_END) /* pets- */
+                atlas[y * BLOCKTEX_SIZE + x] = blocktex_pet_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
+            else if (tile >= TILE_SPARE_FIRST)
                 atlas[y * BLOCKTEX_SIZE + x] = spare_texel(x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
             else if (!blocktex_sky_texel(x, y, &atlas[y * BLOCKTEX_SIZE + x])) /* overnight 11-30 */
                 atlas[y * BLOCKTEX_SIZE + x] =

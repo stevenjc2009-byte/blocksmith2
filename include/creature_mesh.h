@@ -41,7 +41,7 @@
  * tile on each face (FACE_*). */
 typedef struct {
     float lo[3], hi[3];
-    unsigned char tile[FACE_COUNT];
+    unsigned short tile[FACE_COUNT]; /* pets-: wide enough for page 2 */
 } MeshPart;
 
 /* Box p turned by (cs, sn) (the cosine and sine of the yaw that turns +x
@@ -62,7 +62,9 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
 #define CREATURE_GHOUL_PARTS 6
 #define CREATURE_CRAWLER_PARTS 8
 #define CREATURE_SQUID_PARTS 9 /* sq-: a body and eight tentacles */
-#define CREATURE_PARTS_MAX 9 /* the most boxes any animal or monster has (sq-: the squid; was 8) */
+#define CREATURE_WOLF_PARTS 9 /* pets-: body, head, two ears, four legs, a tail; a collar more when tamed */
+#define CREATURE_CAT_PARTS 9
+#define CREATURE_PARTS_MAX 10 /* the most boxes any animal or monster has (pets-: a collared one; was 9) */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
 /* Only the CREATURE_DRAWN_MAX nearest to the camera are drawn, within
@@ -77,6 +79,9 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
  * of vertices written (its kind's boxes * MESH_BLOCK_VERTS),
  * 0 for a kind with no look. */
 int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
+
+/* pets-: a wolf's or cat's boxes (creature_mesh_pet.c): sitting if it sits, a collar if tamed. */
+int creature_mesh_pet(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
 
 /* The animals to draw (see above), nearest first. Returns the number of
  * vertices written. */

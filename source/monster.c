@@ -178,6 +178,7 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
             c->strike > 0.0f)
             continue;
         dealt += c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT : MONSTER_CRAWLER_HIT;
+        cs->owner_foe = (int16_t)(k + 1); /* pets-: the owner's wolves go for it */
         c->strike = MONSTER_HIT_EVERY;
     }
     return dealt;

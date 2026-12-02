@@ -55,6 +55,7 @@ enum {
     CREATURE_PIG, CREATURE_COW, CREATURE_SHEEP, CREATURE_CHICKEN, /* cow 6-01f, sheep 6-01g, chicken 6-01h */
     CREATURE_GHOUL, CREATURE_CRAWLER, /* row 6-02: the monsters */
     CREATURE_SQUID, /* sq-: after the monsters, so no saved kind moves (creature_squid.h) */
+    CREATURE_WOLF, CREATURE_CAT, /* pets- (row 9-18): tamed with a bone / raw fish, follow and sit (pet.h) */
     CREATURE_KINDS
 };
 
@@ -66,7 +67,7 @@ enum {
 #define CREATURE_ANIMALS CREATURE_GHOUL
 
 /* sq-: is kind an animal (a land one, or the squid): saved, never a monster? */
-#define creature_animal(kind) (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || (kind) == CREATURE_SQUID)
+#define creature_animal(kind)     (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || ((kind) >= CREATURE_SQUID && (kind) < CREATURE_KINDS))
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -135,7 +136,14 @@ typedef struct {
     float rise;          /* sq-: blocks a second a squid swims up (down if less than 0) */
     float dry;           /* sq-: seconds a squid has been out of water */
     bool afloat;         /* sq-: a squid in water: no gravity (creatures_step()) */
+    uint8_t pet;         /* pets-: CREATURE_PET_* bits of a wolf or cat (pet.h); saved */
+    uint8_t collar;      /* pets-: its collar's dye, 0..15 in the wool's order; saved */
+    uint8_t owner;       /* pets-: the player (0..15) it follows; saved */
+    int16_t foe;         /* pets-: 1 + the index of the monster a wolf is going for, 0 none; not saved */
 } Creature;
+
+#define CREATURE_PET_TAMED 1   /* pets-: it has an owner */
+#define CREATURE_PET_SITTING 2 /* pets-: and stays where it is till told to stand */
 
 /* Which chunks of one square of CREATURE_REGION x CREATURE_REGION chunks
  * have made their animals: bit (z * CREATURE_REGION + x) for the chunk x, z
@@ -155,6 +163,8 @@ typedef struct {
     } seen[WORLD_SLOTS][WORLD_SLOTS]; /* each world slot as creatures_watch() last saw it */
     int lit_next; /* where the next step starts looking for a stale torch light */
     unsigned squid_turn; /* sq-fix: creature_squids_keep() calls since creatures_init() */
+    unsigned pet_turn;   /* pets-: pets_keep() calls since creatures_init() */
+    int16_t owner_foe;   /* pets-: 1 + the index of the monster that last hit the player, 0 none */
 } Creatures;
 
 /* Half the width and depth of kind's body, and its height, blocks. */

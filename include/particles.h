@@ -1,6 +1,7 @@
 #ifndef PARTICLES_H
 #define PARTICLES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "camera.h"
@@ -80,6 +81,12 @@ void particles_burst(Particles *ps, int x, int y, int z, int block, float t);
 #define PARTICLES_SPLASH_LIFE_MIN 0.35f
 #define PARTICLES_SPLASH_LIFE_MAX 0.6f
 void particles_splash(Particles *ps, float x, float y, float z, float t);
+
+/* pets-: a taming try at (x, y, z), over the pet's head: PARTICLES_PET bits
+ * of TILE_PET_FX float up and out, red (hearts) if ok, grey (smoke) if not,
+ * each with torch light t. */
+#define PARTICLES_PET 6
+void particles_pet(Particles *ps, float x, float y, float z, bool ok, float t);
 
 /* Move every bit on by dt seconds against the blocks of w, and end the ones
  * whose time is up. */

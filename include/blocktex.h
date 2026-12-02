@@ -351,6 +351,22 @@ enum {
     TILE_DYE_END
 };
 
+/* pets- group (blocktex_pet.c): spare tiles of page 2, from TILE_SPARE_FIRST + 80:
+ * the bone, the wolf's fur and face, the cat's fur and face, the grey collar
+ * (tinted per dye) and the taming's bits (top half red hearts, bottom half grey
+ * smoke). */
+#define TILE_PET_FIRST (TILE_SPARE_FIRST + 80)
+enum {
+    TILE_BONE = TILE_PET_FIRST,
+    TILE_WOLF_FUR,
+    TILE_WOLF_FACE,
+    TILE_CAT_FUR,
+    TILE_CAT_FACE,
+    TILE_COLLAR,
+    TILE_PET_FX,
+    TILE_PET_END
+};
+
 /* How solid the water tiles are (0xFF would hide what is behind it). Every
  * other tile is wholly solid, except the plant tiles (TILE_SHORT_GRASS up),
  * the items', glass, the ladder, the door and the bed's side and icon (row

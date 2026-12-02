@@ -98,6 +98,29 @@ void particles_splash(Particles *ps, float x, float y, float z, float t)
     }
 }
 
+void particles_pet(Particles *ps, float x, float y, float z, bool ok, float t)
+{
+    int i, px, py;
+
+    for (i = 0; i < PARTICLES_PET; i++) {
+        Particle *p = &ps->p[ps->next];
+        float a = 6.2831853f * ((float)i + rnd(ps) * 0.5f) / PARTICLES_PET;
+
+        p->x = x + 0.2f * cosf(a);
+        p->y = y;
+        p->z = z + 0.2f * sinf(a);
+        p->vx = 0.8f * cosf(a);
+        p->vy = 3.0f + rnd(ps) * 2.0f;
+        p->vz = 0.8f * sinf(a);
+        px = 4 * (int)(rnd(ps) * 4.0f); /* a 4 x 4 piece: the top half hearts, the bottom smoke */
+        py = (ok ? 0 : 8) + 4 * (int)(rnd(ps) * 2.0f);
+        blocktex_sub_uv(TILE_PET_FX, px, py, px + PARTICLES_TEXELS, py + PARTICLES_TEXELS, p->uv);
+        p->t = t;
+        p->life = 0.7f + rnd(ps) * 0.4f;
+        ps->next = (ps->next + 1) % PARTICLES_MAX;
+    }
+}
+
 static int solid_at(const World *w, float x, float y, float z)
 {
     return block_solid(world_get(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));

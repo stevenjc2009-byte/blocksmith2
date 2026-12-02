@@ -127,7 +127,9 @@ enum {
      * Minecraft's within the kinds here. After every other item. */
     ITEM_SWORD_ENCH = ITEM_DYE_END,
     ITEM_SWORD_ENCH_END = ITEM_SWORD_ENCH + 2 * 2 * 3,
-    ITEM_END = ITEM_SWORD_ENCH_END
+    /* pets-: a wolf's taming bone (pet.h), dropped by a ghoul. After every other item. */
+    ITEM_BONE = ITEM_SWORD_ENCH_END,
+    ITEM_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

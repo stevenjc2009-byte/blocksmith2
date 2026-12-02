@@ -28,6 +28,7 @@
 #include "survive.h"
 #include "survive_bucket.h"
 #include "survive_fish.h"
+#include "survive_pet.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
 #include "terrain.h"
@@ -147,6 +148,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         chest_close(sp->chest, &sp->world->boxes);
         return true;
     }
+    if (survive_pet_use(sp, animal_looked_at(sp, f))) /* pets-: a bone or fish tames, a bare hand sits */
+        return true;
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_dropped);
     { /* row 5-09: L on a crafting table or a chest opens it */
@@ -248,6 +251,7 @@ void survive_step(const SurviveParts *sp, float dt)
             sp->player->on_ground)
             sp->player->vy = MONSTER_KNOCK_UP;
     }
+    survive_pet_step(sp, dt); /* pets-: keep wild ones near, tamed ones follow */
     creatures_think(&s_creatures, sp->world, dt);
     creatures_step(&s_creatures, sp->world, dt);
     survive_ride_step(sp, dt); /* row 6-06c */

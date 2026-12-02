@@ -74,6 +74,7 @@ uint32_t blocktex_bucket_texel(int tile, int x, int y);  /* TILE_EMPTY_BUCKET ..
 uint32_t blocktex_itm_texel(int tile, int x, int y);     /* TILE_ITM_FIRST .. TILE_ITM_END - 1 */
 
 /* The dye- group's tiles, in source/blocktex_dye.c. */
+uint32_t blocktex_pet_texel(int tile, int x, int y);     /* TILE_PET_FIRST .. TILE_PET_END - 1 (pets-) */
 uint32_t blocktex_dye_texel(int tile, int x, int y);     /* TILE_DYE_FIRST .. TILE_DYE_END - 1 */
 
 #endif
