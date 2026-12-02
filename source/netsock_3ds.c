@@ -228,9 +228,11 @@ bool netsock_open(NetPipe *out, const HostAddr *a, const char **why)
     return true;
 }
 
-const char *netsock_why(void)
+void netsock_reason(char *out, const char *reason, size_t n)
 {
-    return s_why;
+    memcpy(out, reason, n);
+    if (s_why && !strcmp(out, "COULD NOT CONNECT") && strlen(s_why) < n)
+        memcpy(out, s_why, strlen(s_why) + 1);
 }
 
 void netsock_exit(void)

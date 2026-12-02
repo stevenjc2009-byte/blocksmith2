@@ -18,9 +18,9 @@
 /* Start connecting to a (an address, or a name to look up first). False
  * (with *why) if the socket service or a socket could not be had. */
 bool netsock_open(NetPipe *out, const HostAddr *a, const char **why);
-/* Why the pipe failed when it knows something better than "could not
- * connect" (a name not found, a lookup too slow); NULL otherwise. */
-const char *netsock_why(void);
+/* out = the session's reason (n bytes), or, for "COULD NOT CONNECT", the
+ * pipe's better one when it has it (a name not found, a lookup too slow). */
+void netsock_reason(char *out, const char *reason, size_t n);
 /* At the game's end: the socket service down. */
 void netsock_exit(void);
 

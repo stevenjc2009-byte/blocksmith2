@@ -62,12 +62,8 @@ bool game_net_join(const JoinForm *f, const uint8_t outfit[NET_OUTFIT], const ch
 int game_net_wait(float dt)
 {
     netplay_pump(&s_np, dt, NULL);
-    if (s_np.phase == NP_ENDED) {
-        const char *better = netsock_why(); /* a name not found says more than "could not connect" */
-        memcpy(s_why, s_np.reason, sizeof s_why);
-        if (better && !strcmp(s_why, "COULD NOT CONNECT") && strlen(better) < sizeof s_why)
-            memcpy(s_why, better, strlen(better) + 1);
-    }
+    if (s_np.phase == NP_ENDED)
+        netsock_reason(s_why, s_np.reason, sizeof s_why);
     return s_np.phase;
 }
 
