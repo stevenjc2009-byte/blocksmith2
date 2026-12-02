@@ -143,10 +143,10 @@ void blk_map_rgb(int block, int rgb[3])
 
 const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end)
 {
-    /* Four memchr()s, each only up to the one before's find: on the PC
+    /* Five memchr()s (und-: the rift the fifth), each only up to the one before's find: on the PC
      * build 3x faster than one word-at-a-time scan for all of them (blk-,
      * measured 11-30 with three; the cav- group's lava is the fourth). */
-    const uint8_t *t = memchr(p, BLOCK_TORCH, (size_t)(end - p)), *v, *j, *l;
+    const uint8_t *t = memchr(p, BLOCK_TORCH, (size_t)(end - p)), *v, *j, *l, *r;
 
     if (t != NULL)
         end = t;
@@ -157,10 +157,14 @@ const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end)
     if (j != NULL)
         end = j;
     l = memchr(p, BLOCK_LANTERN, (size_t)(end - p));
-    return l != NULL ? l : j != NULL ? j : v != NULL ? v : t;
+    if (l != NULL)
+        end = l;
+    r = memchr(p, BLOCK_RIFT, (size_t)(end - p)); /* und-: a rift */
+    return r != NULL ? r : l != NULL ? l : j != NULL ? j : v != NULL ? v : t;
 }
 
-static const uint8_t k_lights[4] = { BLOCK_TORCH, BLOCK_LAVA, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN };
+static const uint8_t k_lights[BLK_LIGHT_KINDS] = { BLOCK_TORCH, BLOCK_LAVA, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN,
+                                                   BLOCK_RIFT };
 
 /* Kind k's first find from p, or s->end. */
 static const uint8_t *light_from(const BlkLightScan *s, int k, const uint8_t *p)
@@ -175,7 +179,7 @@ void blk_light_scan_start(BlkLightScan *s, const uint8_t *p, const uint8_t *end)
     int k;
 
     s->end = end;
-    for (k = 0; k < 4; k++)
+    for (k = 0; k < BLK_LIGHT_KINDS; k++)
         s->next[k] = light_from(s, k, p);
 }
 
@@ -184,7 +188,7 @@ const uint8_t *blk_light_scan_next(BlkLightScan *s)
     const uint8_t *f;
     int k, first = 0;
 
-    for (k = 1; k < 4; k++)
+    for (k = 1; k < BLK_LIGHT_KINDS; k++)
         if (s->next[k] < s->next[first])
             first = k;
     f = s->next[first];

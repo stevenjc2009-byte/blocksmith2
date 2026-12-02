@@ -19,13 +19,13 @@ static inline bool block_is_lava(int block)
 }
 
 /* Does the block give off light of its own (light.h): a torch, lava (cav-
- * group), a jack o'lantern or a lantern (blk- group)? All shine at
+ * group), a jack o'lantern or a lantern (blk- group), a rift (und-)? All shine at
  * LIGHT_TORCH, the brightest the light grid holds. blk_find_light() finds
  * them in a run of blocks. */
 static inline bool block_emits_light(int block)
 {
     return block == BLOCK_TORCH || block == BLOCK_LAVA || block == BLOCK_JACK_O_LANTERN ||
-           block == BLOCK_LANTERN;
+           block == BLOCK_LANTERN || block == BLOCK_RIFT;
 }
 
 /* dye-: a cocoa pod, whichever way it faces. Not solid, not opaque, drawn

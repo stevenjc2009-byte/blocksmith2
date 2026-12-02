@@ -82,6 +82,7 @@ typedef struct World {
     Boxes boxes; /* what its chests hold (row 5-09, box.h): none at first */
     MapStore *map; /* where the player has been (row 7-04, mapstore.h); NULL: none kept */
     Signs signs;   /* the words on its signs (row 7-10, sign.h): none at first */
+    int dim;       /* und-: UNDER_OVER, or UNDER_BELOW for the underworld (under.h) */
 } World;
 
 /* Give back the memory a world that held chunks took from malloc() (more

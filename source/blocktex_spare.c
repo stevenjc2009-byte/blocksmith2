@@ -16,5 +16,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_cocoa_texel(tile, x, y);
     if (tile >= TILE_PET_FIRST && tile < TILE_PET_END) /* pets- */
         return blocktex_pet_texel(tile, x, y);
+    if (tile >= TILE_RIFT && tile <= TILE_EMBERGLOW) /* und- */
+        return blocktex_under_texel(tile, x, y);
     return spare_texel(x, y);
 }

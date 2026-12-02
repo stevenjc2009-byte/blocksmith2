@@ -33,7 +33,7 @@
 #include "sound.h"
 #include "start.h"
 #include "survival.h"
-#include "survive_ride.h"
+#include "under_play.h" /* survive_ride.h too */
 #include "use.h"
 #include "view.h"
 #include "terrain.h"
@@ -344,12 +344,12 @@ int main(void)
                 if (tap == BOTTOM_SAVE) {
                     wanted = true;
                     saved_at = osGetTime();
-                } else if (tap == BOTTOM_RESPAWN && !survive_respawn(&sp, s_settings.view)) {
+                } else if (tap == BOTTOM_RESPAWN && !under_respawn(&sp, &s_flow, s_settings.view)) {
                     break; /* out of memory for a mesh */
                 }
             }
         }
-        survive_step(&sp, dt); /* falls, food (settings open too) */
+        if (under_step(&sp, &s_flow, dt)) save_game(&live, false); /* survive_step(), then a rift crossed */
         if (farm_grow(&s_farm, &s_world, block_to_chunk((int)floorf(player.x)),
                       block_to_chunk((int)floorf(player.z)), dt, grown) &&
             !meshes_rebuild_grown(&s_world, grown)) /* blk-: or a tree (sapling.h) */

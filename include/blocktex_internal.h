@@ -79,6 +79,9 @@ uint32_t blocktex_cocoa_texel(int tile, int x, int y);
 /* pets-: the pet tiles, in source/blocktex_pet.c. */
 uint32_t blocktex_pet_texel(int tile, int x, int y);     /* TILE_PET_FIRST .. TILE_PET_END - 1 (pets-) */
 
+/* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */
+uint32_t blocktex_under_texel(int tile, int x, int y);
+
 /* Any tile from TILE_SPARE_FIRST (page 2): its group's drawer, or the slate
  * spare square; source/blocktex_spare.c. A new page-2 group adds its branch there. */
 uint32_t blocktex_spare_texel(int tile, int x, int y);

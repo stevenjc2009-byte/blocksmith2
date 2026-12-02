@@ -7,6 +7,7 @@
 #include "save_stats.h"
 #include "save_vehicles.h"
 #include "save_io.h"
+#include "under_link.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -67,6 +68,11 @@ static bool whole(const uint8_t *buf, long n, void *arg)
         return save_stats_ok(buf, n);
     if (strcmp(name, "achievements.dat") == 0) /* row 7-07 */
         return save_achieve_ok(buf, n);
+    if (strcmp(name, "under.dat") == 0) { /* und- (row 9-21) */
+        UnderLink l;
+
+        return under_link_unpack(buf, n, &l);
+    }
     return save_chunk_name_parse(name, &cx, &cz) && n >= SAVE_CHUNK_HEAD + 4 &&
            sealed(buf, n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
            (int32_t)get32(buf + 12) == cz && get32(buf + 16) == (uint32_t)(n - SAVE_CHUNK_HEAD - 4);
@@ -139,11 +145,35 @@ static bool copy_files(const char *from, const char *to)
             strcmp(name, "creatures.dat") == 0 || strcmp(name, "vehicles.dat") == 0 ||
             strcmp(name, "signs.dat") == 0 || strcmp(name, "map.dat") == 0 ||
             strcmp(name, "stats.dat") == 0 || strcmp(name, "achievements.dat") == 0 ||
-            save_chunk_name_parse(name, &cx, &cz))
+            strcmp(name, "under.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
     }
     closedir(d);
     return ok;
+}
+
+bool save_under_delete(const char *dir)
+{
+    char under[SAVE_PATH_MAX];
+
+    return save_join(under, dir, "under") && save_dir_delete(under);
+}
+
+/* und- (row 9-21): from's under/ folder (the underworld's files), if it has
+ * one, copied to to's, any there before gone first. */
+static bool copy_under(const char *from, const char *to)
+{
+    char a[SAVE_PATH_MAX], b[SAVE_PATH_MAX];
+    DIR *d;
+
+    if (!save_join(a, from, "under") || !save_join(b, to, "under"))
+        return false;
+    save_dir_delete(b);
+    d = opendir(a);
+    if (d == NULL)
+        return true; /* never below */
+    closedir(d);
+    return save_make_dirs(b) && copy_files(a, b);
 }
 
 static bool dirs(const char *root, int id, char world[SAVE_PATH_MAX], char backup[SAVE_PATH_MAX])
@@ -167,8 +197,8 @@ bool save_backup_make(const char *root, int id)
     if (!dirs(root, id, world, backup) || !save_world_exists(root, id) || !save_make_dirs(backup))
         return false;
     save_dir_clear(backup, false); /* its world.dat first: no backup from here */
-    return copy_files(world, backup) && copy_file(world, backup, "world.dat") &&
-           save_backup_exists(root, id);
+    return copy_files(world, backup) && copy_under(world, backup) &&
+           copy_file(world, backup, "world.dat") && save_backup_exists(root, id);
 }
 
 bool save_backup_restore(const char *root, int id)
@@ -178,13 +208,16 @@ bool save_backup_restore(const char *root, int id)
     if (!dirs(root, id, world, backup) || !save_backup_exists(root, id) || !save_make_dirs(world))
         return false;
     save_dir_clear(world, true); /* world.dat kept: the world still reads */
-    return copy_files(backup, world) && copy_file(backup, world, "world.dat") &&
-           save_world_exists(root, id);
+    return copy_files(backup, world) && copy_under(backup, world) &&
+           copy_file(backup, world, "world.dat") && save_world_exists(root, id);
 }
 
 bool save_backup_delete(const char *root, int id)
 {
     char world[SAVE_PATH_MAX], backup[SAVE_PATH_MAX];
 
-    return dirs(root, id, world, backup) && save_dir_delete(backup);
+    if (!dirs(root, id, world, backup))
+        return false;
+    save_under_delete(backup); /* und-: its folder first, or the backup's will not go */
+    return save_dir_delete(backup);
 }

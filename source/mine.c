@@ -1,6 +1,7 @@
 #include "mine.h"
 
 #include "blk.h"
+#include "under_blk.h"
 #include "block.h"
 #include "blocktex.h"
 #include "shape.h"
@@ -23,6 +24,8 @@ float mine_time(int block)
         return mine_time(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_mine_time(block);
+    if (und_is(block)) /* und- group: its table (under_blk.c) */
+        return und_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword is quick (swd-: mine_time_with()) */
         return 20.0f;

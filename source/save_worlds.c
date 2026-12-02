@@ -178,6 +178,7 @@ bool save_world_delete(const char *root, int id)
 
     if (id < 1 || id > SAVE_WORLDS_MAX || !save_world_dir(dir, root, id))
         return false;
+    save_under_delete(dir); /* und-: the underworld's folder inside it first */
     gone = save_dir_delete(dir);
     return save_backup_delete(root, id) && gone;
 }

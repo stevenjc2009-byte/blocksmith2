@@ -186,17 +186,31 @@ static bool store_save(void *ctx, const Chunk *c, int cx, int cz)
 
 bool save_world_open(SaveWorld *sw, const char *root, int id, bool make)
 {
+    char dir[SAVE_PATH_MAX];
+
+    if (id < 1 || id > SAVE_WORLDS_MAX || !save_world_dir(dir, root, id)) {
+        save_set_init(&sw->saved);
+        sw->chunks = NULL;
+        return false;
+    }
+    return save_world_open_dir(sw, dir, id, make);
+}
+
+bool save_world_open_dir(SaveWorld *sw, const char *dir, int id, bool make)
+{
     DIR *d;
     struct dirent *e;
     bool ok = true;
 
     save_set_init(&sw->saved);
     sw->id = id;
+    sw->chunks = NULL;
     sw->store.load = store_load;
     sw->store.save = store_save;
     sw->store.ctx = sw;
-    if (id < 1 || id > SAVE_WORLDS_MAX || !save_world_dir(sw->dir, root, id))
+    if (strlen(dir) >= SAVE_PATH_MAX)
         return false;
+    memmove(sw->dir, dir, strlen(dir) + 1);
     if (make && !save_make_dirs(sw->dir))
         return false;
     d = opendir(sw->dir);
@@ -216,6 +230,9 @@ bool save_world_open(SaveWorld *sw, const char *root, int id, bool make)
 
 void save_world_close(SaveWorld *sw)
 {
+    if (sw->chunks != NULL && sw->chunks != sw)
+        save_world_close(sw->chunks);
+    sw->chunks = NULL;
     save_set_free(&sw->saved);
 }
 

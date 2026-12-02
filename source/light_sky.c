@@ -304,9 +304,21 @@ static bool build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int 
 /* fxp- (12-01): the last build's chunks, rows and answer, kept for
  * light_sky_reuse() until light_sky_forget() or a build that works nothing out. */
 static bool s_kept, s_kept_shaded;
+static bool s_open; /* und-: light_sky_open() */
+
+void light_sky_open(bool open)
+{
+    s_open = open;
+    s_kept = false;
+}
 
 bool light_sky_build(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
 {
+    if (s_open) { /* und-: the underworld's haze, LIGHT_SKY everywhere */
+        s_shaded = false;
+        s_kept = false;
+        return false;
+    }
     s_kept_shaded = build(c, nb, ylo, yhi);
     s_kept = c != NULL && s_ylo <= s_yhi; /* build() set s_at and the rows */
     return s_kept_shaded;
