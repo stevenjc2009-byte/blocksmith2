@@ -4,6 +4,7 @@
 #include "sky.h"
 #include "survival.h"
 #include "survive_pet.h"
+#include "survive_vill.h"
 #include "survive_life.h"
 
 /* Split from survive.c (400-line rule). */
@@ -28,6 +29,7 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
             sp->player->vy = MONSTER_KNOCK_UP;
     }
     survive_pet_step(sp, dt); /* pets-: keep wild ones near, tamed ones follow */
+    survive_vill_step(sp, dt); /* vil-: villagers in the villages, home at night */
     creatures_think(cs, sp->world, dt);
     creatures_step(cs, sp->world, dt);
 }

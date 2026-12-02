@@ -9,6 +9,7 @@
 #include "item.h"
 #include "pet.h"
 #include "tool.h"
+#include "vill.h"
 
 int creature_health(int kind)
 {
@@ -22,6 +23,7 @@ int creature_health(int kind)
     case CREATURE_SQUID: return CREATURE_SQUID_HEALTH; /* sq- */
     case CREATURE_WOLF: return PET_WOLF_HEALTH; /* pets- */
     case CREATURE_CAT: return PET_CAT_HEALTH;
+    case CREATURE_VILLAGER: return VILL_HEALTH; /* vil- */
     default:           return 0;
     }
 }

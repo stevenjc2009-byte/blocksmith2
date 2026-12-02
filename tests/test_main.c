@@ -74,6 +74,8 @@ int main(void)
     test_pet_art();
     test_underworld();
     test_under_link();
+    test_vill();
+    test_trade();
     test_creature_mesh_farm();
     test_creature_walk();
     test_save_creatures();

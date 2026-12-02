@@ -78,6 +78,7 @@ uint32_t blocktex_cocoa_texel(int tile, int x, int y);
 
 /* pets-: the pet tiles, in source/blocktex_pet.c. */
 uint32_t blocktex_pet_texel(int tile, int x, int y);     /* TILE_PET_FIRST .. TILE_PET_END - 1 (pets-) */
+uint32_t blocktex_vill_texel(int tile, int x, int y);    /* TILE_VILL_FIRST .. TILE_VILL_END - 1 (vil-) */
 
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */

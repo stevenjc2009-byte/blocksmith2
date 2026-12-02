@@ -34,6 +34,7 @@
 #include "survive_pet.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
+#include "survive_vill.h"
 #include "terrain.h"
 #include "use.h"
 #include "water.h"
@@ -168,6 +169,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         chest_close(sp->chest, &sp->world->boxes);
         return true;
     }
+    if (!s_net_hit && survive_vill_use(sp, animal_looked_at(sp, f))) /* vil-: a villager's trade panel, or shut it; not the server's */
+        return true;
     if (!s_net_hit && survive_pet_use(sp, animal_looked_at(sp, f))) /* pets-: tames, sits; not the server's */
         return true;
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */

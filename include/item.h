@@ -138,6 +138,8 @@ enum {
     ITEM_SWORD_ENCH2_END = ITEM_SWORD_ENCH2 + 3 * 2 * 3,
     /* pets-: a wolf's taming bone (pet.h), dropped by a ghoul. After every other item. */
     ITEM_BONE = ITEM_SWORD_ENCH2_END,
+    /* vil- group: the emerald villagers trade in (trade.h). After every other item. */
+    ITEM_EMERALD,
     ITEM_END
 };
 

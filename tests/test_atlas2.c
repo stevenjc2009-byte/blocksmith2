@@ -106,6 +106,8 @@ static void check_draw(void)
 
         if (t >= TILE_PET_FIRST && t < TILE_PET_END)
             continue; /* pets-: drawn in code */
+        if (t >= TILE_VILL_FIRST && t < TILE_VILL_END)
+            continue; /* vil-: the emerald and the villagers' tiles, drawn in code */
         if (t == TILE_COCOA_SMALL || t == TILE_COCOA_MID) /* cocoa-: drawn, no longer a slate square */
             continue;
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)

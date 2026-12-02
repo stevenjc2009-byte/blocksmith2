@@ -70,6 +70,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/creature_squid.c source/blocktex_food.c source/blocktex_monsters.c \
 			source/pet.c source/pet_spawn.c source/blocktex_pet.c source/blocktex_spare.c source/creature_mesh_pet.c \
+			source/vill.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/creature_mesh_vill.c \
 			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \

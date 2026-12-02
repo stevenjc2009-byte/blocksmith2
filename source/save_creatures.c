@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "pet.h"
+#include "vill.h"
 #include "save_internal.h"
 #include "save_io.h"
 #include "world_coords.h"
@@ -62,6 +63,9 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
         if (pet_tamed(c)) { /* pets-: tamed, sitting, collar (high 4 bits); owner */
             p[2] = (uint8_t)(1 | ((c->pet & CREATURE_PET_SITTING) ? 2 : 0) | ((c->collar & 15) << 4));
             p[3] = (uint8_t)(c->owner & 15);
+        } else if (c->kind == CREATURE_VILLAGER) { /* vil-: bit 2, its job (high 4 bits); its house */
+            p[2] = (uint8_t)(4 | ((c->collar & 15) << 4));
+            p[3] = c->owner;
         }
         put_float(p + 4, c->x);
         put_float(p + 8, c->y);
@@ -86,9 +90,13 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
 
 /* An animal's 2 pet bytes (version 2): all 0 if wild; else tamed (bit 0) on a
  * wolf or cat, sitting (bit 1), bits 2 and 3 0, collar in the high 4 bits,
- * owner under PET_OWNERS. Version 1 had no pets: both 0. */
+ * owner under PET_OWNERS. vil-: a villager's, and only a villager's, bit 2
+ * set and bits 0, 1 and 3 clear, a job (VILL_*) in the high 4 bits, its
+ * house under VILLAGE_MAX_BUILD. Version 1 had no pets: both 0. */
 static bool pet_bytes_ok(uint32_t version, int kind, uint8_t flags, uint8_t owner)
 {
+    if (version != CREATURES_VERSION_1 && kind == CREATURE_VILLAGER)
+        return (flags & 0x0F) == 4 && (flags >> 4) < VILL_JOBS && owner < VILLAGE_MAX_BUILD;
     if (version == CREATURES_VERSION_1 || !(flags & 1))
         return flags == 0 && owner == 0;
     return pet_kind(kind) && (flags & 0x0C) == 0 && owner < PET_OWNERS;
@@ -149,6 +157,9 @@ bool save_creatures_unpack(const uint8_t *in, long n, Creatures *cs)
         c->walking = p[1] != 0;
         if (p[2] & 1) { /* pets-: a tamed wolf or cat */
             c->pet = (uint8_t)(CREATURE_PET_TAMED | ((p[2] & 2) ? CREATURE_PET_SITTING : 0));
+            c->collar = (uint8_t)(p[2] >> 4);
+            c->owner = p[3];
+        } else if (c->kind == CREATURE_VILLAGER) { /* vil-: its job and house */
             c->collar = (uint8_t)(p[2] >> 4);
             c->owner = p[3];
         }

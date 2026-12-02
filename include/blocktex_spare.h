@@ -56,5 +56,17 @@ enum {
 #define TILE_CINDERROCK (TILE_SPARE_FIRST + 161)
 #define TILE_ASHSAND (TILE_SPARE_FIRST + 162)
 #define TILE_EMBERGLOW (TILE_SPARE_FIRST + 163)
+/* vil- group (blocktex_vill.c): spare tiles of page 2, from TILE_SPARE_FIRST + 200:
+ * the emerald (cut out), a villager's skin, face and hair, and the pale cloth of
+ * its outfit (tinted per job where it is drawn, creature_mesh_vill.c). */
+#define TILE_VILL_FIRST (TILE_SPARE_FIRST + 200)
+enum {
+    TILE_EMERALD = TILE_VILL_FIRST,
+    TILE_VILL_SKIN,
+    TILE_VILL_FACE,
+    TILE_VILL_HAIR,
+    TILE_VILL_CLOTH,
+    TILE_VILL_END
+};
 
 #endif

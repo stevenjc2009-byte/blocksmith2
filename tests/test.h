@@ -229,6 +229,8 @@ void test_pet_art(void);  /* pets-: tile art and the boxes */
 void test_pet_spawn(void); /* pets-: wolf packs, village cats */
 void test_underworld(void);    /* und-: the underworld's ground, sky, blocks, rift frame and timer */
 void test_under_link(void); /* und-: crossing and coming home, saved apart, old saves */
+void test_vill(void);  /* vil-: villagers made in villages, home at night, saved */
+void test_trade(void); /* vil-: trading with villagers, the trade panel */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */

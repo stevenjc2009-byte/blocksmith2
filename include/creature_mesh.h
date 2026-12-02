@@ -64,6 +64,7 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
 #define CREATURE_SQUID_PARTS 9 /* sq-: a body and eight tentacles */
 #define CREATURE_WOLF_PARTS 9 /* pets-: body, head, two ears, four legs, a tail; a collar more when tamed */
 #define CREATURE_CAT_PARTS 9
+#define CREATURE_VILLAGER_PARTS 9 /* vil-: robe, sleeves, belt, hat brim and top, head, nose, hands */
 #define CREATURE_PARTS_MAX 10 /* the most boxes any animal or monster has (pets-: a collared one; was 9) */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
@@ -82,6 +83,9 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
 
 /* pets-: a wolf's or cat's boxes (creature_mesh_pet.c): sitting if it sits, a collar if tamed. */
 int creature_mesh_pet(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
+
+/* vil-: a villager's boxes (creature_mesh_vill.c), its outfit in its job's colour. */
+int creature_mesh_vill(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
 
 /* The animals to draw (see above), nearest first. Returns the number of
  * vertices written. */

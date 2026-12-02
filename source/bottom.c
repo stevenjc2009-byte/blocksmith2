@@ -9,6 +9,7 @@
 #include "framebuffer.h"
 #include "hud.h"
 #include "maptouch.h"
+#include "trade_ui.h"
 
 bool bottom_dead(const BottomParts *bp)
 {
@@ -27,13 +28,14 @@ static void shut_for_map(const BottomParts *bp)
     build_get()->open = false; /* row 9-12 */
     if (bp->chest != NULL && bp->chest->open)
         chest_close(bp->chest, bp->boxes);
+    trade_ui_close(trade_ui_get()); /* vil- */
 }
 
 /* Is anything open that the map must not show with? */
 static bool others_open(const BottomParts *bp)
 {
     return bp->bag->open || bp->craft->open || bp->picker->open || build_get()->open ||
-           (bp->chest != NULL && bp->chest->open);
+           (bp->chest != NULL && bp->chest->open) || trade_ui_get()->open;
 }
 
 /* A tap on the MAP tab opens or shuts the map (opening shuts the rest); a
@@ -63,6 +65,12 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
         return bp->online ? BOTTOM_NONE : BOTTOM_SAVE;
     if (map_tap(bp, x, y))
         return BOTTOM_NONE;
+    if (trade_ui_get()->open) { /* vil-: a trade, a hotbar slot, else shut it */
+        if (trade_ui_touch(trade_ui_get(), bp->hotbar, bp->bag, bp->rules->mode == GAMEMODE_CREATIVE, x, y) ||
+            hotbar_tap(bp->hotbar, x, y))
+            return BOTTOM_NONE;
+        trade_ui_close(trade_ui_get());
+    }
     if (bp->rules->mode == GAMEMODE_CREATIVE) {
         if (buildui_touch(build_get(), bp->rules->mode, bp->picker->open, x, y)) { /* row 9-12 */
             bp->picker->open = false; /* TOOLS and BLOCKS never show together */
@@ -97,6 +105,10 @@ BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y
 {
     if (bottom_dead(bp))
         bp->craft->drag = CRAFT_NONE;
+    if (trade_ui_get()->open) { /* vil-: opened from the world, it shows alone */
+        bp->picker->open = false;
+        build_get()->open = false;
+    }
     if (bp->map != NULL && bp->map->open && others_open(bp))
         bp->map->open = false; /* a chest or table opened from the world shuts the map */
     if (bp->map != NULL) { /* row 9-11: touch the map to build */
@@ -141,6 +153,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
                 enchant_ui_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->survival, bp->atlas);
             }
         }
+        trade_ui_draw_bgr8(buf, w, h, trade_ui_get(), bp->hotbar, bp->bag, bp->rules->mode == GAMEMODE_CREATIVE,
+                           bp->atlas); /* vil- */
         if (bp->map != NULL && !bp->map->open && !others_open(bp)) /* row 7-05: nothing open */
             compass_draw_bgr8(buf, w, h, bp->map);
         if (bp->map != NULL)

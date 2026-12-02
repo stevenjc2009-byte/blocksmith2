@@ -94,6 +94,7 @@ int item_tile(int id)
     case ITEM_BOOK:         return TILE_BOOK;
     case ITEM_IRON_NUGGET:  return TILE_IRON_NUGGET;
     case ITEM_BONE:         return TILE_BONE; /* pets- */
+    case ITEM_EMERALD:      return TILE_EMERALD; /* vil- */
     default:               return -1;
     }
 }

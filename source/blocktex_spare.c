@@ -20,5 +20,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_circ_texel(tile, x, y);
     if (tile >= TILE_RIFT && tile <= TILE_EMBERGLOW) /* und- */
         return blocktex_under_texel(tile, x, y);
+    if (tile >= TILE_VILL_FIRST && tile < TILE_VILL_END) /* vil- */
+        return blocktex_vill_texel(tile, x, y);
     return spare_texel(x, y);
 }
