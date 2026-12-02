@@ -84,6 +84,7 @@ void test_place(void);
 void test_hotbar(void);
 void test_bag(void);
 void test_picker(void);
+void test_buildtools(void); /* row 9-12: the creative build tools */
 void test_picker_items(void); /* row 9-06: every item in the creative picker */
 void test_item(void);
 void test_survival(void);
@@ -112,6 +113,8 @@ void test_stats_page(void);
 void test_sign(void);       /* row 7-10: signs */
 void test_save_signs(void); /* row 7-10: signs.dat */
 void test_sign_mesh(void);  /* row 7-10: the words drawn */
+void test_remoteplayer(void); /* row 9-16: other players moving */
+void test_remote_tag(void);   /* row 9-16: their name tags */
 void test_achieve(void);       /* row 7-07: achievements */
 void test_achieve_hooks(void); /* row 7-07: where each is earned */
 void test_save_achieve(void);  /* row 7-07: achievements.dat */
@@ -221,6 +224,8 @@ void test_save_creatures(void); /* row 6-01c: animals saved with the world, crea
 void test_creature_hit(void);  /* row 6-01d: R hits animals, they die and drop raw pork */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
+void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */
+void test_cocoa(void);         /* cocoa- group: pods grow in 3 stages, ripe drop 3 beans */
 void test_monster(void);       /* row 6-02b/c: monsters come in the dark, fade in the sun, chase and hit */
 void test_farm(void);          /* row 6-03: farmland, wheat, seeds, bread and hoes */
 void test_farm_use(void);      /* row 6-03b: a hoe tills, seeds plant */
@@ -264,6 +269,8 @@ void test_fix2(void);          /* fix2-: cane on snowy grass and red sand, Silk 
 void test_swd(void);           /* swd- group: wood and stone swords, cobweb string */
 void test_swd_iron(void);      /* swd- group: the iron pickaxe enchanted; saves of the new ids */
 void test_sharp(void);         /* row 9-01: Sharpness in half points, a creature keeps the half */
+void test_swd_more(void);      /* row 9-08: iron, gold and diamond swords, old saves still load */
+void test_sweep(void);          /* row 9-08: a sword's sweep hits the creatures beside the target */
 void test_swd_ench(void);      /* swd- group 2: the swords enchanted, two uses a block */
 void test_caves(void);         /* cav- group: caves and ore in new chunks */
 void test_ores(void);          /* cav- group: the ores' drops, pickaxes, smelting */
@@ -308,6 +315,7 @@ void test_server_things(void); /* mp-: creatures sent only on change, far ones a
 void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */
 void test_joinform(void); /* join-: name tags and codes checked, the join form kept */
 void test_game_net_mirror(void); /* join-: the server's animals and drops into the game's */
+void test_game_net_remotes(void); /* join-: the other players into remoteplayer.h's table */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule

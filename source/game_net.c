@@ -9,6 +9,7 @@
 #include "meshes.h"
 #include "monster.h"
 #include "netsock.h"
+#include "remoteplayer_draw.h"
 #include "ride.h"
 #include "survive_ride.h"
 #include "use.h"
@@ -33,6 +34,7 @@ static bool s_was_dead;
 static float s_respawn;      /* seconds left to send NET_F_RESPAWN */
 static float s_last[2];      /* the feet last frame, for NET_F_WALK */
 static char s_why[NP_REASON];
+static NetRemoteSync s_sync; /* the other players into remote_players() */
 
 bool game_net_join(const JoinForm *f, const uint8_t outfit[NET_OUTFIT], const char **why)
 {
@@ -120,6 +122,8 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_respawn = 0.0f;
     s_last[0] = sp->player->x;
     s_last[1] = sp->player->z;
+    memset(&s_sync, 0, sizeof s_sync);
+    remotes_clear(remote_players());
     s_on = true;
 }
 
@@ -290,7 +294,7 @@ static void send_state(const SurviveParts *sp, bool sneak, uint32_t down, float 
     st.pos.z = net_fix(p->z);
     st.yaw = net_yaw(sp->cam->yaw);
     st.pitch = (int8_t)(pitch > 127.0f ? 127 : pitch < -127.0f ? -127 : (int)pitch);
-    if ((down & KEY_R) && !dead)
+    if ((down & (KEY_R | KEY_L)) && !dead) /* a hit, or a place or use */
         s_hits++;
     st.hits = s_hits;
     st.held = (uint16_t)(held > 0 && held <= NET_ITEM_MAX ? held : 0);
@@ -332,6 +336,7 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
         return false;
     }
     game_net_mirror(&s_np.nc, sp->world, survive_animals(), survive_drops(), dt);
+    game_net_remotes_sync(&s_sync, &s_np.nc, remote_players()); /* row 9-16 draws them (view.c) */
     send_inv(sp);
     box_sync(sp);
     send_state(sp, sneak, down, dt);
@@ -377,12 +382,8 @@ void game_net_free(void)
         dropped_init(survive_drops());
         creatures_init(survive_animals());
         rides_init(survive_rides()); /* boats put on the server's water */
+        remotes_clear(remote_players());
     }
     netplay_free(&s_np);
     s_on = false;
-}
-
-const NetClient *game_net_remotes(void)
-{
-    return s_on ? &s_np.nc : NULL;
 }

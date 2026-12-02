@@ -266,7 +266,7 @@ static void bed_recipe(void)
         r = recipe_match(g);
         CHECK_EQ_INT(r != NULL && r->out == BLOCK_BED && r->n == 1, 1);
     }
-    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 8) /* row 6-07's 16 upgrades come last */ == r, 1); /* row 6-03's hoes and bread after it, and 7-10's sign: no index moves */
+    CHECK_EQ_INT(recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 3 /* 9-08: the new swords */ - 2 - 1 /* bkt-: the bucket */ - 8) /* row 6-07's 16 upgrades come last */ == r, 1); /* row 6-03's hoes and bread after it, and 7-10's sign: no index moves */
     /* Anything else in a wool cell (flowers, the old stand-in, and other
      * colours): no bed. */
     for (b = 0; b < 5; b++) {

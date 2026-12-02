@@ -211,14 +211,19 @@ number on the end, so `ALICE` becomes `ALICE2`.
 | The pump, edits both ways, ending | `source/netplay.c` |
 | The game on a server: bag, hurt, chests, position sent | `source/game_net.c` |
 | Server animals and drops copied into the game's | `source/game_net_mirror.c` |
+| Other players into the bodies and name tags (row 9-16) | `source/game_net_remotes.c` |
 | The game's loop, on a server or not | `source/game.c`, `source/game_loop.c` |
 
 On a server nothing is saved on the SD card except the settings. The server
 grows the crops and runs the water. START leaves the server. A kick, a ban
 or the server going away shows why, then goes back to the start screens.
-Other players are kept in `netclient`'s list. `game_net_remotes()` returns
-it (NULL off a server), and `view_draw()` in `source/view.c` is where they
-are to be drawn.
+Other players: each frame after the pump, `game_net_frame()` calls
+`game_net_remotes_sync()` (`source/game_net_remotes.c`), which copies
+`netclient`'s list into `remote_players()` (`include/remoteplayer.h`).
+A player seen joins with the name they chose on the join form; a new
+place goes to `remote_update()`, a hit or place (R or L) swings, held and
+sneak are copied, one gone leaves. `view_draw()` draws the bodies and
+name tags (`remote_draw()`, `remote_draw_tags()`). Your own slot is left out.
 
 ## Testing
 

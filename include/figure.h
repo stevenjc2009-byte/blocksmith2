@@ -43,6 +43,7 @@ typedef struct {
     float x, y, z;  /* the feet's middle (the player's feet) */
     float yaw;      /* the way it faces, as a camera's (camera.h) */
     float pitch;    /* the head tipped up (more) or down */
+    float head;     /* row 9-16: the head turned right of the body, radians (another player's look) */
     float swing;    /* radians: the right leg forward, the left back */
     float hit;      /* the right arm's hit swing, 0..1 (held_dip()) */
     bool lean;      /* sneaking: the top half leans forward */

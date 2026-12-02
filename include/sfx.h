@@ -26,6 +26,8 @@ enum {
     SFX_DOOR,        /* a door opened or shut */
     SFX_POP,         /* something picked up */
     SFX_GROWL,       /* a monster close by */
+    SFX_SQUID_HURT,  /* a squid hit: soft, a short bubbly squeak */
+    SFX_SQUID_DIE,   /* a squid killed: a longer soft sigh downwards */
     SFX_COUNT
 };
 

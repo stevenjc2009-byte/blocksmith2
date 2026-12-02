@@ -45,6 +45,11 @@
 #define TILE_SPARE_FIRST BLOCKTEX_OLD_TILES
 #define TILE_SPARE_END BLOCKTEX_TILES
 
+/* cocoa-: the small and medium cocoa pod, drawn in code (blocktex_cocoa.c)
+ * in two spare tiles; the ripe pod is TILE_COCOA. */
+#define TILE_COCOA_SMALL (TILE_SPARE_FIRST + 40)
+#define TILE_COCOA_MID (TILE_SPARE_FIRST + 41)
+
 enum {
     TILE_GRASS_TOP,
     TILE_GRASS_SIDE,
@@ -235,8 +240,8 @@ enum {
     /* Row 7-10's signs (blocktex_sign.c): the board on a sign's front, oak
      * boards in a darker frame, solid; then the font's letters (font.h) for
      * the words on it, four to a tile in 8 by 8 cells, each FONT_W by
-     * FONT_H texels at its cell's top left, black where the letter is and
-     * clear round it (blocktex_glyph_uv()). */
+     * FONT_H texels at its cell's top left, white ink (a sign tints it black)
+     * clear round it (blocktex_glyph_uv()); the last cell: blocktex_tag.h. */
     TILE_SIGN,
     TILE_GLYPHS,
     TILE_GLYPHS_END = TILE_GLYPHS + 9, /* FONT_GLYPHS cells, four a tile */
@@ -348,7 +353,13 @@ enum {
     TILE_LAPIS,
     TILE_LILY_OF_THE_VALLEY,
     TILE_LAPIS_ORE,
-    TILE_DYE_END
+    TILE_DYE_END,
+    /* Row 9-08: the iron, gold and diamond swords, the first three spare
+     * tiles (drawn with the other tools, blocktex_items.c). */
+    TILE_IRON_SWORD = TILE_SPARE_FIRST,
+    TILE_GOLD_SWORD,
+    TILE_DIAMOND_SWORD,
+    TILE_SWORDS_END
 };
 
 /* How solid the water tiles are (0xFF would hide what is behind it). Every

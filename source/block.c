@@ -194,6 +194,8 @@ int block_face_tile(int block, int face)
             return blk_face_tile(block, face);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
+        if (block_is_cocoa(block)) /* cocoa-: a young pod, by its stage (ripe ones are the case above) */
+            return block_cocoa_stage(block) == COCOA_SMALL ? TILE_COCOA_SMALL : TILE_COCOA_MID;
         if (block_is_door(block)) /* row 5-10: every face, though a thin box is drawn */
             return block_door_tile(block);
         if (block_is_bed(block)) { /* row 5-10: blanket (and pillow) on top, planks under */
@@ -286,9 +288,38 @@ int block_cocoa_facing(int face)
     return b == BLOCK_AIR ? BLOCK_AIR : BLOCK_COCOA + (b - BLOCK_LADDER); /* dye- */
 }
 
+/* cocoa-: which of the four facings a pod is, whatever its stage. */
+static int cocoa_slot(int block)
+{
+    return block >= BLOCK_COCOA_SMALL ? (block - BLOCK_COCOA_SMALL) % 4 : block - BLOCK_COCOA;
+}
+
 int block_cocoa_face(int block)
 {
-    return block_is_cocoa(block) ? k_front[block - BLOCK_COCOA] : -1;
+    return block_is_cocoa(block) ? k_front[cocoa_slot(block)] : -1;
+}
+
+int block_cocoa_stage(int block)
+{
+    if (!block_is_cocoa(block))
+        return -1;
+    return block >= BLOCK_COCOA_SMALL ? (block - BLOCK_COCOA_SMALL) / 4 : COCOA_RIPE;
+}
+
+int block_cocoa_facing_stage(int face, int stage)
+{
+    int b = block_cocoa_facing(face);
+
+    if (b == BLOCK_AIR || stage < COCOA_SMALL || stage > COCOA_RIPE)
+        return BLOCK_AIR;
+    return stage == COCOA_RIPE ? b : BLOCK_COCOA_SMALL + stage * 4 + (b - BLOCK_COCOA);
+}
+
+int block_cocoa_next(int block)
+{
+    int s = block_cocoa_stage(block);
+
+    return s < 0 || s >= COCOA_RIPE ? BLOCK_AIR : block_cocoa_facing_stage(block_cocoa_face(block), s + 1);
 }
 
 int block_sign_face(int block)

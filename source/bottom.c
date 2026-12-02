@@ -1,5 +1,7 @@
 #include "bottom.h"
 
+#include "buildui.h"
+
 #include "compass.h"
 #include "deathui.h"
 #include "enchant_ui.h"
@@ -22,6 +24,7 @@ static void shut_for_map(const BottomParts *bp)
     bp->bag->open = false;
     bp->bag->held = BAG_NONE;
     bp->picker->open = false;
+    build_get()->open = false; /* row 9-12 */
     if (bp->chest != NULL && bp->chest->open)
         chest_close(bp->chest, bp->boxes);
 }
@@ -29,7 +32,7 @@ static void shut_for_map(const BottomParts *bp)
 /* Is anything open that the map must not show with? */
 static bool others_open(const BottomParts *bp)
 {
-    return bp->bag->open || bp->craft->open || bp->picker->open ||
+    return bp->bag->open || bp->craft->open || bp->picker->open || build_get()->open ||
            (bp->chest != NULL && bp->chest->open);
 }
 
@@ -46,7 +49,8 @@ static bool map_tap(const BottomParts *bp, int x, int y)
             shut_for_map(bp);
         return true;
     }
-    if (bag_tab_hit(x, y) || (bp->rules->mode == GAMEMODE_SURVIVAL && craft_tab_hit(x, y)))
+    if (bag_tab_hit(x, y) || (bp->rules->mode == GAMEMODE_SURVIVAL && craft_tab_hit(x, y)) ||
+        (buildui_tab_hit(x, y) && bp->rules->mode == GAMEMODE_CREATIVE && !bp->picker->open))
         bp->map->open = false;
     return false;
 }
@@ -60,6 +64,12 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
     if (map_tap(bp, x, y))
         return BOTTOM_NONE;
     if (bp->rules->mode == GAMEMODE_CREATIVE) {
+        if (buildui_touch(build_get(), bp->rules->mode, bp->picker->open, x, y)) { /* row 9-12 */
+            bp->picker->open = false; /* TOOLS and BLOCKS never show together */
+            return BOTTOM_NONE;
+        }
+        if (bag_tab_hit(x, y))
+            build_get()->open = false;
         if (!picker_touch(bp->picker, bp->hotbar, x, y))
             hotbar_tap(bp->hotbar, x, y);
         return BOTTOM_NONE;
@@ -119,6 +129,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         hotbar_draw_bgr8(buf, w, h, bp->hotbar, bp->atlas);
         if (bp->rules->mode == GAMEMODE_CREATIVE) {
             picker_draw_bgr8(buf, w, h, bp->picker, bp->hotbar, bp->atlas);
+            buildui_draw_bgr8(buf, w, h, build_get(), bp->rules->mode, bp->picker->open);
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
             if (bp->chest == NULL || !bp->chest->open)

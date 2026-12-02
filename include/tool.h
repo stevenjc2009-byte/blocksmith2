@@ -40,6 +40,15 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE, TOOL_SWORD };
  * and hits a creature harder (creature_damage()). Not upgraded
  * (tool_variant() is -1 for one); enchanted only with Sharpness or
  * Unbreaking, in ids of its own (enchant.h's ench_can()). */
+#define TOOL_IRON_SWORD_USES 250   /* row 9-08: the iron, gold and diamond swords, as Minecraft's */
+#define TOOL_GOLD_SWORD_USES 32
+#define TOOL_DIAMOND_SWORD_USES 1561
+/* A slot's count is a byte in world.dat, so a diamond sword's 1561 uses are
+ * kept as TOOL_DIAMOND_SWORD_UNITS counts of TOOL_DIAMOND_SWORD_PER_UNIT uses
+ * each (7 * 223 = 1561): a use takes a count one time in seven
+ * (ench_wears(), by the enchanting's own random numbers). */
+#define TOOL_DIAMOND_SWORD_PER_UNIT 7
+#define TOOL_DIAMOND_SWORD_UNITS (TOOL_DIAMOND_SWORD_USES / TOOL_DIAMOND_SWORD_PER_UNIT)
 #define TOOL_SWORD_BLOCK_WEAR 2 /* swd-: uses a sword loses a block broken, as Minecraft's (a hit: 1) */
 #define TOOL_SWORD_WEB_TIME 0.4f /* seconds a sword takes a cobweb in, as Minecraft's (20 s by hand) */
 /* A tool's uses at level (0 .. TOOL_LEVEL_MAX), from base, the plain
@@ -61,7 +70,9 @@ int tool_kind(int id);
 int tool_speed(int id);
 
 /* How many uses a new id has: TOOL_UP_USES() of TOOL_WOOD_USES or
- * TOOL_STONE_USES at its level; 0 for anything that is not a tool. */
+ * TOOL_STONE_USES at its level; 0 for anything that is not a tool. The
+ * iron, gold and diamond swords (row 9-08) have their own: 250, 32 and
+ * TOOL_DIAMOND_SWORD_UNITS counts (see above). */
 int tool_uses(int id);
 
 /* Row 6-07: how many times id has been upgraded, 0 .. TOOL_LEVEL_MAX; 0

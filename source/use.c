@@ -98,7 +98,8 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
         if (hung & (1 << f))
             made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_LADDER, 1);
         if (hung & (1 << (f + WORLD_HUNG_COCOA))) /* dye-: a cocoa pod's beans */
-            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), ITEM_COCOA_BEANS, DYE_COCOA_BEANS);
+            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), ITEM_COCOA_BEANS,
+                        (hung & (1 << (f + WORLD_HUNG_RIPE))) ? DYE_COCOA_BEANS : 1); /* cocoa-: a young pod, one */
     }
     return made;
 }
@@ -177,20 +178,17 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
     return done;
 }
 
-int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
+/* Creature i took a hit that landed (got, creature_hit_half()'s answer):
+ * a kill counts in the stats in either mode, and in a survival world drops
+ * its meat (row 9-08: shared by use_hit() and use_sweep()). */
+static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got)
 {
-    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)), dx, dz);
-    const Creature *c;
+    const Creature *c = &cs->c[i];
 
-    if (got == CREATURE_HIT_KILLED) /* row 7-06, in either mode */
-        stats_bump(monster_is(cs->c[i].kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
-    if (got == CREATURE_HIT_NONE || r->mode != GAMEMODE_SURVIVAL)
-        return got;
-    if (tool_is(hotbar_block(hb)) && tool_kind(hotbar_block(hb)) != TOOL_NONE && /* fxi-: a rod hits as a hand */
-        ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
-        hotbar_take(hb);
-    c = &cs->c[i];
-    if (got == CREATURE_HIT_KILLED) {
+    if (got != CREATURE_HIT_KILLED) /* row 7-06, in either mode */
+        return;
+    stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
+    if (r->mode == GAMEMODE_SURVIVAL) {
         int extra = creature_extra_count(c->kind, c->rng); /* itm-: wool, leather */
 
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
@@ -199,7 +197,51 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_extra(c->kind),
                         extra);
     }
+}
+
+int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
+{
+    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)), dx, dz);
+
+    if (got == CREATURE_HIT_NONE)
+        return got;
+    if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && tool_kind(hotbar_block(hb)) != TOOL_NONE && /* fxi-: a rod hits as a hand */
+        ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
+        hotbar_take(hb);
+    settle(d, cs, r, i, got);
     return got;
+}
+
+int use_sweep(Dropped *d, Creatures *cs, const GameRules *r, int sword, int target, float ex, float ey,
+              float ez, bool grounded, int *xp)
+{
+    const Creature *t;
+    int j, hits = 0;
+
+    if (xp != NULL)
+        *xp = 0;
+    if (!grounded || tool_kind(sword) != TOOL_SWORD || target < 0 || target >= CREATURE_MAX)
+        return 0;
+    t = &cs->c[target];
+    for (j = 0; j < CREATURE_MAX; j++) {
+        Creature *c = &cs->c[j];
+        float dx = c->x - t->x, dz = c->z - t->z, rx = c->x - ex, ry = c->y + creature_height(c->kind) * 0.5f - ey,
+              rz = c->z - ez;
+        int got;
+
+        if (j == target || !c->live || dx * dx + dz * dz > USE_SWEEP_RADIUS * USE_SWEEP_RADIUS ||
+            c->y > t->y + creature_height(t->kind) + USE_SWEEP_UP || c->y + creature_height(c->kind) < t->y - USE_SWEEP_UP ||
+            rx * rx + ry * ry + rz * rz > USE_SWEEP_REACH * USE_SWEEP_REACH)
+            continue;
+        got = creature_hit_half(cs, j, USE_SWEEP_HALF, rx, rz);
+        if (got == CREATURE_HIT_NONE)
+            continue;
+        hits++;
+        settle(d, cs, r, j, got);
+        if (got == CREATURE_HIT_KILLED && r->mode == GAMEMODE_SURVIVAL && xp != NULL)
+            *xp += xp_for_kill(c->kind);
+    }
+    return hits;
 }
 
 void use_placed(Hotbar *hb, const GameRules *r)

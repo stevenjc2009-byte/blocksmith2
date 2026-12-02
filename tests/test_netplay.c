@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "game_net.h"
 #include "netplay.h"
 #include "shape_world.h"
 #include "srvbots.h"
@@ -166,6 +167,29 @@ static void two_worlds(void)
     CHECK_EQ_INT(world_get(g_w[1], x, y, z), BLOCK_COBBLESTONE);
 }
 
+/* Row 9-16: bob as alice's game draws him, over the real server: the
+ * name he chose, where he stands; alice herself not drawn. */
+static void others(void)
+{
+    static RemotePlayers rps;
+    static NetRemoteSync s;
+    const NetPos *at = &g_np[1].moved.pos;
+    const RemotePlayer *p;
+
+    memset(&s, 0, sizeof s);
+    remotes_clear(&rps);
+    game_net_remotes_sync(&s, &g_np[0].nc, &rps);
+    CHECK_EQ_INT(remotes_get(&rps, g_np[0].nc.welcome.slot) == NULL, 1);
+    p = remotes_get(&rps, g_np[1].nc.welcome.slot);
+    CHECK_EQ_INT(p != NULL, 1);
+    if (!p)
+        return;
+    CHECK_EQ_INT(strcmp(p->name, "BOB"), 0);
+    CHECK_NEAR(p->x, net_unfix(at->x), 0.05f);
+    CHECK_NEAR(p->y, net_unfix(at->y), 0.05f);
+    CHECK_NEAR(p->z, net_unfix(at->z), 0.05f);
+}
+
 static void small_moves(void)
 {
     NetState st = g_np[0].moved;
@@ -241,6 +265,7 @@ void test_netplay(void)
         enter(1);
         run(1.0);
         if (g_w[0] && g_w[1]) {
+            others();
             two_worlds();
             small_moves();
         }

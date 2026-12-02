@@ -87,7 +87,8 @@ static void test_alpha(void)
                     (t >= TILE_GLYPHS && t <= TILE_GLYPHS_END) ||
                     (t >= TILE_FISHING_ROD && t <= TILE_BOBBER) || /* sto- */
                     (t >= TILE_COAL && t <= TILE_IRON_PICKAXE)) /* cav- group */
-                    bad += a != 0 && a != 0xFF; /* a plant texel is in or out, never half */
+                    bad += a != 0 && a != 0xFF && /* a plant texel is in or out, never half.. */
+                           !(t == TILE_GLYPHS + 9 && x >= 8 && y >= 8); /* ..but row 9-16's see-through name tag box */
             }
         if (t == TILE_DOOR_TOP) { /* row 5-10: the door's two windows, 4 by 5 texels each */
             bad += clear != 40;

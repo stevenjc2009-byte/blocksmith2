@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "block.h"
+#include "build.h"
 #include "chunk.h"
 #include "controls.h"
 #include "game.h"
@@ -143,6 +144,7 @@ GameEnd game_play(Game *g)
     craft_init(&g->craft);
     chest_init(&g->chest);
     picker_init(&g->picker);
+    build_init(build_get()); /* row 9-12 */
     g->daytime = SKY_NEW_WORLD;
     g->saving = false;
     g->net = start == START_JOIN;

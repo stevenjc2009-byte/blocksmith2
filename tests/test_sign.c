@@ -75,7 +75,7 @@ static void test_sign_recipe(void)
     const Recipe *r = recipe_match(k_sign);
 
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_SIGN && r->n == 3, 1);
-    CHECK_EQ_INT(r == recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 2 - 1 /* bkt-: the bucket */ - 1), 1); /* just before row 6-07's 16 upgrades, still last */
+    CHECK_EQ_INT(r == recipe_at(recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 3 /* 9-08: the new swords */ - 2 - 1 /* bkt-: the bucket */ - 1), 1); /* just before row 6-07's 16 upgrades, still last */
     r = recipe_match(k_not);
     CHECK_EQ_INT(r == NULL || r->out != BLOCK_SIGN, 1); /* no stick: no sign */
 #undef PL

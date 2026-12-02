@@ -114,6 +114,24 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
  * (row 7-06, monster_is()). */
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz);
 
+/* Row 9-08: the sweep. After a hit with a sword (id sword, held when it
+ * landed) that landed on creature `target`, each other live creature within
+ * USE_SWEEP_RADIUS blocks of it across the ground (and level with it, give
+ * or take USE_SWEEP_UP) and within USE_SWEEP_REACH of the player's eye
+ * (ex, ey, ez) takes USE_SWEEP_HALF half points (one point), knocked from
+ * the player, as Minecraft's sweep without Sweeping Edge. Only when
+ * `grounded` (not airborne), only for a sword (tool_kind()); the game has no
+ * sprint to rule it out. Costs the sword nothing; a creature still
+ * flashing from a hit is spared. Kills drop and count as use_hit()'s do;
+ * *xp (if not NULL) gets the experience (xp_for_kill()) of those killed in a
+ * survival world. Returns how many it hit. */
+#define USE_SWEEP_RADIUS 1.0f
+#define USE_SWEEP_UP 0.25f
+#define USE_SWEEP_REACH 3.0f
+#define USE_SWEEP_HALF 2
+int use_sweep(Dropped *d, Creatures *cs, const GameRules *r, int sword, int target, float ex, float ey,
+              float ez, bool grounded, int *xp);
+
 /* L put the chosen slot's block in the world: in a survival world that
  * takes one from the slot (the last empties it). Either mode counts it in
  * the world's stats (row 7-06). */

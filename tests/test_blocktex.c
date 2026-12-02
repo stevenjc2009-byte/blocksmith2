@@ -215,9 +215,11 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_FISHING_ROD && tile_of(i) <= TILE_BOBBER) && /* sto-: its items */
             !(tile_of(i) >= TILE_COAL && tile_of(i) <= TILE_IRON_PICKAXE) && /* cav- group: its items */
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */
+            !(tile_of(i) >= TILE_IRON_SWORD && tile_of(i) < TILE_SWORDS_END) && /* 9-08: the new swords */
             !(tile_of(i) >= TILE_EMPTY_BUCKET && tile_of(i) <= TILE_LAVA_BUCKET) && /* bkt- group: the buckets */
             !(tile_of(i) >= TILE_ITM_FIRST && tile_of(i) < TILE_ITM_END) && /* itm- group: cane, web and the items */
             !(tile_of(i) >= TILE_DYE_FIRST && tile_of(i) <= TILE_LILY_OF_THE_VALLEY) && /* dye- group: all but the ore */
+            tile_of(i) != TILE_COCOA_SMALL && tile_of(i) != TILE_COCOA_MID && /* cocoa-: the young pods, cut out */
             (s_atlas[i] & 0xFF) != 0xFF)
             bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) and cooked (6-01e), beef (6-01f), wheat and the farm items (6-03) let the world show through: not row 5-09's blocks */
     CHECK_EQ_INT(bad_alpha, 0);

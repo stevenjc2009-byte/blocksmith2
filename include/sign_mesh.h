@@ -11,7 +11,7 @@
  *
  * Each letter is a small square of its own, a little out from the board so
  * it is never lost in it, showing the letter's picture from the block
- * picture (blocktex_glyph_uv()): black where the letter is, clear round it
+ * picture (blocktex_glyph_uv()): ink where the letter is (drawn black), clear round it
  * (the alpha test drops that), so the board shows between the strokes. A
  * font pixel is 1/SIGN_MESH_PIXELS of a block: a full line of SIGN_LINE_MAX
  * letters is a little narrower than the board. Each line is centred, the

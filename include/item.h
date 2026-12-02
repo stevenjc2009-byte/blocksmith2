@@ -127,7 +127,16 @@ enum {
      * Minecraft's within the kinds here. After every other item. */
     ITEM_SWORD_ENCH = ITEM_DYE_END,
     ITEM_SWORD_ENCH_END = ITEM_SWORD_ENCH + 2 * 2 * 3,
-    ITEM_END = ITEM_SWORD_ENCH_END
+    /* swd- group 3 (row 9-08): the iron, gold and diamond swords (tool.h),
+     * then the three enchanted, ITEM_SWORD_ENCH2 + (sword - 2) * 6 + the
+     * same offset as above. After every other item, so that no saved id
+     * moves: every id saved before this row reads as it did. */
+    ITEM_IRON_SWORD = ITEM_SWORD_ENCH_END,
+    ITEM_GOLD_SWORD,
+    ITEM_DIAMOND_SWORD,
+    ITEM_SWORD_ENCH2,
+    ITEM_SWORD_ENCH2_END = ITEM_SWORD_ENCH2 + 3 * 2 * 3,
+    ITEM_END = ITEM_SWORD_ENCH2_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

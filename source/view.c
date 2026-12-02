@@ -5,12 +5,12 @@
 #include "controls.h"
 #include "figure.h"
 #include "frame.h"
-#include "game_net.h"
 #include "gpu.h"
 #include "hand.h"
 #include "held.h"
 #include "meshes.h"
 #include "photo_play.h"
+#include "remoteplayer_draw.h"
 #include "skydraw.h"
 #include "survive_ride.h"
 #include "view.h"
@@ -49,6 +49,7 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
     pose.z = sp->player->z;
     pose.yaw = sp->cam->yaw;
     pose.pitch = sp->cam->pitch;
+    pose.head = 0.0f; /* row 9-16: the head turns with the body */
     pose.swing = figure_swing(&s_walk);
     pose.hit = hand_swing();
     pose.lean = sneak && !riding;
@@ -92,14 +93,13 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     survive_draw(&seen, &mvp);
     if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
         draw_figure(sp, &mvp, sneak);
-    /* Row 9-15 hook: the other players on a server (game_net_remotes(), NULL
-     * off one); their bodies and name tags are to be drawn here, before the water. */
-    (void)game_net_remotes();
+    remote_draw(sp, &mvp, dt); /* row 9-16: other players */
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (photo || camview_third(s->camera))
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
     else
         hand_draw_held(sp->world, sp->cam, proj, hotbar_block(sp->hotbar));
+    remote_draw_tags(&at, &mvp); /* row 9-16: over everything, the frame's last */
     gpu_frame_end();
     if (photo)
         photo_capture(&s->photo);
@@ -110,6 +110,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
 void view_exit(void)
 {
     skydraw_exit();
+    remote_draw_exit();
     if (s_fig)
         linearFree(s_fig);
     s_fig = NULL;

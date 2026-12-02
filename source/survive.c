@@ -3,6 +3,7 @@
 
 #include "achieve.h"
 #include "bed.h"
+#include "build_view.h"
 #include "block.h"
 #include "chest_pair.h"
 #include "chunk.h"
@@ -28,6 +29,7 @@
 #include "survive.h"
 #include "survive_bucket.h"
 #include "survive_fish.h"
+#include "survive_life.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
 #include "terrain.h"
@@ -111,6 +113,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     int animal, put[3];
 
     start();
+    if (!build_view_frame(sp, dt)) /* row 9-12: the build tools */
+        return false;
     hotbar_keys(sp->hotbar, down); /* row 7-13: PREVIOUS SLOT and NEXT SLOT */
     /* Row 6-06c: R on a boat or cart hits it, L gets in or puts one down. */
     if (!sp->chest->open && survive_ride_hands(sp, &s_dropped, down, held))
@@ -118,15 +122,27 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
     if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
         if (down & KEY_R) {
-            int kind = s_creatures.c[animal].kind;
+            const Creature *c = &s_creatures.c[animal];
+            int kind = c->kind, sword = hotbar_block(sp->hotbar), got, xp, cue;
+            float cx = c->x, cy = c->y + creature_height(kind) * 0.5f, cz = c->z;
 
             hand_dig();
+            got = CREATURE_HIT_NONE;
             if (s_net_hit)
                 s_net_hit(animal); /* the server's to hit */
-            else if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
-                     CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
+            else
+                got = use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+            if (got == CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
                 xp_add(sp->survival, xp_for_kill(kind)); /* sto-: experience */
-            sound_play(SFX_HIT, 1.0f);
+            if (got != CREATURE_HIT_NONE) { /* row 9-08: a sword's sweep */
+                use_sweep(&s_dropped, &s_creatures, sp->rules, sword, animal, sp->cam->x, sp->cam->y, sp->cam->z,
+                          sp->player->on_ground, &xp);
+                xp_add(sp->survival, xp);
+            }
+            cue = sfxcue_hit(kind, got); /* sq-: a squid has its own sounds and its ink */
+            if (cue >= 0) sound_play(cue, 1.0f);
+            if (sfxcue_hit_ink(kind, got))
+                hand_ink(sp->world, cx, cy, cz);
         }
         if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))
             return false;
@@ -207,30 +223,6 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     return true;
 }
 
-/* Furnaces, drops, animals and monsters, over dt seconds. */
-static void life(const SurviveParts *sp, float dt)
-{
-    furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
-    dropped_step(&s_dropped, sp->world, dt);
-    creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
-    creature_squids_keep(&s_creatures, sp->world, sp->player->x, sp->player->z); /* sq-fix */
-    { /* row 6-02b: monsters come in the dark and fade in the sun */
-        SkyLook look;
-
-        sky_look(*sp->daytime, &look);
-        monsters_step(&s_monsters, &s_creatures, sp->world, sp->rules, sp->player->x, sp->player->y,
-                      sp->player->z, look.light, dt);
-        /* Row 6-02c: they chase the player and hit; a hit bumps them up. */
-        if (survival_hurt(sp->survival, sp->rules,
-                          monsters_hunt(&s_creatures, sp->rules, !survival_dead(sp->survival),
-                                        sp->player->x, sp->player->y, sp->player->z, dt)) > 0 &&
-            sp->player->on_ground)
-            sp->player->vy = MONSTER_KNOCK_UP;
-    }
-    creatures_think(&s_creatures, sp->world, dt);
-    creatures_step(&s_creatures, sp->world, dt);
-}
-
 void survive_step(const SurviveParts *sp, float dt)
 {
     /* Row 5-10: a ladder breaks a fall as water does. */
@@ -259,7 +251,7 @@ void survive_step(const SurviveParts *sp, float dt)
     survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */
                   lava_burn(&s_lava_wait, lava_touching(sp->world, sp->player), dt));
     if (!s_net_hit) /* row 9-15: on a server these are its */
-        life(sp, dt);
+        survive_life(sp, &s_dropped, &s_creatures, &s_monsters, dt);
     survive_ride_step(sp, dt); /* row 6-06c */
     sound_music(); /* row 6-05 */
     { /* row 6-04c: footsteps by what is underfoot, a splash into water, growls */
@@ -345,6 +337,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     start();
     survive_ride_draw(sp, mvp); /* row 6-06c */
     survive_sign_draw(sp, mvp);  /* row 7-10 */
+    build_view_draw(sp, mvp);    /* row 9-12 */
     survive_fish_draw(sp, mvp);  /* sto- */
     if (!s_animal_verts)
         s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
@@ -373,6 +366,7 @@ void survive_exit(void)
     sound_exit();
     survive_ride_exit();
     survive_sign_exit();
+    build_view_exit();
     survive_fish_exit();
     if (s_verts)
         linearFree(s_verts);

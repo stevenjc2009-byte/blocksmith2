@@ -21,7 +21,7 @@
 #define BH 240
 #define P HOTBAR_PITCH
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
-#define TURNED 46 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3 */
+#define TURNED 54 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3; cocoa- and its 8 younger ones */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];

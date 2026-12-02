@@ -21,6 +21,7 @@ static const Range k_ench[] = {
     { ITEM_SILK, ITEM_SILK_END },
     { ITEM_IRON_ENCH, ITEM_IRON_ENCH_END },
     { ITEM_SWORD_ENCH, ITEM_SWORD_ENCH_END },
+    { ITEM_SWORD_ENCH2, ITEM_SWORD_ENCH2_END }, /* row 9-08: iron, gold, diamond */
 };
 #define ENCH_RANGES ((int)(sizeof k_ench / sizeof k_ench[0]))
 
@@ -61,7 +62,7 @@ static void test_items_listed(void)
             CHECK_EQ_INT(n, 1);
         }
     }
-    CHECK_EQ_INT(ench, 3 * 3 * 3 * ITEM_TOOL_BASES + 3 * ITEM_TOOL_BASES + 9 + 1 + 12);
+    CHECK_EQ_INT(ench, 3 * 3 * 3 * ITEM_TOOL_BASES + 3 * ITEM_TOOL_BASES + 9 + 1 + 12 + 3 * 2 * 3);
     CHECK_EQ_INT(picker_item_count(), plain);
     CHECK_EQ_INT(plain > 40, 1);
     /* Blocks first, then items, in item.h's order; nothing else in the list. */
@@ -133,7 +134,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_END - 1 - (ITEM_SWORD_ENCH_END - ITEM_SWORD_ENCH));
+    CHECK_EQ_INT(hb.block[3], ITEM_SWORD_ENCH2 - 1); /* row 9-08: the last plain item sits before its enchanted swords */
 }
 
 void test_picker_items(void)

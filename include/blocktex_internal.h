@@ -73,6 +73,9 @@ uint32_t blocktex_bucket_texel(int tile, int x, int y);  /* TILE_EMPTY_BUCKET ..
 /* The itm- group's tiles, in source/blocktex_itm.c. */
 uint32_t blocktex_itm_texel(int tile, int x, int y);     /* TILE_ITM_FIRST .. TILE_ITM_END - 1 */
 
+/* cocoa-: the two young pods' spare tiles (TILE_COCOA_SMALL, TILE_COCOA_MID), source/blocktex_cocoa.c. */
+uint32_t blocktex_cocoa_texel(int tile, int x, int y);
+
 /* The dye- group's tiles, in source/blocktex_dye.c. */
 uint32_t blocktex_dye_texel(int tile, int x, int y);     /* TILE_DYE_FIRST .. TILE_DYE_END - 1 */
 

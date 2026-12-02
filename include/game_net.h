@@ -6,6 +6,7 @@
 
 #include "joinform.h"
 #include "netplay.h"
+#include "remoteplayer.h"
 #include "survive.h"
 #include "weather.h"
 
@@ -50,9 +51,21 @@ void game_net_free(void);
  * they are drawn now, with their light (game_net_mirror.c, pure C). */
 void game_net_mirror(const NetClient *nc, const World *w, Creatures *cs, Dropped *d, float dt);
 
-/* The other players (nc->remote[], netclient_remote_pose(), name tags
- * in nc->remote[slot].name), for drawing them: NULL when not on a
- * server. Called from view_draw() (view.c). */
-const NetClient *game_net_remotes(void);
+/* Row 9-16's bodies and name tags fed from the network: which of
+ * nc->remote[] are in rps (remoteplayer.h) and what was last given it. */
+typedef struct {
+    bool in[NET_SLOTS];
+    float at[NET_SLOTS];       /* the lerp.at of the place last given */
+    uint8_t hits[NET_SLOTS];   /* the hit count last seen */
+    char name[NET_SLOTS][NET_NAME_MAX + 1];
+} NetRemoteSync;
+
+/* Each frame after the pump (game_net_frame()), into rps (remote_players()
+ * on the 3DS): a player seen joins with their chosen name and look
+ * (remotes_join() cleans the name), one gone leaves, a new place goes to
+ * remote_update(), a hit or place swings, held and sneak copied. The
+ * player's own slot is left out. s zeroed to start (game_net_remotes.c,
+ * pure C). */
+void game_net_remotes_sync(NetRemoteSync *s, const NetClient *nc, RemotePlayers *rps);
 
 #endif

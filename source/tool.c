@@ -18,7 +18,8 @@ static bool plain(int id)
 {
     return (id >= ITEM_WOOD_PICKAXE && id <= ITEM_STONE_SHOVEL) || id == ITEM_WOOD_HOE ||
            id == ITEM_STONE_HOE || /* row 6-03 */
-           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD; /* swd- */
+           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD || /* swd- */
+           (id >= ITEM_IRON_SWORD && id <= ITEM_DIAMOND_SWORD); /* row 9-08 */
 }
 
 bool tool_is(int id)
@@ -90,6 +91,9 @@ int tool_kind(int id)
         return TOOL_HOE;
     case ITEM_WOOD_SWORD: /* swd- */
     case ITEM_STONE_SWORD:
+    case ITEM_IRON_SWORD: /* row 9-08 */
+    case ITEM_GOLD_SWORD:
+    case ITEM_DIAMOND_SWORD:
         return TOOL_SWORD;
     default:
         return TOOL_NONE;
@@ -106,7 +110,10 @@ static bool stone(int id)
 
 bool tool_wooden(int id)
 {
-    return tool_is(id) && !stone(id) && tool_base(id) != ITEM_IRON_PICKAXE; /* cav- group: iron does not burn (swd-: enchanted either) */
+    int b = tool_base(id);
+
+    return tool_is(id) && !stone(id) && b != ITEM_IRON_PICKAXE && /* cav- group: iron does not burn (swd-: enchanted either) */
+           !(b >= ITEM_IRON_SWORD && b <= ITEM_DIAMOND_SWORD); /* nor the swords of row 9-08 */
 }
 
 int tool_speed(int id)
@@ -129,6 +136,12 @@ int tool_uses(int id)
         return TOOL_ROD_USES;
     if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
         return TOOL_IRON_USES;
+    switch (tool_base(id)) { /* row 9-08 */
+    case ITEM_IRON_SWORD:    return TOOL_IRON_SWORD_USES;
+    case ITEM_GOLD_SWORD:    return TOOL_GOLD_SWORD_USES;
+    case ITEM_DIAMOND_SWORD: return TOOL_DIAMOND_SWORD_UNITS;
+    default:                 break;
+    }
     return TOOL_UP_USES(stone(id) ? TOOL_STONE_USES : TOOL_WOOD_USES, tool_level(id));
 }
 
@@ -189,6 +202,14 @@ int tool_wants(int block)
     case BLOCK_COCOA_SOUTH:
     case BLOCK_COCOA_WEST:
     case BLOCK_COCOA_NORTH:
+    case BLOCK_COCOA_SMALL:
+    case BLOCK_COCOA_SMALL_SOUTH:
+    case BLOCK_COCOA_SMALL_WEST:
+    case BLOCK_COCOA_SMALL_NORTH:
+    case BLOCK_COCOA_MID:
+    case BLOCK_COCOA_MID_SOUTH:
+    case BLOCK_COCOA_MID_WEST:
+    case BLOCK_COCOA_MID_NORTH:
         return TOOL_AXE;
     case BLOCK_DIRT:
     case BLOCK_GRASS:

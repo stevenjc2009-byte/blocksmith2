@@ -81,6 +81,16 @@ void particles_burst(Particles *ps, int x, int y, int z, int block, float t);
 #define PARTICLES_SPLASH_LIFE_MAX 0.6f
 void particles_splash(Particles *ps, float x, float y, float z, float t);
 
+/* sq-: a squid's ink: a puff of PARTICLES_INK dark bits (the ink sac's dark
+ * texels) round (x, y, z), each with torch light t, drifting out
+ * PARTICLES_INK_OUT blocks a second, a little up, and gone after
+ * PARTICLES_INK_LIFE_MIN to PARTICLES_INK_LIFE_MAX seconds. */
+#define PARTICLES_INK 10
+#define PARTICLES_INK_OUT 1.2f
+#define PARTICLES_INK_LIFE_MIN 0.5f
+#define PARTICLES_INK_LIFE_MAX 0.9f
+void particles_ink(Particles *ps, float x, float y, float z, float t);
+
 /* Move every bit on by dt seconds against the blocks of w, and end the ones
  * whose time is up. */
 void particles_step(Particles *ps, const World *w, float dt);

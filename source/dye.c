@@ -67,8 +67,8 @@ int dye_drop_count(uint32_t seed, int x, int y, int z, int block)
 {
     uint32_t h;
 
-    if (block_is_cocoa(block))
-        return DYE_COCOA_BEANS;
+    if (block_is_cocoa(block)) /* cocoa-: only a ripe pod gives several */
+        return block_cocoa_stage(block) == COCOA_RIPE ? DYE_COCOA_BEANS : 1;
     if (block != BLOCK_LAPIS_ORE)
         return 1;
     h = seed * 0x9E3779B1u ^ (uint32_t)x * 0x85EBCA77u ^ (uint32_t)y * 0xC2B2AE3Du ^

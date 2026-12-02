@@ -28,6 +28,7 @@ int main(void)
     test_hotbar();
     test_bag();
     test_picker();
+    test_buildtools();
     test_picker_items();
     test_item();
     test_survival();
@@ -72,6 +73,8 @@ int main(void)
     test_creature_hit();
     test_creature_squid(); /* sq- */
     test_creature_squid_keep(); /* sq-fix */
+    test_squid_extras();
+    test_cocoa();
     test_monster();
     test_farm();
     test_farm_use();
@@ -124,6 +127,8 @@ int main(void)
     test_sign();
     test_save_signs();
     test_sign_mesh();
+    test_remoteplayer();
+    test_remote_tag();
     test_achieve();
     test_achieve_hooks();
     test_save_achieve();
@@ -141,6 +146,8 @@ int main(void)
     test_swd(); /* swd- group */
     test_swd_iron();
     test_swd_ench();
+    test_swd_more();
+    test_sweep();
     test_sharp();
     test_caves();
     test_ores();
@@ -233,6 +240,7 @@ int main(void)
     test_netplay();
     test_joinform();
     test_game_net_mirror();
+    test_game_net_remotes();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

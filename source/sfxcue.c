@@ -20,6 +20,18 @@ static float wait(SfxCue *c)
     return SFXCUE_GROWL_MIN + (SFXCUE_GROWL_MAX - SFXCUE_GROWL_MIN) * (float)(next(c) % 1001u) / 1000.0f;
 }
 
+int sfxcue_hit(int kind, int result)
+{
+    if (kind != CREATURE_SQUID)
+        return SFX_HIT;
+    return result == CREATURE_HIT_KILLED ? SFX_SQUID_DIE : result == CREATURE_HIT_HURT ? SFX_SQUID_HURT : -1;
+}
+
+bool sfxcue_hit_ink(int kind, int result)
+{
+    return kind == CREATURE_SQUID && result != CREATURE_HIT_NONE;
+}
+
 void sfxcue_init(SfxCue *c, uint32_t seed)
 {
     c->have = false;

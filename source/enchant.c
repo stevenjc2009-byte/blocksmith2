@@ -18,17 +18,35 @@ static int iron(int id)
     return id >= ITEM_IRON_ENCH && id < ITEM_IRON_ENCH_END ? id - ITEM_IRON_ENCH : -1;
 }
 
-/* swd-: id's place in the swords' enchanted range (item.h's
- * ITEM_SWORD_ENCH: sword * 6 + (Sharpness ? 3 : 0) + level - 1), -1 if not in it. */
+/* The five swords in the order their enchanted ids lie: wood and stone in
+ * item.h's ITEM_SWORD_ENCH range, then (row 9-08) iron, gold and diamond in
+ * ITEM_SWORD_ENCH2's. */
+static const int SWORDS[5] = { ITEM_WOOD_SWORD, ITEM_STONE_SWORD, ITEM_IRON_SWORD, ITEM_GOLD_SWORD,
+                               ITEM_DIAMOND_SWORD };
+
+/* swd-: id's place among the swords' enchanted ids, sword * 6 + (Sharpness ?
+ * 3 : 0) + level - 1 (sword 0 wood .. 4 diamond), -1 if it is none of them.
+ * Every mapping to and from these ranges is in this file. */
 static int sword(int id)
 {
-    return id >= ITEM_SWORD_ENCH && id < ITEM_SWORD_ENCH_END ? id - ITEM_SWORD_ENCH : -1;
+    if (id >= ITEM_SWORD_ENCH && id < ITEM_SWORD_ENCH_END)
+        return id - ITEM_SWORD_ENCH;
+    if (id >= ITEM_SWORD_ENCH2 && id < ITEM_SWORD_ENCH2_END) /* row 9-08 */
+        return 12 + id - ITEM_SWORD_ENCH2;
+    return -1;
+}
+
+/* The enchanted id at place n (sword()'s numbering). */
+static int sword_id(int n)
+{
+    return n < 12 ? ITEM_SWORD_ENCH + n : ITEM_SWORD_ENCH2 + n - 12;
 }
 
 bool ench_can(int id)
 {
     return tool_variant(id) >= 0 || id == ITEM_IRON_PICKAXE || /* swd-: the iron pickaxe too */
-           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD;    /* and the plain swords */
+           id == ITEM_WOOD_SWORD || id == ITEM_STONE_SWORD ||  /* and the plain swords */
+           (id >= ITEM_IRON_SWORD && id <= ITEM_DIAMOND_SWORD); /* row 9-08 */
 }
 
 int ench_kind(int id)
@@ -60,7 +78,7 @@ int ench_level(int id)
 int ench_strip(int id)
 {
     if (sword(id) >= 0) /* swd- */
-        return sword(id) / 6 ? ITEM_STONE_SWORD : ITEM_WOOD_SWORD;
+        return SWORDS[sword(id) / 6];
     if (iron(id) >= 0) /* swd- */
         return ITEM_IRON_PICKAXE;
     if (id >= ITEM_SILK && id < ITEM_SILK_END)
@@ -97,9 +115,13 @@ int ench_apply(int id, int kind, int level)
     if (id == ITEM_IRON_PICKAXE) /* swd-: its own range */
         return kind == ENCH_SILK_TOUCH ? (level == 1 ? ITEM_IRON_SILK : BLOCK_AIR)
                                        : ITEM_IRON_ENCH + (kind - 1) * ENCH_LEVEL_MAX + level - 1;
-    if (tool_kind(id) == TOOL_SWORD) /* swd-: its own range too */
-        return ITEM_SWORD_ENCH + (id == ITEM_STONE_SWORD) * 6 + (kind == ENCH_SHARPNESS) * ENCH_LEVEL_MAX +
-               level - 1;
+    if (tool_kind(id) == TOOL_SWORD) { /* swd-: its own ranges too */
+        int s = 0;
+
+        while (SWORDS[s] != id)
+            s++;
+        return sword_id(s * 6 + (kind == ENCH_SHARPNESS) * ENCH_LEVEL_MAX + level - 1);
+    }
     if (kind == ENCH_SILK_TOUCH)
         return level == 1 ? ITEM_SILK + v : BLOCK_AIR;
     return ITEM_ENCH + ((kind - 1) * ENCH_LEVEL_MAX + level - 1) * ENCH_VARIANTS + v;
@@ -172,12 +194,19 @@ void ench_seed(uint32_t seed)
     s_rng = seed;
 }
 
+/* One step of the enchanting's random numbers, 0 .. n - 1. */
+static uint32_t roll(uint32_t n)
+{
+    s_rng = s_rng * 1664525u + 1013904223u;
+    return (s_rng >> 16) % n;
+}
+
 bool ench_wears(int id)
 {
-    if (ench_kind(id) != ENCH_UNBREAKING)
-        return true;
-    s_rng = s_rng * 1664525u + 1013904223u;
-    return (s_rng >> 16) % (uint32_t)(ench_level(id) + 1) == 0;
+    if (ench_kind(id) == ENCH_UNBREAKING && roll((uint32_t)ench_level(id) + 1) != 0)
+        return false;
+    /* row 9-08: a diamond sword's count is a seventh of its uses (tool.h) */
+    return tool_base(id) != ITEM_DIAMOND_SWORD || roll(TOOL_DIAMOND_SWORD_PER_UNIT) == 0;
 }
 
 int ench_speed(int id)

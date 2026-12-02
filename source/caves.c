@@ -1,6 +1,7 @@
 #include "caves.h"
 
 #include <limits.h>
+#include <stddef.h>
 
 #include "block.h"
 #include "structure.h"

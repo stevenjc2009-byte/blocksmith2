@@ -17,7 +17,8 @@
  * in CREATURE_SQUID_ONE_IN, by the seed's own numbers, has a group of
  * CREATURE_GROUP_MIN to CREATURE_GROUP_MAX round a column the seed picks,
  * each in the middle of a column whose top is water at or under the sea
- * (TERRAIN_SEA, a sea or a river) at least CREATURE_SQUID_DEPTH blocks
+ * (TERRAIN_SEA, a sea or a river; ice over it does not count, so squid
+ * also swim under a frozen sea) at least CREATURE_SQUID_DEPTH blocks
  * deep, its feet one block under the water's top. Never more than
  * CREATURE_SQUID_MAX live at once: past that a new one takes the place of
  * the squid farthest from it whose chunk is not loaded, or is not made.
