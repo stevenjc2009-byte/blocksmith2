@@ -38,7 +38,7 @@ ICON		:=	meta/icon.png
 
 # Version (kickoff answer K-7: start at 0.1).
 VERSION_MAJOR	:=	0
-VERSION_MINOR	:=	2
+VERSION_MINOR	:=	3
 VERSION_MICRO	:=	0
 
 #---------------------------------------------------------------------------------
