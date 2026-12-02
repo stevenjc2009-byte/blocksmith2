@@ -129,6 +129,15 @@ static int rnd(int n)
     return (int)((s_rng >> 16) % (unsigned)n);
 }
 
+/* A random block with an id under the plants, but not ice: it is see-through
+ * like glass, which this reference (ref_solid) does not model. */
+static int ref_fill_block(void)
+{
+    int b = 1 + rnd(BLOCK_SHORT_GRASS - 1);
+
+    return b == BLOCK_ICE ? BLOCK_STONE : b;
+}
+
 static void random_fill(Chunk *c, int ylo, int yhi, int pct)
 {
     int x, y, z;
@@ -138,7 +147,7 @@ static void random_fill(Chunk *c, int ylo, int yhi, int pct)
         for (z = 0; z < CHUNK_SIZE; z++)
             for (x = 0; x < CHUNK_SIZE; x++)
                 if (rnd(100) < pct)
-                    chunk_set(c, x, y, z, 1 + rnd(BLOCK_SHORT_GRASS - 1));
+                    chunk_set(c, x, y, z, ref_fill_block());
 }
 
 /* The reference mesh: every block of s_c, every face, through ref_solid(),

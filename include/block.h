@@ -17,7 +17,7 @@ enum {
     /* Row 4-02 (biomes). Ids are stored in saved worlds: only ever add at the end. */
     BLOCK_SNOWY_GRASS,       /* snow on top, dirt sides with a white fringe */
     BLOCK_SNOW,              /* a whole block of snow: mountain tops, cold beaches */
-    BLOCK_ICE,               /* solid and opaque for now: frozen seas and rivers */
+    BLOCK_ICE,               /* solid but see-through like glass: frozen seas and rivers */
     BLOCK_SANDSTONE,         /* under desert sand */
     BLOCK_RED_SAND,          /* badlands */
     BLOCK_TERRACOTTA,        /* badlands bands: plain orange-brown... */

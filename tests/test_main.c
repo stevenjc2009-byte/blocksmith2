@@ -57,6 +57,7 @@ int main(void)
     test_furnace_block();
     test_furnace_draw();
     test_glass();
+    test_ice_see();
     test_ladder();
     test_ladder_use();
     test_door();

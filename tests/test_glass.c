@@ -44,7 +44,7 @@ static void glass_block(void)
     CHECK_EQ_INT(block_solid(BLOCK_GLASS), 1);
     CHECK_EQ_INT(block_opaque(BLOCK_GLASS), 0);
     for (b = -2; b < BLOCK_COUNT + 3; b++) /* every other block: opaque exactly when solid */
-        if (b != BLOCK_GLASS)
+        if (b != BLOCK_GLASS && b != BLOCK_ICE) /* ice: see-through too */
             odd += block_opaque(b) != (block_solid(b) && shape_kind(b) == SHAPE_NONE); /* shp-: shaped never */
     CHECK_EQ_INT(odd, 0);
     CHECK_EQ_INT(block_opaque(BLOCK_STONE) + block_opaque(BLOCK_FURNACE_NORTH), 2);

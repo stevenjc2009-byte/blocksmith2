@@ -207,6 +207,7 @@ void test_furnace(void);       /* row 5-09: the furnace, its fire and cooking */
 void test_furnace_block(void); /* row 5-09: the furnace block, its tiles and recipe, charcoal */
 void test_furnace_ui(void);    /* row 5-09: a furnace's screen */
 void test_furnace_draw(void);  /* row 5-09: a furnace's screen drawn */
+void test_ice_see(void);           /* ice is see-through like glass */
 void test_glass(void);         /* row 5-10: glass, see-through but solid */
 void test_ladder(void);        /* row 5-10: ladders, hung on walls and climbed */
 void test_ladder_use(void);    /* row 5-10: placing, falling, drops and climbing */

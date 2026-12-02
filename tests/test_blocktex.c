@@ -212,6 +212,7 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_WHEAT_0 && tile_of(i) <= TILE_MINECART) &&
             !(tile_of(i) >= TILE_GLYPHS && tile_of(i) <= TILE_GLYPHS_END) && /* row 7-10: the letters */
             !blocktex_sky_texel(i % BLOCKTEX_SIZE, i / BLOCKTEX_SIZE, &(uint32_t){ 0 }) && /* the sun and moon (overnight 11-30) */
+            tile_of(i) != TILE_ICE && /* ice: see-through like glass */
             !(tile_of(i) >= TILE_FISHING_ROD && tile_of(i) <= TILE_BOBBER) && /* sto-: its items */
             !(tile_of(i) >= TILE_COAL && tile_of(i) <= TILE_IRON_PICKAXE) && /* cav- group: its items */
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */

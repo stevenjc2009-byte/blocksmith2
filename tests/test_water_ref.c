@@ -163,6 +163,9 @@ static void random_fill(Chunk *c, int ylo, int yhi, int water, int other)
                 } else if (r < water + other) {
                     int b = 1 + rnd(BLOCK_SHORT_GRASS - 1);
 
+                    if (b == BLOCK_ICE) /* see-through like glass: not in this reference */
+                        b = BLOCK_STONE;
+
                     /* Still water only: this reference is row 4-01's
                      * (flowing water: test_flow_mesh.c); no plants (row 4-03:
                      * test_trees_mesh.c). */
