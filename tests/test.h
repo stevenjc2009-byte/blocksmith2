@@ -103,6 +103,7 @@ void test_playsave(void);
 void test_font(void);
 void test_fps(void);
 void test_sky_enclosed(void); /* PERF-3: shut in, so no sky is drawn */
+void test_vauto(void);        /* IMP-1: the view steps down when frames stay late */
 void test_fps_stats(void); /* PERF-1: the stats line under the counter */
 void test_mapstore(void);
 void test_mapfar(void);

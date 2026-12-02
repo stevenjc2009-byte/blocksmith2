@@ -21,11 +21,12 @@
 void view_switch(Settings *s);
 
 /* Draw the frame. sneak: sneaking (the figure leans); dt: seconds since
- * the last frame (the figure's walk). In photo mode (row 7-11) from its
+ * the last frame (the figure's walk). view_ring: the view distance in use (the
+ * setting, less what IMP-1 took off; the sky's fog follows it). In photo mode (row 7-11) from its
  * camera, with no hand, held block or crosshair, and a photo taken of it
  * if one was asked for (photo_play.h). */
 void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const Weather *weather,
-               Settings *s, bool sneak, float dt);
+               Settings *s, int view_ring, bool sneak, float dt);
 
 /* Free the sky's and the figure's vertex memory. */
 void view_exit(void);

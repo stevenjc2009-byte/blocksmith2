@@ -131,6 +131,7 @@ int main(void)
     test_font();
     test_fps();
     test_sky_enclosed();
+    test_vauto();
     test_fps_stats();
     test_mapstore();
     test_mapfar();

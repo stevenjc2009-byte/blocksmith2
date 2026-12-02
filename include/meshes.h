@@ -81,6 +81,8 @@ void meshes_slot(int i, int j, MeshesSlot *out);
 
 /* PERF-1 (12-02): for the FPS counter's stats line. The slots meshes_draw()
  * drew last frame; the slots that hold a mesh or water now. */
+/* IMP-1: is a chunk still waiting to be loaded or meshed round the player? */
+bool meshes_busy(const World *w);
 int meshes_drawn(void);
 int meshes_held(void);
 

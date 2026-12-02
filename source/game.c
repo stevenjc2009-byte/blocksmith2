@@ -52,6 +52,12 @@ void game_show_saved(Game *g, bool ok)
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
+void game_show_view(Game *g)
+{
+    g->msg = SAVEUI_VIEW;
+    g->msg_until = osGetTime() + SAVEUI_MSG_MS;
+}
+
 bool game_boot(Game *g)
 {
     PlayParts live = { &g->player, &g->cam,   &g->hotbar,   &g->bag,
@@ -81,6 +87,7 @@ bool game_boot(Game *g)
     }
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
+    vauto_init(&g->vauto);
     return true;
 }
 
