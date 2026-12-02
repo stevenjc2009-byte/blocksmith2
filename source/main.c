@@ -20,6 +20,7 @@
 #include "mat4.h"
 #include "meshes.h"
 #include "photo_play.h"
+#include "build.h"
 #include "picker.h"
 #include "player.h"
 #include "playsave.h"
@@ -189,6 +190,7 @@ int main(void)
     craft_init(&s_craft);
     chest_init(&s_chest);
     picker_init(&s_picker);
+    build_init(build_get()); /* row 9-12 */
     settings_init(&s_settings);
     controls_use(&s_settings.keys); /* row 7-03: the game reads its buttons through these */
     /* The kept settings and the world played last, from the SD card. */

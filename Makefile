@@ -93,7 +93,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c \
-			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c
+			source/build.c source/build_job.c source/buildui.c source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 
 # Row 9-13: quirc (ISC licence, lib/quirc), the QR reader. Built apart from our own

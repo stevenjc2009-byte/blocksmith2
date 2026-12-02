@@ -28,6 +28,7 @@ int main(void)
     test_hotbar();
     test_bag();
     test_picker();
+    test_buildtools();
     test_picker_items();
     test_item();
     test_survival();
