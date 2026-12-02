@@ -249,6 +249,7 @@ int main(void)
     test_server_seed();
     test_server_things();
     test_server_circ();
+    test_survive_world();
     test_netplay();
     test_joinform();
     test_game_net_mirror();

@@ -16,6 +16,7 @@
 #include "start.h"
 #include "stats.h"
 #include "survive_ride.h"
+#include "survive_world.h"
 #include "terrain.h"
 #include "texpack_glue.h"
 #include "use.h"
@@ -157,6 +158,7 @@ GameEnd game_play(Game *g)
     gamerules_settle(&g->rules); /* a broken save's new world: as shown */
     world_release(&g->world);
     world_init(&g->world, seed);
+    survive_world_reset(); /* mp-: no drops, digging, fishing line or stats left from the last world */
     maptab_start(&g->map, &g->world); /* before any chunk loads */
     g->settings.stats = stats_live(); /* row 7-06: the STATS page shows this world's */
     farm_clock_init(&g->farm, seed);
