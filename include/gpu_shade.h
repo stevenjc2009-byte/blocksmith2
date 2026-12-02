@@ -26,6 +26,18 @@ typedef struct {
     float at[3];      /* the mesh's corner, in blocks */
 } ShadeMesh;
 
+/* OPT-5 (12-02): a packed model made once, stood somewhere (an animal,
+ * creature_model.h): its texture coordinates and brightness as any packed
+ * mesh's, each t 1. Its x runs along (cs, sn) across the ground (the cosine
+ * and sine of its yaw) and its z a quarter turn on. */
+typedef struct {
+    float step;    /* a position's unit, in blocks */
+    float at[3];   /* where its origin is */
+    float cs, sn;
+    float t;       /* its torch light and sky's darkness (mesh.h's t) */
+    float tint[3]; /* its colour: the brightness times this */
+} ShadeTurned;
+
 /* The shader's uniforms, in its order, each (x, y, z, w). */
 typedef struct {
     Mat4 mvp;
@@ -49,6 +61,9 @@ void shade_mesh_packed(ShadeMesh *m, float x, float y, float z, float step);
 
 /* The uniforms for mesh m through mvp. */
 void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUni *out);
+
+/* The uniforms for a turned model through mvp. */
+void shade_turned(const Shade *s, const ShadeTurned *m, const Mat4 *mvp, ShadeUni *out);
 
 /* posoff alone: for the next mesh when only its corner is new. */
 void shade_place(const Shade *s, const ShadeMesh *m, ShadeUni *out);

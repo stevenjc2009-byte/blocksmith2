@@ -202,26 +202,50 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
     return MESH_BLOCK_VERTS;
 }
 
+const MeshPart *creature_model_parts(int model, int *n)
+{
+    if (model >= CREATURE_MODEL_ROBE)
+        return creature_model_parts_vill(model, n);
+    if (model >= CREATURE_MODEL_WOLF)
+        return creature_model_parts_pet(model, n);
+    *n = k_kind[model].n;
+    return k_kind[model].part;
+}
+
+int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
+{
+    int k;
+
+    if (c->kind == CREATURE_WOLF || c->kind == CREATURE_CAT) /* pets- */
+        return creature_pieces_pet(c, out);
+    if (c->kind == CREATURE_VILLAGER) /* vil- */
+        return creature_pieces_vill(c, out);
+    if (c->kind < 0 || c->kind >= CREATURE_KINDS || k_kind[c->kind].part == NULL)
+        return 0;
+    out[0].model = c->kind;
+    for (k = 0; k < 3; k++)
+        out[0].tint[k] = k_kind[c->kind].tint ? k_kind[c->kind].tint[k] : 1.0f;
+    return 1;
+}
+
 int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
 {
     float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t;
-    int k, n = 0;
+    CreaturePiece piece[CREATURE_PIECES_MAX];
+    int pieces = creature_pieces(c, piece), i, k, count, n = 0;
 
-    if (c->kind == CREATURE_WOLF || c->kind == CREATURE_CAT) /* pets- */
-        return creature_mesh_pet(out, c);
-    if (c->kind == CREATURE_VILLAGER) /* vil- */
-        return creature_mesh_vill(out, c);
-    if (c->kind < 0 || c->kind >= CREATURE_KINDS || k_kind[c->kind].part == NULL)
-        return 0;
-    for (k = 0; k < k_kind[c->kind].n; k++)
-        n += mesh_part_box_tint(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f,
-                                k_kind[c->kind].tint);
+    for (i = 0; i < pieces; i++) {
+        const MeshPart *p = creature_model_parts(piece[i].model, &count);
+
+        for (k = 0; k < count; k++)
+            n += mesh_part_box_tint(out + n, &p[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f, piece[i].tint);
+    }
     return n;
 }
 
-int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREATURES_VERTS_MAX])
+int creatures_pick(const Creatures *cs, const Camera *cam, int pick[CREATURE_DRAWN_MAX])
 {
-    int pick[CREATURE_DRAWN_MAX], picked = 0, k, j, n = 0;
+    int picked = 0, k, j;
     float dist[CREATURE_DRAWN_MAX], f[3];
 
     camera_forward(cam, f);
@@ -244,6 +268,13 @@ int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREAT
         dist[j] = d;
         pick[j] = k;
     }
+    return picked;
+}
+
+int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREATURES_VERTS_MAX])
+{
+    int pick[CREATURE_DRAWN_MAX], picked = creatures_pick(cs, cam, pick), k, n = 0;
+
     for (k = 0; k < picked; k++)
         n += creature_mesh(out + n, &cs->c[pick[k]]);
     return n;

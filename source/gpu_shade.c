@@ -95,3 +95,33 @@ void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUn
     out->lightd[3] = -1.0f;
     out->cavek[3] = out->warmk[3] = out->fogk[3] = 0.0f;
 }
+
+void shade_turned(const Shade *s, const ShadeTurned *m, const Mat4 *mvp, ShadeUni *out)
+{
+    float dx = m->at[0] - s->eye[0], dz = m->at[2] - s->eye[2];
+    ShadeMesh flat;
+    int r, k;
+
+    /* The model unturned, at the eye; then its turn goes into the matrix
+     * and its place is put in its own frame. How far a corner is across
+     * the ground is the same turned or not (the fog). */
+    shade_mesh_packed(&flat, s->eye[0], s->eye[1], s->eye[2], m->step);
+    shade_uniforms(s, &flat, mvp, out);
+    for (r = 0; r < 4; r++) {
+        float ax = out->mvp.m[r][0], az = out->mvp.m[r][2];
+
+        out->mvp.m[r][0] = ax * m->cs + az * m->sn;
+        out->mvp.m[r][2] = az * m->cs - ax * m->sn;
+    }
+    out->posoff[0] = (dx * m->cs + dz * m->sn) / m->step;
+    out->posoff[1] = (m->at[1] - s->eye[1]) / m->step;
+    out->posoff[2] = (dz * m->cs - dx * m->sn) / m->step;
+    out->packk[1] = m->t;
+    out->packk[2] = m->t * 0.5f;
+    for (k = 0; k < 3; k++) {
+        out->lightk[k] *= m->tint[k];
+        out->lightd[k] *= m->tint[k];
+        out->cavek[k] *= m->tint[k];
+        out->warmk[k] *= m->tint[k];
+    }
+}

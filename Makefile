@@ -67,7 +67,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/blocktex_boxes.c source/box.c source/chest.c source/save_boxes.c \
 			source/furnace.c source/furnace_ui.c source/blocktex_house.c \
 			source/chunk_layers.c source/door.c source/bed.c source/sneak.c \
-			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
+			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/creature_model.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/creature_squid.c source/blocktex_food.c source/blocktex_monsters.c \
 			source/pet.c source/pet_spawn.c source/blocktex_pet.c source/blocktex_spare.c source/creature_mesh_pet.c \
 			source/vill.c source/vill_work.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/blocktex_melon.c source/creature_mesh_vill.c \

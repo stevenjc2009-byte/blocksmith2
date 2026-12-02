@@ -69,6 +69,7 @@ int main(void)
     test_craft_page();
     test_creature();
     test_creature_mesh();
+    test_creature_model();
     test_pet();
     test_pet_save();
     test_pet_spawn();

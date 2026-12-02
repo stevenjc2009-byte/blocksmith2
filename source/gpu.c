@@ -86,11 +86,9 @@ static void send_vec4(int u, const float v[4])
     gpu_state_uniform_vec4(s_reg[u], v[0], v[1], v[2], v[3]);
 }
 
-/* OPT-9: the uniforms for a draw of mesh m, sent (only if changed) but for
- * mvp and posoff, left in u. */
-static void shade(const ShadeMesh *m, const Mat4 *mvp, ShadeUni *u)
+/* OPT-9: a draw's uniforms but mvp and posoff, sent (only if changed). */
+static void send_shade(const ShadeUni *u)
 {
-    shade_uniforms(&s_shade, m, mvp, u);
     send_vec4(U_PACKK, u->packk);
     send_vec4(U_LIGHTK, u->lightk);
     send_vec4(U_LIGHTD, u->lightd);
@@ -123,7 +121,8 @@ void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp)
         return;
     s_packed_on = false;
     shade_mesh_plain(&m);
-    shade(&m, mvp, &u);
+    shade_uniforms(&s_shade, &m, mvp, &u);
+    send_shade(&u);
     gpu_state_vertex_input(verts, sizeof *verts);
     send_vec4(U_POSOFF, u.posoff);
     gpu_state_uniform(s_reg[U_MVP], &u.mvp);
@@ -140,12 +139,25 @@ void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat
     if (s_packed_on && memcmp(mvp, &s_packed_mvp, sizeof *mvp) == 0) {
         shade_place(&s_shade, &m, &s_packed); /* the next chunk: only its corner is new */
     } else {
-        shade(&m, mvp, &s_packed);
+        shade_uniforms(&s_shade, &m, mvp, &s_packed);
+        send_shade(&s_packed);
         s_packed_mvp = *mvp;
         s_packed_on = true;
     }
     gpu_state_draw_packed(verts, faces, s_quads, s_reg[U_POSOFF], s_reg[U_MVP], s_packed.posoff,
                           &s_packed.mvp);
+}
+
+void gpu_draw_turned(const void *verts, int faces, const ShadeTurned *at, const Mat4 *mvp)
+{
+    ShadeUni u;
+
+    if (faces <= 0 || !verts)
+        return;
+    s_packed_on = false;
+    shade_turned(&s_shade, at, mvp, &u);
+    send_shade(&u);
+    gpu_state_draw_packed(verts, faces, s_quads, s_reg[U_POSOFF], s_reg[U_MVP], u.posoff, &u.mvp);
 }
 
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp)

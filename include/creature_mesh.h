@@ -76,19 +76,45 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
 #define CREATURE_DRAW_BEHIND 2.0f
 #define CREATURES_VERTS_MAX (CREATURE_DRAWN_MAX * CREATURE_VERTS_MAX)
 
+/* OPT-5 (12-02): the boxes a kind or pose is drawn with, each made into a
+ * model once (creature_model.h). Up to the squid, the kind's own number. */
+enum {
+    CREATURE_MODEL_WOLF = CREATURE_WOLF, CREATURE_MODEL_WOLF_SIT, CREATURE_MODEL_CAT, CREATURE_MODEL_CAT_SIT,
+    CREATURE_MODEL_COLLAR, /* a wolf's, a sitting one's, a cat's, a sitting one's */
+    CREATURE_MODEL_ROBE = CREATURE_MODEL_COLLAR + 4, CREATURE_MODEL_DARK, CREATURE_MODEL_BARE, /* a villager's */
+    CREATURE_MODELS
+};
+
+/* A model's boxes, and how many. */
+const MeshPart *creature_model_parts(int model, int *n);
+const MeshPart *creature_model_parts_pet(int model, int *n);  /* creature_mesh_pet.c's */
+const MeshPart *creature_model_parts_vill(int model, int *n); /* creature_mesh_vill.c's */
+
+/* One model of an animal and its colour (red, green, blue), hurt or not. */
+typedef struct {
+    int model;
+    float tint[3];
+} CreaturePiece;
+#define CREATURE_PIECES_MAX 3 /* a villager's */
+
+/* The models an animal is drawn with (pets-: a wolf's or cat's sitting if
+ * it sits, with a collar if tamed; vil-: a villager's, its outfit in its
+ * job's colour): how many, 0 for a kind with no look. */
+int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
+int creature_pieces_pet(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
+int creature_pieces_vill(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
+
 /* One animal's boxes, turned by its yaw, at its place. Returns the number
  * of vertices written (its kind's boxes * MESH_BLOCK_VERTS),
- * 0 for a kind with no look. */
+ * 0 for a kind with no look. OPT-5: what the models are to look like, for
+ * the tests; the game draws those. */
 int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
 
-/* pets-: a wolf's or cat's boxes (creature_mesh_pet.c): sitting if it sits, a collar if tamed. */
-int creature_mesh_pet(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
+/* The animals to draw (see above), nearest first: their numbers in cs.
+ * Returns how many. */
+int creatures_pick(const Creatures *cs, const Camera *cam, int pick[CREATURE_DRAWN_MAX]);
 
-/* vil-: a villager's boxes (creature_mesh_vill.c), its outfit in its job's colour. */
-int creature_mesh_vill(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c);
-
-/* The animals to draw (see above), nearest first. Returns the number of
- * vertices written. */
+/* Their boxes (creature_mesh()). Returns the number of vertices written. */
 int creatures_build(const Creatures *cs, const Camera *cam, MeshVertex out[CREATURES_VERTS_MAX]);
 
 #endif

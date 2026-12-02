@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "gpu_shade.h"
 #include "mat4.h"
 #include "mesh.h"
 
@@ -37,6 +38,10 @@ void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp);
  * faces faces (MESH_QUAD_VERTS vertices each) of the chunk whose corner is
  * (ox, oz), drawn through the shared corner numbers. */
 void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp);
+
+/* OPT-5 (12-02): the same for a packed model stood where at says, lit and
+ * tinted by it (gpu_shade.h). */
+void gpu_draw_turned(const void *verts, int faces, const ShadeTurned *at, const Mat4 *mvp);
 
 /* Like gpu_draw(), but behind everything: no depth test and no depth
  * written, so whatever is drawn after it covers it. */

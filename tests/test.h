@@ -225,6 +225,7 @@ void test_sneak(void);         /* row 5-11: sneaking: slow, the eye lower, never
 void test_craft_page(void);    /* row 5-10: the recipe list's second page */
 void test_creature(void);      /* row 6-01: animals made with the land, falling, light */
 void test_creature_mesh_farm(void); /* row 6-01: a cow, a sheep, a chicken */
+void test_creature_model(void); /* OPT-5: the animals as models made once */
 void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are drawn */
 void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
