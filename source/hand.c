@@ -25,7 +25,7 @@ static bool s_started;
  * Written each frame before their draw: the last frame's gpu_frame_end()
  * has waited for the GPU, so it is no longer reading them. Made on first
  * use; with no memory for them nothing is drawn but breaking still works. */
-static MeshVertex *s_bit_verts;  /* PARTICLES_VERTS_MAX */
+static PackedVertex *s_bit_verts; /* OPT-12: PARTICLES_MAX faces, both spots */
 static MeshVertex *s_held_verts; /* HELD_VERTS_MAX */
 /* The held block's torch light, and what it was worked out for. */
 static float s_lit;
@@ -179,18 +179,25 @@ static float eye_light(const World *w, const Camera *cam)
 
 void hand_draw_bits(const Camera *cam, const Mat4 *mvp)
 {
-    int n;
+    int i, n = 0;
 
     start();
     if (!s_bit_verts)
-        s_bit_verts = linearAlloc(PARTICLES_VERTS_MAX * sizeof *s_bit_verts);
-    if (s_bit_verts) {
-        n = particles_build(&s_bits, cam, s_bit_verts);
-        if (n > 0) { /* only the vertices written this frame */
-            GSPGPU_FlushDataCache(s_bit_verts, n * sizeof *s_bit_verts);
-            gpu_draw(s_bit_verts, n, mvp);
-        }
+        s_bit_verts = linearAlloc(PARTICLES_MAX * MESH_QUAD_VERTS * sizeof *s_bit_verts);
+    if (!s_bit_verts)
+        return;
+    for (i = 0; i < PACK_SPOTS; i++) {
+        PackedVertex *v = s_bit_verts + n * MESH_QUAD_VERTS;
+        PackSpot s;
+        int f;
+
+        pack_spot(&s, cam->x, cam->y, cam->z, i);
+        f = particles_pack(&s_bits, cam, &s, v);
+        gpu_draw_spot(v, f, &s, mvp);
+        n += f;
     }
+    if (n > 0) /* only the vertices written this frame */
+        GSPGPU_FlushDataCache(s_bit_verts, n * MESH_QUAD_VERTS * sizeof *s_bit_verts);
 }
 
 void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int held)
@@ -232,5 +239,6 @@ void hand_exit(void)
         linearFree(s_bit_verts);
     if (s_held_verts)
         linearFree(s_held_verts);
-    s_bit_verts = s_held_verts = NULL;
+    s_bit_verts = NULL;
+    s_held_verts = NULL;
 }

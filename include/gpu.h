@@ -7,6 +7,7 @@
 #include "gpu_shade.h"
 #include "mat4.h"
 #include "mesh.h"
+#include "mesh_pack.h"
 
 /* Our own PICA200 code for the top screen: register writes through
  * libctru's GPUCMD calls and a picasso shader, no citro3d (kickoff T-5).
@@ -38,6 +39,9 @@ void gpu_draw(const MeshVertex *verts, int count, const Mat4 *mvp);
  * faces faces (MESH_QUAD_VERTS vertices each) of the chunk whose corner is
  * (ox, oz), drawn through the shared corner numbers. */
 void gpu_draw_packed(const void *verts, int faces, float ox, float oz, const Mat4 *mvp);
+
+/* OPT-12: and for one packed at spot s. */
+void gpu_draw_spot(const PackedVertex *verts, int faces, const PackSpot *s, const Mat4 *mvp);
 
 /* OPT-5 (12-02): the same for a packed model stood where at says, lit and
  * tinted by it (gpu_shade.h). */

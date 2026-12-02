@@ -8,6 +8,7 @@
 #include "camera.h"
 #include "hotbar.h"
 #include "mesh.h"
+#include "mesh_pack.h"
 #include "world.h"
 
 /* Dropped items (roadmap row 5-05, kickoff P-4): a block broken in a
@@ -98,5 +99,11 @@ int dropped_live(const Dropped *d);
  * DROPPED_BOB over its foot, with its cell's torch light. Returns the
  * number of vertices written. */
 int dropped_build(const Dropped *d, const Camera *cam, MeshVertex out[DROPPED_VERTS_MAX]);
+
+/* OPT-12: the drops of spot s (mesh_pack.h) among them, packed: what the
+ * game draws. Returns the number of faces (DROPPED_FACES_MAX at most of
+ * both spots). */
+#define DROPPED_FACES_MAX (DROPPED_VERTS_MAX / MESH_FACE_VERTS)
+int dropped_pack(const Dropped *d, const Camera *cam, const PackSpot *s, PackedVertex *out);
 
 #endif

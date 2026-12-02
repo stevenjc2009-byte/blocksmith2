@@ -254,83 +254,135 @@ int dropped_live(const Dropped *d)
     return n;
 }
 
-/* Item id's picture: a square facing the camera (rt, up), its middle at
- * (x, y, z). Returns MESH_FACE_VERTS. */
-static int picture(MeshVertex *out, const float rt[3], const float up[3], float x, float y,
-                   float z, int id, float t)
+/* The camera's right and up, and the drop at which it is drawn. */
+typedef struct {
+    float rt[3], up[3];
+    float x, y, z, t, c, s;
+} Look;
+
+/* Item id's picture's corner n (0 to 3): of a square facing the camera,
+ * its middle at (x, y, z). */
+static void picture(MeshVertex *o, const Look *l, const float uv[4], const float rgb[3], int n)
 {
     static const signed char k_corner[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
-    static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
     const float s = DROPPED_ITEM_SIZE * 0.5f;
-    float uv[4], rgb[3];
-    int v;
+    const signed char *c = k_corner[n];
 
-    blocktex_tile_uv(item_tile(id), uv);
-    dye_tint(id, rgb); /* dye-: the grey dye in its own colour; 1, 1, 1 else */
-    for (v = 0; v < MESH_FACE_VERTS; v++) {
-        const signed char *c = k_corner[k_order[v]];
-        MeshVertex *o = &out[v];
-
-        o->x = x + (c[0] * rt[0] + c[1] * up[0]) * s;
-        o->y = y + (c[0] * rt[1] + c[1] * up[1]) * s;
-        o->z = z + (c[0] * rt[2] + c[1] * up[2]) * s;
-        o->u = c[0] < 0 ? uv[0] : uv[2];
-        o->v = c[1] < 0 ? uv[1] : uv[3];
-        o->r = rgb[0];
-        o->g = rgb[1];
-        o->b = rgb[2];
-        o->t = t;
-    }
-    return MESH_FACE_VERTS;
+    o->x = l->x + (c[0] * l->rt[0] + c[1] * l->up[0]) * s;
+    o->y = l->y + DROPPED_ITEM_SIZE * 0.5f + (c[0] * l->rt[1] + c[1] * l->up[1]) * s;
+    o->z = l->z + (c[0] * l->rt[2] + c[1] * l->up[2]) * s;
+    o->u = c[0] < 0 ? uv[0] : uv[2];
+    o->v = c[1] < 0 ? uv[1] : uv[3];
+    o->r = rgb[0];
+    o->g = rgb[1];
+    o->b = rgb[2];
+    o->t = l->t;
 }
 
-/* A block's copy: mesh_block() of id shrunk to DROPPED_SIZE about the
- * middle of its foot, turned by angle a, its foot's middle at (x, y, z).
- * Returns the vertices written. */
-static int copy(MeshVertex *out, float x, float y, float z, int id, float a, float t)
+/* A vertex of a block's mesh_block() turned into its copy's: shrunk to
+ * DROPPED_SIZE about the middle of its foot, turned, its foot's middle at
+ * (x, y, z); glows: a torch glows by itself (blk-: lanterns too). */
+static void copy(MeshVertex *o, const Look *l, bool glows)
 {
-    float c = cosf(a), s = sinf(a);
-    int n = mesh_block(out, 0.0f, 0.0f, 0.0f, id), v;
+    float lx = (o->x - 0.5f) * DROPPED_SIZE, lz = (o->z - 0.5f) * DROPPED_SIZE;
 
-    for (v = 0; v < n; v++) {
-        MeshVertex *o = &out[v];
-        float lx = (o->x - 0.5f) * DROPPED_SIZE, lz = (o->z - 0.5f) * DROPPED_SIZE;
+    o->x = l->x + lx * l->c - lz * l->s;
+    o->y = l->y + o->y * DROPPED_SIZE;
+    o->z = l->z + lx * l->s + lz * l->c;
+    if (!glows)
+        o->t = l->t;
+}
 
-        o->x = x + lx * c - lz * s;
-        o->y = y + o->y * DROPPED_SIZE;
-        o->z = z + lx * s + lz * c;
-        if (!block_emits_light(id)) /* a torch glows by itself (blk-: lanterns too) */
-            o->t = t;
+static void look_start(Look *l, const Camera *cam)
+{
+    float f[3];
+
+    camera_forward(cam, f);
+    l->rt[0] = cosf(cam->yaw);
+    l->rt[1] = 0.0f;
+    l->rt[2] = sinf(cam->yaw);
+    l->up[0] = l->rt[1] * f[2] - l->rt[2] * f[1];
+    l->up[1] = l->rt[2] * f[0] - l->rt[0] * f[2];
+    l->up[2] = l->rt[0] * f[1] - l->rt[1] * f[0];
+}
+
+/* Drop k's place, light and turn. */
+static void look_at(Look *l, const DroppedItem *p, int k)
+{
+    float phase = (float)k * 0.7f; /* drops side by side do not turn together */
+    float a = p->age * DROPPED_SPIN + phase;
+
+    l->x = p->x;
+    l->y = p->y + DROPPED_BOB * 0.5f * (1.0f + sinf(p->age * DROPPED_BOB_SPEED + phase));
+    l->z = p->z;
+    l->t = p->t < 0.0f ? 0.0f : p->t;
+    if (!item_is(p->id)) {
+        l->c = cosf(a);
+        l->s = sinf(a);
     }
-    return n;
 }
 
 int dropped_build(const Dropped *d, const Camera *cam, MeshVertex out[DROPPED_VERTS_MAX])
 {
-    float f[3], rt[3], up[3];
-    int k, n = 0;
+    static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
+    Look l;
+    int k, v, n = 0;
 
-    camera_forward(cam, f);
-    rt[0] = cosf(cam->yaw);
-    rt[1] = 0.0f;
-    rt[2] = sinf(cam->yaw);
-    up[0] = rt[1] * f[2] - rt[2] * f[1];
-    up[1] = rt[2] * f[0] - rt[0] * f[2];
-    up[2] = rt[0] * f[1] - rt[1] * f[0];
+    look_start(&l, cam);
     for (k = 0; k < DROPPED_MAX; k++) {
         const DroppedItem *p = &d->d[k];
-        float phase = (float)k * 0.7f; /* drops side by side do not turn together */
-        float bob, t;
+        float uv[4], rgb[3];
+        int m = MESH_FACE_VERTS;
 
         if (!p->live)
             continue;
-        bob = DROPPED_BOB * 0.5f * (1.0f + sinf(p->age * DROPPED_BOB_SPEED + phase));
-        t = p->t < 0.0f ? 0.0f : p->t;
-        if (item_is(p->id))
-            n += picture(out + n, rt, up, p->x, p->y + bob + DROPPED_ITEM_SIZE * 0.5f, p->z,
-                         p->id, t);
-        else
-            n += copy(out + n, p->x, p->y + bob, p->z, p->id, p->age * DROPPED_SPIN + phase, t);
+        look_at(&l, p, k);
+        if (item_is(p->id)) {
+            blocktex_tile_uv(item_tile(p->id), uv);
+            dye_tint(p->id, rgb); /* dye-: the grey dye in its own colour; 1, 1, 1 else */
+            for (v = 0; v < m; v++)
+                picture(out + n + v, &l, uv, rgb, k_order[v]);
+        } else {
+            m = mesh_block(out + n, 0.0f, 0.0f, 0.0f, p->id);
+            for (v = 0; v < m; v++)
+                copy(out + n + v, &l, block_emits_light(p->id));
+        }
+        n += m;
     }
     return n;
+}
+
+int dropped_pack(const Dropped *d, const Camera *cam, const PackSpot *s, PackedVertex *out)
+{
+    MeshVertex m[MESH_ITEM_VERTS];
+    Look l;
+    int k, v, n = 0;
+
+    look_start(&l, cam);
+    for (k = 0; k < DROPPED_MAX; k++) {
+        const DroppedItem *p = &d->d[k];
+        float uv[4], rgb[3];
+        int count, f;
+
+        if (!p->live || !pack_spot_takes(s, p->x, p->y, p->z))
+            continue;
+        look_at(&l, p, k);
+        if (item_is(p->id)) {
+            blocktex_tile_uv(item_tile(p->id), uv);
+            dye_tint(p->id, rgb);
+            for (v = 0; v < MESH_QUAD_VERTS; v++) {
+                picture(&m[0], &l, uv, rgb, v);
+                pack_spot_look(&m[0], out + n + v);
+                pack_spot_place(s, &m[0], out + n + v);
+            }
+            n += MESH_QUAD_VERTS;
+            continue;
+        }
+        count = mesh_block(m, 0.0f, 0.0f, 0.0f, p->id);
+        for (f = 0; f < count; f += MESH_FACE_VERTS)
+            for (v = 0; v < MESH_QUAD_VERTS; v++)
+                copy(&m[f + k_mesh_pack_corner[v]], &l, block_emits_light(p->id));
+        n += mesh_pack_spot(m, count, s, out + n);
+    }
+    return n / MESH_QUAD_VERTS;
 }

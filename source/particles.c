@@ -233,13 +233,22 @@ int particles_live(const Particles *ps)
     return n;
 }
 
-int particles_build(const Particles *ps, const Camera *cam, MeshVertex out[PARTICLES_VERTS_MAX])
+/* A bit's corner n (0 to 3) from its middle, all bits' alike. */
+static void corner(float o[3], const float rt[3], const float up[3], int n)
 {
     static const signed char k_corner[4][2] = { { -1, -1 }, { 1, -1 }, { 1, 1 }, { -1, 1 } };
-    static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
     const float s = PARTICLES_SIZE * 0.5f;
+    int k;
+
+    for (k = 0; k < 3; k++)
+        o[k] = (k_corner[n][0] * rt[k] + k_corner[n][1] * up[k]) * s;
+}
+
+/* The four of them. */
+static void corners(float o[4][3], const Camera *cam)
+{
     float f[3], rt[3], up[3];
-    int k, n = 0;
+    int n;
 
     camera_forward(cam, f);
     rt[0] = cosf(cam->yaw);
@@ -248,25 +257,59 @@ int particles_build(const Particles *ps, const Camera *cam, MeshVertex out[PARTI
     up[0] = rt[1] * f[2] - rt[2] * f[1];
     up[1] = rt[2] * f[0] - rt[0] * f[2];
     up[2] = rt[0] * f[1] - rt[1] * f[0];
+    for (n = 0; n < 4; n++)
+        corner(o[n], rt, up, n);
+}
+
+static void bit_vertex(MeshVertex *o, const Particle *p, const float at[3], int n)
+{
+    o->x = p->x + at[0];
+    o->y = p->y + at[1];
+    o->z = p->z + at[2];
+    o->u = n == 0 || n == 3 ? p->uv[0] : p->uv[2];
+    o->v = n < 2 ? p->uv[1] : p->uv[3];
+    o->r = o->g = o->b = PARTICLES_SHADE;
+    o->t = p->t;
+}
+
+int particles_build(const Particles *ps, const Camera *cam, MeshVertex out[PARTICLES_VERTS_MAX])
+{
+    static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
+    float at[4][3];
+    int k, v, n = 0;
+
+    corners(at, cam);
     for (k = 0; k < PARTICLES_MAX; k++) {
-        const Particle *p = &ps->p[k];
-        int v;
-
-        if (p->life <= 0.0f)
+        if (ps->p[k].life <= 0.0f)
             continue;
-        for (v = 0; v < MESH_FACE_VERTS; v++) {
-            const signed char *c = k_corner[k_order[v]];
-            MeshVertex *o = &out[n + v];
-
-            o->x = p->x + (c[0] * rt[0] + c[1] * up[0]) * s;
-            o->y = p->y + (c[0] * rt[1] + c[1] * up[1]) * s;
-            o->z = p->z + (c[0] * rt[2] + c[1] * up[2]) * s;
-            o->u = c[0] < 0 ? p->uv[0] : p->uv[2];
-            o->v = c[1] < 0 ? p->uv[1] : p->uv[3];
-            o->r = o->g = o->b = PARTICLES_SHADE;
-            o->t = p->t;
-        }
+        for (v = 0; v < MESH_FACE_VERTS; v++)
+            bit_vertex(&out[n + v], &ps->p[k], at[k_order[v]], k_order[v]);
         n += MESH_FACE_VERTS;
     }
     return n;
+}
+
+int particles_pack(const Particles *ps, const Camera *cam, const PackSpot *s, PackedVertex *out)
+{
+    float at[4][3];
+    int k, v;
+    PackedVertex *o = out;
+
+    corners(at, cam);
+    for (k = 0; k < PARTICLES_MAX; k++) {
+        const Particle *p = &ps->p[k];
+        PackedVertex look;
+        MeshVertex q;
+
+        if (p->life <= 0.0f || !pack_spot_takes(s, p->x, p->y, p->z))
+            continue;
+        for (v = 0; v < MESH_QUAD_VERTS; v++, o++) {
+            bit_vertex(&q, p, at[v], v);
+            if (v == 0)
+                pack_spot_look(&q, &look);
+            *o = look;
+            pack_spot_place(s, &q, o);
+        }
+    }
+    return (int)(o - out) / MESH_QUAD_VERTS;
 }
