@@ -268,6 +268,27 @@ static void test_lerp_gap(void)
     CHECK_NEAR(p.x, 3.0, 0.001);
 }
 
+/* A block this game does not know (from a newer server) is refused, not
+ * looked up past the block tables; the last known one is taken. */
+static void test_unknown_block(void)
+{
+    static uint8_t buf[256];
+    static NetEdits ed;
+    int ids[3] = { BLOCK_COUNT - 1, BLOCK_COUNT, 255 }, k;
+
+    for (k = 0; k < 3; k++) {
+        NetCellEdit ce = { 5, (uint8_t)ids[k], 0 };
+        NetW w;
+        int s;
+
+        netw_init(&w, buf, sizeof buf);
+        s = net_edits_begin(&w, 0, 0, 0);
+        net_edits_add(&w, &ce);
+        CHECK_EQ_INT(net_edits_end(&w, s, 1), 1);
+        CHECK_EQ_INT(net_get_edits(buf + 2, w.n - 2, &ed), k == 0);
+    }
+}
+
 void test_netclient(void)
 {
     test_lerp_gap();
@@ -275,6 +296,7 @@ void test_netclient(void)
     test_players();
     test_edits();
     test_chunk_hash();
+    test_unknown_block();
     test_sending();
     netclient_free(&g_nc);
 }

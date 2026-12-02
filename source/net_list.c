@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "block.h"
 #include "net_msg_in.h"
 
 /* mp-: the server's list messages (net_list.h). */
@@ -244,8 +245,8 @@ bool net_get_edits(const uint8_t *p, int n, NetEdits *m)
         m->e[i].cell = (uint16_t)netr_u16(&r);
         m->e[i].block = (uint8_t)netr_u8(&r);
         m->e[i].state = (uint8_t)netr_u8(&r);
-        if (r.err || m->e[i].cell >= NET_CELLS)
-            return false;
+        if (r.err || m->e[i].cell >= NET_CELLS || !block_id_ok(m->e[i].block))
+            return false; /* an unknown block would be looked up past the tables */
     }
     m->n = k;
     return true;

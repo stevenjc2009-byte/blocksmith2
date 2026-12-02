@@ -22,8 +22,9 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 4 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
-                       * a player's short step */
+#define NET_VERSION 5 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
+                       * a player's short step; 5 the stems (ids 202 up) and the
+                       * pumpkin patches in the land: an older game would draw other land */
 #define NET_PORT 25570
 #define NET_FRAME_MAX 4096 /* payload bytes */
 #define NET_NAME_MAX 16
