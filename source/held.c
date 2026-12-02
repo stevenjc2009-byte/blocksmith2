@@ -12,18 +12,46 @@
 void held_init(Held *h)
 {
     h->swing = 0.0f;
+    h->over = 0.0f;
+    h->again = 0;
 }
 
 void held_swing(Held *h)
 {
     h->swing = HELD_SWING_TIME;
+    h->over = 0.0f;
+    h->again = 0;
+}
+
+void held_dig(Held *h)
+{
+    if (h->swing > 0.0f) {
+        h->again = 1;
+        return;
+    }
+    h->swing = HELD_SWING_TIME - (h->over < 0.5f * HELD_SWING_TIME ? h->over : 0.5f * HELD_SWING_TIME);
+    h->over = 0.0f;
 }
 
 void held_step(Held *h, float dt)
 {
+    if (h->swing <= 0.0f)
+        return;
     h->swing -= dt;
-    if (h->swing < 0.0f)
+    if (h->swing <= 0.0f) {
+        h->over = -h->swing;
         h->swing = 0.0f;
+        if (h->again) { /* R still held: no frame at rest between swings */
+            h->again = 0;
+            held_dig(h);
+            h->again = 0;
+        }
+    }
+}
+
+float held_phase(const Held *h)
+{
+    return h->swing > 0.0f ? 1.0f - h->swing / HELD_SWING_TIME : 0.0f;
 }
 
 float held_dip(const Held *h)

@@ -177,9 +177,188 @@ static void test_item_and_block(void)
     itemmodel_use_atlas(NULL);
 }
 
+/* A Held u (0 .. 1) of the way through its swing. */
+static void held_at(Held *h, float u)
+{
+    held_init(h);
+    if (u > 0.0f)
+        h->swing = HELD_SWING_TIME * (1.0f - u);
+}
+
+/* Tool id's head end at phase u: screen x, y and view depth. */
+static void tip_at(int id, float u, Scr *out)
+{
+    Mat4 pl;
+    Held h;
+    int hilt, tip, m = held_build(id, 0.5f, s_v);
+
+    held_at(&h, u);
+    heldpose_place(&pl, heldpose_kind(id), &h);
+    ends(s_v, m, &hilt, &tip);
+    to_screen(&pl, &s_v[tip], out);
+}
+
+/* Every swing of every tool keeps the whole model on the screen and in
+ * front of the near plane, and starts and ends at rest. */
+static void test_swing_inside(void)
+{
+    int ids[64], n, i, k, f, m;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    n = tool_ids(ids, 64);
+    for (i = 0; i < n; i++) {
+        int off = 0, loop = 0;
+        Mat4 still, end;
+        Held h;
+
+        m = held_build(ids[i], 0.5f, s_v);
+        for (f = 0; f <= 32; f++) {
+            Mat4 pl;
+
+            held_at(&h, f / 32.0f);
+            heldpose_place(&pl, heldpose_kind(ids[i]), &h);
+            for (k = 0; k < m; k++) {
+                Scr c;
+
+                to_screen(&pl, &s_v[k], &c);
+                off += !(c.w > 0.3f && fabsf(c.x) < 0.98f && fabsf(c.y) < 0.98f);
+            }
+        }
+        CHECK_EQ_INT(off, 0);
+        held_at(&h, 0.0f);
+        heldpose_place(&still, heldpose_kind(ids[i]), &h);
+        held_at(&h, 0.99999f);
+        heldpose_place(&end, heldpose_kind(ids[i]), &h);
+        for (k = 0; k < 16; k++)
+            loop += fabsf(still.m[k / 4][k % 4] - end.m[k / 4][k % 4]) > 0.002f;
+        CHECK_EQ_INT(loop, 0); /* the end of a swing is its start: no jump at the loop */
+    }
+    itemmodel_use_atlas(NULL);
+}
+
+/* Each kind swings its own way. */
+static void test_swing_ways(void)
+{
+    static const int k_pick[3] = { ITEM_STONE_PICKAXE, ITEM_STONE_AXE, ITEM_STONE_HOE };
+    Scr r, a, b, c;
+    float x0, x1, y0, y1, z0, z1, u;
+    int i, back;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    for (i = 0; i < 3; i++) { /* over and down: back to the eye, then through, lower and further */
+        tip_at(k_pick[i], 0.0f, &r);
+        for (u = 0.05f, back = 0; u < 0.4f; u += 0.05f) {
+            tip_at(k_pick[i], u, &a);
+            back |= a.vz > r.vz + 0.08f;
+        }
+        CHECK_EQ_INT(back, 1);
+        tip_at(k_pick[i], 0.55f, &b);
+        CHECK_EQ_INT(b.y < r.y - 0.4f, 1);
+        CHECK_EQ_INT(b.vz < r.vz - 0.25f, 1);
+    }
+    /* A sword slashes across: a little right, then well to the left; wider than a pickaxe's. */
+    tip_at(ITEM_STONE_SWORD, 0.0f, &r);
+    x0 = x1 = r.x;
+    for (u = 0.05f; u <= 1.0f; u += 0.05f) {
+        tip_at(ITEM_STONE_SWORD, u, &a);
+        x0 = a.x < x0 ? a.x : x0;
+        x1 = a.x > x1 ? a.x : x1;
+    }
+    CHECK_EQ_INT(x1 > r.x + 0.05f, 1);
+    CHECK_EQ_INT(x0 < r.x - 0.25f, 1);
+    tip_at(ITEM_STONE_PICKAXE, 0.0f, &r);
+    y0 = y1 = r.x;
+    for (u = 0.05f; u <= 1.0f; u += 0.05f) {
+        tip_at(ITEM_STONE_PICKAXE, u, &a);
+        y0 = a.x < y0 ? a.x : y0;
+        y1 = a.x > y1 ? a.x : y1;
+    }
+    CHECK_EQ_INT((x1 - x0) > 2.0f * (y1 - y0), 1);
+    /* A shovel scoops: forward, then drawn back past where it began. */
+    tip_at(ITEM_STONE_SHOVEL, 0.0f, &r);
+    tip_at(ITEM_STONE_SHOVEL, 0.25f, &a);
+    tip_at(ITEM_STONE_SHOVEL, 0.75f, &b);
+    CHECK_EQ_INT(a.vz < r.vz - 0.25f, 1);
+    CHECK_EQ_INT(b.vz > r.vz + 0.25f, 1);
+    /* A rod flicks: back a little, then forward. */
+    tip_at(ITEM_FISHING_ROD, 0.0f, &r);
+    tip_at(ITEM_FISHING_ROD, 0.15f, &a);
+    tip_at(ITEM_FISHING_ROD, 0.55f, &b);
+    CHECK_EQ_INT(a.vz > r.vz + 0.05f, 1);
+    CHECK_EQ_INT(b.vz < r.vz - 0.15f, 1);
+    /* No two kinds swing alike: where the head is halfway through. */
+    tip_at(ITEM_STONE_PICKAXE, 0.5f, &a);
+    tip_at(ITEM_STONE_SWORD, 0.5f, &b);
+    tip_at(ITEM_STONE_SHOVEL, 0.5f, &c);
+    z0 = fabsf(a.x - b.x) + fabsf(a.y - b.y) + fabsf(a.vz - b.vz);
+    z1 = fabsf(a.x - c.x) + fabsf(a.y - c.y) + fabsf(a.vz - c.vz);
+    CHECK_EQ_INT(z0 > 0.2f && z1 > 0.2f, 1);
+    itemmodel_use_atlas(NULL);
+}
+
+/* Digging: R held, swings run on and on at 30 frames a second; the head's
+ * step from one frame to the next never spikes (no jump at the loop point),
+ * and the time a step ran past a swing's end carries into the next. */
+static void test_dig_loop(void)
+{
+    const int ids[3] = { ITEM_STONE_PICKAXE, ITEM_STONE_SWORD, ITEM_STONE_SHOVEL };
+    float d[121];
+    int j, f, spike;
+    Held h;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    for (j = 0; j < 3; j++) {
+        Scr prev, now;
+        int hilt, tip, m = held_build(ids[j], 0.5f, s_v);
+        float most = 0.0f;
+
+        held_init(&h);
+        ends(s_v, m, &hilt, &tip);
+        spike = 0;
+        for (f = 0; f <= 120; f++) {
+            Mat4 pl;
+
+            held_dig(&h);
+            held_step(&h, 1.0f / 30.0f);
+            heldpose_place(&pl, heldpose_kind(ids[j]), &h);
+            to_screen(&pl, &s_v[tip], &now);
+            d[f] = f ? hypotf(hypotf(now.x - prev.x, now.y - prev.y), now.vz - prev.vz) : 0.0f;
+            most = d[f] > most ? d[f] : most;
+            prev = now;
+        }
+        for (f = 2; f < 120; f++) {
+            float nb = d[f - 1] > d[f + 1] ? d[f - 1] : d[f + 1];
+
+            spike += d[f] > 1.8f * nb + 0.03f;
+        }
+        CHECK_EQ_INT(spike, 0);
+        CHECK_EQ_INT(most > 0.05f && most < 0.8f, 1); /* it does move, and smoothly */
+    }
+    /* The overshoot is carried: stop 0.01 s past the end, the next swing begins 0.01 s in. */
+    held_init(&h);
+    held_swing(&h);
+    held_step(&h, HELD_SWING_TIME + 0.01f);
+    CHECK_NEAR(h.swing, 0.0, 0.0);
+    held_dig(&h);
+    CHECK_NEAR(h.swing, HELD_SWING_TIME - 0.01f, TOL);
+    held_step(&h, 0.05f); /* a swing going is left alone */
+    held_dig(&h);
+    CHECK_NEAR(h.swing, HELD_SWING_TIME - 0.06f, TOL);
+    held_init(&h); /* nothing to carry from a rest */
+    held_dig(&h);
+    CHECK_NEAR(h.swing, HELD_SWING_TIME, TOL);
+    itemmodel_use_atlas(NULL);
+}
+
 void test_heldpose(void)
 {
     test_kinds();
     test_tool_rest();
     test_item_and_block();
+    test_swing_inside();
+    test_swing_ways();
+    test_dig_loop();
 }

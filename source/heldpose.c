@@ -1,4 +1,5 @@
 #include <math.h>
+#include <string.h>
 
 #include "block.h"
 #include "held.h"
@@ -23,7 +24,7 @@ typedef struct {
 /* A tool: the picture turned round (yaw about PI shows the back, which the
  * model draws mirrored), so its handle end is at the lower right and its
  * head up at the upper left, tipped away from the eye, seen slanted. */
-#define TOOL(roll_, size_) { 0.50f, -0.40f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
+#define TOOL(roll_, size_) { 0.50f, -0.34f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
 
 static const Rest k_rest[HOLD_KINDS] = {
     [HOLD_BLOCK] = { 0 },
@@ -74,10 +75,69 @@ static void rotate_z(Mat4 *out, float a)
     out->m[1][0] = sinf(a);
 }
 
+/* A swing's turns about the hand, view axes (rx: positive brings the head
+ * to the eye, negative sends it away; ry about the vertical, positive
+ * turns it to the left; rz: positive leans the head to the left) and how
+ * far the hand moves (view space). */
+typedef struct {
+    float rx, ry, rz;
+    float dx, dy, dz;
+} Swing;
+
+/* The swing of kind at u (0 .. 1 through it). Every term is a sine of a
+ * whole turn or of half of one squared, so all are zero, and flat in their
+ * speed's ends, at both u = 0 and u = 1: it begins and ends at rest, and
+ * swings run on into one another with no jump. w winds up one way then
+ * the other; b is a smooth bell, 0, 1 halfway, 0. */
+static void swing_of(int kind, float u, Swing *s)
+{
+    float w = sinf(2.0f * PI * u), c = sinf(PI * u), b = c * c;
+
+    memset(s, 0, sizeof *s);
+    switch (kind) {
+    case HOLD_PICKAXE: /* over and down: back over the shoulder, then through, head first */
+    case HOLD_AXE:
+        s->rx = 0.80f * w - 0.85f * b;
+        s->rz = -0.25f * b;
+        s->dx = -0.04f * b;
+        s->dy = -0.07f * b;
+        s->dz = -0.08f * b;
+        break;
+    case HOLD_HOE: /* the same, shorter */
+        s->rx = 0.45f * w - 0.80f * b;
+        s->rz = -0.20f * b;
+        s->dy = -0.06f * b;
+        s->dz = -0.06f * b;
+        break;
+    case HOLD_SWORD: /* a slash across: a little to the right, then right through to the left */
+        s->rz = -0.60f * w + 0.75f * b;
+        s->ry = -0.50f * b;
+        s->rx = -0.30f * b;
+        s->dx = -0.08f * b;
+        s->dz = -0.05f * b;
+        break;
+    case HOLD_SHOVEL: /* a scoop: forward and down, then drawn back up */
+        s->rx = -0.80f * w;
+        s->dy = -0.08f * b;
+        s->dz = -0.06f * b;
+        s->rz = 0.15f * b;
+        break;
+    case HOLD_ROD: /* a flick forward */
+        s->rx = 0.35f * w - 0.50f * b;
+        s->dy = -0.04f * b;
+        break;
+    default: /* an item: a small dip and tip */
+        s->rx = -0.30f * b;
+        s->dy = -0.06f * b;
+        s->dz = -0.05f * b;
+        break;
+    }
+}
+
 void heldpose_place(Mat4 *out, int kind, const Held *h)
 {
     const Rest *r;
-    float dip = held_dip(h);
+    Swing s;
     Mat4 m, t;
 
     if (kind <= HOLD_BLOCK || kind >= HOLD_KINDS) {
@@ -85,12 +145,15 @@ void heldpose_place(Mat4 *out, int kind, const Held *h)
         return;
     }
     r = &k_rest[kind];
-    /* the swing: the whole thing dips and tips forward about the hand */
-    mat4_translate(out, r->x - 0.5f * HELD_SWING_DIP * dip, r->y - HELD_SWING_DIP * dip,
-                   r->z - 0.5f * HELD_SWING_DIP * dip);
-    mat4_rotate_x(&m, -HELD_SWING_TIP * dip);
+    swing_of(kind, held_phase(h), &s);
+    mat4_translate(out, r->x + s.dx, r->y + s.dy, r->z + s.dz); /* the hand */
+    mat4_rotate_y(&m, s.ry); /* the swing, about the hand */
     mat4_mul(out, out, &m);
-    mat4_rotate_x(&m, r->pitch);
+    mat4_rotate_x(&m, s.rx);
+    mat4_mul(out, out, &m);
+    rotate_z(&m, s.rz);
+    mat4_mul(out, out, &m);
+    mat4_rotate_x(&m, r->pitch); /* the rest pose */
     mat4_mul(out, out, &m);
     mat4_rotate_y(&m, r->yaw);
     mat4_mul(out, out, &m);

@@ -108,8 +108,7 @@ void hand_pet_burst(const World *w, float x, float y, float z, bool ok)
 void hand_dig(void)
 {
     start();
-    if (s_held.swing <= 0.0f)
-        held_swing(&s_held);
+    held_dig(&s_held);
 }
 
 bool hand_placed_after(World *w, int x, int y, int z)

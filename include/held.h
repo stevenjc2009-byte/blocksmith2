@@ -30,6 +30,8 @@
 
 typedef struct {
     float swing; /* seconds of the swing left; 0: still */
+    float over;  /* seconds the last step ran past the swing's end (held_dig() takes them on) */
+    int again;   /* held_dig() was called during this swing: the next begins the moment it ends */
 } Held;
 
 /* Still. */
@@ -38,12 +40,21 @@ void held_init(Held *h);
 /* Start a swing, or start it again if one is going. */
 void held_swing(Held *h);
 
+/* R held on a block being dug: start the next swing if the last is over,
+ * taking on the time the last step ran past its end, so the swings run on
+ * with no pause at the loop point. A swing still going is left. */
+void held_dig(Held *h);
+
 /* Move the swing on by dt seconds. */
 void held_step(Held *h, float dt);
 
 /* How deep in the swing it is: 0 still, rising to 1 halfway through and
  * back to 0 at the end. */
 float held_dip(const Held *h);
+
+/* How far through the swing it is, 0 .. 1: 0 still, 1 at its very end
+ * (heldpose.h turns it into a hand's arc, which is back at rest at both). */
+float held_phase(const Held *h);
 
 /* The held block's vertices: block `block` (BLOCK_*) as mesh_block() makes
  * it, moved so the middle of its cell is at the origin, with torch light at
