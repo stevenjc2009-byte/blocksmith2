@@ -20,6 +20,7 @@ int main(void)
     test_biome();
     test_world();
     test_stream();
+    test_stream_find();
     test_walk();
     test_player();
     test_raycast();

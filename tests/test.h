@@ -76,6 +76,7 @@ void test_chunk_ref(void);
 void test_terrain(void);
 void test_world(void);
 void test_stream(void);
+void test_stream_find(void);   /* opt- group: stream_next picks the same chunk as the whole-square search */
 void test_walk(void);
 void test_player(void);
 void test_raycast(void);

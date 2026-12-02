@@ -58,27 +58,42 @@ static bool meshable(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS]
     return loaded(w, cx, cz) && !meshed[world_slot(cz)][world_slot(cx)];
 }
 
+/* Chunk (pcx + dx, pcz + dz) if it is the nearest so far: *best is the
+ * squared distance of the best one (-1: none yet), *cx and *cz where it is. */
+static void try_cell(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx, int pcz,
+                     int dx, int dz, bool load, int *best, int *cx, int *cz)
+{
+    int x = pcx + dx, z = pcz + dz, r2 = dx * dx + dz * dz;
+
+    if (load ? loaded(w, x, z) : !meshable(w, meshed, x, z))
+        return;
+    if (*best < 0 || r2 < *best) {
+        *best = r2;
+        *cx = x;
+        *cz = z;
+    }
+}
+
 /* The nearest chunk in ring d round (pcx, pcz) that needs loading (load) or
- * is ready for its mesh (!load). False if there is none. */
+ * is ready for its mesh (!load). False if there is none. Only the ring's
+ * own edge is walked (top row, the two sides, bottom row), in the same
+ * north-to-south, west-to-east order a walk of the whole square gave, so
+ * a tie for nearest goes to the same chunk. */
 static bool find(const World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx, int pcz,
                  int d, bool load, int *cx, int *cz)
 {
     int dx, dz, best = -1;
 
-    for (dz = -d; dz <= d; dz++)
-        for (dx = -d; dx <= d; dx++) {
-            int x = pcx + dx, z = pcz + dz, r2 = dx * dx + dz * dz;
-
-            if (dx != -d && dx != d && dz != -d && dz != d)
-                continue; /* inside the ring, not on it */
-            if (load ? loaded(w, x, z) : !meshable(w, meshed, x, z))
-                continue;
-            if (best < 0 || r2 < best) {
-                best = r2;
-                *cx = x;
-                *cz = z;
-            }
+    for (dx = -d; dx <= d; dx++)
+        try_cell(w, meshed, pcx, pcz, dx, -d, load, &best, cx, cz);
+    if (d > 0) {
+        for (dz = -d + 1; dz < d; dz++) {
+            try_cell(w, meshed, pcx, pcz, -d, dz, load, &best, cx, cz);
+            try_cell(w, meshed, pcx, pcz, d, dz, load, &best, cx, cz);
         }
+        for (dx = -d; dx <= d; dx++)
+            try_cell(w, meshed, pcx, pcz, dx, d, load, &best, cx, cz);
+    }
     return best >= 0;
 }
 
