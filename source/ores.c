@@ -85,4 +85,5 @@ void ores_apply(Chunk *c, uint32_t seed, int cx, int cz)
             }
         }
     }
+    ores_emerald_apply(c, seed, cx, cz); /* vil-: last, its own numbers */
 }

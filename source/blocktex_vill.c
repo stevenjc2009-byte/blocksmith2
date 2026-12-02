@@ -88,6 +88,22 @@ static uint32_t cloth(int x, int y)
     return rgb(226 + d - weave + hem, 226 + d - weave + hem, 226 + d - weave + hem);
 }
 
+/* Emerald ore: stone with five small green clumps, lit on their upper left, as
+ * lapis ore's blue ones are (blocktex_dye.c). */
+static uint32_t emerald_ore(int x, int y)
+{
+    int k, d = wobble(hash3((uint32_t)x, (uint32_t)y, 89), 10);
+
+    for (k = 0; k < 5; k++) {
+        uint32_t h = hash3((uint32_t)k, 87, 67);
+        int dx = x - (2 + (int)(h % 12)), dy = y - (2 + (int)((h >> 8) % 12));
+
+        if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1 && (dx == 0 || dy == 0 || (h >> 16) % 3 == 0))
+            return dx + dy < 0 ? rgb(110 + d, 236 + d, 150 + d) : rgb(24 + d, 150 + d, 64 + d);
+    }
+    return blocktex_ore_stone(x, y);
+}
+
 uint32_t blocktex_vill_texel(int tile, int x, int y)
 {
     if (x < 0 || x > 15 || y < 0 || y > 15)
@@ -98,6 +114,7 @@ uint32_t blocktex_vill_texel(int tile, int x, int y)
     case TILE_VILL_FACE: return face(x, y);
     case TILE_VILL_HAIR: return hair(x, y);
     case TILE_VILL_CLOTH: return cloth(x, y);
+    case TILE_EMERALD_ORE: return emerald_ore(x, y);
     default: return CLEAR;
     }
 }

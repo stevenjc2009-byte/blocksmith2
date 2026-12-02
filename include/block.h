@@ -266,6 +266,7 @@ enum {
     BLOCK_CINDERROCK, /* the underworld's dark red rock */
     BLOCK_ASHSAND,    /* grey ash on its cavern floors */
     BLOCK_EMBERGLOW,  /* glowing knots in its ceilings */
+    BLOCK_EMERALD_ORE, /* vil-: deep in mountain stone (ores_emerald.c); drops an emerald */
     BLOCK_COUNT
 };
 

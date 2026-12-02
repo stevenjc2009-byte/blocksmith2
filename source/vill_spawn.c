@@ -83,9 +83,9 @@ int vills_keep(Creatures *cs, const World *w, float px, float pz)
         if (!vill_home(vp, i, &ox, &oz, &ix, &iz))
             continue;
         if (!housed(cs, i, mx, mz) &&
-            vill_make(cs, w, (int)floorf(ox), (int)floorf(oz), vill_job_of(w->seed, vp, n), i,
+            vill_make(cs, w, (int)floorf(ox), (int)floorf(oz), VILL_JOBLESS, i,
                       noise_hash(w->seed ^ PLACE_SALT, vp->cx + i, vp->cz)) != NULL)
-            made++;
+            made++, cs->vill_job_t = 0.0f; /* its job from its work block, at once */
         n++;
     }
     return made;

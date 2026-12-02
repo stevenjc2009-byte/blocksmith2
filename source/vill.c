@@ -2,6 +2,7 @@
 
 #include "terrain_noise.h"
 #include "vill.h"
+#include "vill_work.h"
 #include "world_coords.h"
 
 /* vil- group: villagers' jobs, homes, days and nights (vill.h). Making
@@ -35,9 +36,9 @@ void vill_job_tint(int job, float rgb[3])
         rgb[k] = job >= 0 && job < VILL_JOBS ? k_tint[job][k] : 1.0f;
 }
 
-int vill_job_of(uint32_t seed, const VillagePlan *p, int n)
+int vill_house_job(const VillagePlan *p, int n)
 {
-    return (int)((noise_hash(seed ^ JOB_SALT, p->cx, p->cz) + (uint32_t)n) % VILL_JOBS);
+    return (int)((noise_hash(JOB_SALT, p->cx, p->cz) + (uint32_t)n) % VILL_JOBS);
 }
 
 bool vill_home(const VillagePlan *p, int house, float *ox, float *oz, float *ix, float *iz)
@@ -166,7 +167,10 @@ void vills_step(Creatures *cs, const World *w, bool is_night, int trading, float
 {
     int k;
 
-    (void)dt;
+    if ((cs->vill_job_t -= dt) <= 0.0f) {
+        cs->vill_job_t = VILL_JOB_EVERY;
+        vills_assign(cs, w);
+    }
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
         const VillagePlan *p;

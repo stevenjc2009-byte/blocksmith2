@@ -185,6 +185,9 @@ void map_block_rgb(int block, int rgb[3])
     case BLOCK_LAPIS_ORE: /* dye- group */
         set(rgb, 100, 110, 160);
         break;
+    case BLOCK_EMERALD_ORE: /* vil- */
+        set(rgb, 100, 150, 115);
+        break;
     case BLOCK_COCOA:
     case BLOCK_COCOA_SOUTH:
     case BLOCK_COCOA_WEST:

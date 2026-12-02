@@ -91,6 +91,7 @@ float mine_time(int block)
     case BLOCK_GOLD_ORE:
     case BLOCK_DIAMOND_ORE:
     case BLOCK_LAPIS_ORE: /* dye- group */
+    case BLOCK_EMERALD_ORE: /* vil- */
         return 4.5f; /* 3 */
     case BLOCK_COCOA: /* dye- group: a pod */
     case BLOCK_COCOA_SOUTH:

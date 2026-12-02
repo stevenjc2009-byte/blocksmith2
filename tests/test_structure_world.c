@@ -9,6 +9,7 @@
 #include "terrain.h"
 #include "test.h"
 #include "trees.h"
+#include "vill_work.h"
 #include "village.h"
 #include "worldgen.h"
 
@@ -57,7 +58,6 @@ static void area_make(Area *a, uint32_t seed, int x0, int z0, int x1, int z1, bo
 }
 
 static void area_free(Area *a) { free(a->cells); }
-
 static int at(const Area *a, int x, int y, int z) { return structure_canvas_get(&a->cv, x, y, z); }
 
 static bool dry_land(uint32_t seed, int x, int z)
@@ -131,7 +131,7 @@ void test_check_village(uint32_t seed, const VillagePlan *p)
                 for (yy = b->fy + 1; yy <= b->clear_top; yy++) {
                     StructPart part = yy - b->fy < t->h ? template_part(t, ax, yy - b->fy, az) : PART_AIR;
                     if (part == PART_AIR || part == PART_SKIP)
-                        bad += at(&a, b->x0 + x, yy, b->z0 + z) != BLOCK_AIR;
+                        bad += at(&a, b->x0 + x, yy, b->z0 + z) != BLOCK_AIR && !(yy == b->fy + 1 && vill_work_job(at(&a, b->x0 + x, yy, b->z0 + z)) >= 0); /* vil-: a house's work block */
                 }
             }
         /* corners never float: solid from the ground to the floor */
@@ -160,7 +160,7 @@ void test_check_village(uint32_t seed, const VillagePlan *p)
             int air = 0;
             for (z = 1; z < D - 1; z++)
                 for (x = 1; x < W - 1; x++)
-                    air += at(&a, b->x0 + x, b->fy + 1, b->z0 + z) == BLOCK_AIR;
+                    air += at(&a, b->x0 + x, b->fy + 1, b->z0 + z) == BLOCK_AIR || vill_work_job(at(&a, b->x0 + x, b->fy + 1, b->z0 + z)) >= 0; /* vil-: its work block fills a cell */
             houses_air += air >= 3;
             bad_air += air < 3;
         }

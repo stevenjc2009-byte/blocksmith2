@@ -169,6 +169,7 @@ typedef struct {
     unsigned squid_turn; /* sq-fix: creature_squids_keep() calls since creatures_init() */
     unsigned pet_turn;   /* pets-: pets_keep() calls since creatures_init() */
     unsigned vill_turn;  /* vil-: vills_keep() calls since creatures_init() */
+    float vill_job_t;    /* vil-: seconds to the next vills_assign() */
     int16_t owner_foe;   /* pets-: 1 + the index of the monster that last hit the player, 0 none */
 } Creatures;
 

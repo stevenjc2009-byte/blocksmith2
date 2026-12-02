@@ -26,8 +26,9 @@
  * loaded (creatures_room() gives up only one whose chunk is not).
  *
  * Jobs: VILL_GROWER (green), VILL_FORGER (brown), VILL_SCRIBE (blue),
- * VILL_HERDER (red); the houses take them in turn from a place the seed
- * picks, so a village of two houses or more has two jobs or more.
+ * VILL_HERDER (red), each from a work block near the villager's home
+ * (vill_work.h); a village is made with one in each house, the houses
+ * taking the jobs in turn from a place the village picks.
  *
  * By day (vills_step(), before creatures_think()) a villager wanders as
  * the animals do, and one farther than VILL_ROAM from the village's middle
@@ -37,6 +38,10 @@
  * facing him. */
 
 enum { VILL_GROWER, VILL_FORGER, VILL_SCRIBE, VILL_HERDER, VILL_JOBS };
+
+/* A villager with no work block near its home has no job (the collar
+ * nibble's 15, saved as it is; no trades). */
+#define VILL_JOBLESS 15
 
 #define VILL_HEALTH 20
 #define VILL_PER_VILLAGE 8
@@ -59,8 +64,9 @@ bool vill_is(const Creature *c);
 const char *vill_job_name(int job);
 void vill_job_tint(int job, float rgb[3]);
 
-/* The job of the n-th house with a doorway of village p of seed. */
-int vill_job_of(uint32_t seed, const VillagePlan *p, int n);
+/* The job whose work block village generation puts in the n-th house with a
+ * doorway of village p. */
+int vill_house_job(const VillagePlan *p, int n);
 
 /* House (an index into p->b) of p: its door spot, the middle of the path
  * cell in front of its doorway (*ox, *oz), and its in spot, the middle of

@@ -1,6 +1,7 @@
 #ifndef ORES_H
 #define ORES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "chunk.h"
@@ -25,6 +26,17 @@
 #define ORE_DIAMOND_MAX 15
 #define ORE_LAPIS_MAX 31 /* dye- */
 #define ORE_RED_MAX 15   /* circ-: red ore, eight veins a chunk, deep as diamond */
+
+/* vil-: emerald ore (ores_emerald.c): single blocks and pairs, only in
+ * mountain chunks (stone at ORE_EMERALD_PEAK or higher), only in stone
+ * from ORE_EMERALD_MIN to ORE_EMERALD_MAX with ORE_EMERALD_BURY blocks of
+ * ground over it, ORE_EMERALD_TRIES tries a chunk. ores_apply() runs it. */
+#define ORE_EMERALD_MIN 70
+#define ORE_EMERALD_MAX 110
+#define ORE_EMERALD_PEAK 88
+#define ORE_EMERALD_BURY 4
+#define ORE_EMERALD_TRIES 3
+void ores_emerald_apply(Chunk *c, uint32_t seed, int cx, int cz);
 
 /* Put chunk (cx, cz)'s ore veins in its stone. */
 void ores_apply(Chunk *c, uint32_t seed, int cx, int cz);

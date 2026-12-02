@@ -162,6 +162,8 @@ static void use(Server *s, SrvConn *c, const NetMob *m)
         return;
     c->tokens -= 1.0f;
     if (vill_is(k)) {
+        if (k->collar >= VILL_JOBS) /* no work block, no trades */
+            return;
         c->trading = m->creature + 1;
         vill_face(k, c->x, c->z);
         return;

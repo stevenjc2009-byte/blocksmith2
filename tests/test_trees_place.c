@@ -9,6 +9,7 @@
 #include "structure.h"
 #include "terrain.h"
 #include "test.h"
+#include "vill_work.h"
 #include "trees.h"
 #include "trees_internal.h"
 #include "village.h"
@@ -260,7 +261,8 @@ static int box_trees(const Area *a, int x0, int z0, int x1, int z1, int grow, in
             for (x = x0 - grow; x <= x1 + grow; x++) {
                 int b = at(a, x, y, z);
 
-                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b));
+                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b) &&
+                                                       vill_work_job(b) < 0); /* vil-: a house's work block is no tree */
             }
     return n;
 }

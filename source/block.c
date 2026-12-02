@@ -184,6 +184,8 @@ int block_face_tile(int block, int face)
         return TILE_COBWEB;
     case BLOCK_LAPIS_ORE: /* dye- group: every face */
         return TILE_LAPIS_ORE;
+    case BLOCK_EMERALD_ORE: /* vil-: every face */
+        return TILE_EMERALD_ORE;
     case BLOCK_LILY_OF_THE_VALLEY: /* crossed quads */
         return TILE_LILY_OF_THE_VALLEY;
     case BLOCK_COCOA: /* the pod's box shows its part of the tile (mesh_cocoa()) */

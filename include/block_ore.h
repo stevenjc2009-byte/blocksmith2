@@ -10,7 +10,7 @@
 static inline bool block_is_ore(int block)
 {
     return (block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE) || block == BLOCK_LAPIS_ORE ||
-           block == BLOCK_RED_ORE;
+           block == BLOCK_RED_ORE || block == BLOCK_EMERALD_ORE; /* vil- */
 }
 
 /* fxi-: lava of any kind: still (BLOCK_LAVA), flowing or falling. */

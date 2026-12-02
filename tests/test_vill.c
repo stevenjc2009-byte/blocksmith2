@@ -74,8 +74,7 @@ static void vill_spawn(void)
 {
     uint32_t seed = 0x7111u;
     float ox, oz, ix, iz;
-    int i, doors = 0, jobs = 0;
-    bool seen[VILL_JOBS] = { false };
+    int i, doors = 0;
     Creature *c;
 
     pt_world(seed);
@@ -97,11 +96,8 @@ static void vill_spawn(void)
         CHECK_NEAR(c->x, ox, 0.001f); /* on the path at its door */
         CHECK_NEAR(c->z, oz, 0.001f);
         CHECK_NEAR(c->y, 11.0f, 0.001f);
-        CHECK_EQ_INT(c->collar < VILL_JOBS, 1);
-        jobs += !seen[c->collar];
-        seen[c->collar] = true;
+        CHECK_EQ_INT(c->collar, VILL_JOBLESS); /* its job comes from a work block (test_vill_work.c) */
     }
-    CHECK_EQ_INT(jobs >= 2, 1); /* different jobs in one village */
     /* Once: no more however long the keeper looks. */
     CHECK_EQ_INT(keep(4 * 49, -20.5f, -20.5f), 0);
     CHECK_EQ_INT(vills_live(&pt_cs), 3);
@@ -187,17 +183,20 @@ static void vill_save(void)
     pt_world(0x7113u);
     vill_make(&pt_cs, &pt_w, 2, 3, VILL_HERDER, 7, 11u);
     vill_make(&pt_cs, &pt_w, 4, 3, VILL_GROWER, VILLAGE_MAX_BUILD - 1, 12u);
-    pt_at(2, CREATURE_PIG, 6.5f, 3.5f, 13u);
+    vill_make(&pt_cs, &pt_w, 8, 3, VILL_JOBLESS, 3, 14u); /* a jobless one: its 15 is kept */
+    pt_at(3, CREATURE_PIG, 6.5f, 3.5f, 13u);
     pt_cs.c[0].pet = VILL_GOING_IN; /* not kept */
     n = save_creatures_pack(&pt_cs, s_buf);
     CHECK_EQ_INT(get32(s_buf + 4), 2); /* no new version */
     CHECK_EQ_INT(save_creatures_unpack(s_buf, (long)n, &s_b), 1);
-    CHECK_EQ_INT(vills_live(&s_b), 2);
+    CHECK_EQ_INT(vills_live(&s_b), 3);
     c = &s_b.c[0];
     CHECK_EQ_INT(c->kind == CREATURE_VILLAGER && c->collar == VILL_HERDER && c->owner == 7 && c->pet == 0, 1);
     c = &s_b.c[1];
     CHECK_EQ_INT(c->kind == CREATURE_VILLAGER && c->collar == VILL_GROWER && c->owner == VILLAGE_MAX_BUILD - 1, 1);
-    CHECK_EQ_INT(s_b.c[2].kind == CREATURE_PIG && s_b.c[2].collar == 0, 1);
+    c = &s_b.c[2];
+    CHECK_EQ_INT(c->kind == CREATURE_VILLAGER && c->collar == VILL_JOBLESS && c->owner == 3, 1);
+    CHECK_EQ_INT(s_b.c[3].kind == CREATURE_PIG && s_b.c[3].collar == 0, 1);
     {
         static uint8_t again[sizeof s_buf];
 
@@ -210,8 +209,9 @@ static void vill_save(void)
             { 0, 0x05, 7 },                 /* tamed too */
             { 0, 0x0C, 7 },                 /* bit 3 */
             { 0, 0x44, 7 },                 /* job 4 */
+            { 0, 0xE4, 7 },                 /* job 14 (only 15 is jobless) */
             { 0, 0x34, VILLAGE_MAX_BUILD }, /* no such house */
-            { 2, 0x04, 0 },                 /* a pig with the villager bit */
+            { 3, 0x04, 0 },                 /* a pig with the villager bit */
         };
         int k;
 
@@ -263,6 +263,7 @@ static void vill_body(void)
         CHECK_EQ_INT(vill_job_name(job)[0] != '\0', 1);
     }
     CHECK_EQ_INT(vill_job_name(VILL_JOBS)[0], '\0');
+    CHECK_EQ_INT(vill_job_name(VILL_JOBLESS)[0], '\0'); /* jobless: no name, no outfit colour */
     CHECK_EQ_INT(item_is(ITEM_EMERALD) && item_tile(ITEM_EMERALD) == TILE_EMERALD, 1);
     CHECK_EQ_INT(TILE_VILL_FIRST >= TILE_SPARE_FIRST + 200 && TILE_VILL_END <= TILE_SPARE_FIRST + 240, 1);
     for (y = 0; y < 16; y++)
@@ -275,7 +276,7 @@ static void vill_body(void)
         }
     CHECK_EQ_INT(clear > 0 && solid > 40 && clear + solid == 256, 1);
     /* Next houses take next jobs. */
-    CHECK_EQ_INT(vill_job_of(1u, &s_plan, 0) != vill_job_of(1u, &s_plan, 1), 1);
+    CHECK_EQ_INT(vill_house_job(&s_plan, 0) != vill_house_job(&s_plan, 1), 1);
 }
 
 void test_vill(void)
