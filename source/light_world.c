@@ -5,6 +5,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "chunk_sum.h"
 #include "light.h"
 #include "light_sky.h"
 
@@ -42,13 +43,22 @@ static bool each_light(const World *w, int x, int y, int z, bool torch_edited,
     const int r = LIGHT_REACH;
     int dx, dy, dz;
     bool any = torch_edited;
+    uint32_t lit[4] = { 0, 0, 0, 0 }; /* opt-mesh: layers with a light, chunk_sum.h */
 
     if (torch_edited)
         fn(arg, x, z);
+    for (dz = block_to_chunk(z - r); dz <= block_to_chunk(z + r); dz++)
+        for (dx = block_to_chunk(x - r); dx <= block_to_chunk(x + r); dx++) {
+            const Chunk *c = world_chunk(w, dx, dz);
+
+            if (c)
+                for (dy = 0; dy < 4; dy++)
+                    lit[dy] |= chunk_sum_of(c)->emits[dy];
+        }
     for (dy = -r; dy <= r; dy++) {
         int ry = r - (dy < 0 ? -dy : dy);
 
-        if (y + dy < 0 || y + dy >= WORLD_HEIGHT)
+        if (y + dy < 0 || y + dy >= WORLD_HEIGHT || !(lit[(y + dy) >> 5] >> ((y + dy) & 31) & 1u))
             continue;
         for (dz = -ry; dz <= ry; dz++) {
             int rx = ry - (dz < 0 ? -dz : dz);
@@ -158,13 +168,16 @@ static bool torch_near(const Chunk *at[3][3], int lx, int y, int lz)
             const uint8_t *base, *p;
             BlkLightScan scan; /* fxp-: each byte looked at once a kind, however much lava */
 
-            if (at[j][i] == NULL)
+            int ya, yb;
+
+            /* opt-mesh (12-02): only the rows from its first light to its last (chunk_sum.h) */
+            if (at[j][i] == NULL || !chunk_sum_lights(chunk_sum_of(at[j][i]), y0, y1, &ya, &yb))
                 continue;
-            base = &at[j][i]->blocks[y0][0][0];
-            blk_light_scan_start(&scan, base, base + (size_t)(y1 - y0 + 1) * CHUNK_SIZE * CHUNK_SIZE);
+            base = &at[j][i]->blocks[ya][0][0];
+            blk_light_scan_start(&scan, base, base + (size_t)(yb - ya + 1) * CHUNK_SIZE * CHUNK_SIZE);
             while ((p = blk_light_scan_next(&scan)) != NULL) { /* blk-: lanterns; cav- group: lava */
                 size_t off = (size_t)(p - base);
-                int ty = y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
+                int ty = ya + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
                 int tz = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + (j - 1) * CHUNK_SIZE;
                 int tx = (int)(off % CHUNK_SIZE) + (i - 1) * CHUNK_SIZE;
 

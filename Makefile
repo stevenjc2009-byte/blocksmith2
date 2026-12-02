@@ -48,7 +48,7 @@ HOSTCC		?=	gcc
 HOST_BUILD	:=	build-host
 CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/texswizzle.c source/blocktex.c source/blocktex_sky.c source/blocktex_village.c source/block.c source/mesh.c \
-			source/look.c source/camera.c source/chunk.c source/chunk_mesh.c \
+			source/look.c source/camera.c source/chunk.c source/chunk_sum.c source/chunk_mesh.c \
 			source/terrain.c source/terrain_ground.c source/terrain_fill.c source/biome.c \
 			source/terrain_noise.c source/terrain_spawn.c source/terrain_grid.c source/world.c \
 			source/walk.c source/player.c source/body.c source/raycast.c source/shape_face.c source/place.c source/hotbar.c source/bag.c source/picker.c source/playsave.c \

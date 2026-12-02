@@ -235,6 +235,7 @@ int main(void)
     test_mesh_edits();
     test_mesh_idle();
     test_mesh_pool_scan();
+    test_chunk_sum();
     test_mesh_edit();
     test_mesh_sky_edit();
     test_itm();
