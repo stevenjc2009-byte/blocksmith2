@@ -157,7 +157,9 @@ int mesh_rail(MeshVertex out[MESH_RAIL_VERTS], float x, float y, float z, int bl
 int mesh_lantern(MeshVertex out[MESH_LANTERN_VERTS], float x, float y, float z);
 
 /* dye- group: a cocoa pod (mesh_blk.c, block_is_cocoa()) is a box 8/16
- * wide, 9/16 high (3/16 up) and MESH_COCOA_DEEP/16 deep, standing 1/16 off
+ * wide, 9/16 high (3/16 up) and MESH_COCOA_DEEP/16 deep (cocoa-: the ripe
+ * one; the medium pod 6, 7 and 6, the small one 4, 5 and 4, on their own
+ * tiles), standing 1/16 off
  * the jungle log one step back from the way it faces (block_cocoa_face()),
  * or through the middle (middle true: a held or dropped one): 6 faces in
  * FACE_* order, the sides showing the pod on TILE_COCOA, the ends its

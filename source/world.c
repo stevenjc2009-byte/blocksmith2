@@ -204,8 +204,11 @@ int world_hung(const World *w, int x, int y, int z)
 
         if (block_ladder_face(b) == f)
             hung |= 1 << f;
-        if (block_cocoa_face(b) == f) /* dye- */
+        if (block_cocoa_face(b) == f) { /* dye- */
             hung |= 1 << (f + WORLD_HUNG_COCOA);
+            if (block_cocoa_stage(b) == COCOA_RIPE) /* cocoa-: only a ripe one gives several beans */
+                hung |= 1 << (f + WORLD_HUNG_RIPE);
+        }
     }
     return hung;
 }

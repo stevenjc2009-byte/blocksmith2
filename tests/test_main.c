@@ -73,6 +73,8 @@ int main(void)
     test_creature_hit();
     test_creature_squid(); /* sq- */
     test_creature_squid_keep(); /* sq-fix */
+    test_squid_extras();
+    test_cocoa();
     test_monster();
     test_farm();
     test_farm_use();

@@ -11,7 +11,7 @@
  * calls, so the PC tests run it. */
 
 #define DYE_COUNT 16
-#define DYE_COCOA_BEANS 3 /* beans a cocoa pod drops (it has one stage: ripe) */
+#define DYE_COCOA_BEANS 3 /* beans a ripe cocoa pod drops (cocoa.h: a young one gives 1) */
 #define DYE_LAPIS_MIN 4   /* lapis lazuli lapis ore drops: 4 to 9, as Minecraft's */
 #define DYE_LAPIS_MAX 9
 

@@ -98,6 +98,28 @@ void particles_splash(Particles *ps, float x, float y, float z, float t)
     }
 }
 
+void particles_ink(Particles *ps, float x, float y, float z, float t)
+{
+    int i;
+
+    for (i = 0; i < PARTICLES_INK; i++) { /* sq-: a puff of the ink sac's dark texels */
+        Particle *p = &ps->p[ps->next];
+        float a = 6.2831853f * ((float)i + rnd(ps) * 0.5f) / PARTICLES_INK;
+        float out = PARTICLES_INK_OUT * (0.5f + rnd(ps) * 0.5f);
+
+        p->x = x + 0.15f * cosf(a);
+        p->y = y + (rnd(ps) - 0.5f) * 0.3f;
+        p->z = z + 0.15f * sinf(a);
+        p->vx = out * cosf(a);
+        p->vy = rnd(ps) * 1.5f;
+        p->vz = out * sinf(a);
+        blocktex_sub_uv(TILE_INK_SAC, 6, 8, 10, 12, p->uv); /* all of it the sac's dark body */
+        p->t = t;
+        p->life = PARTICLES_INK_LIFE_MIN + rnd(ps) * (PARTICLES_INK_LIFE_MAX - PARTICLES_INK_LIFE_MIN);
+        ps->next = (ps->next + 1) % PARTICLES_MAX;
+    }
+}
+
 static int solid_at(const World *w, float x, float y, float z)
 {
     return block_solid(world_get(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));

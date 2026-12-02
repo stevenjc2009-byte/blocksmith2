@@ -33,7 +33,7 @@ bool break_cell(World *w, int x, int y, int z, HandBroke *br)
         int lx = x + block_face_dx(f), lz = z + block_face_dz(f);
 
         if ((hung & ((1 | 1 << WORLD_HUNG_COCOA) << f)) && world_get(w, lx, y, lz) == BLOCK_AIR)
-            br->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA) << f);
+            br->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA | 1 << WORLD_HUNG_RIPE) << f);
     }
     return true;
 }

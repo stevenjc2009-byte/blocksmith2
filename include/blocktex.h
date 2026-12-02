@@ -45,6 +45,11 @@
 #define TILE_SPARE_FIRST BLOCKTEX_OLD_TILES
 #define TILE_SPARE_END BLOCKTEX_TILES
 
+/* cocoa-: the small and medium cocoa pod, drawn in code (blocktex_cocoa.c)
+ * in two spare tiles; the ripe pod is TILE_COCOA. */
+#define TILE_COCOA_SMALL (TILE_SPARE_FIRST + 40)
+#define TILE_COCOA_MID (TILE_SPARE_FIRST + 41)
+
 enum {
     TILE_GRASS_TOP,
     TILE_GRASS_SIDE,

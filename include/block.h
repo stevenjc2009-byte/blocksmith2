@@ -240,6 +240,16 @@ enum {
     BLOCK_COCOA_WEST,
     BLOCK_COCOA_NORTH,
     BLOCK_LILY_OF_THE_VALLEY,
+    /* cocoa-: the pod's two younger stages (BLOCK_COCOA is the ripe one), each
+     * facing as BLOCK_COCOA .. BLOCK_COCOA_NORTH do: small, then medium. */
+    BLOCK_COCOA_SMALL,
+    BLOCK_COCOA_SMALL_SOUTH,
+    BLOCK_COCOA_SMALL_WEST,
+    BLOCK_COCOA_SMALL_NORTH,
+    BLOCK_COCOA_MID,
+    BLOCK_COCOA_MID_SOUTH,
+    BLOCK_COCOA_MID_WEST,
+    BLOCK_COCOA_MID_NORTH,
     BLOCK_COUNT
 };
 

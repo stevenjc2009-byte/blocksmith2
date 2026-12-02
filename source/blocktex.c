@@ -370,6 +370,8 @@ void blocktex_build(uint32_t *atlas)
 
             if (tile >= TILE_IRON_SWORD && tile < TILE_SWORDS_END) /* row 9-08 */
                 atlas[y * BLOCKTEX_SIZE + x] = blocktex_item_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
+            else if (tile == TILE_COCOA_SMALL || tile == TILE_COCOA_MID) /* cocoa-: drawn spare tiles */
+                atlas[y * BLOCKTEX_SIZE + x] = blocktex_cocoa_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
             else if (tile >= TILE_SPARE_FIRST)
                 atlas[y * BLOCKTEX_SIZE + x] = spare_texel(x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
             else if (!blocktex_sky_texel(x, y, &atlas[y * BLOCKTEX_SIZE + x])) /* overnight 11-30 */

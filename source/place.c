@@ -82,7 +82,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     bool ladder, door, bed, cocoa, stands;
 
     if (b == ITEM_COCOA_BEANS) /* dye-: beans planted are a pod */
-        b = BLOCK_COCOA;
+        b = BLOCK_COCOA_SMALL; /* cocoa-: a beans' pod starts small */
     ladder = block_is_ladder(b), door = block_is_door(b), bed = block_is_bed(b);
     cocoa = block_is_cocoa(b);
     stands = b == BLOCK_TORCH || block_is_plant(b) || ladder || block_is_rail(b) || /* rails: row 6-06 */
@@ -102,7 +102,7 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
      * of it; never on a top or a bottom. */
     if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)
         return false;
-    if (cocoa && (b = block_cocoa_facing(hit->face)) == BLOCK_AIR) /* dye-: as a ladder, on a side */
+    if (cocoa && (b = block_cocoa_facing_stage(hit->face, block_cocoa_stage(b))) == BLOCK_AIR) /* dye-: as a ladder, on a side */
         return false;
     if (door) /* row 5-10: put down shut, its lower half, facing as turned */
         b = block_door_first(b) + ((b - block_door_first(b)) & 3); /* shp-: any door kind */

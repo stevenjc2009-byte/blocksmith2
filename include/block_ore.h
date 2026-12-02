@@ -33,8 +33,25 @@ static inline bool block_emits_light(int block)
  * from the way it faces (block_cocoa_face()) and falls with it. */
 static inline bool block_is_cocoa(int block)
 {
-    return block >= BLOCK_COCOA && block <= BLOCK_COCOA_NORTH;
+    return (block >= BLOCK_COCOA && block <= BLOCK_COCOA_NORTH) ||
+           (block >= BLOCK_COCOA_SMALL && block <= BLOCK_COCOA_MID_NORTH); /* cocoa-: the young stages */
 }
+
+/* cocoa-: a pod's growth stage: COCOA_SMALL 0, COCOA_MID 1, COCOA_RIPE 2 (the
+ * BLOCK_COCOA .. BLOCK_COCOA_NORTH ones, which worldgen makes); -1 for a
+ * block that is no pod. */
+#define COCOA_SMALL 0
+#define COCOA_MID 1
+#define COCOA_RIPE 2
+int block_cocoa_stage(int block);
+
+/* cocoa-: the pod of `stage` facing out of side `face` (BLOCK_AIR for a top
+ * or a bottom or a bad stage). block_cocoa_facing(f) is the ripe one. */
+int block_cocoa_facing_stage(int face, int stage);
+
+/* cocoa-: the same pod one stage on, facing the same way; BLOCK_AIR for a
+ * ripe pod or a block that is no pod. */
+int block_cocoa_next(int block);
 
 /* dye-: the cocoa pod that faces out of side `face` of a jungle log
  * (BLOCK_COCOA + k, as block_ladder_facing()); BLOCK_AIR for a top or a

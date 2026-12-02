@@ -50,21 +50,30 @@ int mesh_lantern(MeshVertex out[MESH_LANTERN_VERTS], float x, float y, float z)
 
 int mesh_cocoa(MeshVertex out[MESH_COCOA_VERTS], float x, float y, float z, int block, bool middle, float t)
 {
-    int f = block_cocoa_face(block), k;
-    unsigned char b[6] = { 4, 3, 4, 12, 12, 12 }; /* through the middle */
+    /* cocoa-: by stage, small, medium, ripe: its width and depth, height and tile */
+    static const unsigned char k_wide[3] = { 4, 6, MESH_COCOA_DEEP }, k_high[3] = { 5, 7, 9 };
+    static const int k_tile[3] = { TILE_COCOA_SMALL, TILE_COCOA_MID, TILE_COCOA };
+    int f = block_cocoa_face(block), k, s = block_cocoa_stage(block), lo, hi;
+    unsigned char b[6];
     float side[4], end[4];
 
     if (f < 0)
         return 0;
+    lo = 8 - k_wide[s] / 2;
+    hi = 8 + k_wide[s] / 2;
+    b[0] = b[2] = (unsigned char)lo; /* through the middle */
+    b[3] = b[5] = (unsigned char)hi;
+    b[1] = 3;
+    b[4] = (unsigned char)(3 + k_high[s]);
     if (!middle) { /* against its log, one step back from the way it faces */
         int axis = (f == FACE_POS_X || f == FACE_NEG_X) ? 0 : 2;
         bool pos = f == FACE_POS_X || f == FACE_POS_Z;
 
-        b[axis] = pos ? 1 : 16 - 1 - MESH_COCOA_DEEP;
-        b[axis + 3] = (unsigned char)(b[axis] + MESH_COCOA_DEEP);
+        b[axis] = pos ? 1 : 16 - 1 - k_wide[s];
+        b[axis + 3] = (unsigned char)(b[axis] + k_wide[s]);
     }
-    blocktex_sub_uv(TILE_COCOA, 4, 3, 12, 12, side);
-    blocktex_sub_uv(TILE_COCOA, 4, 4, 12, 12, end);
+    blocktex_sub_uv(k_tile[s], lo, 3, hi, b[4], side);
+    blocktex_sub_uv(k_tile[s], lo, 4, hi, b[4], end);
     for (k = 0; k < MESH_COCOA_FACES; k++)
         box_face(out + k * MESH_FACE_VERTS, x, y, z, k, b,
                  (k == FACE_POS_Y || k == FACE_NEG_Y) ? end : side, t);
