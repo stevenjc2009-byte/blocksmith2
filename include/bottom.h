@@ -47,6 +47,11 @@ typedef struct {
     Boxes *boxes;          /* what the world's chests hold */
     MapTab *map;           /* the MAP tab and the live map (row 7-04); NULL: none */
     bool online;           /* row 9-15: a server game: nothing saved, no SAVE button */
+    /* mp-: on a server, does the chest open wait for its slots from it
+     * (netbox_waiting())? Then it takes only CLOSE (and CRAFT shuts it):
+     * a move made on what it showed before would be lost under them.
+     * NULL: never (a game of one's own). */
+    bool (*box_wait)(const Chest *ch);
 } BottomParts;
 
 typedef enum {

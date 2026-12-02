@@ -97,6 +97,9 @@ bool chest_gone(const Chest *c, float px, float py, float pz, int block_there);
  * chest. */
 bool chest_twin_gone(const Chest *c, int twin_there);
 
+/* mp-: is (x, y) on CLOSE? */
+bool chest_close_hit(int x, int y);
+
 /* A tap at (x, y) while open: BAG, CLOSE, MORE (BACK) for a double chest,
  * or a slot of the panel or the hotbar (or nowhere: let go). True if open
  * (every tap is its own then). */

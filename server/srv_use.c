@@ -6,6 +6,7 @@
 
 #include "block.h"
 #include "box.h"
+#include "chest_pair.h"
 #include "hotbar.h"
 #include "shape_world.h"
 #include "sign.h"
@@ -19,7 +20,7 @@
 
 bool srv_box_block(int block)
 {
-    return block_is_chest(block) || block_is_furnace(block);
+    return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL; /* mp-: a barrel too */
 }
 
 /* Is the middle of cell (x, y, z) within SRV_REACH of c's eyes? */
@@ -83,30 +84,45 @@ static bool box_reach(const Server *s, const SrvConn *c, const NetAt *at)
     return cell_reach(c, at->x, at->y, at->z) && srv_box_block(world_get(&s->world, at->x, at->y, at->z));
 }
 
+/* mp-: open the box at at: the other half of the double chest open
+ * already goes beside it (c->box[1]), anything else shuts what was open. */
 static void box_open(Server *s, SrvConn *c, const NetAt *at)
 {
+    SrvBox *sb = &c->box[0];
+    int twin[3];
     Box *b;
 
     if (!box_reach(s, c, at) || !(b = box_get(&s->world.boxes, at->x, at->y, at->z)))
         return;
-    c->box_open = true;
-    c->bx = at->x;
-    c->by = at->y;
-    c->bz = at->z;
-    srv_send_box(c, b);
-    c->box_sent_at = s->now;
+    if (sb->open && block_is_chest(world_get(&s->world, sb->x, sb->y, sb->z)) &&
+        chest_partner(&s->world, sb->x, sb->y, sb->z, twin) && twin[0] == at->x && twin[1] == at->y &&
+        twin[2] == at->z)
+        sb = &c->box[1];
+    else
+        c->box[1].open = false;
+    sb->open = true;
+    sb->x = at->x;
+    sb->y = at->y;
+    sb->z = at->z;
+    srv_send_box(sb, c, b);
+    sb->sent_at = s->now;
 }
 
 static void box_slot(Server *s, SrvConn *c, const NetBoxSlot *m)
 {
+    SrvBox *sb = NULL;
     Box *b;
+    int i;
 
-    if (!c->box_open || m->at.x != c->bx || m->at.y != c->by || m->at.z != c->bz || m->slot >= BOX_SLOTS ||
-        !box_reach(s, c, &m->at) || !(b = box_at(&s->world.boxes, c->bx, c->by, c->bz)))
+    for (i = 0; i < SRV_BOXES; i++)
+        if (c->box[i].open && m->at.x == c->box[i].x && m->at.y == c->box[i].y && m->at.z == c->box[i].z)
+            sb = &c->box[i];
+    if (!sb || m->slot >= BOX_SLOTS || !box_reach(s, c, &m->at) ||
+        !(b = box_at(&s->world.boxes, sb->x, sb->y, sb->z)))
         return;
     b->block[m->slot] = m->item.count ? m->item.id : BLOCK_AIR;
     b->count[m->slot] = m->item.id ? m->item.count : 0;
-    c->box_sent.slot[m->slot] = m->item; /* it has it: no echo */
+    sb->sent.slot[m->slot] = m->item; /* it has it: no echo */
 }
 
 static void hit(Server *s, SrvConn *c, unsigned i)
@@ -209,7 +225,7 @@ bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n)
     case NET_C_BOX_CLOSE:
         if (n != 1)
             return false;
-        c->box_open = false;
+        c->box[0].open = c->box[1].open = false;
         return true;
     case NET_C_HIT:
         if (!net_get_hit(p, n, &i))

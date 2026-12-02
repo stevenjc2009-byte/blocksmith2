@@ -288,16 +288,19 @@ static bool on_other(NetClient *nc, int type, const uint8_t *p, int n)
         if (!net_get_box(p, n, &nc->box))
             return false;
         nc->box_open = true;
+        nc->box_ring[nc->box_next] = nc->box; /* mp-: a double chest's two come together */
+        ev.slot = nc->box_next;
+        nc->box_next = (nc->box_next + 1) % NETC_BOX_RING;
         ev.type = NETC_EV_BOX;
         break;
     case NET_S_BOX_SLOT:
         if (!net_get_box_slot(p, n, NET_S_BOX_SLOT, &ev.box_slot))
             return false;
-        if (!nc->box_open || ev.box_slot.at.x != nc->box.at.x || ev.box_slot.at.y != nc->box.at.y ||
-            ev.box_slot.at.z != nc->box.at.z)
-            break; /* not the box we have open: say nothing */
-        nc->box.slot[ev.box_slot.slot] = ev.box_slot.item;
-        ev.type = NETC_EV_BOX_SLOT;
+        if (!nc->box_open)
+            break; /* no box open: say nothing */
+        if (ev.box_slot.at.x == nc->box.at.x && ev.box_slot.at.y == nc->box.at.y && ev.box_slot.at.z == nc->box.at.z)
+            nc->box.slot[ev.box_slot.slot] = ev.box_slot.item;
+        ev.type = NETC_EV_BOX_SLOT; /* mp-: or a double chest's other half's (netbox.h) */
         break;
     case NET_S_GIVE:
         if (!net_get_give(p, n, &ev.item))

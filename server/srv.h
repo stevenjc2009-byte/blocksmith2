@@ -50,6 +50,8 @@
 #define SRV_LOG_LINES 8
 #define SRV_LOG_LEN 72
 #define SRV_HIDE_MAX 256
+#define SRV_BOXES 2            /* mp-: boxes a player has open: a chest and a double chest's other half */
+#define SRV_BOX_TICK 2.0       /* mp-: seconds between a furnace's progress-only resends (the client runs it between) */
 
 enum { SRV_FREE, SRV_HELLO, SRV_PLAYING };
 
@@ -79,6 +81,13 @@ typedef struct {
     uint8_t yaw, flags;
     NetPos pos;
 } SrvSentT;
+
+typedef struct { /* mp-: a box a player has open, and what it was last sent of it */
+    bool open;
+    int x, y, z;
+    NetBox sent;
+    double sent_at;
+} SrvBox;
 
 typedef struct {
     int phase; /* SRV_* */
@@ -117,11 +126,8 @@ typedef struct {
     SrvSentT sc[CREATURE_MAX];
     SrvSentT sd[DROPPED_MAX];
     uint16_t tick;
-    /* an open box */
-    bool box_open;
-    int bx, by, bz;
-    NetBox box_sent;
-    double box_sent_at;
+    /* mp-: an open chest or furnace, and a double chest's other half */
+    SrvBox box[SRV_BOXES];
     /* its own monsters and crops */
     Monsters mon;
     FarmClock farm;
@@ -260,7 +266,7 @@ void srv_leave(Server *s, SrvConn *c);
 void srv_send_all(Server *s);                 /* srv_send.c */
 void srv_send_square(Server *s, SrvConn *c);
 void srv_flush_dirty(Server *s);
-void srv_send_box(SrvConn *c, const Box *b);
+void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b);
 void srv_send_cell(SrvConn *c, int x, int y, int z, int block, int state);
 void srv_sim_attach(Server *s);               /* srv_sim.c */
 void srv_sim_step(Server *s, float dt);

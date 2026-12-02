@@ -85,6 +85,11 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
     if (bp->chest != NULL && bp->chest->open) { /* row 5-09 */
         if (enchant_ui_touch(bp->chest, bp->boxes, bp->survival, x, y)) /* sto- */
             return BOTTOM_NONE;
+        if (!craft_tab_hit(x, y) && bp->box_wait && bp->box_wait(bp->chest)) { /* mp-: its slots not come */
+            if (chest_close_hit(x, y))
+                chest_close(bp->chest, bp->boxes);
+            return BOTTOM_NONE;
+        }
         if (!craft_tab_hit(x, y) && chest_touch(bp->chest, bp->boxes, bp->bag, bp->hotbar, x, y))
             return BOTTOM_NONE;
         chest_close(bp->chest, bp->boxes); /* CRAFT, or its chest gone */

@@ -325,6 +325,7 @@ void test_server_seed(void);  /* mp-: a missing seed is picked and written into 
 void test_server_things(void); /* mp-: creatures sent only on change, far ones at 5 Hz */
 void test_server_circ(void);   /* mp-: a lever one bot throws lights a lamp and opens a door for the other */
 void test_survive_world(void); /* mp-: a new world starts with no drops, digging, line or stats from the last */
+void test_server_box(void);    /* mp-: both halves of a double chest, no taps before they come, a furnace runs on */
 void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */
 void test_joinform(void); /* join-: name tags and codes checked, the join form kept */
 void test_game_net_mirror(void); /* join-: the server's animals and drops into the game's */

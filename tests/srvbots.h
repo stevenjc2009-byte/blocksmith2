@@ -30,6 +30,8 @@ extern Server *g_srv;
 extern Bot g_bot[BOTS];
 extern double g_now;
 extern int g_chest[3]; /* where test_server() left a chest of 5 dirt */
+/* mp-: each event a bot is told goes here too, if set (NULL after). */
+extern void (*g_bots_event)(int b, const NetEvent *ev);
 
 /* A fresh world folder (wipe) or the one there, and the server on it. */
 bool bots_server(bool wipe);

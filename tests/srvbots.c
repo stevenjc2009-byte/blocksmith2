@@ -90,11 +90,15 @@ bool bots_connect(int b, uint32_t ip, const char *name, uint8_t id0)
     return true;
 }
 
+void (*g_bots_event)(int b, const NetEvent *ev);
+
 static void record(Bot *bot)
 {
     NetEvent ev;
 
     while (netclient_event(&bot->nc, &ev)) {
+        if (g_bots_event)
+            g_bots_event((int)(bot - g_bot), &ev);
         if (ev.type >= 0 && ev.type < 32)
             bot->count[ev.type]++;
         if (ev.type == NETC_EV_EDIT && bot->edit_n < 256) {

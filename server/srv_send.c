@@ -158,7 +158,7 @@ void srv_flush_dirty(Server *s)
     s->dirty_n = 0;
 }
 
-void srv_send_box(SrvConn *c, const Box *b)
+void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b)
 {
     NetBox m;
     NetW w;
@@ -179,31 +179,33 @@ void srv_send_box(SrvConn *c, const Box *b)
         net_put_box(&w, &m);
         srv_send_end(c, &w);
     }
-    c->box_sent = m;
+    sb->sent = m;
 }
 
-/* An open chest or furnace that changed: again, its progress at most
- * twice a second. Gone: closed. */
-static void box_refresh(Server *s, SrvConn *c)
+/* An open chest or furnace that changed: again at once for its slots or
+ * its fire lit or out, its progress alone every SRV_BOX_TICK (the client
+ * runs a furnace between, netbox.h). Gone: closed. */
+static void box_refresh(Server *s, SrvConn *c, SrvBox *sb)
 {
     Box *b;
     int i;
-    bool slots = false;
+    bool now = false;
 
-    if (!c->box_open)
+    if (!sb->open)
         return;
-    b = box_at(&s->world.boxes, c->bx, c->by, c->bz);
-    if (!b || !srv_box_block(world_get(&s->world, c->bx, c->by, c->bz))) {
-        c->box_open = false;
+    b = box_at(&s->world.boxes, sb->x, sb->y, sb->z);
+    if (!b || !srv_box_block(world_get(&s->world, sb->x, sb->y, sb->z))) {
+        sb->open = false;
         return;
     }
-    for (i = 0; i < NET_BOX_SLOTS && !slots; i++)
-        slots = c->box_sent.slot[i].id != (b->count[i] > 0 ? b->block[i] : 0) ||
-                c->box_sent.slot[i].count != (b->count[i] > 0 ? b->count[i] : 0);
-    if (slots || ((b->burn != c->box_sent.burn || b->cook != c->box_sent.cook ||
-                   b->burn_max != c->box_sent.burn_max) && s->now - c->box_sent_at >= 0.5)) {
-        srv_send_box(c, b);
-        c->box_sent_at = s->now;
+    for (i = 0; i < NET_BOX_SLOTS && !now; i++)
+        now = sb->sent.slot[i].id != (b->count[i] > 0 ? b->block[i] : 0) ||
+              sb->sent.slot[i].count != (b->count[i] > 0 ? b->count[i] : 0);
+    now = now || (b->burn > 0) != (sb->sent.burn > 0);
+    if (now || ((b->burn != sb->sent.burn || b->cook != sb->sent.cook || b->burn_max != sb->sent.burn_max) &&
+                s->now - sb->sent_at >= SRV_BOX_TICK)) {
+        srv_send_box(sb, c, b);
+        sb->sent_at = s->now;
     }
 }
 
@@ -379,6 +381,7 @@ void srv_send_all(Server *s)
         players_to(s, c);
         things_to(s, c, NET_S_CREATURES);
         things_to(s, c, NET_S_DROPS);
-        box_refresh(s, c);
+        box_refresh(s, c, &c->box[0]);
+        box_refresh(s, c, &c->box[1]);
     }
 }

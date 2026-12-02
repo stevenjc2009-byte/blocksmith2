@@ -8,6 +8,7 @@
 #include "item.h"
 #include "meshes.h"
 #include "monster.h"
+#include "netbox.h"
 #include "netsock.h"
 #include "remoteplayer_draw.h"
 #include "ride.h"
@@ -26,9 +27,7 @@ static NetPlay s_np;
 static bool s_on;            /* game_net_play() ran: playing on a server */
 static float *s_daytime;
 static Weather *s_weather;
-static bool s_box_open, s_box_have; /* a box asked for; its slots came */
-static int s_box_at[3];
-static NetSlot s_box[NET_BOX_SLOTS]; /* the slots as the server last knew them */
+static NetBoxSync s_box;     /* mp-: the chest or furnace open, both halves of a double chest */
 static uint8_t s_hits;
 static bool s_was_dead;
 static float s_respawn;      /* seconds left to send NET_F_RESPAWN */
@@ -116,7 +115,7 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_np.nc.raining = wl->raining;
     s_np.nc.strength = wl->strength;
     take_time();
-    s_box_open = s_box_have = false;
+    netbox_reset(&s_box);
     s_hits = 0;
     s_was_dead = false;
     s_respawn = 0.0f;
@@ -143,42 +142,6 @@ static void on_chunk(void *ctx, int cx, int cz)
 {
     (void)meshes_rebuild_around(((const SurviveParts *)ctx)->world, cx * CHUNK_SIZE + CHUNK_SIZE / 2,
                                 WORLD_HEIGHT / 2, cz * CHUNK_SIZE + CHUNK_SIZE / 2);
-}
-
-static bool box_here(const NetAt *at)
-{
-    return s_box_open && at->x == s_box_at[0] && at->y == s_box_at[1] && at->z == s_box_at[2];
-}
-
-static void on_box(const SurviveParts *sp)
-{
-    const NetBox *nb = &s_np.nc.box;
-    Box *b;
-    int i;
-
-    if (!box_here(&nb->at) || !(b = box_get(&sp->world->boxes, nb->at.x, nb->at.y, nb->at.z)))
-        return;
-    for (i = 0; i < NET_BOX_SLOTS; i++) {
-        take_slot(&b->block[i], &b->count[i], &nb->slot[i]);
-        s_box[i].id = (uint16_t)b->block[i];
-        s_box[i].count = (uint16_t)b->count[i];
-    }
-    b->burn = nb->burn;
-    b->burn_max = nb->burn_max;
-    b->cook = nb->cook;
-    s_box_have = true;
-}
-
-static void on_box_slot(const SurviveParts *sp, const NetBoxSlot *bs)
-{
-    Box *b;
-
-    if (!s_box_have || !box_here(&bs->at) || bs->slot >= NET_BOX_SLOTS ||
-        !(b = box_at(&sp->world->boxes, bs->at.x, bs->at.y, bs->at.z)))
-        return;
-    take_slot(&b->block[bs->slot], &b->count[bs->slot], &bs->item);
-    s_box[bs->slot].id = (uint16_t)b->block[bs->slot];
-    s_box[bs->slot].count = (uint16_t)b->count[bs->slot];
 }
 
 /* Every other event the server sent (ctx: the SurviveParts). */
@@ -210,10 +173,10 @@ static void on_event(void *ctx, const NetEvent *ev)
         take_time();
         break;
     case NETC_EV_BOX:
-        on_box(sp);
+        netbox_take(&s_box, &s_np.nc.box_ring[ev->slot % NETC_BOX_RING], &sp->world->boxes);
         break;
     case NETC_EV_BOX_SLOT:
-        on_box_slot(sp, &ev->box_slot);
+        netbox_take_slot(&s_box, &ev->box_slot, &sp->world->boxes);
         break;
     default: /* chat, signs, the roster: not shown yet */
         break;
@@ -239,38 +202,9 @@ static void send_inv(const SurviveParts *sp)
     netclient_set_inv(&s_np.nc, inv);
 }
 
-/* The chest or furnace open kept in step with the server's (not an
- * enchanting table's, and not a double chest's other half). */
-static void box_sync(const SurviveParts *sp)
+bool game_net_box_wait(const Chest *ch)
 {
-    const Chest *ch = sp->chest;
-    bool want = ch->open && !ch->table;
-    const Box *b;
-    int i;
-
-    if (s_box_open && (!want || ch->x != s_box_at[0] || ch->y != s_box_at[1] || ch->z != s_box_at[2])) {
-        netclient_box_close(&s_np.nc);
-        s_box_open = false;
-    }
-    if (want && !s_box_open) {
-        netclient_box_open(&s_np.nc, ch->x, ch->y, ch->z);
-        s_box_at[0] = ch->x;
-        s_box_at[1] = ch->y;
-        s_box_at[2] = ch->z;
-        s_box_open = true;
-        s_box_have = false; /* till its slots come, nothing is sent */
-    }
-    if (!s_box_have || !(b = box_at(&sp->world->boxes, s_box_at[0], s_box_at[1], s_box_at[2])))
-        return;
-    for (i = 0; i < NET_BOX_SLOTS; i++) {
-        NetSlot now;
-
-        put_slot(&now, b->block[i], b->count[i]);
-        if (now.id != s_box[i].id || now.count != s_box[i].count) {
-            netclient_box_slot(&s_np.nc, s_box_at[0], s_box_at[1], s_box_at[2], i, now.id, now.count);
-            s_box[i] = now;
-        }
-    }
+    return s_on && netbox_waiting(&s_box, ch);
 }
 
 static int cell(float v)
@@ -338,7 +272,8 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
     game_net_mirror(&s_np.nc, sp->world, survive_animals(), survive_drops(), dt);
     game_net_remotes_sync(&s_sync, &s_np.nc, remote_players()); /* row 9-16 draws them (view.c) */
     send_inv(sp);
-    box_sync(sp);
+    netbox_sync(&s_box, &s_np.nc, sp->chest, &sp->world->boxes);
+    netbox_step(&s_box, &sp->world->boxes, dt);
     send_state(sp, sneak, down, dt);
     return true;
 }

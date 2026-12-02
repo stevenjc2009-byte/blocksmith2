@@ -103,7 +103,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
 			source/invite.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c \
 			source/remoteplayer.c source/remoteplayer_tag.c \
-			source/netplay.c source/joinform.c source/joinform_draw.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c
+			source/netplay.c source/joinform.c source/joinform_draw.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC
 SERVER_CORE	:=	$(wildcard server/srv_*.c)
