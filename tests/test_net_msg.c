@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "item.h"
 #include "net_list.h"
 #include "net_msg.h"
 #include "test.h"
@@ -224,6 +225,14 @@ static void test_box_msgs(void)
     n = payload(&w, &p);
     CHECK_EQ_INT(net_get_drop(p, n, &d2), 1);
     CHECK_EQ_INT(d2.item == 5 && d2.count == 3 && d2.pos.y == d.pos.y, 1);
+    { /* mp-: a drop's count is a byte; no slot holds more (a tool's uses
+       * too, tool.h), so a dying player's spill (game_net_spill) loses none */
+        int id, most = 0;
+
+        for (id = 1; id <= NET_ITEM_MAX; id++)
+            most = item_count_max(id) > most ? item_count_max(id) : most;
+        CHECK_EQ_INT(most <= 255, 1);
+    }
 
     h.damage = 3;
     h.kx = -20;
