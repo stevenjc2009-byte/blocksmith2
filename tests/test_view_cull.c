@@ -1,4 +1,5 @@
 #include <math.h>
+#include <string.h>
 
 #include "camera.h"
 #include "mat4.h"
@@ -122,6 +123,72 @@ static void random_chunks(void)
     CHECK_EQ_INT(missed, 0);
 }
 
+/* OPT-20: the order. Every world slot (19 x 19, more than water's old
+ * 256) under a flat view that shows them all, then the game's view from
+ * above: nearest first never steps farther-then-nearer, ties keep the
+ * list's order, farthest first is the other way, and both hold exactly the
+ * chunks the one-chunk test sees. */
+static float chunk_d2(const int at[2], float ex, float ez)
+{
+    float dx = ((float)at[0] + 0.5f) * (float)CHUNK_SIZE - ex;
+    float dz = ((float)at[1] + 0.5f) * (float)CHUNK_SIZE - ez;
+
+    return dx * dx + dz * dz;
+}
+
+static void check_order(const Mat4 *mvp, const int at[][2], int n, float ex, float ez)
+{
+    static int near[VIEW_CULL_MAX], far[VIEW_CULL_MAX];
+    int k, m, seen = 0, bad_near = 0, bad_far = 0, bad_tie = 0, bad_seen = 0;
+
+    for (k = 0; k < n; k++)
+        seen += view_cull_chunk_seen(mvp, at[k][0], at[k][1]);
+    m = view_cull_order(mvp, at, n, ex, ez, false, near);
+    CHECK_EQ_INT(m, seen);
+    CHECK_EQ_INT(view_cull_order(mvp, at, n, ex, ez, true, far), seen);
+    for (k = 0; k < m; k++) {
+        bad_seen += !view_cull_chunk_seen(mvp, at[near[k]][0], at[near[k]][1]);
+        bad_seen += !view_cull_chunk_seen(mvp, at[far[k]][0], at[far[k]][1]);
+        if (k == 0)
+            continue;
+        bad_near += chunk_d2(at[near[k - 1]], ex, ez) > chunk_d2(at[near[k]], ex, ez);
+        bad_far += chunk_d2(at[far[k - 1]], ex, ez) < chunk_d2(at[far[k]], ex, ez);
+        bad_tie += chunk_d2(at[near[k - 1]], ex, ez) == chunk_d2(at[near[k]], ex, ez) &&
+                   near[k - 1] > near[k];
+        bad_tie += chunk_d2(at[far[k - 1]], ex, ez) == chunk_d2(at[far[k]], ex, ez) &&
+                   far[k - 1] > far[k];
+    }
+    CHECK_EQ_INT(bad_seen, 0);
+    CHECK_EQ_INT(bad_near, 0);
+    CHECK_EQ_INT(bad_far, 0);
+    CHECK_EQ_INT(bad_tie, 0);
+}
+
+static void view_order(void)
+{
+    static int at[VIEW_CULL_MAX][2], s_order[VIEW_CULL_MAX];
+    Mat4 flat;
+    int i, j, n = 0;
+
+    for (j = 0; j < WORLD_SLOTS; j++)
+        for (i = 0; i < WORLD_SLOTS; i++) {
+            at[n][0] = i - WORLD_SLOTS / 2;
+            at[n][1] = j - WORLD_SLOTS / 2;
+            n++;
+        }
+    /* Flat: x and z over 400 blocks either way, depth a constant half. */
+    memset(&flat, 0, sizeof flat);
+    flat.m[0][0] = 1.0f / 400.0f;
+    flat.m[1][2] = 1.0f / 400.0f;
+    flat.m[2][3] = -0.5f;
+    flat.m[3][3] = 1.0f;
+    CHECK_EQ_INT(view_cull_order(&flat, (const int (*)[2])at, n, 3.0f, 5.0f, false, s_order), n);
+    check_order(&flat, (const int (*)[2])at, n, 3.0f, 5.0f);
+    check_order(&flat, (const int (*)[2])at, n, 8.0f, 8.0f); /* a chunk's centre: many ties */
+    view_mvp(&flat, 8.0f, 120.0f, 8.0f, 0.7f, -0.6f);
+    check_order(&flat, (const int (*)[2])at, n, 8.0f, 8.0f);
+}
+
 void test_view_cull(void)
 {
     static const int at[5][2] = { { 0, -3 }, { 0, 3 }, { -6, -1 }, { 5, -1 }, { -2, -2 } };
@@ -167,14 +234,19 @@ void test_view_cull(void)
         view_mvp(&mvp, 3.0f, 40.0f, 13.0f, yaw, -CAMERA_PITCH_MAX);
         CHECK_EQ_INT(view_cull_chunk_seen(&mvp, 0, 0), 1);
     }
-    /* A list: the seen ones, in the list's order. */
+    /* A list: the seen ones, nearest first (OPT-20). */
     view_mvp(&mvp, 8.0f, 70.0f, 8.0f, 0.0f, 0.0f);
-    n = view_cull_seen(&mvp, at, 5, seen);
+    n = view_cull_order(&mvp, at, 5, 8.0f, 8.0f, false, seen);
+    CHECK_EQ_INT(n, 2);
+    CHECK_EQ_INT(seen[0], 4); /* (-2, -2): 45 off, before (0, -3): 48 */
+    CHECK_EQ_INT(seen[1], 0);
+    for (k = 0; k < n; k++) /* each matches the one-chunk test */
+        CHECK_EQ_INT(view_cull_chunk_seen(&mvp, at[seen[k]][0], at[seen[k]][1]), 1);
+    n = view_cull_order(&mvp, at, 5, 8.0f, 8.0f, true, seen); /* water: farthest first */
     CHECK_EQ_INT(n, 2);
     CHECK_EQ_INT(seen[0], 0);
     CHECK_EQ_INT(seen[1], 4);
-    for (k = 0; k < n; k++) /* each matches the one-chunk test */
-        CHECK_EQ_INT(view_cull_chunk_seen(&mvp, at[seen[k]][0], at[seen[k]][1]), 1);
+    view_order();
     random_views();
     random_chunks();
 }

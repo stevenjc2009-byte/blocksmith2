@@ -53,14 +53,14 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n);
 
 /* Every mesh mvp may show (OPT-1, view_cull.h: the rest are skipped),
  * drawn with mvp (between gpu_frame_begin() and gpu_frame_end();
- * meshes_draw.c). */
-void meshes_draw(const Mat4 *mvp);
+ * meshes_draw.c), the nearest to the eye at (ex, ez) first (OPT-20). */
+void meshes_draw(const Mat4 *mvp, float ex, float ez);
 
 /* Every chunk's water, drawn with mvp see-through (gpu_see_through()): one
  * draw for each chunk that has any, after everything in the world it may
  * show (the chunks, the clouds, the rain and the bits), before the held
  * block. Leaves see-through off. Overnight 11-30: water: the chunks farthest
- * from the eye at (ex, ez) first (water_look.h), and the water tiles moved
+ * from the eye at (ex, ez) first (view_cull.h since OPT-20), and the water tiles moved
  * on to the time's pictures first (gpu_water_animate()). OPT-1: only the
  * chunks mvp may show. */
 void meshes_draw_water(const Mat4 *mvp, float ex, float ez);

@@ -1,6 +1,7 @@
 #include "view_cull.h"
 
-/* OPT-1 (12-02): the chunks the camera can see (view_cull.h). */
+/* OPT-1 / OPT-20 (12-02): the chunks the camera can see, and their order
+ * (view_cull.h). */
 
 #define PLANES 6
 
@@ -65,18 +66,33 @@ bool view_cull_chunk_seen(const Mat4 *mvp, int cx, int cz)
     return view_cull_box_seen(mvp, lo, hi);
 }
 
-int view_cull_seen(const Mat4 *mvp, const int at[][2], int n, int seen[])
+int view_cull_order(const Mat4 *mvp, const int at[][2], int n, float ex, float ez, bool far_first,
+                    int order[])
 {
+    static float d[VIEW_CULL_MAX];
     float pl[PLANES][4], lo[3], hi[3];
-    int k, m = 0;
+    int k, j, m = 0;
 
     if (n > VIEW_CULL_MAX)
         n = VIEW_CULL_MAX;
     planes(mvp, pl);
     for (k = 0; k < n; k++) {
+        float dx, dz, dk;
+
         chunk_box(at[k][0], at[k][1], lo, hi);
-        if (box_in(pl, lo, hi))
-            seen[m++] = k;
+        if (!box_in(pl, lo, hi))
+            continue;
+        dx = ((float)at[k][0] + 0.5f) * (float)CHUNK_SIZE - ex;
+        dz = ((float)at[k][1] + 0.5f) * (float)CHUNK_SIZE - ez;
+        dk = far_first ? -(dx * dx + dz * dz) : dx * dx + dz * dz;
+        /* Insertion sort, smallest dk first: a few hundred at most. */
+        for (j = m; j > 0 && d[j - 1] > dk; j--) {
+            d[j] = d[j - 1];
+            order[j] = order[j - 1];
+        }
+        d[j] = dk;
+        order[j] = k;
+        m++;
     }
     return m;
 }

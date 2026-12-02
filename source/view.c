@@ -88,7 +88,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     mat4_mul(&mvp, proj, &view);
     gpu_frame_begin();
     skydraw(daytime, weather, sp->world, &at, proj, &mvp, s->view);
-    meshes_draw(&mvp);
+    meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);
     if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
