@@ -73,8 +73,11 @@ uint32_t bottom_key(const BottomParts *bp, SaveUiMessage msg, int fps_shown, boo
     h = mix_int(h, bp->online);
     h = mix_int(h, (int)msg);
     h = mix_int(h, bp->settings->fps);
-    if (bp->settings->fps)
+    if (bp->settings->fps) {
         h = mix_int(h, fps_shown);
+        if (bp->fps_stats != NULL) /* PERF-1: they change as the count does, once a second */
+            h = mix(h, bp->fps_stats, sizeof *bp->fps_stats);
+    }
     return mix(h, &bp->atlas, sizeof bp->atlas);
 }
 

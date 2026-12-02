@@ -20,6 +20,7 @@
 #include "meshes.h"
 #include "mine.h"
 #include "monster.h"
+#include "n3ds.h"
 #include "sfx.h"
 #include "sfxcue.h"
 #include "shape.h"
@@ -65,6 +66,7 @@ static void start(void)
     mine_init(&s_sw->mine);
     creatures_init(&s_creatures);
     monsters_init(&s_monsters, 0x6D0E5u);
+    s_monsters.cap = monsters_cap_for(n3ds_new()); /* PERF-2 */
     sfxcue_init(&s_cue, 0x50D5u);
     sound_init(); /* row 6-04b: false (no DSP firmware) leaves the game silent */
     s_started = true;

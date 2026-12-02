@@ -58,6 +58,7 @@ GameEnd game_loop(Game *g)
     bool ok, wanted = false; /* wanted: SAVE or the autosave, to start */
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
     int grown[3];       /* farm_grow()'s crop */
+    int view;           /* IMP-1: the setting less the steps taken down by itself */
     BottomDirty bottom; /* OPT-7 */
 
     /* Making the world took a while: time, frame pacing and the frame count
@@ -67,6 +68,7 @@ GameEnd game_loop(Game *g)
     saved_at = last;
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
+    vauto_init(&g->vauto); /* IMP-1: a new game starts from the player's own view */
     bottom_dirty_init(&bottom);
     hidScanInput();
     stale = keys_held();
@@ -122,9 +124,10 @@ GameEnd game_loop(Game *g)
         cam->z = player->z;
         if (!g->net)
             stats_frame(dt, player->x, player->z, survive_riding()); /* row 7-06 (stats.h) */
+        view = vauto_view(&g->vauto, g->settings.view, STREAM_VIEW_MIN);
         /* New chunks and meshes round where the player now is, 7 ms a frame (fps-). */
         if (!meshes_stream(&g->world, block_to_chunk((int)floorf(player->x)),
-                           block_to_chunk((int)floorf(player->z)), g->settings.view, MESHES_FRAME))
+                           block_to_chunk((int)floorf(player->z)), view, MESHES_FRAME))
             break; /* out of memory for a mesh */
         if (!g->settings.open && !g->settings.photo.on) {
             hits = keys_down() & ~stale;
@@ -147,8 +150,8 @@ GameEnd game_loop(Game *g)
                     bottom_dirty_force(&bottom); /* OPT-7: the keyboard was over it */
                     stale = keys_held(); /* keys that shut the keyboard press nothing */
                 } else if (tap == BOTTOM_RESPAWN) {
-                    if (!(g->net ? game_net_respawn(sp, g->settings.view) /* und-: spills, and up first */
-                                 : under_respawn(sp, &g->flow, &g->circ, g->settings.view)))
+                    if (!(g->net ? game_net_respawn(sp, view) /* und-: spills, and up first */
+                                 : under_respawn(sp, &g->flow, &g->circ, view)))
                         break; /* out of memory for a mesh */
                 }
             }
@@ -196,7 +199,12 @@ GameEnd game_loop(Game *g)
         maptab_height(&g->map, player->y);
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
-        view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, sneak, dt); /* row 7-08 */
+        view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */
+        if (g->settings.fps) /* PERF-1: only when it is shown */
+            fps_sample(&g->fps, meshes_drawn(), meshes_held(), (int)(linearSpaceFree() >> 20));
+        /* IMP-1: late frames, not while chunks are still being made, step the view down. */
+        if (vauto_frame(&g->vauto, svcGetSystemTick(), meshes_busy(&g->world), g->settings.view, STREAM_VIEW_MIN))
+            game_show_view(g);
         frame_end(&g->fps, &g->paced);
     }
     return GAME_EXIT; /* the system closing the game, or out of memory for a mesh */

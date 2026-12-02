@@ -355,6 +355,23 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
     return true;
 }
 
+bool meshes_busy(const World *w)
+{
+    StreamJob jb;
+
+    return stream_next(w, s_meshed, s_pcx, s_pcz, s_view, &jb);
+}
+
+int meshes_held(void)
+{
+    int i, j, n = 0;
+
+    for (j = 0; j < WORLD_SLOTS; j++)
+        for (i = 0; i < WORLD_SLOTS; i++)
+            n += s_mesh[j][i] != NULL || s_water[j][i] != NULL;
+    return n;
+}
+
 void meshes_slot(int i, int j, MeshesSlot *out)
 {
     out->mesh = s_mesh[j][i];

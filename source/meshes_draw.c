@@ -36,11 +36,20 @@ static int seen_slots(const Mat4 *mvp, bool water, float ex, float ez, int slot[
     return m;
 }
 
+static int s_drawn;
+
+int meshes_drawn(void)
+{
+    return s_drawn;
+}
+
 void meshes_draw(const Mat4 *mvp, float ex, float ez)
 {
     static int slot[VIEW_CULL_MAX];
     MeshesSlot s;
     int k, had, n = seen_slots(mvp, false, ex, ez, slot, &had);
+
+    s_drawn = n;
 
     for (k = 0; k < n; k++) {
         meshes_slot(slot[k] % WORLD_SLOTS, slot[k] / WORLD_SLOTS, &s);

@@ -40,11 +40,11 @@ void saveui_draw_bgr8(unsigned char *buf, int w, int h, SaveUiMessage msg)
                    255);
     if (msg == SAVEUI_NONE)
         return;
-    text = msg == SAVEUI_SAVED ? "WORLD SAVED" : "SAVE FAILED";
+    text = msg == SAVEUI_SAVED ? "WORLD SAVED" : msg == SAVEUI_VIEW ? "VIEW LOWERED" : "SAVE FAILED";
     tw = font_text_width(text, TEXT_SCALE);
     rect(buf, w, h, (w - tw) / 2 - SAVEUI_MSG_PAD, SAVEUI_MSG_Y, tw + 2 * SAVEUI_MSG_PAD,
          SAVEUI_MSG_H, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
-    if (msg == SAVEUI_SAVED)
+    if (msg != SAVEUI_FAILED)
         font_draw_bgr8(buf, w, h, (w - tw) / 2, SAVEUI_MSG_Y + 8, text, TEXT_SCALE, 255, 255, 255);
     else
         font_draw_bgr8(buf, w, h, (w - tw) / 2, SAVEUI_MSG_Y + 8, text, TEXT_SCALE, SAVEUI_FAIL_R,

@@ -172,6 +172,9 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         else
             saveui_draw_chat_bgr8(buf, w, h); /* mp-: the SAVE spot is CHAT */
     }
-    if (bp->settings->fps) /* row 7-02: SHOW FPS */
+    if (bp->settings->fps) { /* row 7-02: SHOW FPS */
         fps_draw_bgr8(buf, w, h, fps_shown);
+        if (bp->fps_stats != NULL)
+            fps_stats_draw_bgr8(buf, w, h, bp->fps_stats);
+    }
 }

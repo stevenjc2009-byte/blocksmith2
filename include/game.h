@@ -24,6 +24,7 @@
 #include "saveui.h"
 #include "settings.h"
 #include "survival.h"
+#include "vauto.h"
 #include "survive.h"
 #include "circuit.h" /* circ-; and water_flow.h */
 #include "weather.h"
@@ -70,6 +71,7 @@ typedef struct {
     SurviveParts sp;
     Mat4 proj;
     FpsCounter fps;
+    VAuto vauto; /* IMP-1: the view steps taken down by itself (vauto.h) */
     u64 paced;
     bool net; /* row 9-15: on a server: nothing saved, its water, crops and animals */
 } Game;
@@ -90,5 +92,7 @@ GameEnd game_loop(Game *g);
 bool game_save(Game *g, bool bg);
 /* Show how a save went, for SAVEUI_MSG_MS. */
 void game_show_saved(Game *g, bool ok);
+/* IMP-1: the "VIEW LOWERED" message in the same place. */
+void game_show_view(Game *g);
 
 #endif

@@ -51,6 +51,7 @@ void world_init(World *w, uint32_t seed)
     w->store = NULL;
     w->lost = 0;
     w->torch_edits = 0;
+    w->edits = 0;
     w->watch = NULL;
     w->map = NULL;
     w->dim = UNDER_OVER;
@@ -194,6 +195,7 @@ void world_set(World *w, int x, int y, int z, int block)
     chunk_set(c, lx, y, lz, block);
     if (chunk_get(c, lx, y, lz) != before) {
         slot_of(w, cx, cz)->changed = true;
+        w->edits++;
         if (w->map && w->dim == UNDER_OVER) /* row 7-04: the one place every block change goes through */
             mapstore_set_column(w->map, c, cx, cz, lx, y, lz);
         if (block_emits_light(before) || block_emits_light(block)) /* cav- group: lava; blk-: lanterns */

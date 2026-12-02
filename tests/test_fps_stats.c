@@ -1,0 +1,91 @@
+#include <string.h>
+
+#include "fps.h"
+#include "test.h"
+
+/* PERF-1: the stats line under the FPS counter: what it says, that it
+ * changes only when a count finishes, and that the longest frame is the
+ * longest frame. */
+
+#define SEC ((uint64_t)FPS_TICKS_PER_SEC)
+#define MS(n) (SEC * (n) / 1000)
+
+static void test_text(void)
+{
+    FpsStats st = { 42, 49, 12, 33 };
+    char t[FPS_STATS_LEN];
+
+    fps_stats_text(&st, t);
+    CHECK_EQ_INT(strcmp(t, "42c 49m 12MB 33ms"), 0);
+    st = (FpsStats){ 5000, -3, 400, 99999 }; /* cut to what fits, never wider than the buffer */
+    fps_stats_text(&st, t);
+    CHECK_EQ_INT(strcmp(t, "999c 0m 99MB 999ms"), 0);
+    st = (FpsStats){ 7, 8, 9, 0 }; /* no count finished yet: nothing */
+    fps_stats_text(&st, t);
+    CHECK_EQ_INT(t[0], 0);
+}
+
+/* 33 ms frames, with sampled numbers changing every frame; one frame of 120 ms. */
+static void test_counter(void)
+{
+    FpsCounter c;
+    uint64_t t = 1000;
+    int k;
+
+    fps_init(&c, t);
+    CHECK_EQ_INT(c.stats.worst_ms, 0);
+    for (k = 0; k < 20; k++) { /* 20 frames, 0.66 s: no count yet */
+        t += MS(33);
+        fps_sample(&c, 10 + k, 20 + k, 30);
+        fps_frame(&c, t);
+    }
+    CHECK_EQ_INT(c.stats.worst_ms, 0);
+    CHECK_EQ_INT(c.stats.chunks, 0); /* mid-count samples are not shown */
+    t += MS(120);
+    fps_sample(&c, 77, 88, 21);
+    fps_frame(&c, t);
+    for (k = 0; k < 12; k++) { /* past one second: the count finishes */
+        t += MS(33);
+        fps_sample(&c, 50, 60, 20);
+        fps_frame(&c, t);
+        if (c.stats.worst_ms)
+            break;
+    }
+    CHECK_EQ_INT(c.stats.worst_ms >= 119 && c.stats.worst_ms <= 121, 1);
+    CHECK_EQ_INT(c.stats.chunks, 50); /* what was sampled at the frame that finished it */
+    CHECK_EQ_INT(c.stats.meshes, 60);
+    CHECK_EQ_INT(c.stats.free_mb, 20);
+    /* The next count's longest frame is its own, not the old 120. */
+    for (k = 0; k < 40; k++) {
+        t += MS(33);
+        fps_frame(&c, t);
+    }
+    CHECK_EQ_INT(c.stats.worst_ms >= 32 && c.stats.worst_ms <= 34, 1);
+}
+
+/* Drawn: a box under the counter's, nothing while empty. */
+static void test_draw(void)
+{
+    static unsigned char buf[320 * 240 * 3], none[320 * 240 * 3];
+    FpsStats st = { 42, 49, 12, 33 };
+    int i, grey_rows = 0, y;
+
+    fps_stats_draw_bgr8(buf, 320, 240, &(FpsStats){ 0 });
+    CHECK_EQ_INT(memcmp(buf, none, sizeof buf), 0);
+    fps_stats_draw_bgr8(buf, 320, 240, &st);
+    CHECK_EQ_INT(memcmp(buf, none, sizeof buf) != 0, 1);
+    for (y = 0; y < 240; y++) {
+        for (i = 0; i < 320; i++)
+            if (buf[(i * 240 + y) * 3] == FPS_BOX_GREY)
+                break;
+        grey_rows += i < 320 ? 1 : 0;
+    }
+    CHECK_EQ_INT(grey_rows, 15);
+}
+
+void test_fps_stats(void)
+{
+    test_text();
+    test_counter();
+    test_draw();
+}

@@ -34,6 +34,12 @@
  * saved (save_creatures.h): a world opened again has none. */
 
 #define MONSTER_MAX 8
+/* PERF-2 (12-02): the most monsters about in a game played on an Old 3DS
+ * (monsters_cap_for()). Each live monster is walked, chased and drawn every
+ * frame, the dearest of the creatures; 5 is five eighths of a New 3DS's 8
+ * (and of a server's), so a night is still crowded, with a third fewer to
+ * pay for. A guess from the work, not a measurement (no 3DS to time on). */
+#define MONSTER_MAX_OLD 5
 #define MONSTER_TRY_EVERY 1.0f   /* seconds */
 #define MONSTER_NEAR 16          /* blocks across the ground from the player */
 #define MONSTER_FAR 32
@@ -67,7 +73,14 @@
 typedef struct {
     float clock;  /* seconds since the last try */
     uint32_t rng; /* the tries' own random numbers */
+    int cap;      /* no new monster while this many or more are about; MONSTER_MAX from monsters_init() */
 } Monsters;
+
+/* The cap for a New 3DS (true) or an Old 3DS (false). Only a game on a
+ * 3DS asks (survive.c); a server and the tests keep MONSTER_MAX. Monsters
+ * are never saved and never sent whole, so a lower cap loses no creature:
+ * monsters already about (a cap that came down) stay until they fade. */
+int monsters_cap_for(bool new3ds);
 
 /* No try made yet; random numbers from seed. */
 void monsters_init(Monsters *m, uint32_t seed);

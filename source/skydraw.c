@@ -4,6 +4,7 @@
 #include "cloud.h"
 #include "gpu.h"
 #include "sky.h"
+#include "sky_enclosed.h"
 #include "skydraw.h"
 #include "under.h"
 #include "water.h"
@@ -31,8 +32,11 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
     float dim = 1.0f; /* overnight 11-30: water: darker the deeper the eye */
     int n, i;
 
+    bool shut; /* PERF-3: walled in all round: no sun, moon, cloud or rain to see */
+
     under_sky(world->dim, t, weather->strength, &plan);
     look = plan.look;
+    shut = !under && (plan.sky || plan.clouds || plan.rain) && sky_enclosed(world, cam->x, cam->y, cam->z);
     if (under) {
         dim = water_under_dim(water_eye_depth(world, cam->x, cam->y, cam->z));
         look.clear = water_fog_color(look.light * dim);
@@ -41,7 +45,7 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
     gpu_set_fog_color(look.clear);
     if (!s_quads)
         s_quads = linearAlloc(SKY_QUADS_MAX * sizeof *s_quads);
-    if (s_quads && !under && plan.sky) {
+    if (s_quads && !under && !shut && plan.sky) {
         n = sky_quads(&look, s_quads);
         GSPGPU_FlushDataCache(s_quads, SKY_QUADS_MAX * sizeof *s_quads);
         turn.x = turn.y = turn.z = 0.0f;
@@ -57,7 +61,7 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         gpu_set_light_rgb(look.light_rgb[0], look.light_rgb[1], look.light_rgb[2]);
     if (!s_clouds)
         s_clouds = linearAlloc(CLOUD_VERTS_MAX * sizeof *s_clouds);
-    if (s_clouds && !under && plan.clouds) {
+    if (s_clouds && !under && !shut && plan.clouds) {
         /* Built in the pattern, before the drift; the matrix moves them
          * on, and the fog is measured from the eye in the pattern too. */
         float shift = cloud_shift(t), px = cam->x - shift;
@@ -92,7 +96,7 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         gpu_set_fog(cam->x, cam->z, start, end);
     if (!s_drops)
         s_drops = linearAlloc(WEATHER_VERTS_MAX * sizeof *s_drops);
-    if (s_drops && !under && plan.rain) { /* the rain stops at the water: none to see */
+    if (s_drops && !under && !shut && plan.rain) { /* the rain stops at the water: none to see */
         n = weather_build(weather, world, cam, s_drops);
         if (n > 0) {
             GSPGPU_FlushDataCache(s_drops, n * sizeof *s_drops);
@@ -111,4 +115,5 @@ void skydraw_exit(void)
         linearFree(s_drops);
     s_quads = s_clouds = s_drops = NULL;
     s_grey = -1.0f;
+    sky_enclosed_reset();
 }

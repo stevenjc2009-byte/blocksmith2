@@ -65,7 +65,7 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
 }
 
 void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const Weather *weather,
-               Settings *s, bool sneak, float dt)
+               Settings *s, int view_ring, bool sneak, float dt)
 {
     Camera at;
     SurviveParts seen = *sp; /* the same, but culled from where the camera is */
@@ -87,7 +87,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     camera_view(&view, &at);
     mat4_mul(&mvp, proj, &view);
     gpu_frame_begin();
-    skydraw(daytime, weather, sp->world, &at, proj, &mvp, s->view);
+    skydraw(daytime, weather, sp->world, &at, proj, &mvp, view_ring);
     meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);

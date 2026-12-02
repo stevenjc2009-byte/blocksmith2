@@ -20,6 +20,7 @@ int main(void)
     test_biome();
     test_world();
     test_stream();
+    test_stream_find();
     test_walk();
     test_player();
     test_raycast();
@@ -130,6 +131,9 @@ int main(void)
     test_playsave();
     test_font();
     test_fps();
+    test_sky_enclosed();
+    test_vauto();
+    test_fps_stats();
     test_mapstore();
     test_mapfar();
     test_mapcolor();

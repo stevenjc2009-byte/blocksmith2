@@ -52,13 +52,19 @@ void game_show_saved(Game *g, bool ok)
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
+void game_show_view(Game *g)
+{
+    g->msg = SAVEUI_VIEW;
+    g->msg_until = osGetTime() + SAVEUI_MSG_MS;
+}
+
 bool game_boot(Game *g)
 {
     PlayParts live = { &g->player, &g->cam,   &g->hotbar,   &g->bag,
                        &g->daytime, &g->weather, &g->rules, &g->survival,
                        &g->craft };
     BottomParts bp = { &g->settings, &g->rules, &g->hotbar, &g->bag,         &g->picker, &g->survival,
-                       g->atlas,     &g->craft, &g->chest,  &g->world.boxes, &g->map, false, NULL, NULL };
+                       g->atlas,     &g->craft, &g->chest,  &g->world.boxes, &g->map, false, NULL, NULL, NULL };
     SurviveParts sp = { &g->world, &g->cam,      &g->player, &g->hotbar, &g->bag,
                         &g->rules, &g->survival, &g->craft,  &g->chest,  &g->daytime };
 
@@ -81,6 +87,7 @@ bool game_boot(Game *g)
     }
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
+    vauto_init(&g->vauto);
     return true;
 }
 
@@ -151,6 +158,7 @@ GameEnd game_play(Game *g)
     g->net = start == START_JOIN;
     g->bp.online = g->net; /* no SAVE button on a server */
     g->bp.box_wait = g->net ? game_net_box_wait : NULL; /* mp-: a chest waits for the server's slots */
+    g->bp.fps_stats = &g->fps.stats;
     g->bp.chat = g->net ? game_net_chat() : NULL;      /* mp-: what the server says */
     if (g->net)
         net_rules(&seed, &rules);
