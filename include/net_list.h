@@ -26,6 +26,7 @@
 #define NET_P_ABS 0x40    /* i32 x3: a whole position (first sight, or a jump) */
 #define NET_P_GONE 0x80   /* out of range or gone: nothing follows */
 #define NET_P_ENTRY_MAX 27
+#define NET_P_STEP 0x80   /* und-: on the slot byte: NET_P_POS's step as i8 x3 (wire only, read back as NET_P_POS) */
 
 #define NET_T_POS 0x01   /* i16 x3 step */
 #define NET_T_STEP 0x08  /* mp-: i8 x3 step instead, on the wire only (read back as NET_T_POS) */

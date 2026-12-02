@@ -20,17 +20,39 @@ bool net_list_room(const NetW *w, int start, int more)
     return !w->err && w->n - start - 2 + more <= NET_FRAME_MAX && w->n + more <= w->cap;
 }
 
+static bool short_step(const int16_t d[3])
+{
+    int i;
+
+    for (i = 0; i < 3; i++)
+        if (d[i] < -128 || d[i] > 127)
+            return false;
+    return true;
+}
+
+static void put_step(NetW *w, const int16_t d[3], bool step)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        if (step)
+            netw_u8(w, (uint8_t)(int8_t)d[i]);
+        else
+            netw_i16(w, d[i]);
+    }
+}
+
 void net_list_player(NetW *w, const NetPEntry *e)
 {
-    netw_u8(w, e->slot);
+    /* und-: a walk's step is mostly a few 32nds, as a creature's */
+    bool step = (e->mask & NET_P_POS) && !(e->mask & (NET_P_ABS | NET_P_GONE)) && short_step(e->d);
+
+    netw_u8(w, step ? e->slot | NET_P_STEP : e->slot);
     netw_u8(w, e->mask);
     if (e->mask & NET_P_GONE)
         return;
-    if (e->mask & NET_P_POS) {
-        netw_i16(w, e->d[0]);
-        netw_i16(w, e->d[1]);
-        netw_i16(w, e->d[2]);
-    }
+    if (e->mask & NET_P_POS)
+        put_step(w, e->d, step);
     if (e->mask & NET_P_ABS)
         net_msg_put_pos(w, &e->abs);
     if (e->mask & NET_P_LOOK) {
@@ -47,19 +69,9 @@ void net_list_player(NetW *w, const NetPEntry *e)
         netw_u8(w, e->health);
 }
 
-static bool short_step(const NetTEntry *e)
-{
-    int i;
-
-    for (i = 0; i < 3; i++)
-        if (e->d[i] < -128 || e->d[i] > 127)
-            return false;
-    return true;
-}
-
 void net_list_thing(NetW *w, const NetTEntry *e)
 {
-    bool step = (e->mask & NET_T_POS) && short_step(e); /* mp-: a creature's step is mostly a few 32nds */
+    bool step = (e->mask & NET_T_POS) && short_step(e->d); /* mp-: a creature's step is mostly a few 32nds */
 
     netw_u16(w, e->id);
     netw_u8(w, step ? (e->mask & ~NET_T_POS) | NET_T_STEP : e->mask);
@@ -70,15 +82,8 @@ void net_list_thing(NetW *w, const NetTEntry *e)
         netw_u8(w, e->count);
         net_msg_put_pos(w, &e->abs);
     }
-    if (step) {
-        netw_u8(w, (uint8_t)(int8_t)e->d[0]);
-        netw_u8(w, (uint8_t)(int8_t)e->d[1]);
-        netw_u8(w, (uint8_t)(int8_t)e->d[2]);
-    } else if (e->mask & NET_T_POS) {
-        netw_i16(w, e->d[0]);
-        netw_i16(w, e->d[1]);
-        netw_i16(w, e->d[2]);
-    }
+    if (e->mask & NET_T_POS)
+        put_step(w, e->d, step);
     if (e->mask & NET_T_YAW)
         netw_u8(w, e->yaw);
     if (e->mask & NET_T_FLAGS)
@@ -109,19 +114,21 @@ bool net_get_players(const uint8_t *p, int n, NetPlayers *m)
         return false;
     for (i = 0; i < k; i++) {
         NetPEntry *e = &m->e[i];
+        bool step;
+        int j;
 
         memset(e, 0, sizeof *e);
         e->slot = (uint8_t)netr_u8(&r);
+        step = (e->slot & NET_P_STEP) != 0;
+        e->slot &= (uint8_t)~NET_P_STEP;
         e->mask = (uint8_t)netr_u8(&r);
         if (r.err || e->slot >= NET_SLOTS ||
             ((e->mask & NET_P_GONE) && e->mask != NET_P_GONE) ||
-            ((e->mask & NET_P_POS) && (e->mask & NET_P_ABS)))
+            ((e->mask & NET_P_POS) && (e->mask & NET_P_ABS)) || (step && !(e->mask & NET_P_POS)))
             return false;
-        if (e->mask & NET_P_POS) {
-            e->d[0] = (int16_t)netr_i16(&r);
-            e->d[1] = (int16_t)netr_i16(&r);
-            e->d[2] = (int16_t)netr_i16(&r);
-        }
+        if (e->mask & NET_P_POS)
+            for (j = 0; j < 3; j++) /* und-: a short step is signed */
+                e->d[j] = (int16_t)(step ? netr_i8(&r) : netr_i16(&r));
         if (e->mask & NET_P_ABS)
             net_msg_get_pos(&r, &e->abs);
         if (e->mask & NET_P_LOOK) {

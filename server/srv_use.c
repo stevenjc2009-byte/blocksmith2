@@ -38,12 +38,13 @@ static bool cell_reach(const SrvConn *c, int x, int y, int z)
 
 static void edit_one(Server *s, SrvConn *c, const NetCell *e)
 {
-    World *w = &s->world;
+    SrvDim *d = srv_dim(s, c);
+    World *w = &d->world;
     int x = e->x, y = e->y, z = e->z, old, old_state;
     bool loaded = world_chunk(w, block_to_chunk(x), block_to_chunk(z)) != NULL;
 
-    if (y < 1 || y >= 128 || !block_id_ok(e->block) || e->block == BLOCK_RIFT /* no underworld here */ || !loaded || c->dead || c->tokens < 1.0f ||
-        !cell_reach(c, x, y, z)) {
+    if (y < 1 || y >= 128 || !block_id_ok(e->block) || !loaded || c->dead || c->tokens < 1.0f ||
+        !cell_reach(c, x, y, z) || (e->block == BLOCK_RIFT && !srv_rift_ok(d, x, y, z))) { /* und-: lit frames only */
         c->refused++;
         s->edits_refused++;
         if (loaded && y >= 0 && y < 128) /* put its cell back as it is */
@@ -60,13 +61,13 @@ static void edit_one(Server *s, SrvConn *c, const NetCell *e)
         if (block_is_sign(old))
             sign_broke(&w->signs, x, y, z, old);
         if (srv_box_block(old)) /* what it held drops (survival); its Box goes */
-            use_chest_broke(&s->drops, &w->boxes, &s->cfg.rules, x, y, z, old);
+            use_chest_broke(&d->drops, &w->boxes, &s->cfg.rules, x, y, z, old);
         else if (e->block == BLOCK_AIR)
-            use_broke_cell(&s->drops, &s->cfg.rules, s->cfg.seed, x, y, z, old, old_state,
+            use_broke_cell(&d->drops, &s->cfg.rules, s->cfg.seed, x, y, z, old, old_state,
                            world_get(w, x, y + 1, z), c->st.held);
     }
     world_set_shape(w, x, y, z, e->block, e->state);
-    srv_record(s, x, y, z, world_get(w, x, y, z), world_shape_state(w, x, y, z));
+    srv_record(d, x, y, z, world_get(w, x, y, z), world_shape_state(w, x, y, z));
     s->dirty_from = -1;
     s->edits_total++;
 }
@@ -79,9 +80,9 @@ void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n)
         edit_one(s, c, &cells[i]);
 }
 
-static bool box_reach(const Server *s, const SrvConn *c, const NetAt *at)
+static bool box_reach(Server *s, const SrvConn *c, const NetAt *at)
 {
-    return cell_reach(c, at->x, at->y, at->z) && srv_box_block(world_get(&s->world, at->x, at->y, at->z));
+    return cell_reach(c, at->x, at->y, at->z) && srv_box_block(world_get(&srv_dim(s, c)->world, at->x, at->y, at->z));
 }
 
 /* mp-: open the box at at: the other half of the double chest open
@@ -89,13 +90,14 @@ static bool box_reach(const Server *s, const SrvConn *c, const NetAt *at)
 static void box_open(Server *s, SrvConn *c, const NetAt *at)
 {
     SrvBox *sb = &c->box[0];
+    World *w = &srv_dim(s, c)->world;
     int twin[3];
     Box *b;
 
-    if (!box_reach(s, c, at) || !(b = box_get(&s->world.boxes, at->x, at->y, at->z)))
+    if (!box_reach(s, c, at) || !(b = box_get(&w->boxes, at->x, at->y, at->z)))
         return;
-    if (sb->open && block_is_chest(world_get(&s->world, sb->x, sb->y, sb->z)) &&
-        chest_partner(&s->world, sb->x, sb->y, sb->z, twin) && twin[0] == at->x && twin[1] == at->y &&
+    if (sb->open && block_is_chest(world_get(w, sb->x, sb->y, sb->z)) &&
+        chest_partner(w, sb->x, sb->y, sb->z, twin) && twin[0] == at->x && twin[1] == at->y &&
         twin[2] == at->z)
         sb = &c->box[1];
     else
@@ -118,7 +120,7 @@ static void box_slot(Server *s, SrvConn *c, const NetBoxSlot *m)
         if (c->box[i].open && m->at.x == c->box[i].x && m->at.y == c->box[i].y && m->at.z == c->box[i].z)
             sb = &c->box[i];
     if (!sb || m->slot >= BOX_SLOTS || !box_reach(s, c, &m->at) ||
-        !(b = box_at(&s->world.boxes, sb->x, sb->y, sb->z)))
+        !(b = box_at(&srv_dim(s, c)->world.boxes, sb->x, sb->y, sb->z)))
         return;
     b->block[m->slot] = m->item.count ? m->item.id : BLOCK_AIR;
     b->count[m->slot] = m->item.id ? m->item.count : 0;
@@ -133,7 +135,7 @@ static void hit(Server *s, SrvConn *c, unsigned i)
 
     if (i >= CREATURE_MAX || c->dead || c->tokens < 1.0f)
         return;
-    cr = &s->cs.c[i];
+    cr = &srv_dim(s, c)->cs.c[i];
     if (!cr->live || !reach(c, cr->x, cr->y + 0.5f, cr->z, 1.0f))
         return;
     c->tokens -= 1.0f;
@@ -147,7 +149,7 @@ static void hit(Server *s, SrvConn *c, unsigned i)
         dx /= len;
         dz /= len;
     }
-    use_hit(&s->drops, &s->cs, &hb, &s->cfg.rules, (int)i, dx, dz);
+    use_hit(&srv_dim(s, c)->drops, &srv_dim(s, c)->cs, &hb, &s->cfg.rules, (int)i, dx, dz);
 }
 
 static void drop(Server *s, SrvConn *c, const NetDrop *m)
@@ -157,13 +159,13 @@ static void drop(Server *s, SrvConn *c, const NetDrop *m)
     if (m->count == 0 || m->item == 0 || c->dead || c->tokens < 1.0f || !reach(c, x, y, z, 0.0f))
         return;
     c->tokens -= 1.0f;
-    dropped_pop(&s->drops, x, y, z, m->item, m->count);
+    dropped_pop(&srv_dim(s, c)->drops, x, y, z, m->item, m->count);
 }
 
 /* The words on sign (x, y, z), to everyone whose square holds it but c. */
 void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z)
 {
-    Sign *sg = sign_at(&s->world.signs, x, y, z);
+    Sign *sg = sign_at(&srv_dim(s, c)->world.signs, x, y, z);
     char text[SIGN_TEXT_SIZE];
     NetSign m;
     int cx = block_to_chunk(x), cz = block_to_chunk(z), i;
@@ -181,7 +183,7 @@ void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z)
         SrvConn *o = s->player[i];
         NetW w;
 
-        if (!o || o == c || !o->sub || cx < o->scx - s->cfg.view || cx > o->scx + s->cfg.view ||
+        if (!o || o == c || o->dim != c->dim || !o->sub || cx < o->scx - s->cfg.view || cx > o->scx + s->cfg.view ||
             cz < o->scz - s->cfg.view || cz > o->scz + s->cfg.view)
             continue;
         if (srv_send_begin(o, &w)) {
@@ -194,10 +196,10 @@ void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z)
 static void sign(Server *s, SrvConn *c, const NetSign *m)
 {
     if (c->dead || c->tokens < 1.0f || !cell_reach(c, m->at.x, m->at.y, m->at.z) ||
-        !block_is_sign(world_get(&s->world, m->at.x, m->at.y, m->at.z)))
+        !block_is_sign(world_get(&srv_dim(s, c)->world, m->at.x, m->at.y, m->at.z)))
         return;
     c->tokens -= 1.0f;
-    if (sign_write(&s->world.signs, m->at.x, m->at.y, m->at.z, m->text))
+    if (sign_write(&srv_dim(s, c)->world.signs, m->at.x, m->at.y, m->at.z, m->text))
         srv_sign_out(s, c, m->at.x, m->at.y, m->at.z);
 }
 

@@ -258,8 +258,9 @@ static void blob(NetW *w, const uint8_t *p, size_t n)
  * players (where each was and what it held). */
 bool srv_world_write(Server *s)
 {
-    size_t nb = save_boxes_size(&s->world.boxes), ns = save_signs_size(&s->world.signs),
-           nc = save_creatures_size(&s->cs);
+    SrvDim *d = &s->dim[UNDER_OVER]; /* und-: the one below's are in under/world.dat */
+    size_t nb = save_boxes_size(&d->world.boxes), ns = save_signs_size(&d->world.signs),
+           nc = save_creatures_size(&d->cs);
     long cap = 64 + (long)(nb + ns + nc) + (long)s->seen_n * (NET_ID_BYTES + NET_NAME_MAX + 20 + 4 * NET_INV_SLOTS);
     uint8_t *buf = malloc((size_t)cap), *tmp = malloc(nb + ns + nc + 1);
     char path[260];
@@ -274,14 +275,14 @@ bool srv_world_write(Server *s)
     }
     netw_init(&w, buf, (int)cap);
     netw_u32(&w, WORLD_MAGIC);
-    netw_u32(&w, s->world.seed);
+    netw_u32(&w, d->world.seed);
     netw_u32(&w, (uint32_t)(s->daytime * 65536.0f));
     netw_u8(&w, s->weather.raining);
     netw_u32(&w, (uint32_t)(s->weather.left * 16.0f));
     netw_u8(&w, (unsigned)(s->weather.strength * 255.0f + 0.5f));
-    blob(&w, tmp, save_boxes_pack(&s->world.boxes, tmp));
-    blob(&w, tmp, save_signs_pack(&s->world.signs, tmp));
-    blob(&w, tmp, save_creatures_pack(&s->cs, tmp));
+    blob(&w, tmp, save_boxes_pack(&d->world.boxes, tmp));
+    blob(&w, tmp, save_signs_pack(&d->world.signs, tmp));
+    blob(&w, tmp, save_creatures_pack(&d->cs, tmp));
     netw_u32(&w, (uint32_t)s->seen_n);
     for (i = 0; i < s->seen_n; i++) {
         const SrvSeen *p = &s->seen[i];
@@ -351,11 +352,11 @@ bool srv_world_read(Server *s)
     sp = get_blob(&r, &sn);
     cp = get_blob(&r, &cn);
     if (bp && save_boxes_ok(bp, bn))
-        save_boxes_unpack(bp, bn, &s->world.boxes);
+        save_boxes_unpack(bp, bn, &s->dim[UNDER_OVER].world.boxes);
     if (sp && save_signs_ok(sp, sn))
-        save_signs_unpack(sp, sn, &s->world.signs);
+        save_signs_unpack(sp, sn, &s->dim[UNDER_OVER].world.signs);
     if (cp && save_creatures_ok(cp, cn))
-        save_creatures_unpack(cp, cn, &s->cs);
+        save_creatures_unpack(cp, cn, &s->dim[UNDER_OVER].cs);
     seen = netr_u32(&r);
     for (i = 0; i < seen && !r.err; i++) {
         uint8_t id[NET_ID_BYTES];

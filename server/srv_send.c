@@ -38,7 +38,7 @@ void srv_send_cell(SrvConn *c, int x, int y, int z, int block, int state)
 /* Chunk (cx, cz)'s whole edit list, the first part saying forget the old. */
 static void send_chunk(Server *s, SrvConn *c, int cx, int cz)
 {
-    SrvChunk *ch = srv_edits_find(&s->edits, cx, cz, false);
+    SrvChunk *ch = srv_edits_find(&srv_dim(s, c)->edits, cx, cz, false);
     int i = 0;
 
     while (ch && i < ch->n) {
@@ -59,7 +59,7 @@ static void send_chunk(Server *s, SrvConn *c, int cx, int cz)
 
 static void forget_chunk(Server *s, SrvConn *c, int cx, int cz)
 {
-    SrvChunk *ch = srv_edits_find(&s->edits, cx, cz, false);
+    SrvChunk *ch = srv_edits_find(&srv_dim(s, c)->edits, cx, cz, false);
     NetW w;
 
     if (ch && ch->n > 0 && srv_send_begin(c, &w)) {
@@ -70,10 +70,11 @@ static void forget_chunk(Server *s, SrvConn *c, int cx, int cz)
 
 static void signs_in(Server *s, SrvConn *c, int cx, int cz)
 {
+    const Signs *signs = &srv_dim(s, c)->world.signs;
     int i;
 
     for (i = 0; i < SIGN_MAX; i++) {
-        const Sign *sg = &s->world.signs.sign[i];
+        const Sign *sg = &signs->sign[i];
 
         if (sg->used && block_to_chunk(sg->x) == cx && block_to_chunk(sg->z) == cz) {
             Sign keep = *sg;
@@ -135,7 +136,7 @@ void srv_flush_dirty(Server *s)
         for (k = 0; k < s->dirty_n; k++) {
             const SrvDirty *d = &s->dirty[k];
 
-            if (d->from == from || !in_square(s, c, d->cx, d->cz))
+            if (d->from == from || d->dim != c->dim || !in_square(s, c, d->cx, d->cz))
                 continue;
             if (at >= 0 && (d->cx != cx || d->cz != cz || count >= NET_EDIT_DOWN_MAX ||
                             !net_list_room(&w, at, NET_E_ENTRY))) {
@@ -187,14 +188,15 @@ void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b)
  * runs a furnace between, netbox.h). Gone: closed. */
 static void box_refresh(Server *s, SrvConn *c, SrvBox *sb)
 {
+    World *wd = &srv_dim(s, c)->world;
     Box *b;
     int i;
     bool now = false;
 
     if (!sb->open)
         return;
-    b = box_at(&s->world.boxes, sb->x, sb->y, sb->z);
-    if (!b || !srv_box_block(world_get(&s->world, sb->x, sb->y, sb->z))) {
+    b = box_at(&wd->boxes, sb->x, sb->y, sb->z);
+    if (!b || !srv_box_block(world_get(wd, sb->x, sb->y, sb->z))) {
         sb->open = false;
         return;
     }
@@ -231,7 +233,7 @@ static void players_to(Server *s, SrvConn *c)
             continue;
         memset(&e, 0, sizeof e);
         e.slot = (uint8_t)q;
-        if (!p || far_apart(p->x, p->z, c->x, c->z, SRV_PLAYER_RANGE)) {
+        if (!p || p->dim != c->dim || far_apart(p->x, p->z, c->x, c->z, SRV_PLAYER_RANGE)) { /* und-: below is away */
             if (!sent->seen)
                 continue;
             e.mask = NET_P_GONE;
@@ -323,6 +325,7 @@ static void things_to(Server *s, SrvConn *c, int type)
 {
     bool cr = type == NET_S_CREATURES;
     int n = cr ? CREATURE_MAX : DROPPED_MAX, i, at = -1, count = 0, me = cr ? srv_owner(s, c) : -1;
+    const SrvDim *dm = srv_dim(s, c);
     NetW w;
 
     if (!srv_send_begin(c, &w))
@@ -334,7 +337,7 @@ static void things_to(Server *s, SrvConn *c, int type)
         memset(&e, 0, sizeof e);
         e.id = (uint16_t)i;
         if (cr) {
-            const Creature *k = &s->cs.c[i];
+            const Creature *k = &dm->cs.c[i];
             int has;
             uint8_t flags = srv_mob_flags(k, me, &has); /* mp-: a pet's and villager's too */
 
@@ -343,7 +346,7 @@ static void things_to(Server *s, SrvConn *c, int type)
             ok = thing_entry(&c->sc[i], k->live && !far_apart(k->x, k->z, c->x, c->z, SRV_THING_RANGE),
                              k->kind, has, k->x, k->y, k->z, net_yaw(k->yaw), flags, &e);
         } else {
-            const DroppedItem *d = &s->drops.d[i];
+            const DroppedItem *d = &dm->drops.d[i];
 
             ok = thing_entry(&c->sd[i],
                              d->live && d->id > 0 && d->id <= NET_T_ID_MAX &&

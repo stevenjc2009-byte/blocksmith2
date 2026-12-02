@@ -38,7 +38,7 @@ static void ground(int n, int dz)
 
 static int srv_at(int x, int y, int z)
 {
-    return world_get(&g_srv->world, x, y, z);
+    return world_get(&g_srv->dim[0].world, x, y, z);
 }
 
 void test_server_circ(void)
@@ -71,7 +71,7 @@ void test_server_circ(void)
     /* A throws the lever: the server's circuits light the lamp; B sees it */
     put(A, lx, ly, lz, BLOCK_LEVER, CIRC_ON);
     bots_run(1.0);
-    CHECK_EQ_INT(world_shape_state(&g_srv->world, lx + 1, ly, lz), 15); /* the dust powered */
+    CHECK_EQ_INT(world_shape_state(&g_srv->dim[0].world, lx + 1, ly, lz), 15); /* the dust powered */
     CHECK_EQ_INT(srv_at(lamp, ly, lz), BLOCK_LAMP_LIT);
     CHECK_EQ_INT(bots_edit_at(B, lamp, ly, lz), BLOCK_LAMP_LIT);
     CHECK_EQ_INT(bots_edit_at(A, lamp, ly, lz), BLOCK_LAMP_LIT); /* the thrower too */
@@ -93,7 +93,7 @@ void test_server_circ(void)
     CHECK_EQ_INT(srv_at(lamp, ly, lz), BLOCK_LAMP_LIT);
     CHECK_EQ_INT(bots_edit_at(B, lamp, ly, lz), BLOCK_LAMP_LIT);
     bots_run(2.0);
-    CHECK_EQ_INT(world_shape_state(&g_srv->world, lx, ly, lz) & CIRC_ON, 0); /* let go */
+    CHECK_EQ_INT(world_shape_state(&g_srv->dim[0].world, lx, ly, lz) & CIRC_ON, 0); /* let go */
     CHECK_EQ_INT(bots_edit_at(A, lx, ly, lz), BLOCK_BUTTON); /* A told it came up */
     CHECK_EQ_INT(srv_at(lamp, ly, lz), BLOCK_LAMP);
     CHECK_EQ_INT(bots_edit_at(B, lamp, ly, lz), BLOCK_LAMP);

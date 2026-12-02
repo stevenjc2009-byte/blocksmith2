@@ -77,5 +77,8 @@ bool under_switch(World *w, SaveWorld *sw);
  * the chunks round the far rift loaded, the rift found or built, the pair
  * noted, and the player's feet put in its bottom row (pos). */
 void under_arrive(World *w, const UnderGate *from, float pos[3]);
+/* mp-: the same with the pair kept in link, not the game's (a server's:
+ * it never opens a SaveWorld). */
+void under_arrive_link(World *w, UnderLink *link, const UnderGate *from, float pos[3]);
 
 #endif

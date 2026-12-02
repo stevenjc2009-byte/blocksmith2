@@ -15,7 +15,9 @@ double g_now;
 
 void bots_wipe(void)
 {
-    const char *files[] = {"world.dat", "world.dat.tmp", "bans.txt", "bans.txt.tmp"};
+    const char *files[] = {"world.dat", "world.dat.tmp", "bans.txt", "bans.txt.tmp", "under/world.dat",
+                           "under/world.dat.tmp"};
+    const char *dirs[] = {"regions", "under/regions"}; /* und-: the world below's too */
     char path[300];
     DIR *d;
     struct dirent *e;
@@ -25,15 +27,17 @@ void bots_wipe(void)
         snprintf(path, sizeof path, "%s/%s", BOTS_ROOT, files[i]);
         remove(path);
     }
-    d = opendir(BOTS_ROOT "/regions");
-    if (!d)
-        return;
-    while ((e = readdir(d)) != NULL)
-        if (e->d_name[0] == 'r') {
-            snprintf(path, sizeof path, "%s/regions/%s", BOTS_ROOT, e->d_name);
-            remove(path);
-        }
-    closedir(d);
+    for (i = 0; i < sizeof dirs / sizeof dirs[0]; i++) {
+        snprintf(path, sizeof path, "%s/%s", BOTS_ROOT, dirs[i]);
+        if ((d = opendir(path)) == NULL)
+            continue;
+        while ((e = readdir(d)) != NULL)
+            if (e->d_name[0] == 'r') {
+                snprintf(path, sizeof path, "%s/%s/%s", BOTS_ROOT, dirs[i], e->d_name);
+                remove(path);
+            }
+        closedir(d);
+    }
 }
 
 bool bots_server(bool wipe)

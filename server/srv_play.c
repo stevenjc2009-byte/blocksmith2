@@ -101,7 +101,9 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
     c->joined = s->now;
     seen = srv_seen(s, h->id, false);
     memset(&c->st, 0, sizeof c->st);
+    c->dim = UNDER_OVER;
     if (seen && seen->y > 0.0f) {
+        c->dim = seen->dim == UNDER_BELOW ? UNDER_BELOW : UNDER_OVER; /* und-: back in the world it left */
         c->x = seen->x;
         c->y = seen->y;
         c->z = seen->z;
@@ -124,6 +126,9 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
     c->tele_z = c->z;
     c->tele_at = s->now;
     c->pong_at = s->now;
+    c->crossing = false;
+    under_timer_init(&c->rift);
+    c->rift.armed = false; /* und-: joined standing in a rift: out of it first (as a load) */
     monsters_init(&c->mon, s->cfg.seed ^ (0x9E3779B9u * (uint32_t)(slot + 1)));
     farm_clock_init(&c->farm, s->cfg.seed ^ (0x85EBCA6Bu * (uint32_t)(slot + 1)));
     s->player[slot] = c;
@@ -145,6 +150,7 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
     wm.has_inv = seen != NULL;
     memcpy(wm.inv, c->inv, sizeof wm.inv);
     snprintf(wm.motd, sizeof wm.motd, "%s", s->cfg.motd);
+    wm.dim = (uint8_t)c->dim;
     if (srv_send_begin(c, &w)) {
         net_put_welcome(&w, &wm);
         srv_send_end(c, &w);
@@ -161,24 +167,16 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
         chat_all(s, NET_FROM_SERVER, text);
     }
     srv_log(s, "%s joined (slot %d)", c->name, slot);
-    srv_sim_load(s);
+    srv_sim_load(srv_dim(s, c));
     srv_send_square(s, c);
 }
 
 void srv_leave(Server *s, SrvConn *c)
 {
-    SrvSeen *p = srv_seen(s, c->hello.id, true);
     char text[NET_CHAT_MAX + 1];
     int i;
 
-    if (p) {
-        snprintf(p->name, sizeof p->name, "%s", c->name);
-        p->x = c->x;
-        p->y = c->y;
-        p->z = c->z;
-        p->yaw = c->st.yaw;
-        memcpy(p->inv, c->inv, sizeof p->inv);
-    }
+    srv_keep(s, c);
     s->player[c->slot] = NULL;
     c->phase = SRV_HELLO;
     c->close = true;
@@ -289,7 +287,12 @@ bool srv_handle(Server *s, SrvConn *c, const uint8_t *p, int n)
         srv_join(s, c, &u.hello);
         return true;
     }
+    if (c->crossing && p[0] != NET_C_CHAT && p[0] != NET_C_PONG && p[0] != NET_C_BYE && p[0] != NET_C_DIM &&
+        p[0] != NET_C_INV)
+        return true; /* und-: meant for the world it left (srv_under.c) */
     switch (p[0]) {
+    case NET_C_DIM:
+        return srv_under_msg(s, c, p, n);
     case NET_C_STATE:
         if (!net_get_state(p, n, &u.state))
             return false;

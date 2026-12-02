@@ -41,22 +41,23 @@ uint8_t srv_mob_flags(const Creature *k, int me, int *count)
     return f;
 }
 
-static bool near_any(const Server *s, float x, float z, float far)
+static bool near_any(const SrvDim *d, float x, float z, float far)
 {
     int i;
 
     for (i = 0; i < NET_SLOTS; i++) {
-        const SrvConn *c = s->player[i];
+        const SrvConn *c = d->s->player[i];
 
-        if (c && (c->x - x) * (c->x - x) + (c->z - z) * (c->z - z) <= far * far)
+        if (srv_in(c, d) && (c->x - x) * (c->x - x) + (c->z - z) * (c->z - z) <= far * far)
             return true;
     }
     return false;
 }
 
-void srv_mobs_step(Server *s, float dt)
+void srv_mobs_step(SrvDim *d, float dt)
 {
-    Creatures *cs = &s->cs;
+    Server *s = d->s;
+    Creatures *cs = &d->cs;
     bool online[PET_OWNERS];
     int i, k;
 
@@ -64,24 +65,24 @@ void srv_mobs_step(Server *s, float dt)
     for (k = 0; k < CREATURE_MAX; k++) { /* far from every player: gone */
         Creature *m = &cs->c[k];
 
-        if (m->live && ((m->kind == CREATURE_SQUID && !near_any(s, m->x, m->z, CREATURE_SQUID_FAR)) ||
-                        (pet_kind(m->kind) && !pet_tamed(m) && !near_any(s, m->x, m->z, PET_FAR))))
+        if (m->live && ((m->kind == CREATURE_SQUID && !near_any(d, m->x, m->z, CREATURE_SQUID_FAR)) ||
+                        (pet_kind(m->kind) && !pet_tamed(m) && !near_any(d, m->x, m->z, PET_FAR))))
             m->live = false;
     }
     for (i = 0; i < NET_SLOTS; i++) {
         SrvConn *c = s->player[i];
         int o;
 
-        if (!c)
+        if (!srv_in(c, d))
             continue;
-        creature_squids_near(cs, &s->world, c->x, c->z);
-        pets_near(cs, &s->world, c->x, c->z);
-        vills_keep(cs, &s->world, c->x, c->z);
+        creature_squids_near(cs, &d->world, c->x, c->z);
+        pets_near(cs, &d->world, c->x, c->z);
+        vills_keep(cs, &d->world, c->x, c->z);
         o = srv_owner(s, c);
         if (o >= 0 && o < PET_OWNERS) {
             online[o] = true;
             cs->owner_foe = (int16_t)c->foe;
-            pets_step(cs, &s->world, o, c->x, c->y, c->z, (c->st.flags & NET_F_GROUND) != 0, dt);
+            pets_step(cs, &d->world, o, c->x, c->y, c->z, (c->st.flags & NET_F_GROUND) != 0, dt);
         }
         c->foe = 0;
     }
@@ -95,11 +96,11 @@ void srv_mobs_step(Server *s, float dt)
         }
     }
     cs->owner_foe = 0;
-    vills_step(cs, &s->world, bed_night(s->daytime), -1, 0.0f, 0.0f, dt);
+    vills_step(cs, &d->world, bed_night(s->daytime), -1, 0.0f, 0.0f, dt);
     for (i = 0; i < NET_SLOTS; i++) {
         SrvConn *c = s->player[i];
 
-        if (!c || !c->trading)
+        if (!srv_in(c, d) || !c->trading)
             continue;
         if (c->dead || !vill_can_trade(cs, c->trading - 1, c->x, c->z))
             c->trading = 0; /* walked off, or it is gone */
@@ -157,7 +158,7 @@ static void use(Server *s, SrvConn *c, const NetMob *m)
         c->trading = 0; /* NET_MOB_NONE: done trading */
         return;
     }
-    k = &s->cs.c[m->creature];
+    k = &srv_dim(s, c)->cs.c[m->creature];
     if (c->dead || c->tokens < 1.0f || !k->live || !reach(c, k))
         return;
     c->tokens -= 1.0f;
@@ -186,9 +187,9 @@ static void trade(Server *s, SrvConn *c, const NetMob *m)
     int n, i;
 
     if (c->dead || c->tokens < 1.0f || m->creature >= CREATURE_MAX || c->trading != m->creature + 1 ||
-        !vill_can_trade(&s->cs, m->creature, c->x, c->z))
+        !vill_can_trade(&srv_dim(s, c)->cs, m->creature, c->x, c->z))
         return;
-    r.job = (uint8_t)(s->cs.c[m->creature].collar & 15);
+    r.job = (uint8_t)(srv_dim(s, c)->cs.c[m->creature].collar & 15);
     o = trade_offers(r.job, &n);
     if (m->offer >= n)
         return;

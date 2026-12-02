@@ -52,7 +52,8 @@ enum {
     NETC_EV_SIGN,        /* sign: a sign's words */
     NETC_EV_TIME,        /* NetClient.daytime / raining / strength changed */
     NETC_EV_PET,         /* mob: what our USE on a pet did (mp-) */
-    NETC_EV_TRADED       /* mob: what our TRADE did (mp-) */
+    NETC_EV_TRADED,      /* mob: what our TRADE did (mp-) */
+    NETC_EV_DIM          /* slot: the world we are in now (under.h), pos: our feet there (und-) */
 };
 
 typedef struct {
@@ -120,6 +121,7 @@ typedef struct {
     float now; /* seconds of netclient_tick() so far */
     NetHello hello;
     NetWelcome welcome;
+    int dim; /* und-: the world we are in: UNDER_OVER or UNDER_BELOW (under.h) */
     int reject_code;
     unsigned rtt_ms; /* the server's last measure of our ping */
     uint32_t daytime; /* sky.h's time, 65536 to a day */
@@ -189,6 +191,9 @@ void netclient_sign(NetClient *nc, int x, int y, int z, const char *text);
 void netclient_use(NetClient *nc, int creature, int held);
 void netclient_trade(NetClient *nc, int creature, int offer);
 void netclient_bye(NetClient *nc);
+/* und-: dead below, the way up to respawn (dim UNDER_OVER): the server
+ * answers with NETC_EV_DIM. */
+void netclient_dim(NetClient *nc, int dim);
 
 /* The next event (false: none). */
 bool netclient_event(NetClient *nc, NetEvent *ev);
@@ -207,6 +212,9 @@ int netclient_apply(const NetClient *nc, Chunk *c, int cx, int cz);
 
 /* Internal (netclient_recv.c, netclient_edits.c). */
 bool netclient_handle(NetClient *nc, const uint8_t *p, int n);
+/* netclient_dim.c: NET_S_DIM: what was kept of the world left forgotten,
+ * the server told (NET_C_DIM), NETC_EV_DIM pushed. */
+bool netclient_on_dim(NetClient *nc, const uint8_t *p, int n);
 void netclient_push_event(NetClient *nc, const NetEvent *ev);
 NetChunkEdits *netclient_chunk_find(NetClient *nc, int32_t cx, int32_t cz, bool make);
 void netclient_chunk_forget(NetClient *nc, int32_t cx, int32_t cz);

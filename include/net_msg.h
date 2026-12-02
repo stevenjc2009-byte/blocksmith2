@@ -22,7 +22,8 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 3 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP */
+#define NET_VERSION 4 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
+                       * a player's short step */
 #define NET_PORT 25570
 #define NET_FRAME_MAX 4096 /* payload bytes */
 #define NET_NAME_MAX 16
@@ -59,6 +60,7 @@ enum {
     NET_C_BYE,
     NET_C_USE,   /* mp-: L on a pet or villager (NetMob) */
     NET_C_TRADE, /* mp-: an offer tapped on a villager's panel */
+    NET_C_DIM,   /* und-: took S_DIM (its dim), or dead below: up to respawn (UNDER_OVER) */
     NET_S_WELCOME = 64,
     NET_S_REJECT,
     NET_S_ROSTER,
@@ -79,6 +81,7 @@ enum {
     NET_S_SIGN,
     NET_S_PET,    /* mp-: what a USE on a pet did */
     NET_S_TRADED, /* mp-: what a TRADE did */
+    NET_S_DIM,    /* und-: the server took you to world dim (under.h), feet at pos */
     NET_S_LAST
 };
 
@@ -145,6 +148,7 @@ typedef struct {
     uint8_t has_inv;
     NetSlot inv[NET_INV_SLOTS];
     char motd[NET_MOTD_MAX + 1];
+    uint8_t dim;         /* und-: the world it is in: UNDER_OVER or UNDER_BELOW (under.h) */
 } NetWelcome;
 
 typedef struct {
@@ -208,6 +212,13 @@ typedef struct {
     uint8_t result;     /* PET: PET_USE_*; TRADED: TRADE_* (0 .. 15) */
 } NetMob;
 
+/* und-: S_DIM: the world the player is in now (0 above, 1 below) and its
+ * feet there; C_DIM: dim alone (pos not sent). */
+typedef struct {
+    uint8_t dim;
+    NetPos pos;
+} NetDim;
+
 /* Frames that carry one simple field. */
 bool net_put_simple(NetW *w, int type);                 /* BOX_CLOSE, BYE */
 bool net_put_u32(NetW *w, int type, uint32_t v);        /* PONG */
@@ -257,6 +268,8 @@ bool net_put_forget(NetW *w, int32_t cx, int32_t cz);
 bool net_get_forget(const uint8_t *p, int n, int32_t *cx, int32_t *cz);
 bool net_put_mob(NetW *w, int type, const NetMob *m); /* USE, TRADE, PET, TRADED */
 bool net_get_mob(const uint8_t *p, int n, int type, NetMob *m);
+bool net_put_dim(NetW *w, int type, const NetDim *m); /* C_ or S_DIM */
+bool net_get_dim(const uint8_t *p, int n, int type, NetDim *m);
 
 /* Frame plumbing (net_msg.c): start a frame of type (returns where it
  * starts), then end it (writes its length; false if it grew past

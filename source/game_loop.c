@@ -132,9 +132,7 @@ GameEnd game_loop(Game *g)
                     survive_chat_edit(g->net); /* mp-: the CHAT button, a server's SAVE spot */
                     stale = keys_held(); /* keys that shut the keyboard press nothing */
                 } else if (tap == BOTTOM_RESPAWN) {
-                    if (g->net)
-                        game_net_spill(sp); /* what the player held, to the server */
-                    if (!(g->net ? survive_respawn(sp, g->settings.view)
+                    if (!(g->net ? game_net_respawn(sp, g->settings.view) /* und-: spills, and up first */
                                  : under_respawn(sp, &g->flow, &g->circ, g->settings.view)))
                         break; /* out of memory for a mesh */
                 }

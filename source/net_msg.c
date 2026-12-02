@@ -337,6 +337,7 @@ bool net_put_welcome(NetW *w, const NetWelcome *m)
         netw_u16(w, m->inv[i].count);
     }
     netw_str(w, m->motd, NET_MOTD_MAX);
+    netw_u8(w, m->dim); /* und- */
     return net_frame_end(w, s);
 }
 
@@ -366,29 +367,10 @@ bool net_get_welcome(const uint8_t *p, int n, NetWelcome *m)
     for (i = 0; m->has_inv && i < NET_INV_SLOTS && !r.err; i++)
         get_slot(&r, &m->inv[i]);
     netr_str(&r, m->motd, NET_MOTD_MAX);
-    if (!r.err && (m->slot >= NET_SLOTS || m->mode > 1 || m->view < 1 || m->view > 16 || m->raining > 1))
+    m->dim = (uint8_t)netr_u8(&r);
+    if (!r.err && (m->slot >= NET_SLOTS || m->mode > 1 || m->view < 1 || m->view > 16 || m->raining > 1 ||
+                   m->dim > 1))
         r.err = true;
-    return !r.err;
-}
-
-bool net_put_reject(NetW *w, const NetReject *m)
-{
-    int s = net_frame_begin(w, NET_S_REJECT);
-
-    netw_u8(w, m->code);
-    netw_str(w, m->reason, NET_REASON_MAX);
-    return net_frame_end(w, s);
-}
-
-bool net_get_reject(const uint8_t *p, int n, NetReject *m)
-{
-    NetR r;
-
-    memset(m, 0, sizeof *m);
-    if (!open_msg(&r, p, n, NET_S_REJECT))
-        return false;
-    m->code = (uint8_t)netr_u8(&r);
-    netr_str(&r, m->reason, NET_REASON_MAX);
     return !r.err;
 }
 

@@ -35,9 +35,9 @@ $(OUT)/bs2server$(EXE): server_main.c $(SRV) $(CORE_OBJ) $(wildcard *.h) $(wildc
 	@mkdir -p $(OUT)
 	$(CC) $(FLAGS) server_main.c $(SRV) $(CORE_OBJ) -o $@ $(LIBS)
 
-$(OUT)/bsbot$(EXE): bsbot.c bsbot_play.c sock.c $(CORE_OBJ) $(wildcard *.h) $(wildcard $(TOP)/include/*.h)
+$(OUT)/bsbot$(EXE): bsbot.c bsbot_play.c bsbot_rift.c sock.c $(CORE_OBJ) $(wildcard *.h) $(wildcard $(TOP)/include/*.h)
 	@mkdir -p $(OUT)
-	$(CC) $(FLAGS) bsbot.c bsbot_play.c sock.c $(CORE_OBJ) -o $@ $(LIBS)
+	$(CC) $(FLAGS) bsbot.c bsbot_play.c bsbot_rift.c sock.c $(CORE_OBJ) -o $@ $(LIBS)
 
 clean:
 	rm -rf $(OUT)

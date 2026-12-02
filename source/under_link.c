@@ -259,21 +259,26 @@ static void gate_mend(World *w, const UnderGate *g)
 
 void under_arrive(World *w, const UnderGate *from, float pos[3])
 {
+    under_arrive_link(w, &s_link, from, pos);
+}
+
+void under_arrive_link(World *w, UnderLink *link, const UnderGate *from, float pos[3])
+{
     UnderGate to;
     int cx = block_to_chunk(from->at[0]), cz = block_to_chunk(from->at[2]), i, k;
 
     if (w->dim == UNDER_BELOW) {
-        if (s_link.linked && same_gate(&s_link.over, from)) {
-            to = s_link.below;
+        if (link->linked && same_gate(&link->over, from)) {
+            to = link->below;
         } else {
             to.axis = -1; /* a new one, below the rift left */
-            s_link.over = *from;
+            link->over = *from;
         }
-    } else if (s_link.linked) {
-        to = s_link.over; /* home: always the rift the player went down by */
+    } else if (link->linked) {
+        to = link->over; /* home: always the rift the player went down by */
     } else {
         to.axis = -1;
-        s_link.below = *from;
+        link->below = *from;
     }
     if (to.axis >= 0) {
         cx = block_to_chunk(to.at[0]);
@@ -287,10 +292,10 @@ void under_arrive(World *w, const UnderGate *from, float pos[3])
     } else {
         gate_new(w, from->at[0], from->at[2], from->axis, &to);
         if (w->dim == UNDER_BELOW)
-            s_link.below = to;
+            link->below = to;
         else
-            s_link.over = to;
-        s_link.linked = true;
+            link->over = to;
+        link->linked = true;
     }
     pos[0] = (float)to.at[0] + (to.axis == 0 ? 1.0f : 0.5f);
     pos[1] = (float)to.at[1];

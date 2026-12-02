@@ -144,7 +144,7 @@ static void two_worlds(void)
     /* A places a block: B's world shows it (and B redraws round it) */
     world_set(g_w[0], x, y, z, BLOCK_PLANKS);
     run(0.5);
-    CHECK_EQ_INT(world_get(&g_srv->world, x, y, z), BLOCK_PLANKS);
+    CHECK_EQ_INT(world_get(&g_srv->dim[0].world, x, y, z), BLOCK_PLANKS);
     CHECK_EQ_INT(world_get(g_w[1], x, y, z), BLOCK_PLANKS);
     CHECK_EQ_INT(g_edited[1] >= 1, 1);
     CHECK_EQ_INT(g_np[1].pend_n, 0); /* a server edit is not sent back */
