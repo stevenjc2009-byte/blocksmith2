@@ -151,8 +151,14 @@ static int run(const char *dir, int port, double for_secs)
         if (now >= next_tick) {
             double t0 = sock_now();
 
+            double ms;
+
             srv_tick(s, now);
-            s->tick_ms = s->tick_ms * 0.9f + (float)((sock_now() - t0) * 1000.0) * 0.1f;
+            ms = (sock_now() - t0) * 1000.0;
+            s->tick_ms = s->tick_ms * 0.9f + (float)ms * 0.1f;
+            s->tick_sum += ms; /* mp-: for the T command */
+            s->tick_max = ms > s->tick_max ? ms : s->tick_max;
+            s->tick_n++;
             next_tick += SRV_TICK;
             if (next_tick < now)
                 next_tick = now + SRV_TICK;

@@ -199,6 +199,9 @@ typedef struct Server {
     /* numbers for the dashboard */
     unsigned long bytes_in, bytes_out, edits_total, edits_refused;
     float tick_ms; /* how long the last world step took (server_main.c measures) */
+    double tick_sum, tick_max; /* mp-: ms, over tick_n steps since the last T */
+    unsigned long tick_n, tick_out_at;
+    double tick_at;
     double rate_left;              /* a second's clock for: */
     unsigned long rate_in_at, rate_out_at;
     float rate_in, rate_out;       /* bytes a second in and out, the last second */
