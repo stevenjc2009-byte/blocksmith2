@@ -49,6 +49,7 @@ typedef struct {
     bool lean;      /* sneaking: the top half leans forward */
     bool sit;       /* riding: sat down */
     float t;        /* torch light at the eye, 0..1 (MeshVertex.t) */
+    int skin;       /* whose look: 0 the player's own tiles, n the n-th other player's (skin_first_tile()) */
 } FigurePose;
 
 /* How the walk swing goes: where in the swing, and how much. */

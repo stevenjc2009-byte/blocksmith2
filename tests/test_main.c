@@ -148,6 +148,7 @@ int main(void)
     test_achieve_page();
     test_camview();
     test_figure();
+    test_remote_skin();
     test_enchant(); /* sto- */
     test_xp();
     test_fish();

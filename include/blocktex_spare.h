@@ -68,5 +68,11 @@ enum {
     TILE_VILL_CLOTH,
     TILE_VILL_END
 };
+/* rem- group (remote_skins.c): the looks of the other players on a server,
+ * three skin tiles each (head, body, limbs: skin.h) for TILE_REMOTE_SKINS
+ * players, spare tiles of page 2 from TILE_SPARE_FIRST + 210. They are
+ * painted when a player comes (remote_skins_sync()), not by blocktex. */
+#define TILE_REMOTE_SKINS 8
+#define TILE_REMOTE_SKIN_FIRST (TILE_SPARE_FIRST + 210)
 
 #endif

@@ -61,7 +61,7 @@ typedef struct {
     bool live;    /* this slot holds a player */
     int id;       /* the network's number for them */
     char name[REMOTE_NAME_MAX + 1]; /* cleaned (remote_name_clean()) */
-    uint8_t outfit[OUTFIT_PARTS];   /* their look; drawn with the local skin for now */
+    uint8_t outfit[OUTFIT_PARTS];   /* their look, painted by remote_skins_sync() and drawn in their own skin tiles */
     int held;     /* the block or item in the right hand (hotbar_block()'s numbers), 0 none */
     bool sneak;   /* sneaking: leans, tag lower */
     /* The last two places heard, and the time between them. */

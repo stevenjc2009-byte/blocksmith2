@@ -16,8 +16,10 @@
 #include "sky.h"
 #include "sneak.h"
 #include "stats.h"
+#include "remoteplayer_draw.h"
 #include "survive_chat.h"
 #include "survive_life.h"
+#include "texpack_glue.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
 #include "walk.h"
@@ -147,6 +149,7 @@ GameEnd game_loop(Game *g)
                 joinscreen_left(game_net_reason());
                 return GAME_TITLE;
             }
+            texpack_glue_remotes(remote_players()); /* the others' looks into the atlas */
         } else {
             g->farm.rain = g->weather.raining; /* rain waters the farmland */
             if (farm_grow(&g->farm, &g->world, block_to_chunk((int)floorf(player->x)),

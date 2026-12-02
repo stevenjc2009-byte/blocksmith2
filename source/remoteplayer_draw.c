@@ -115,6 +115,7 @@ void remote_draw(const SurviveParts *sp, const Mat4 *mvp, float dt)
             rp->lit_age = 0.0f;
         }
         remote_pose(rp, &pose);
+        pose.skin = k + 1; /* their own tiles (remote_skins.h) */
         n += figure_build(s_body + n, &pose);
         m = held_build(rp->held, pose.t, s_block);
         if (m > 0 && m <= room) {

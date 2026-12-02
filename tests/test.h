@@ -330,6 +330,7 @@ void test_survive_world(void); /* mp-: a new world starts with no drops, digging
 void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
 void test_chatinput(void);   /* mp-: when the chat keyboard may open, and what a typed line sends */
 void test_server_mobs(void); /* mp-: pets and trades run by the server */
+void test_remote_skin(void);  /* rem-: other players drawn in their own look: own skin tiles, painted on arrival and change */
 void test_server_speed(void); /* mp-: the server's limits on walking, riding, falling and rising: a legal player never pulled back */
 void test_server_rift(void); /* und-: the underworld on a server */
 void test_knock(void);        /* mp-: a monster's hit on a server knocks the player away from it */
