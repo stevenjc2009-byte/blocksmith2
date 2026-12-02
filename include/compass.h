@@ -19,7 +19,8 @@
 #define COMPASS_CX 160     /* the dial's middle... */
 #define COMPASS_CY 138
 #define COMPASS_R 40       /* ...and its ring's outer radius: y 98 .. 178 */
-#define COMPASS_NEEDLE 32  /* north end's length; the south end is 20 */
+#define COMPASS_NEEDLE 32  /* north end's length */
+#define COMPASS_TAIL 20    /* the south end's (OPT-7: bottom_dirty.c reads it too) */
 #define COMPASS_FACE_X 212 /* the facing letters (scale 3), beside the dial */
 #define COMPASS_FACE_Y 128
 

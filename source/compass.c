@@ -7,7 +7,6 @@
 #include "framebuffer.h"
 
 #define PI_F 3.14159265f
-#define TAIL 20 /* the needle's south end */
 
 static const char *const s_names[8] = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
 
@@ -86,8 +85,8 @@ void compass_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
                    255, 255);
     font_draw_bgr8(buf, w, h, COMPASS_FACE_X, COMPASS_FACE_Y, face, 3, 255, 255, 255);
     ring(buf, w, h);
-    compass_needle(m->yaw, TAIL, &dx, &dy);
-    spoke(buf, w, h, -dx, -dy, TAIL, 235, 235, 235); /* the south end, opposite */
+    compass_needle(m->yaw, COMPASS_TAIL, &dx, &dy);
+    spoke(buf, w, h, -dx, -dy, COMPASS_TAIL, 235, 235, 235); /* the south end, opposite */
     compass_needle(m->yaw, COMPASS_NEEDLE, &dx, &dy);
     spoke(buf, w, h, dx, dy, COMPASS_NEEDLE, 220, 30, 30); /* north: red, over the other */
 }

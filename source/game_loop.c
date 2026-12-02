@@ -2,6 +2,7 @@
 #include <math.h>
 
 #include "block.h"
+#include "bottom_dirty.h"
 #include "chunk.h"
 #include "controls.h"
 #include "frame.h"
@@ -28,14 +29,21 @@
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
- * calls it 240 wide and 320 tall), so the sizes are passed swapped. */
-static void draw_bottom(const Game *g)
+ * calls it 240 wide and 320 tall), so the sizes are passed swapped. OPT-7:
+ * drawn (and its cache flushed) only when bottom_dirty.h says it changed. */
+static void draw_bottom(const Game *g, BottomDirty *d)
 {
     u16 fw = 0, fh = 0;
-    u8 *fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
+    u8 *fb;
+    SaveUiMessage msg = osGetTime() < g->msg_until ? g->msg : SAVEUI_NONE;
+    bool always;
+    uint32_t key = bottom_key(&g->bp, msg, g->fps.shown, &always);
 
-    bottom_draw_bgr8(fb, fh, fw, &g->bp, osGetTime() < g->msg_until ? g->msg : SAVEUI_NONE,
-                     g->fps.shown);
+    if (!bottom_dirty_step(d, key, always))
+        return; /* both pictures already show it */
+    fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
+    bottom_draw_bgr8(fb, fh, fw, &g->bp, msg, g->fps.shown);
+    GSPGPU_FlushDataCache(fb, (u32)fw * fh * 3);
 }
 
 GameEnd game_loop(Game *g)
@@ -48,6 +56,7 @@ GameEnd game_loop(Game *g)
     bool ok, wanted = false; /* wanted: SAVE or the autosave, to start */
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
     int grown[3];       /* farm_grow()'s crop */
+    BottomDirty bottom; /* OPT-7 */
 
     /* Making the world took a while: time, frame pacing and the frame count
      * start again from now. A (PLAY or OPEN) also turns right, so keys
@@ -56,6 +65,7 @@ GameEnd game_loop(Game *g)
     saved_at = last;
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
+    bottom_dirty_init(&bottom);
     hidScanInput();
     stale = keys_held();
     while (aptMainLoop()) {
@@ -77,8 +87,10 @@ GameEnd game_loop(Game *g)
         now = osGetTime();
         dt = (float)(now - last) / 1000.0f;
         last = now;
-        if (dt > 0.1f)
+        if (dt > 0.1f) {
             dt = 0.1f;
+            bottom_dirty_force(&bottom); /* OPT-7: after a pause the screen may be another's */
+        }
         g->daytime = sky_advance(g->daytime, photo_time(&g->settings.photo, dt)); /* frozen? */
         weather_step(&g->weather, dt);
         hand_step(&g->world, dt);
@@ -130,6 +142,7 @@ GameEnd game_loop(Game *g)
                     saved_at = osGetTime();
                 } else if (tap == BOTTOM_CHAT) {
                     survive_chat_edit(g->net); /* mp-: the CHAT button, a server's SAVE spot */
+                    bottom_dirty_force(&bottom); /* OPT-7: the keyboard was over it */
                     stale = keys_held(); /* keys that shut the keyboard press nothing */
                 } else if (tap == BOTTOM_RESPAWN) {
                     if (g->net)
@@ -179,8 +192,7 @@ GameEnd game_loop(Game *g)
 
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
-        draw_bottom(g);
-        gfxFlushBuffers();
+        draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, sneak, dt); /* row 7-08 */
         frame_end(&g->fps, &g->paced);

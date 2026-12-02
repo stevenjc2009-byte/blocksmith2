@@ -263,6 +263,7 @@ int main(void)
     test_view_cull();
     test_gpu_state();
     test_crosshair_mesh();
+    test_bottom_dirty();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {
