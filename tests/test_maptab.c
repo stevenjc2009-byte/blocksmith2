@@ -7,6 +7,7 @@
 #include "deathui.h"
 #include "fps.h"
 #include "font.h"
+#include "hud.h"
 #include "test.h"
 
 /* Row 7-04: the MAP tab: the tab row's layout in both modes, and which of
@@ -199,6 +200,10 @@ static void test_hidden(void)
     s_map.open = true;
     bottom_draw_bgr8(pic, 320, 240, &s_bp, SAVEUI_NONE, 0);
     CHECK_EQ_INT(is_rgb(pic, tx, ty, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 1); /* open: lit */
+    for (ty = HUD_XP_Y - 2; ty < MAP_PANEL_Y; ty++) /* the experience is left out, not cut in half */
+        for (tx = 0; tx < 320; tx++)
+            CHECK_EQ_INT(is_rgb(pic, tx, ty, 80, 150, 60), 1);
+    tx = MAP_TAB_X + 1, ty = MAP_TAB_Y + 1;
     s_survival.health = 0;
     bottom_draw_bgr8(pic, 320, 240, &s_bp, SAVEUI_NONE, 0);
     CHECK_EQ_INT(is_rgb(pic, tx, ty, BAG_OPEN_R, BAG_OPEN_G, BAG_OPEN_B), 0);

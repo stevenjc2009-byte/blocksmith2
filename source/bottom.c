@@ -150,7 +150,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             buildui_draw_bgr8(buf, w, h, build_get(), bp->rules->mode, bp->picker->open);
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
-            if (bp->chest == NULL || !bp->chest->open)
+            if ((bp->chest == NULL || !bp->chest->open) && (bp->map == NULL || !bp->map->open))
                 hud_xp_draw_bgr8(buf, w, h, bp->survival); /* sto- */
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);
             craft_draw_bgr8(buf, w, h, bp->craft, bp->hotbar, bp->bag, bp->atlas);
