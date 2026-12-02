@@ -95,22 +95,22 @@ void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN])
         out[0] = '\0';
         return;
     }
-    snprintf(out, FPS_STATS_LEN, "%dc %dm %dMB %dms", cut(st->chunks, 999), cut(st->meshes, 999),
+    snprintf(out, FPS_STATS_LEN, "%dC %dM %dMB %dMS", cut(st->chunks, 999), cut(st->meshes, 999),
              cut(st->free_mb, 99), cut(st->worst_ms, 999));
 }
 
 void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st)
 {
     char text[FPS_STATS_LEN];
-    int bw, bh, x, y, top = FPS_BOX_Y + FONT_H * FPS_SCALE + 2 * FPS_PAD + 2;
+    int bw, bh, x, y;
 
     fps_stats_text(st, text);
     if (!text[0])
         return;
-    bw = font_text_width(text, FPS_SCALE) + 2 * FPS_PAD;
-    bh = FONT_H * FPS_SCALE + 2 * FPS_PAD;
+    bw = font_text_width(text, FPS_SCALE) + 2 * FPS_STATS_PAD;
+    bh = FPS_STATS_H;
     for (x = 0; x < bw; x++)
         for (y = 0; y < bh; y++)
-            fb_put_bgr8(buf, w, h, FPS_BOX_X + x, top + y, FPS_BOX_GREY, FPS_BOX_GREY, FPS_BOX_GREY);
-    font_draw_bgr8(buf, w, h, FPS_BOX_X + FPS_PAD, top + FPS_PAD, text, FPS_SCALE, 255, 255, 255);
+            fb_put_bgr8(buf, w, h, FPS_BOX_X + x, FPS_STATS_Y + y, FPS_BOX_GREY, FPS_BOX_GREY, FPS_BOX_GREY);
+    font_draw_bgr8(buf, w, h, FPS_BOX_X + FPS_STATS_PAD, FPS_STATS_Y + FPS_STATS_PAD, text, FPS_SCALE, 255, 255, 255);
 }

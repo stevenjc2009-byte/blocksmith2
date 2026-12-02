@@ -174,7 +174,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
     }
     if (bp->settings->fps) { /* row 7-02: SHOW FPS */
         fps_draw_bgr8(buf, w, h, fps_shown);
-        if (bp->fps_stats != NULL)
+        if (bp->fps_stats != NULL && !bp->settings->open && !bp->settings->photo.on && !bottom_dead(bp))
             fps_stats_draw_bgr8(buf, w, h, bp->fps_stats);
     }
 }

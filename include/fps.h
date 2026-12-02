@@ -52,7 +52,7 @@ void fps_frame(FpsCounter *c, uint64_t now);
  * the one shown). Values are kept as given. */
 void fps_sample(FpsCounter *c, int chunks, int meshes, int free_mb);
 
-/* The stats line: "42c 49m 12MB 33ms" (each number cut to 999, 999, 99,
+/* The stats line: "42C 49M 12MB 33MS" (each number cut to 999, 999, 99,
  * 999); empty until the first count has finished (stats.worst_ms 0). */
 #define FPS_STATS_LEN 24
 void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN]);
@@ -72,8 +72,12 @@ void fps_text(int shown, char out[FPS_TEXT_LEN]);
 #define FPS_BOX_GREY 24
 void fps_draw_bgr8(unsigned char *buf, int w, int h, int shown);
 
-/* The stats line (fps_stats_text) in the same kind of box, just under the
- * counter's. Draws nothing while the line is empty. */
+/* The stats line (fps_stats_text) in the same kind of box, in the free rows
+ * between the buttons (y 6 .. 33) and the hearts (y 46 on), so it covers
+ * neither. Draws nothing while the line is empty. */
+#define FPS_STATS_Y 34
+#define FPS_STATS_PAD 2
+#define FPS_STATS_H (FONT_H * FPS_SCALE + 2 * FPS_STATS_PAD) /* 11: y 34 .. 44 */
 void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st);
 
 #endif

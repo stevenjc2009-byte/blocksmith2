@@ -1,6 +1,10 @@
+#include <stdio.h>
 #include <string.h>
 
+#include "font.h"
 #include "fps.h"
+#include "hud.h"
+#include "maptab.h"
 #include "test.h"
 
 /* PERF-1: the stats line under the FPS counter: what it says, that it
@@ -16,10 +20,10 @@ static void test_text(void)
     char t[FPS_STATS_LEN];
 
     fps_stats_text(&st, t);
-    CHECK_EQ_INT(strcmp(t, "42c 49m 12MB 33ms"), 0);
+    CHECK_EQ_INT(strcmp(t, "42C 49M 12MB 33MS"), 0);
     st = (FpsStats){ 5000, -3, 400, 99999 }; /* cut to what fits, never wider than the buffer */
     fps_stats_text(&st, t);
-    CHECK_EQ_INT(strcmp(t, "999c 0m 99MB 999ms"), 0);
+    CHECK_EQ_INT(strcmp(t, "999C 0M 99MB 999MS"), 0);
     st = (FpsStats){ 7, 8, 9, 0 }; /* no count finished yet: nothing */
     fps_stats_text(&st, t);
     CHECK_EQ_INT(t[0], 0);
@@ -63,12 +67,14 @@ static void test_counter(void)
     CHECK_EQ_INT(c.stats.worst_ms >= 32 && c.stats.worst_ms <= 34, 1);
 }
 
-/* Drawn: a box under the counter's, nothing while empty. */
+/* Drawn: a box between the buttons and the hearts (v0.3.1 drew it over MAP
+ * and CRAFT, with small letters the font has not got); nothing while empty. */
 static void test_draw(void)
 {
     static unsigned char buf[320 * 240 * 3], none[320 * 240 * 3];
     FpsStats st = { 42, 49, 12, 33 };
     int i, grey_rows = 0, y;
+    char t[FPS_STATS_LEN];
 
     fps_stats_draw_bgr8(buf, 320, 240, &(FpsStats){ 0 });
     CHECK_EQ_INT(memcmp(buf, none, sizeof buf), 0);
@@ -80,7 +86,19 @@ static void test_draw(void)
                 break;
         grey_rows += i < 320 ? 1 : 0;
     }
-    CHECK_EQ_INT(grey_rows, 15);
+    CHECK_EQ_INT(grey_rows, 11);
+    for (y = 0; y < 240; y++)
+        for (i = 0; i < 320; i++)
+            if (buf[(i * 240 + 239 - y) * 3] != 0) {
+                g_checks++;
+                if (y < MAP_TAB_Y + MAP_TAB_H || y >= HUD_Y) {
+                    g_fails++;
+                    printf("FAIL stats line pixel at %d, %d\n", i, y);
+                }
+            }
+    fps_stats_text(&st, t);
+    for (i = 0; t[i]; i++)
+        CHECK_EQ_INT(t[i] == ' ' || font_glyph_index(t[i]) >= 0, 1);
 }
 
 void test_fps_stats(void)
