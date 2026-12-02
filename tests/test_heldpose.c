@@ -1,0 +1,185 @@
+#include <math.h>
+#include <string.h>
+
+#include "block.h"
+#include "blocktex.h"
+#include "held.h"
+#include "heldpose.h"
+#include "item.h"
+#include "itemmodel.h"
+#include "mat4.h"
+#include "test.h"
+#include "tool.h"
+
+/* The hold- group: how the first-person hand holds tools and items (heldpose.h). */
+
+#define PI 3.14159265f
+#define TOL 1e-4
+
+static uint32_t s_atlas[BLOCKTEX_TEXELS];
+static MeshVertex s_v[HELD_VERTS_MAX];
+
+/* A point of the model, put through place and main.c's projection to the
+ * screen: x to the right (-1 .. 1 across), y up, w the depth in front of
+ * the eye. The 3DS picture lies on its side: clip y below 0 is the right. */
+typedef struct {
+    float x, y, w, vz;
+} Scr;
+
+static void to_screen(const Mat4 *place, const MeshVertex *v, Scr *s)
+{
+    Mat4 proj, m;
+    float p[4] = { v->x, v->y, v->z, 1.0f }, o[4], w[4];
+
+    mat4_persp_tilt(&proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
+    mat4_mul(&m, &proj, place);
+    mat4_mul_vec4(&m, p, o);
+    mat4_mul_vec4(place, p, w);
+    s->x = -o[1] / o[3];
+    s->y = o[0] / o[3];
+    s->w = o[3];
+    s->vz = w[2];
+}
+
+/* The model's two ends, by the tile's diagonal: the handle is the corner
+ * nearest the bottom left, the head the one nearest the top right. */
+static void ends(const MeshVertex *v, int n, int *hilt, int *tip)
+{
+    int i;
+
+    *hilt = *tip = 0;
+    for (i = 1; i < n; i++) {
+        if (v[i].x + v[i].y < v[*hilt].x + v[*hilt].y)
+            *hilt = i;
+        if (v[i].x + v[i].y > v[*tip].x + v[*tip].y)
+            *tip = i;
+    }
+}
+
+/* Every tool tile there is, one tool id for each: out[0..n). */
+static int tool_ids(int *out, int max)
+{
+    int id, n = 0, k, tiles[64], seen;
+
+    for (id = ITEM_FIRST; id < ITEM_END; id++) {
+        if (!heldpose_is_tool(heldpose_kind(id)) || item_tile(id) < 0)
+            continue;
+        for (k = 0, seen = 0; k < n; k++)
+            seen |= tiles[k] == item_tile(id);
+        if (!seen && n < max) {
+            tiles[n] = item_tile(id);
+            out[n++] = id;
+        }
+    }
+    return n;
+}
+
+static void test_kinds(void)
+{
+    CHECK_EQ_INT(heldpose_kind(BLOCK_STONE), HOLD_BLOCK);
+    CHECK_EQ_INT(heldpose_kind(BLOCK_AIR), HOLD_BLOCK);
+    CHECK_EQ_INT(heldpose_kind(BLOCK_TORCH), HOLD_BLOCK);
+    CHECK_EQ_INT(heldpose_kind(ITEM_WOOD_PICKAXE), HOLD_PICKAXE);
+    CHECK_EQ_INT(heldpose_kind(ITEM_IRON_PICKAXE), HOLD_PICKAXE);
+    CHECK_EQ_INT(heldpose_kind(ITEM_TOOL_UP1), HOLD_PICKAXE); /* upgraded: the wood pickaxe */
+    CHECK_EQ_INT(heldpose_kind(ITEM_STONE_AXE), HOLD_AXE);
+    CHECK_EQ_INT(heldpose_kind(ITEM_STONE_SHOVEL), HOLD_SHOVEL);
+    CHECK_EQ_INT(heldpose_kind(ITEM_WOOD_HOE), HOLD_HOE);
+    CHECK_EQ_INT(heldpose_kind(ITEM_STONE_SWORD), HOLD_SWORD);
+    CHECK_EQ_INT(heldpose_kind(ITEM_FISHING_ROD), HOLD_ROD);
+    CHECK_EQ_INT(heldpose_kind(ITEM_APPLE), HOLD_ITEM);
+    CHECK_EQ_INT(heldpose_kind(ITEM_STICK), HOLD_ITEM);
+    CHECK_EQ_INT(heldpose_kind(ITEM_DYE_WHITE), HOLD_ITEM);
+    CHECK_EQ_INT(heldpose_kind(ITEM_BREAD), HOLD_ITEM);
+    CHECK_EQ_INT(heldpose_kind(ITEM_WATER_BUCKET), HOLD_ITEM);
+}
+
+/* The screen is 400 x 240: x from -1 to 1 is 400 pixels, y 240. Every tool
+ * is held by the handle at the lower right of the top screen: its handle
+ * end lower and further right than its head end, the head nearer the
+ * middle and further from the eye; the whole model on the screen and
+ * well past the near plane; its sprite turned off the camera's axis. */
+static void test_tool_rest(void)
+{
+    int ids[64], n, i, k, m;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    n = tool_ids(ids, 64);
+    CHECK_EQ_INT(n >= 14, 1);
+    for (i = 0; i < n; i++) {
+        Mat4 pl;
+        Held h;
+        Scr a, b, c;
+        int hilt, tip, off = 0;
+        float nz;
+
+        held_init(&h);
+        m = held_build(ids[i], 0.5f, s_v);
+        CHECK_EQ_INT(m > 12, 1);
+        heldpose_place(&pl, heldpose_kind(ids[i]), &h);
+        ends(s_v, m, &hilt, &tip);
+        to_screen(&pl, &s_v[hilt], &a);
+        to_screen(&pl, &s_v[tip], &b);
+        CHECK_EQ_INT(a.x > b.x + 0.05f, 1);      /* handle end further right */
+        CHECK_EQ_INT(a.y < b.y - 0.5f, 1);      /* and lower */
+        CHECK_EQ_INT(fabsf(b.x) < fabsf(a.x), 1); /* the head nearer the middle */
+        CHECK_EQ_INT(a.x > 0.25f && a.x < 0.9f, 1); /* the fist is at the right */
+        CHECK_EQ_INT(a.y < -0.5f, 1);           /* and the lower part */
+        CHECK_EQ_INT(b.vz < a.vz - 0.1f, 1);    /* head further from the eye (-z) */
+        for (k = 0; k < m; k++) {
+            to_screen(&pl, &s_v[k], &c);
+            off += !(c.w > 0.3f && fabsf(c.x) < 0.98f && fabsf(c.y) < 0.98f);
+        }
+        CHECK_EQ_INT(off, 0);
+        /* The sprite's front normal, turned by the place, against the view axis. */
+        nz = pl.m[2][2] / sqrtf(pl.m[0][2] * pl.m[0][2] + pl.m[1][2] * pl.m[1][2] + pl.m[2][2] * pl.m[2][2]);
+        CHECK_EQ_INT(fabsf(nz) > 0.3f && fabsf(nz) < 0.93f, 1); /* slanted, not flat on */
+        CHECK_EQ_INT(nz < 0.0f, 1); /* the model's back faces the eye: its picture shows mirrored */
+    }
+    itemmodel_use_atlas(NULL);
+}
+
+/* Food and the like: smaller than a tool and in view; blocks unchanged. */
+static void test_item_and_block(void)
+{
+    Mat4 pl, bl;
+    Held h;
+    Scr a;
+    int m, k, off = 0, kind;
+    float lo = 9, hi = -9, tlo = 9, thi = -9;
+
+    blocktex_build(s_atlas);
+    itemmodel_use_atlas(s_atlas);
+    held_init(&h);
+    m = held_build(ITEM_APPLE, 0.5f, s_v);
+    kind = heldpose_kind(ITEM_APPLE);
+    heldpose_place(&pl, kind, &h);
+    for (k = 0; k < m; k++) {
+        to_screen(&pl, &s_v[k], &a);
+        off += !(a.w > 0.3f && fabsf(a.x) < 0.98f && fabsf(a.y) < 0.98f);
+        lo = a.y < lo ? a.y : lo;
+        hi = a.y > hi ? a.y : hi;
+        CHECK_EQ_INT(a.x > 0.0f, 1); /* at the right */
+    }
+    CHECK_EQ_INT(off, 0);
+    m = held_build(ITEM_STONE_PICKAXE, 0.5f, s_v);
+    heldpose_place(&pl, HOLD_PICKAXE, &h);
+    for (k = 0; k < m; k++) {
+        to_screen(&pl, &s_v[k], &a);
+        tlo = a.y < tlo ? a.y : tlo;
+        thi = a.y > thi ? a.y : thi;
+    }
+    CHECK_EQ_INT(hi - lo < 0.7f * (thi - tlo), 1); /* an item is smaller than a tool */
+    held_place(&bl, &h);
+    heldpose_place(&pl, HOLD_BLOCK, &h);
+    CHECK_EQ_INT(memcmp(&pl, &bl, sizeof pl), 0);
+    itemmodel_use_atlas(NULL);
+}
+
+void test_heldpose(void)
+{
+    test_kinds();
+    test_tool_rest();
+    test_item_and_block();
+}

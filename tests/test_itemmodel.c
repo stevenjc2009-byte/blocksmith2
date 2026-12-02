@@ -358,36 +358,6 @@ static void test_figure_item(void)
     itemmodel_use_atlas(NULL);
 }
 
-static void test_item_place(void)
-{
-    Held h;
-    Mat4 a, b;
-    float o[4], mid[4] = { 0, 0, 0, 1 };
-
-    held_init(&h);
-    held_place_flat(&a, &h);
-    mat4_mul_vec4(&a, mid, o);
-    CHECK_NEAR(o[0], HELD_FLAT_X, TOL);
-    CHECK_NEAR(o[1], HELD_FLAT_Y, TOL);
-    CHECK_NEAR(o[2], HELD_Z, TOL);
-    held_place(&b, &h);
-    CHECK_EQ_INT(memcmp(&a, &b, sizeof a) != 0, 1);
-    /* The tip (up and right of the middle) ends up higher than the middle, and
-     * nearer the middle's height than a far corner: blade up. */
-    {
-        float tipv[4] = { 0.4f, 0.4f, 0, 1 }, ho[4];
-
-        mat4_mul_vec4(&a, tipv, ho);
-        CHECK_EQ_INT(ho[1] > o[1] + 0.1f, 1);
-        CHECK_EQ_INT(ho[1] - o[1] > ho[0] - o[0], 1); /* more up than across: tilted towards upright */
-    }
-    held_swing(&h);
-    held_step(&h, HELD_SWING_TIME / 2.0f);
-    held_place_flat(&b, &h);
-    mat4_mul_vec4(&b, mid, o);
-    CHECK_EQ_INT(o[1] < HELD_FLAT_Y - 0.05f, 1); /* it dips like the block */
-}
-
 void test_itemmodel(void)
 {
     test_single();
@@ -396,5 +366,4 @@ void test_itemmodel(void)
     test_cache();
     test_item_held();
     test_figure_item();
-    test_item_place();
 }

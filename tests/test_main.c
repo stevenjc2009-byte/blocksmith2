@@ -193,6 +193,7 @@ int main(void)
     test_cloud();
     test_particles();
     test_held();
+    test_heldpose();
     test_itemmodel();
     test_light_world();
     test_light_sky();

@@ -23,13 +23,6 @@
 #define HELD_Z -1.3f
 #define HELD_TURN 0.7853982f  /* 45 degrees: a corner towards the eye */
 #define HELD_SIZE 0.45f
-/* Row 9-05: a flat item (itemmodel.h) is bigger, turned a little to show
- * its face and tilted so a tool's blade points up. */
-#define HELD_FLAT_X 0.62f
-#define HELD_FLAT_Y -0.22f
-#define HELD_FLAT_TURN -0.35f /* radians about the vertical */
-#define HELD_FLAT_TILT 0.4f   /* radians about the view axis, anticlockwise */
-#define HELD_FLAT_SIZE 0.75f
 #define HELD_VERTS_MAX ITEMMODEL_MAX_VERTS /* the most held_build() writes: a block's 108 at most, else an item's model */
 #define HELD_SWING_TIME 0.25f /* seconds */
 #define HELD_SWING_TIP 0.6f   /* radians it tips forward at the swing's deepest */
@@ -65,11 +58,9 @@ int held_build(int block, float t, MeshVertex *out);
  * every vertex; out needs room for HELD_VERTS_MAX. */
 bool held_flat(int block);
 
-/* held_place() for a flat item's model. */
-void held_place_flat(Mat4 *out, const Held *h);
-
-/* Where held_build()'s vertices go in view space, swing and all. Put a
- * projection in front of it to draw. */
+/* Where held_build()'s vertices of a block go in view space, swing and
+ * all. Put a projection in front of it to draw. A flat item is placed by
+ * heldpose.h. */
 void held_place(Mat4 *out, const Held *h);
 
 #endif

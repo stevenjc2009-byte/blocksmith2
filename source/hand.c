@@ -9,6 +9,7 @@
 #include "hand.h"
 #include "door.h"
 #include "held.h"
+#include "heldpose.h"
 #include "light.h"
 #include "meshes.h"
 #include "particles.h"
@@ -212,10 +213,7 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
         n = held_build(held, eye_light(w, cam), s_held_verts);
         if (n > 0) {
             GSPGPU_FlushDataCache(s_held_verts, n * sizeof *s_held_verts);
-            if (held_flat(held)) /* row 9-05: an item is a flat model */
-                held_place_flat(&place, &s_held);
-            else
-                held_place(&place, &s_held);
+            heldpose_place(&place, heldpose_kind(held), &s_held); /* hold-: by the kind of thing */
             mat4_mul(&m, proj, &place);
             gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* its place is not in the world */
             gpu_draw_front(s_held_verts, n, &m);

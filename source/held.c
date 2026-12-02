@@ -89,24 +89,3 @@ void held_place(Mat4 *out, const Held *h)
     m.m[0][0] = m.m[1][1] = m.m[2][2] = HELD_SIZE;
     mat4_mul(out, out, &m);
 }
-
-void held_place_flat(Mat4 *out, const Held *h)
-{
-    float d = held_dip(h);
-    Mat4 m, r;
-
-    mat4_translate(out, HELD_FLAT_X - 0.5f * HELD_SWING_DIP * d, HELD_FLAT_Y - HELD_SWING_DIP * d,
-                   HELD_Z - 0.5f * HELD_SWING_DIP * d);
-    mat4_rotate_x(&r, -HELD_SWING_TIP * d);
-    mat4_mul(out, out, &r);
-    mat4_rotate_y(&r, HELD_FLAT_TURN);
-    mat4_mul(out, out, &r);
-    mat4_identity(&r); /* blade up: the sprite's diagonal turned towards the vertical */
-    r.m[0][0] = r.m[1][1] = cosf(HELD_FLAT_TILT);
-    r.m[0][1] = -sinf(HELD_FLAT_TILT);
-    r.m[1][0] = sinf(HELD_FLAT_TILT);
-    mat4_mul(out, out, &r);
-    mat4_identity(&m);
-    m.m[0][0] = m.m[1][1] = m.m[2][2] = HELD_FLAT_SIZE;
-    mat4_mul(out, out, &m);
-}
