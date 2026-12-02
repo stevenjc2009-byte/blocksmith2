@@ -73,18 +73,47 @@ static void octave_fill(Octave *o, uint32_t seed, uint32_t f, int bx, int bz, in
                 o->v[j][k][i] = lattice(seed, f, o->x0 + i, j, o->z0 + k);
 }
 
-/* The octave's value at block (x, y, z) of the chunk at (bx, bz). */
-static int octave_at(const Octave *o, int bx, int bz, int x, int y, int z)
-{
-    int gx = bx + x - o->x0 * o->sxz, gz = bz + z - o->z0 * o->sxz;
-    int i = gx / o->sxz, k = gz / o->sxz, j = y / o->sy;
-    int tx = smooth(gx - i * o->sxz, o->sxz), tz = smooth(gz - k * o->sxz, o->sxz);
-    int ty = smooth(y - j * o->sy, o->sy);
-    int a = mix(o->v[j][k][i], o->v[j][k][i + 1], tx), b = mix(o->v[j][k + 1][i], o->v[j][k + 1][i + 1], tx);
-    int c = mix(o->v[j + 1][k][i], o->v[j + 1][k][i + 1], tx);
-    int d = mix(o->v[j + 1][k + 1][i], o->v[j + 1][k + 1][i + 1], tx);
+/* The octave at height y, across: its corners mixed up and down to y (a
+ * slice), then each column's place between them (ix, tx), worked out once
+ * a chunk, so a block costs one mix an octave (slice_row() a row), not
+ * seven and divisions.
+ * A chunk starts on a corner (sxz divides CHUNK_SIZE). */
+typedef struct {
+    int at[GRID_XZ][GRID_XZ];
+    int ix[CHUNK_SIZE], tx[CHUNK_SIZE];
+} Slice;
 
-    return mix(mix(a, b, tz), mix(c, d, tz), ty);
+static void slice_cols(Slice *sl, const Octave *o)
+{
+    int x;
+
+    for (x = 0; x < CHUNK_SIZE; x++) {
+        sl->ix[x] = x / o->sxz;
+        sl->tx[x] = smooth(x % o->sxz, o->sxz);
+    }
+}
+
+static void slice_at(Slice *sl, const Octave *o, int y)
+{
+    int j = y / o->sy, ty = smooth(y - j * o->sy, o->sy), i, k, n = GRID_XZ; /* octave_fill() fills them all */
+
+    for (k = 0; k < n; k++)
+        for (i = 0; i < n; i++)
+            sl->at[k][i] = mix(o->v[j][k][i], o->v[j + 1][k][i], ty);
+}
+
+/* The slice's corners mixed across to row z (row[], one a corner along x). */
+static void slice_row(const Slice *sl, int z, int row[GRID_XZ])
+{
+    int k = sl->ix[z], i;
+
+    for (i = 0; i < GRID_XZ; i++)
+        row[i] = mix(sl->at[k][i], sl->at[k + 1][i], sl->tx[z]);
+}
+
+static int row_get(const Slice *sl, const int row[GRID_XZ], int x)
+{
+    return mix(row[sl->ix[x]], row[sl->ix[x] + 1], sl->tx[x]);
 }
 
 /* The bias at height y: shut at the floor and the ceiling, wide open over
@@ -111,36 +140,51 @@ void under_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz)
 {
     int bx = cx * CHUNK_SIZE, bz = cz * CHUNK_SIZE, x, y, z;
     uint32_t s = seed ^ 0x51A7E2D9u; /* its own noise, not the overworld's */
-    Octave big, fine; /* on the stack (about 1.2 KB), as worldgen.c's grid: chunks load on more than one thread */
+    Octave big, fine; /* on the stack (about 1.3 KB with the slices), as worldgen.c's grid: chunks load on more than one thread */
+    Slice sb, sf;
 
-    chunk_clear(c);
     octave_fill(&big, s, 1u, bx, bz, BIG_XZ, BIG_Y);
     octave_fill(&fine, s, 2u, bx, bz, FINE_XZ, FINE_Y);
-    for (y = 0; y < WORLD_HEIGHT; y++)
-        for (z = 0; z < CHUNK_SIZE; z++)
-            for (x = 0; x < CHUNK_SIZE; x++) {
-                int b = bias(y), open = b > -ONE &&
-                                        octave_at(&big, bx, bz, x, y, z) +
-                                                octave_at(&fine, bx, bz, x, y, z) / 2 + b >
-                                            0;
+    slice_cols(&sb, &big);
+    slice_cols(&sf, &fine);
+    for (y = 0; y < WORLD_HEIGHT; y++) {
+        int b = bias(y);
 
-                c->blocks[y][z][x] = (uint8_t)(!open ? BLOCK_CINDERROCK
-                                               : y <= UNDER_LAVA_Y ? BLOCK_LAVA
-                                                                   : BLOCK_AIR);
-            }
+        if (b <= -ONE) { /* the floor and the ceiling: rock, whatever the noise */
+            memset(c->blocks[y], BLOCK_CINDERROCK, sizeof c->blocks[y]);
+            continue;
+        }
+        slice_at(&sb, &big, y);
+        slice_at(&sf, &fine, y);
+        for (z = 0; z < CHUNK_SIZE; z++) {
+            int rb[GRID_XZ], rf[GRID_XZ];
+
+            slice_row(&sb, z, rb);
+            slice_row(&sf, z, rf);
+            for (x = 0; x < CHUNK_SIZE; x++)
+                c->blocks[y][z][x] = (uint8_t)(row_get(&sb, rb, x) + row_get(&sf, rf, x) / 2 + b <= 0 ? BLOCK_CINDERROCK
+                                               : y <= UNDER_LAVA_Y                                    ? BLOCK_LAVA
+                                                                                                      : BLOCK_AIR);
+        }
+    }
     /* Ash on cavern floors over the sea, emberglow in cavern roofs. */
     for (y = UNDER_LAVA_Y + 1; y < UNDER_CEIL_BOTTOM; y++)
         for (z = 0; z < CHUNK_SIZE; z++)
             for (x = 0; x < CHUNK_SIZE; x++) {
-                uint8_t *here = &c->blocks[y][z][x];
+                uint8_t *below = &c->blocks[y - 1][z][x], *above = &c->blocks[y + 1][z][x];
+                bool ash, ember;
                 uint32_t h;
 
-                if (*here != BLOCK_AIR)
+                if (c->blocks[y][z][x] != BLOCK_AIR)
+                    continue;
+                ash = *below == BLOCK_CINDERROCK;
+                ember = *above == BLOCK_CINDERROCK && y > 40;
+                if (!ash && !ember)
                     continue;
                 h = cell_hash(s, bx + x, y, bz + z);
-                if (c->blocks[y - 1][z][x] == BLOCK_CINDERROCK && h % 3u != 0u)
-                    c->blocks[y - 1][z][x] = BLOCK_ASHSAND;
-                if (y + 1 < WORLD_HEIGHT && c->blocks[y + 1][z][x] == BLOCK_CINDERROCK && y > 40 && h % 29u == 1u)
-                    c->blocks[y + 1][z][x] = BLOCK_EMBERGLOW;
+                if (ash && h % 3u != 0u)
+                    *below = BLOCK_ASHSAND;
+                if (ember && h % 29u == 1u)
+                    *above = BLOCK_EMBERGLOW;
             }
 }
