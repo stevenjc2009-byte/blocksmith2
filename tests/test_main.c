@@ -229,6 +229,7 @@ int main(void)
     test_update_ca();
     test_update_pem();
     test_mesh_job();
+    test_mesh_golden();
     test_mesh_edit();
     test_mesh_sky_edit();
     test_itm();

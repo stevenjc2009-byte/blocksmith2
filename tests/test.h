@@ -304,6 +304,7 @@ void test_mesh_pool(void);     /* oom- group: room for the meshes, far ones go f
 void test_update_ca(void);     /* ssl- group: the update check's bundled root certificates, GitHub-only links */
 void test_update_pem(void);    /* ssl- group: the roots as PEM for libcurl decode back to the DER */
 void test_mesh_job(void);      /* fps- group: a chunk's meshes a piece at a time, the stream within a budget */
+void test_mesh_golden(void);   /* opt-mesh: golden hashes of meshes and light, kept by every speed-up */
 void test_mesh_sky_edit(void); /* msky- group: sky light of an edit reaches the next chunk */
 void test_mesh_edit(void);     /* medit- group: edits while a mesh job is part done */
 void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */
