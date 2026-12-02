@@ -8,7 +8,7 @@
 #include "chest_pair.h"
 #include "chunk.h"
 #include "creature.h"
-#include "creature_mesh.h"
+#include "creature_draw.h"
 #include "creature_squid.h"
 #include "dropped.h"
 #include "farm.h"
@@ -45,7 +45,6 @@ static SurviveWorld *const s_sw = &g_survive_world; /* mp-: the drops, digging, 
 static Creatures s_creatures; /* row 6-01: the animals */
 static Monsters s_monsters;   /* row 6-02b: their tries and random numbers */
 static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
-static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
 static void (*s_net_hit)(int animal); /* row 9-15: on a server (survive_net()) */
 static bool (*s_net_use)(const SurviveParts *sp, int animal); /* mp-: L on an animal there */
@@ -332,15 +331,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     survive_sign_draw(sp, mvp);  /* row 7-10 */
     build_view_draw(sp, mvp);    /* row 9-12 */
     survive_fish_draw(sp, mvp);  /* sto- */
-    if (!s_animal_verts)
-        s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
-    if (s_animal_verts) {
-        n = creatures_build(&s_creatures, sp->cam, s_animal_verts);
-        if (n > 0) {
-            GSPGPU_FlushDataCache(s_animal_verts, n * sizeof *s_animal_verts);
-            gpu_draw(s_animal_verts, n, mvp);
-        }
-    }
+    creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
     if (!s_verts)
         s_verts = linearAlloc((DROPPED_VERTS_MAX + MESH_BLOCK_VERTS) * sizeof *s_verts);
     if (!s_verts)
@@ -365,9 +356,7 @@ void survive_exit(void)
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;
-    if (s_animal_verts)
-        linearFree(s_animal_verts);
-    s_animal_verts = NULL;
+    creature_draw_exit();
 }
 
 Dropped *survive_drops(void)

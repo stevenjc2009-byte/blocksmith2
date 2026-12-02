@@ -151,19 +151,19 @@ static bool pack(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
     return false;
 }
 
-static bool water(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
+static bool water(MeshJob *j, const MeshJobOps *ops)
 {
     int faces = water_mesh_count(j->c, j->nb);
 
     if (faces == 0)
         return done(j, ops, MESHES_BUILT);
-    j->water = ops->room(ops->ctx, (size_t)faces * MESH_FACE_VERTS * sizeof(MeshVertex), j->cx, j->cz);
+    j->water = ops->room(ops->ctx, (size_t)faces * MESH_QUAD_VERTS * sizeof(PackedVertex), j->cx, j->cz);
     if (!j->water)
         return done(j, ops, MESHES_NO_ROOM);
-    j->water_verts = water_mesh_build_after(j->c, j->nb, ox, oz, j->water, faces * MESH_FACE_VERTS);
+    j->water_verts = water_mesh_packed_after(j->c, j->nb, j->water, faces) * MESH_QUAD_VERTS; /* OPT-12 */
     if (j->water_verts <= 0)
         return done(j, ops, MESHES_BROKEN);
-    ops->flush(ops->ctx, j->water, (size_t)j->water_verts * sizeof(MeshVertex));
+    ops->flush(ops->ctx, j->water, (size_t)j->water_verts * sizeof(PackedVertex));
     return done(j, ops, MESHES_BUILT);
 }
 
@@ -189,7 +189,7 @@ bool mesh_job_step(MeshJob *j, const MeshJobOps *ops)
     case MESH_JOB_PACK:
         return pack(j, ops, ox, oz);
     default:
-        return water(j, ops, ox, oz);
+        return water(j, ops);
     }
 }
 

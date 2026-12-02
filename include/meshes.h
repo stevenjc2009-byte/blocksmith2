@@ -5,6 +5,7 @@
 
 #include "mat4.h"
 #include "mesh.h"
+#include "mesh_pack.h"
 #include "water_flow.h"
 #include "world.h"
 
@@ -67,12 +68,12 @@ void meshes_draw_water(const Mat4 *mvp, float ex, float ez);
 
 /* OPT-1 (12-02): what world slot (i, j) holds, for meshes_draw.c: its
  * blocks' mesh (verts vertices; packed: mesh_pack.h's PackedVertex, else
- * MeshVertex; NULL none), its water's, and the chunk they are from. */
+ * MeshVertex; NULL none), its water's (packed), and the chunk they are from. */
 typedef struct {
     const void *mesh;
     int verts;
     bool packed;
-    const MeshVertex *water;
+    const PackedVertex *water;
     int water_verts;
     int cx, cz;
 } MeshesSlot;

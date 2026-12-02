@@ -1,5 +1,3 @@
-#include <math.h>
-
 #include "blocktex.h"
 #include "creature_mesh.h"
 #include "vill.h"
@@ -41,19 +39,21 @@ static const Part k_bare[3] = {
 
 _Static_assert(3 * 3 == CREATURE_VILLAGER_PARTS, "vil-: robe, dark and bare boxes");
 
-int creature_mesh_vill(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
+const MeshPart *creature_model_parts_vill(int model, int *n)
 {
-    float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t, tint[3], dark[3];
-    bool hurt = c->hurt > 0.0f;
-    int k, n = 0;
+    *n = 3;
+    return model == CREATURE_MODEL_ROBE ? k_robe : model == CREATURE_MODEL_DARK ? k_dark : k_bare;
+}
 
-    vill_job_tint(c->collar, tint);
-    for (k = 0; k < 3; k++)
-        dark[k] = tint[k] * 0.6f;
+int creature_pieces_vill(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
+{
+    int k;
+
+    vill_job_tint(c->collar, out[0].tint);
     for (k = 0; k < 3; k++) {
-        n += mesh_part_box_tint(out + n, &k_robe[k], c->x, c->y, c->z, cs, sn, t, hurt, tint);
-        n += mesh_part_box_tint(out + n, &k_dark[k], c->x, c->y, c->z, cs, sn, t, hurt, dark);
-        n += mesh_part_box(out + n, &k_bare[k], c->x, c->y, c->z, cs, sn, t, hurt);
+        out[k].model = CREATURE_MODEL_ROBE + k;
+        out[1].tint[k] = out[0].tint[k] * 0.6f;
+        out[2].tint[k] = 1.0f;
     }
-    return n;
+    return 3;
 }

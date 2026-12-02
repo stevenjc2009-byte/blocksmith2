@@ -1,5 +1,3 @@
-#include <math.h>
-
 #include "blocktex.h"
 #include "creature_mesh.h"
 #include "dye.h"
@@ -73,25 +71,36 @@ static const Part k_cat_sit[CREATURE_CAT_PARTS] = {
     { { -0.52f, 0.00f, -0.03f }, { -0.22f, 0.06f, 0.03f }, CF_ALL },
 };
 
-/* The collar, round the neck where the body meets the head. */
-static const Part k_collar = { { 0.14f, 0.45f, -0.19f }, { 0.22f, 0.68f, 0.19f }, COL_ALL };
-static const Part k_collar_sit = { { -0.02f, 0.54f, -0.19f }, { 0.08f, 0.68f, 0.19f }, COL_ALL };
-static const Part k_collar_cat = { { 0.08f, 0.28f, -0.13f }, { 0.14f, 0.46f, 0.13f }, COL_ALL };
-static const Part k_collar_cat_sit = { { -0.02f, 0.40f, -0.13f }, { 0.06f, 0.50f, 0.13f }, COL_ALL };
+/* The collar, round the neck where the body meets the head: a wolf's
+ * standing and sitting, a cat's. */
+static const Part k_collar[4] = {
+    { { 0.14f, 0.45f, -0.19f }, { 0.22f, 0.68f, 0.19f }, COL_ALL },
+    { { -0.02f, 0.54f, -0.19f }, { 0.08f, 0.68f, 0.19f }, COL_ALL },
+    { { 0.08f, 0.28f, -0.13f }, { 0.14f, 0.46f, 0.13f }, COL_ALL },
+    { { -0.02f, 0.40f, -0.13f }, { 0.06f, 0.50f, 0.13f }, COL_ALL },
+};
 
-int creature_mesh_pet(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
+const MeshPart *creature_model_parts_pet(int model, int *n)
 {
-    float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t, tint[3];
-    bool hurt = c->hurt > 0.0f, wolf = c->kind == CREATURE_WOLF, sit = pet_sitting(c);
-    const Part *parts = wolf ? (sit ? k_wolf_sit : k_wolf) : (sit ? k_cat_sit : k_cat);
-    int k, n = 0, count = wolf ? CREATURE_WOLF_PARTS : CREATURE_CAT_PARTS;
+    static const Part *const k_body[4] = { k_wolf, k_wolf_sit, k_cat, k_cat_sit };
 
-    for (k = 0; k < count; k++)
-        n += mesh_part_box(out + n, &parts[k], c->x, c->y, c->z, cs, sn, t, hurt);
-    if (pet_tamed(c)) { /* a collar in the colour of the dye its number says */
-        dye_tint(ITEM_DYE_WHITE + (c->collar & 15), tint);
-        n += mesh_part_box_tint(out + n, wolf ? (sit ? &k_collar_sit : &k_collar) : (sit ? &k_collar_cat_sit : &k_collar_cat),
-                                c->x, c->y, c->z, cs, sn, t, hurt, tint);
+    if (model >= CREATURE_MODEL_COLLAR) {
+        *n = 1;
+        return &k_collar[model - CREATURE_MODEL_COLLAR];
     }
-    return n;
+    *n = model >= CREATURE_MODEL_CAT ? CREATURE_CAT_PARTS : CREATURE_WOLF_PARTS;
+    return k_body[model - CREATURE_MODEL_WOLF];
+}
+
+int creature_pieces_pet(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
+{
+    int pose = (c->kind == CREATURE_CAT ? 2 : 0) + (pet_sitting(c) ? 1 : 0);
+
+    out[0].model = CREATURE_MODEL_WOLF + pose;
+    out[0].tint[0] = out[0].tint[1] = out[0].tint[2] = 1.0f;
+    if (!pet_tamed(c))
+        return 1;
+    out[1].model = CREATURE_MODEL_COLLAR + pose; /* in the colour of the dye its number says */
+    dye_tint(ITEM_DYE_WHITE + (c->collar & 15), out[1].tint);
+    return 2;
 }

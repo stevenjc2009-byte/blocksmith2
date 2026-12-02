@@ -9,6 +9,7 @@
 #include <stddef.h>
 
 #include "chunk_mesh.h"
+#include "mesh_pack.h"
 
 /* What a build came to: built, no room for it (the chunk is left undrawn
  * for now), or built wrong (count and build disagree: a bug). */
@@ -17,13 +18,13 @@ enum { MESHES_BUILT, MESHES_NO_ROOM, MESHES_BROKEN };
 /* bytes of linear memory for chunk (cx, cz)'s mesh, or NULL. */
 typedef void *(*MeshesRoomFn)(size_t bytes, int cx, int cz);
 typedef int (*MeshesCountFn)(const Chunk *c, const Chunk *const nb[NB_COUNT]);
-typedef int (*MeshesBuildFn)(const Chunk *c, const Chunk *const nb[NB_COUNT], float ox, float oz,
-                             MeshVertex *out, int max_verts);
+typedef int (*MeshesBuildFn)(const Chunk *c, const Chunk *const nb[NB_COUNT], PackedVertex *out,
+                             int max_faces);
 
 /* Count and build one of chunk (cx, cz)'s meshes into *v (left NULL when
- * it has no faces), *n vertices, as MeshVertex. */
-int meshes_build_verts(MeshVertex **v, int *n, const Chunk *c, const Chunk *const nb[NB_COUNT],
-                       int cx, int cz, MeshesCountFn count, MeshesBuildFn build,
-                       MeshesRoomFn room);
+ * it has no faces), *n vertices, packed (OPT-12). */
+int meshes_build_packed(PackedVertex **v, int *n, const Chunk *c, const Chunk *const nb[NB_COUNT],
+                        int cx, int cz, MeshesCountFn count, MeshesBuildFn build,
+                        MeshesRoomFn room);
 
 #endif

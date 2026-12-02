@@ -65,11 +65,11 @@ u32 gpu_state_packed_input(const void *verts, const void *indices);
 void gpu_state_draw_elements(int count, u32 index_offset);
 
 /* OPT-2: one packed chunk mesh (faces faces of PackedVertex at verts,
- * corner numbers quads: mesh_pack_indices() for MESH_PACK_DRAW_FACES) at
- * corner (ox, oz) through mvp: the corner into uniform off_reg, mvp into
- * mvp_reg, each only if changed, then MESH_PACK_DRAW_FACES at a time. */
+ * corner numbers quads: mesh_pack_indices() for MESH_PACK_DRAW_FACES) moved
+ * by off (OPT-9: from the eye) through mvp: off into uniform off_reg, mvp
+ * into mvp_reg, each only if changed, then MESH_PACK_DRAW_FACES at a time. */
 void gpu_state_draw_packed(const void *verts, int faces, const void *quads, int off_reg, int mvp_reg,
-                           float ox, float oz, const Mat4 *mvp);
+                           const float off[4], const Mat4 *mvp);
 
 /* Load a 4x4 matrix into the float uniform at register `reg` (OPT-2: if it
  * does not hold it already). */

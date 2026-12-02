@@ -225,6 +225,7 @@ void test_sneak(void);         /* row 5-11: sneaking: slow, the eye lower, never
 void test_craft_page(void);    /* row 5-10: the recipe list's second page */
 void test_creature(void);      /* row 6-01: animals made with the land, falling, light */
 void test_creature_mesh_farm(void); /* row 6-01: a cow, a sheep, a chicken */
+void test_creature_model(void); /* OPT-5: the animals as models made once */
 void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are drawn */
 void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
@@ -309,6 +310,8 @@ void test_outfit_save(void);   /* row 7-09: the look in settings.dat v7 */
 void test_photo(void);         /* row 7-11: photo mode */
 void test_photo_file(void);    /* row 7-11: a photo's PNG file */
 void test_mesh_pack(void);     /* oom- group: packed chunk meshes, seed 2026's forest fits */
+void test_water_pack(void);    /* OPT-12: packed water is the same water */
+void test_vshader(void);       /* OPT-9: the shorter vertex shader draws what the longer one did */
 void test_mesh_pool(void);     /* oom- group: room for the meshes, far ones go first */
 void test_update_ca(void);     /* ssl- group: the update check's bundled root certificates, GitHub-only links */
 void test_update_pem(void);    /* ssl- group: the roots as PEM for libcurl decode back to the DER */

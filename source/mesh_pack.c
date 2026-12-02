@@ -45,6 +45,33 @@ static int pack_one(const MeshVertex *m, float ox, float oz, PackedVertex *p)
     return 1;
 }
 
+/* v times scale to the nearest whole; not under 0. */
+static int nearest(float v, float scale)
+{
+    return (int)(v * scale + 0.5f);
+}
+
+void mesh_pack_face(const MeshVertex q[MESH_QUAD_VERTS], PackedVertex out[MESH_QUAD_VERTS])
+{
+    int16_t t = (int16_t)nearest(q[0].t, MESH_PACK_T);
+    uint8_t r = (uint8_t)nearest(q[0].r, MESH_PACK_RGB), g = (uint8_t)nearest(q[0].g, MESH_PACK_RGB);
+    uint8_t b = (uint8_t)nearest(q[0].b, MESH_PACK_RGB);
+    int k;
+
+    for (k = 0; k < MESH_QUAD_VERTS; k++) {
+        out[k].x = (int16_t)nearest(q[k].x, MESH_PACK_POS);
+        out[k].y = (int16_t)nearest(q[k].y, MESH_PACK_POS);
+        out[k].z = (int16_t)nearest(q[k].z, MESH_PACK_POS);
+        out[k].t = t;
+        out[k].u = (int16_t)nearest(q[k].u, MESH_PACK_UV);
+        out[k].v = (int16_t)nearest(q[k].v, MESH_PACK_UV);
+        out[k].r = r;
+        out[k].g = g;
+        out[k].b = b;
+        out[k].a = 255;
+    }
+}
+
 int mesh_pack(const MeshVertex *in, int n, float ox, float oz, PackedVertex *out)
 {
     int f, k;

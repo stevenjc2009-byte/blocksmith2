@@ -67,7 +67,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/blocktex_boxes.c source/box.c source/chest.c source/save_boxes.c \
 			source/furnace.c source/furnace_ui.c source/blocktex_house.c \
 			source/chunk_layers.c source/door.c source/bed.c source/sneak.c \
-			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
+			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/creature_model.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/creature_squid.c source/blocktex_food.c source/blocktex_monsters.c \
 			source/pet.c source/pet_spawn.c source/blocktex_pet.c source/blocktex_spare.c source/creature_mesh_pet.c \
 			source/vill.c source/vill_work.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/blocktex_melon.c source/creature_mesh_vill.c \
@@ -92,7 +92,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
 			source/photo.c source/photo_draw.c source/photo_file.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
-			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/mesh_edits.c source/mesh_job.c source/stream_work.c source/gen_job.c \
+			source/mesh_pack.c source/gpu_shade.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/mesh_edits.c source/mesh_job.c source/stream_work.c source/gen_job.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/melon.c source/trees_melon.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \

@@ -28,8 +28,8 @@ static bool s_meshed[WORLD_SLOTS][WORLD_SLOTS];
  * (mesh_pool.h); tried again once the player's chunk or the view changes. */
 static bool s_missing[WORLD_SLOTS][WORLD_SLOTS];
 /* Row 4-01: each chunk's water (water_mesh.h), built and freed with its
- * mesh; NULL when it has none. */
-static MeshVertex *s_water[WORLD_SLOTS][WORLD_SLOTS];
+ * mesh; NULL when it has none. OPT-12: packed (mesh_pack.h). */
+static PackedVertex *s_water[WORLD_SLOTS][WORLD_SLOTS];
 static int s_water_verts[WORLD_SLOTS][WORLD_SLOTS];
 /* Overnight 11-30: water: the chunk (cx, cz) each slot's water is from,
  * for drawing the farthest first; oom-: and its blocks' mesh, for where to
@@ -294,9 +294,9 @@ static bool build_water(const World *w, int cx, int cz)
     world_neighbours(w, cx, cz, nb);
     s_water_at[j][i][0] = cx; /* overnight 11-30: water */
     s_water_at[j][i][1] = cz;
-    return settle(i, j, meshes_build_verts(&s_water[j][i], &s_water_verts[j][i],
-                                           world_chunk(w, cx, cz), nb, cx, cz, water_mesh_count,
-                                           water_mesh_build, room));
+    return settle(i, j, meshes_build_packed(&s_water[j][i], &s_water_verts[j][i],
+                                            world_chunk(w, cx, cz), nb, cx, cz, water_mesh_count,
+                                            water_mesh_packed, room));
 }
 
 /* What meshes_water_changed() redoes in each slot's chunk: REDO_WATER its

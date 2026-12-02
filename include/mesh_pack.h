@@ -39,6 +39,12 @@ typedef struct {
  * step; a whole t (no torch, the sky's darkness only) comes back exactly. */
 int mesh_pack(const MeshVertex *in, int n, float ox, float oz, PackedVertex *out);
 
+/* OPT-12: one face of a mesh packed as it is built, from its four corners,
+ * all lit and coloured as corner 0: where every part is known to lie in
+ * what it holds, none under 0 (a chunk's water), so nothing is checked. It
+ * comes out as mesh_pack() packs it. */
+void mesh_pack_face(const MeshVertex q[MESH_QUAD_VERTS], PackedVertex out[MESH_QUAD_VERTS]);
+
 /* One packed vertex back to a MeshVertex, as the shader reads it. */
 void mesh_unpack(const PackedVertex *p, float ox, float oz, MeshVertex *out);
 

@@ -57,12 +57,12 @@ void gpu_state_draw_elements(int count, u32 index_offset)
 }
 
 void gpu_state_draw_packed(const void *verts, int faces, const void *quads, int off_reg, int mvp_reg,
-                           float ox, float oz, const Mat4 *mvp)
+                           const float off[4], const Mat4 *mvp)
 {
     const PackedVertex *v = verts;
     int k, n;
 
-    gpu_state_uniform_vec4(off_reg, ox, 0.0f, oz, 0.0f);
+    gpu_state_uniform_vec4(off_reg, off[0], off[1], off[2], off[3]);
     gpu_state_uniform(mvp_reg, mvp);
     for (k = 0; k < faces; k += n) {
         n = faces - k < MESH_PACK_DRAW_FACES ? faces - k : MESH_PACK_DRAW_FACES;

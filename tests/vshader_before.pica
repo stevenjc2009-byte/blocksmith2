@@ -1,0 +1,95 @@
+; Vertex shader: position through the mvp matrix, texture coordinates passed
+; straight on, and brightness times the light: the brighter of the world's
+; light (day and night, row 3-02: 1 by day, less at night) and the vertex's
+; torch light tinted warm (row 3-03), per channel. By day the world's light
+; is 1, so torches change nothing.
+;
+; Sky light (overnight 11-30: lighting): the vertex's t (v3) carries its
+; torch light and how much of the sky it sees, t = torch + 2 * d with d the
+; sky's darkness in 64ths (light.h). The world's light (now a colour: the
+; moon's is cool blue) is scaled by the sky's share, never under cave, and
+; the brighter of that and the warm torch light wins; light_shade() in
+; light.c is the PC copy of this sum.
+;
+; Fog (row 3-04): the colour's alpha is how much of the colour is kept, the
+; rest being the fog's colour (gpu_state.c's combiner stage 1): 1 out to
+; fog.x blocks from the eye across the ground (height not counted), falling
+; evenly to 0 at fog.x + 1 / fog.y. fog.y 0 is no fog.
+; Overnight 11-30: water. fogaxes picks which ways count: (1, 0, 1, 0)
+; across the ground, (1, 1, 1, 0) up and down too (under water).
+;
+; oom- (12-01): packed chunk meshes (mesh_pack.h) come as whole numbers:
+; packk scales them back (x position, y texture coordinates, z brightness,
+; w t) and packoff is added to the position (the chunk's corner). For
+; everything else (gpu.c) packk is all 1 and packoff 0.
+
+.fvec mvp[4]
+.fvec light
+.fvec eye
+.fvec fog
+.fvec fogaxes
+.fvec packk
+.fvec packoff
+
+.constf ones(1.0, 1.0, 1.0, 1.0)
+.constf warm(1.0, 0.85, 0.6, 1.0)
+.constf zeros(0.0, 0.0, 0.0, 0.0)
+.constf tiny(0.0001, 0.0001, 0.0001, 0.0001)
+.constf skyk(0.5, 2.0, 0.015625, 0.06)
+
+.out outpos position
+.out outtc0 texcoord0
+.out outclr color
+
+.alias inpos v0
+.alias intc0 v1
+.alias inclr v2
+.alias intorch v3
+
+.proc main
+	mul r0.xyz, packk.xxxx, inpos
+	add r0.xyz, packoff, r0
+	mov r0.w, ones
+
+	dp4 outpos.x, mvp[0], r0
+	dp4 outpos.y, mvp[1], r0
+	dp4 outpos.z, mvp[2], r0
+	dp4 outpos.w, mvp[3], r0
+
+	mul outtc0, packk.yyyy, intc0
+	; r7.x: t, r8: the brightness, scaled back
+	mul r7.x, packk.wwww, intorch.xxxx
+	mul r8, packk.zzzz, inclr
+
+	; r5.x: d (never under 0), r5.y: torch, r5.z: the sky's share
+	mul r5.x, skyk.xxxx, r7.xxxx
+	flr r5.x, r5.xxxx
+	max r5.x, zeros, r5.xxxx
+	mul r5.y, skyk.yyyy, r5.xxxx
+	add r5.y, r7.xxxx, -r5.yyyy
+	mul r5.z, skyk.zzzz, r5.xxxx
+	add r5.z, ones, -r5.zzzz
+	; r6: the sky's light here, at least the cave's
+	mul r6, light, r5.zzzz
+	max r6, skyk.wwww, r6
+	mul r2, warm, r5.yyyy
+	max r2, r6, r2
+	mul r1.xyz, r2, r8
+
+	; r4.x: the distance from the eye (across the ground, or all ways)
+	add r3, -eye, r0
+	mul r3, fogaxes, r3
+	dp3 r4.x, r3, r3
+	add r4.x, tiny.xxxx, r4.xxxx
+	rsq r4.x, r4.xxxx
+	rcp r4.x, r4.xxxx
+	; how far into the fog (0 .. 1); the colour keeps the rest
+	add r4.x, -fog.xxxx, r4.xxxx
+	mul r4.x, fog.yyyy, r4.xxxx
+	max r4.x, zeros, r4.xxxx
+	min r4.x, ones, r4.xxxx
+	add r1.w, ones, -r4.xxxx
+	mov outclr, r1
+
+	end
+.end

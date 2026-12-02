@@ -120,7 +120,7 @@ static int e_wrong_meshes(void)
                  s_water_verts[j][i] == ref.water_verts &&
                  (ref.verts == 0 || memcmp(s_mesh[j][i], ref.mesh, bytes) == 0) &&
                  (ref.water_verts == 0 ||
-                  memcmp(s_water[j][i], ref.water, (size_t)ref.water_verts * sizeof(MeshVertex)) == 0);
+                  memcmp(s_water[j][i], ref.water, (size_t)ref.water_verts * sizeof(PackedVertex)) == 0);
             if (!ok) {
                 printf("  chunk (%d,%d): verts %d vs %d, water %d vs %d\n", cx, cz, s_verts[j][i],
                        ref.verts, s_water_verts[j][i], ref.water_verts);

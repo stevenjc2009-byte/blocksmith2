@@ -12,7 +12,7 @@
 #include "water_mesh.h"
 #include "world.h"
 
-/* fxp- (12-01): water_mesh_build_after(), the water mesh on the light the
+/* fxp- (12-01): water_mesh_packed_after(), the water mesh on the light the
  * blocks' mesh just worked out, writes the very vertices
  * water_mesh_build() does: over generated worlds with torches set by the
  * water, a chunk of water alone (no blocks' mesh, so no light to take),
@@ -21,7 +21,8 @@
 #define VERTS 100000
 
 static World s_w;
-static MeshVertex s_a[VERTS], s_b[VERTS];
+static MeshVertex s_b[VERTS];
+static PackedVertex s_pa[VERTS], s_pb[VERTS];
 
 /* Chunk (cx, cz)'s water both ways, as mesh_job.c builds it and as
  * before; 1 when they differ. *took counts the times the water's rows
@@ -62,9 +63,9 @@ static int pair(int cx, int cz, int *took, int *over)
             }
     }
     *took += light_reuse(c, nb, wlo, whi, &lit);
-    nb_v = water_mesh_build_after(c, nb, 3.0f, -5.0f, s_b, f * MESH_FACE_VERTS);
-    na = water_mesh_build(c, nb, 3.0f, -5.0f, s_a, f * MESH_FACE_VERTS);
-    return na != nb_v || na <= 0 || memcmp(s_a, s_b, sizeof s_a[0] * (size_t)na) != 0;
+    nb_v = water_mesh_packed_after(c, nb, s_pb, f);
+    na = water_mesh_packed(c, nb, s_pa, f);
+    return na != nb_v || na <= 0 || memcmp(s_pa, s_pb, sizeof s_pa[0] * MESH_QUAD_VERTS * (size_t)na) != 0;
 }
 
 /* Torches on the water's edge: on the first open cell over a water cell
