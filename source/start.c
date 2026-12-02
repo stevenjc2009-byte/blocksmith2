@@ -3,6 +3,8 @@
 
 #include "bgjob.h"
 #include "frame.h"
+#include "joinform.h"
+#include "joinscreen.h"
 #include "newworld.h"
 #include "save.h"
 #include "scanscreen.h"
@@ -250,6 +252,14 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
                 return START_QUIT;
             continue;
         }
+        if ((screen == SCREEN_LIST && ((down & KEY_DLEFT) || joinform_list_button_at(tx, ty))) ||
+            (screen == SCREEN_NEW && ((down & KEY_DLEFT) || joinform_new_button_at(tx, ty)))) {
+            JoinResult j = joinscreen_run(fps, paced, kept->fps, kept->outfit); /* row 9-15 */
+
+            if (j != JOIN_BACK)
+                return j == JOIN_PLAY ? START_JOIN : START_QUIT;
+            continue;
+        }
         if (screen == SCREEN_LIST) {
             WorldListButton b = worldlist_button_at(tx, ty);
             int row = worldlist_row_at(&list, tx, ty);
@@ -348,6 +358,7 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             worldlist_draw_bgr8(fb, fh, fw, &list, (const char(*)[WORLDNAME_SIZE])names,
                                 modes);
             seedqr_show_button_draw_bgr8(fb, fh, fw);
+            joinform_list_button_draw_bgr8(fb, fh, fw);
             if (note.text != NULL && osGetTime() < note.until)
                 worldlist_note_draw_bgr8(fb, fh, fw, note.text, note.failed);
         } else if (screen == SCREEN_ASK) {
@@ -357,6 +368,7 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
         } else {
             newworld_draw_bgr8(fb, fh, fw, *seed, rules, list.count > 0);
             seedqr_scan_button_draw_bgr8(fb, fh, fw);
+            joinform_new_button_draw_bgr8(fb, fh, fw);
         }
         if (kept->fps) /* row 7-02: SHOW FPS */
             fps_draw_bgr8(fb, fh, fw, fps->shown);
@@ -375,7 +387,8 @@ StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *k
     StartChoice c;
 
     title_begin(backdrop);
-    c = choose(seed, rules, kept, world, fps, paced);
+    c = joinscreen_show_left(fps, paced, kept->fps) ? choose(seed, rules, kept, world, fps, paced)
+                                                     : START_QUIT;
     title_end();
     return c;
 }

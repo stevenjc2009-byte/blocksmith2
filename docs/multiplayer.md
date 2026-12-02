@@ -196,10 +196,29 @@ number on the end, so `ALICE` becomes `ALICE2`.
 
 6. When a chunk loads from the seed, call `netclient_apply(&nc, chunk, cx, cz)` to put the server's edits on it.
 7. Draw the other players with `netclient_remote_pose(&nc, slot, &pose)`.
-   - The pose is smoothed over 0.1 s.
+   - The pose is smoothed over the real gap between the server's updates, kept to 0.1 to 0.25 s.
    - It carries the walk, sneak, swing and held item that `figure.h` needs.
    - The name tag is `nc.remote[slot].name`.
 8. Draw creatures and drops with `netclient_thing_pose()`.
+
+### In the game (row 9-15)
+
+| What | Where |
+|---|---|
+| JOIN SERVER screen (D-pad Left or JOIN on the start screens): Y name tag, X server code, A join | `source/joinscreen.c`, `source/joinform*.c` |
+| Name tag, code and lasting id, kept between runs | `sdmc:/3ds/blocksmith2/join.dat` (`joinform.h`) |
+| Socket (soc:u, never blocking) | `source/netsock_3ds.c` |
+| The pump, edits both ways, ending | `source/netplay.c` |
+| The game on a server: bag, hurt, chests, position sent | `source/game_net.c` |
+| Server animals and drops copied into the game's | `source/game_net_mirror.c` |
+| The game's loop, on a server or not | `source/game.c`, `source/game_loop.c` |
+
+On a server nothing is saved on the SD card except the settings. The server
+grows the crops and runs the water. START leaves the server. A kick, a ban
+or the server going away shows why, then goes back to the start screens.
+Other players are kept in `netclient`'s list. `game_net_remotes()` returns
+it (NULL off a server), and `view_draw()` in `source/view.c` is where they
+are to be drawn.
 
 ## Testing
 

@@ -1,0 +1,176 @@
+#include <3ds.h>
+#include <math.h>
+
+#include "block.h"
+#include "chunk.h"
+#include "controls.h"
+#include "frame.h"
+#include "game.h"
+#include "game_net.h"
+#include "hand.h"
+#include "joinscreen.h"
+#include "look.h"
+#include "meshes.h"
+#include "photo_play.h"
+#include "savebg.h"
+#include "sky.h"
+#include "sneak.h"
+#include "stats.h"
+#include "survive_ride.h"
+#include "view.h"
+#include "walk.h"
+
+/* A game's frames (game.h), moved out of main.c. On a server (row 9-15,
+ * g->net) nothing is saved, the server grows the crops, runs the water
+ * and keeps the stats, and the game ends back on the start screens. */
+
+/* The bottom screen (bottom.h), the save message while it lasts. Its
+ * picture stands on its side like the top screen's (gfxGetFramebuffer()
+ * calls it 240 wide and 320 tall), so the sizes are passed swapped. */
+static void draw_bottom(const Game *g)
+{
+    u16 fw = 0, fh = 0;
+    u8 *fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
+
+    bottom_draw_bgr8(fb, fh, fw, &g->bp, osGetTime() < g->msg_until ? g->msg : SAVEUI_NONE,
+                     g->fps.shown);
+}
+
+GameEnd game_loop(Game *g)
+{
+    Player *player = &g->player;
+    Camera *cam = &g->cam;
+    const SurviveParts *sp = &g->sp;
+    u64 last, saved_at;
+    uint32_t stale;
+    bool ok, wanted = false; /* wanted: SAVE or the autosave, to start */
+    bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
+    int grown[3];       /* farm_grow()'s crop */
+
+    /* Making the world took a while: time, frame pacing and the frame count
+     * start again from now. A (PLAY or OPEN) also turns right, so keys
+     * still held from the start screens do nothing until they are let go. */
+    last = osGetTime();
+    saved_at = last;
+    g->paced = svcGetSystemTick();
+    fps_init(&g->fps, g->paced);
+    hidScanInput();
+    stale = keys_held();
+    while (aptMainLoop()) {
+        LookInput in;
+        float yaw_rate, pitch_rate, vx, vz, dt;
+        u32 hits = 0; /* row 9-15: the keys down in play, for the server */
+        u64 now;
+
+        hidScanInput();
+        stale &= keys_held(); /* a key let go is no longer left out */
+        if (hidKeysDown() & KEY_START)
+            return g->net ? GAME_TITLE : GAME_EXIT; /* a server: leave it (game.c) */
+        if (hidKeysDown() & KEY_SELECT)
+            settings_select(&g->settings); /* row 7-11: in photo mode, leaves it */
+
+        /* Turn and walk by time passed, so the speed is the same at any
+         * frame rate. A long pause (the Home Menu) counts as at most a tenth
+         * of a second. */
+        now = osGetTime();
+        dt = (float)(now - last) / 1000.0f;
+        last = now;
+        if (dt > 0.1f)
+            dt = 0.1f;
+        g->daytime = sky_advance(g->daytime, photo_time(&g->settings.photo, dt)); /* frozen? */
+        weather_step(&g->weather, dt);
+        hand_step(&g->world, dt);
+        if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
+        } else if (g->settings.open) {
+            /* The settings screen: the player stands still; a drag into
+             * the crafting grid ends. */
+            g->craft.drag = CRAFT_NONE;
+            read_settings(&g->settings);
+        } else if (bottom_dead(&g->bp)) {
+            player_step(player, &g->world, 0.0f, 0.0f, dt); /* dead: still, but falls */
+        } else {
+            read_look(&in, stale);
+            look_rates(&in, settings_look_deg(&g->settings), g->settings.invert, &yaw_rate,
+                       &pitch_rate);
+            camera_turn(cam, yaw_rate * dt, pitch_rate * dt);
+            view_switch(&g->settings); /* row 7-08: first person, behind, in front */
+            if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
+                read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
+                player_step(player, &g->world, vx, vz, dt);
+            }
+        }
+        cam->x = player->x;
+        cam->y = player->y + sneak_eye(sneak && !survive_riding());
+        cam->z = player->z;
+        if (!g->net)
+            stats_frame(dt, player->x, player->z, survive_riding()); /* row 7-06 (stats.h) */
+        /* New chunks and meshes round where the player now is, 7 ms a frame (fps-). */
+        if (!meshes_stream(&g->world, block_to_chunk((int)floorf(player->x)),
+                           block_to_chunk((int)floorf(player->z)), g->settings.view, MESHES_FRAME))
+            break; /* out of memory for a mesh */
+        if (!g->settings.open && !g->settings.photo.on) {
+            hits = keys_down() & ~stale;
+            if (!bottom_dead(&g->bp) && !survive_hands(sp, keys_down(), keys_held() & ~stale, dt))
+                break; /* out of memory for a mesh */
+            {
+                touchPosition touch;
+                BottomTap tap;
+
+                hidTouchRead(&touch); /* a tap, or a drag into the crafting grid */
+                tap = bottom_input(&g->bp, hidKeysDown() & KEY_TOUCH, hidKeysHeld() & KEY_TOUCH,
+                                   touch.px, touch.py);
+                if (!survive_map_edits(sp, &g->map))
+                    break; /* out of memory for a mesh */
+                if (tap == BOTTOM_SAVE && !g->net) {
+                    wanted = true;
+                    saved_at = osGetTime();
+                } else if (tap == BOTTOM_RESPAWN) {
+                    if (g->net)
+                        game_net_spill(sp); /* what the player held, to the server */
+                    if (!survive_respawn(sp, g->settings.view))
+                        break; /* out of memory for a mesh */
+                }
+            }
+        }
+        survive_step(sp, dt); /* falls, food (settings open too) */
+        if (g->net) { /* row 9-15: the server's news, then ours */
+            if (!game_net_frame(sp, sneak, hits, dt)) {
+                joinscreen_left(game_net_reason());
+                return GAME_TITLE;
+            }
+        } else {
+            if (farm_grow(&g->farm, &g->world, block_to_chunk((int)floorf(player->x)),
+                          block_to_chunk((int)floorf(player->z)), dt, grown) &&
+                !meshes_rebuild_grown(&g->world, grown)) /* blk-: or a tree (sapling.h) */
+                break; /* out of memory for a mesh */
+            water_flow_update(&g->flow, &g->world, dt); /* settings open too, like the sky */
+            if (!meshes_water_changed(&g->world, g->flow.changed, g->flow.changed_n))
+                break; /* out of memory for a mesh */
+            if (save_due(osGetTime(), saved_at)) {
+                wanted = true;
+                saved_at = osGetTime();
+            }
+            if (savebg_poll(&g->world, &ok)) /* a save written on the second thread */
+                game_show_saved(g, ok);
+            if (wanted && game_save(g, true))
+                wanted = false;
+            if (lidsave_back(&g->lid, &ok)) { /* back from the lid closed or HOME */
+                game_show_saved(g, ok);
+                saved_at = osGetTime();
+            }
+            if (g->world.lost) { /* a changed chunk put away could not be saved */
+                g->world.lost = 0;
+                game_show_saved(g, false);
+            }
+        }
+
+        maptab_follow(&g->map, player->x, player->z, cam->yaw);
+        maptab_height(&g->map, player->y);
+        draw_bottom(g);
+        gfxFlushBuffers();
+
+        view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, sneak, dt); /* row 7-08 */
+        frame_end(&g->fps, &g->paced);
+    }
+    return GAME_EXIT; /* the system closing the game, or out of memory for a mesh */
+}

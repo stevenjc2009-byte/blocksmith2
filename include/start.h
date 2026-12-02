@@ -16,7 +16,8 @@
 typedef enum {
     START_QUIT, /* START, or the system closing the game */
     START_NEW,  /* a new world from the seed in *seed, with *rules */
-    START_OPEN  /* the saved world numbered *world */
+    START_OPEN, /* the saved world numbered *world */
+    START_JOIN  /* row 9-15: joined a server (game_net.h), its world to make */
 } StartChoice;
 
 /* The start screens, until the player chooses. kept is settings.dat as
@@ -25,7 +26,8 @@ typedef enum {
  * title screen (row 7-01, title.h), its world made in backdrop (the game's
  * world, left holding the title's chunks: world_init() it). rules: the
  * new world's game mode and death rule (row 5-01, gamemode.h), survival
- * and NORMAL at first, as gamerules_settle() leaves them on START_NEW. */
+ * and NORMAL at first, as gamerules_settle() leaves them on START_NEW.
+ * A game on a server that ended (joinscreen_left()) shows why first. */
 StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *kept, int *world,
                                FpsCounter *fps, u64 *paced, World *backdrop);
 

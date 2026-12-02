@@ -84,4 +84,10 @@ Dropped *survive_drops(void);
  * (savebg.h): read into before play starts, packed at each save. */
 Creatures *survive_animals(void);
 
+/* Row 9-15: on a server (hit: tells it R hit animal i), or not (NULL).
+ * On one the furnaces, drops, animals and monsters are the server's
+ * (game_net.c copies them in): none of them step here, nothing is picked
+ * up here, and R on an animal goes to hit. */
+void survive_net(void (*hit)(int animal));
+
 #endif

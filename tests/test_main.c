@@ -230,6 +230,9 @@ int main(void)
     test_server_admin();
     test_server_seed();
     test_server_things();
+    test_netplay();
+    test_joinform();
+    test_game_net_mirror();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

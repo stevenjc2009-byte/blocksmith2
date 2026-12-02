@@ -43,6 +43,7 @@ static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
 static float s_lava_wait;     /* cav- group: to lava's next burn (lava.h) */
 static MeshVertex *s_animal_verts; /* CREATURES_VERTS_MAX, linear memory, made on first use */
 static bool s_started;
+static void (*s_net_hit)(int animal); /* row 9-15: on a server (survive_net()) */
 /* The drops' and the cracks' vertices, in linear memory for the GPU, made
  * on first use (as hand.c's bits): with no memory nothing is drawn, but
  * mining and picking up still work. */
@@ -120,8 +121,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             int kind = s_creatures.c[animal].kind;
 
             hand_dig();
-            if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
-                    CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
+            if (s_net_hit)
+                s_net_hit(animal); /* the server's to hit */
+            else if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
+                     CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
                 xp_add(sp->survival, xp_for_kill(kind)); /* sto-: experience */
             sound_play(SFX_HIT, 1.0f);
         }
@@ -204,6 +207,30 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     return true;
 }
 
+/* Furnaces, drops, animals and monsters, over dt seconds. */
+static void life(const SurviveParts *sp, float dt)
+{
+    furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
+    dropped_step(&s_dropped, sp->world, dt);
+    creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
+    creature_squids_keep(&s_creatures, sp->world, sp->player->x, sp->player->z); /* sq-fix */
+    { /* row 6-02b: monsters come in the dark and fade in the sun */
+        SkyLook look;
+
+        sky_look(*sp->daytime, &look);
+        monsters_step(&s_monsters, &s_creatures, sp->world, sp->rules, sp->player->x, sp->player->y,
+                      sp->player->z, look.light, dt);
+        /* Row 6-02c: they chase the player and hit; a hit bumps them up. */
+        if (survival_hurt(sp->survival, sp->rules,
+                          monsters_hunt(&s_creatures, sp->rules, !survival_dead(sp->survival),
+                                        sp->player->x, sp->player->y, sp->player->z, dt)) > 0 &&
+            sp->player->on_ground)
+            sp->player->vy = MONSTER_KNOCK_UP;
+    }
+    creatures_think(&s_creatures, sp->world, dt);
+    creatures_step(&s_creatures, sp->world, dt);
+}
+
 void survive_step(const SurviveParts *sp, float dt)
 {
     /* Row 5-10: a ladder breaks a fall as water does. */
@@ -227,29 +254,12 @@ void survive_step(const SurviveParts *sp, float dt)
         xp_add(sp->survival, sp->chest->taken * XP_SMELT);
         sp->chest->taken = 0;
     }
-    furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
-    survive_fish_step(sp, dt);                            /* sto-: the bobber */
+    survive_fish_step(sp, dt); /* sto-: the bobber */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */
                   lava_burn(&s_lava_wait, lava_touching(sp->world, sp->player), dt));
-    dropped_step(&s_dropped, sp->world, dt);
-    creatures_watch(&s_creatures, sp->world); /* row 6-01: new land makes its animals */
-    creature_squids_keep(&s_creatures, sp->world, sp->player->x, sp->player->z); /* sq-fix */
-    { /* row 6-02b: monsters come in the dark and fade in the sun */
-        SkyLook look;
-
-        sky_look(*sp->daytime, &look);
-        monsters_step(&s_monsters, &s_creatures, sp->world, sp->rules, sp->player->x, sp->player->y,
-                      sp->player->z, look.light, dt);
-        /* Row 6-02c: they chase the player and hit; a hit bumps them up. */
-        if (survival_hurt(sp->survival, sp->rules,
-                          monsters_hunt(&s_creatures, sp->rules, !survival_dead(sp->survival),
-                                        sp->player->x, sp->player->y, sp->player->z, dt)) > 0 &&
-            sp->player->on_ground)
-            sp->player->vy = MONSTER_KNOCK_UP;
-    }
-    creatures_think(&s_creatures, sp->world, dt);
-    creatures_step(&s_creatures, sp->world, dt);
+    if (!s_net_hit) /* row 9-15: on a server these are its */
+        life(sp, dt);
     survive_ride_step(sp, dt); /* row 6-06c */
     sound_music(); /* row 6-05 */
     { /* row 6-04c: footsteps by what is underfoot, a splash into water, growls */
@@ -270,7 +280,7 @@ void survive_step(const SurviveParts *sp, float dt)
         if (sfxcue_growl(&s_cue, &s_creatures, p->x, p->y, p->z, dt, play))
             sound_play(play[0].id, play[0].volume);
     }
-    if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival) &&
+    if (sp->rules->mode == GAMEMODE_SURVIVAL && !survival_dead(sp->survival) && !s_net_hit &&
         dropped_pickup(&s_dropped, sp->hotbar, sp->bag, sp->player->x, sp->player->y,
                        sp->player->z) > 0)
         sound_play(SFX_POP, 0.5f);
@@ -376,6 +386,11 @@ Dropped *survive_drops(void)
 {
     start();
     return &s_dropped;
+}
+
+void survive_net(void (*hit)(int animal))
+{
+    s_net_hit = hit;
 }
 
 Creatures *survive_animals(void)

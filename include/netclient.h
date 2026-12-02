@@ -29,7 +29,8 @@
 #define NETC_DROPS 128
 #define NETC_SEND_EVERY 0.1f /* seconds between state messages (10 a second) */
 #define NETC_INV_EVERY 1.0f  /* the bag goes to the server at most this often */
-#define NETC_LERP 0.1f       /* seconds a remote takes to reach a new position */
+#define NETC_LERP 0.1f       /* least seconds a remote takes to reach a new position, */
+#define NETC_LERP_MAX 0.25f  /* most: in between, the real time since its last update */
 
 enum { NETC_IDLE, NETC_JOINING, NETC_PLAYING, NETC_CLOSED };
 
@@ -63,11 +64,16 @@ typedef struct {
     NetSign sign;
 } NetEvent;
 
-/* Where something is drawn: from (at from_t) easing to (at to_t). */
+/* Where something is drawn: from (at t0) easing to (at t0 + dur). dur is
+ * the real time between its last two updates, held to NETC_LERP ..
+ * NETC_LERP_MAX, so a creature sent 5 times a second (far ones) glides on
+ * with no stop between updates. */
 typedef struct {
     float from[3], to[3];
     float yaw_from, yaw_to;
     float t0;
+    float dur; /* 0 (never set): NETC_LERP */
+    float at;  /* when the last update came */
 } NetLerp;
 
 typedef struct {

@@ -5,6 +5,7 @@
 #include "controls.h"
 #include "figure.h"
 #include "frame.h"
+#include "game_net.h"
 #include "gpu.h"
 #include "hand.h"
 #include "held.h"
@@ -91,6 +92,9 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     survive_draw(&seen, &mvp);
     if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
         draw_figure(sp, &mvp, sneak);
+    /* Row 9-15 hook: the other players on a server (game_net_remotes(), NULL
+     * off one); their bodies and name tags are to be drawn here, before the water. */
+    (void)game_net_remotes();
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (photo || camview_third(s->camera))
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */

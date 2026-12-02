@@ -244,8 +244,33 @@ static void test_sending(void)
     CHECK_EQ_INT(g_nc.phase, NETC_CLOSED);
 }
 
+/* Gliding lasts the real time between the last two updates, held to
+ * NETC_LERP .. NETC_LERP_MAX. */
+static void test_lerp_gap(void)
+{
+    NetLerp l;
+    NetPose p;
+
+    memset(&l, 0, sizeof l);
+    netclient_lerp_to(&l, 0.0f, 0, 0, 0, 0, true);
+    netclient_lerp_to(&l, 0.2f, 1, 0, 0, 0, false); /* 0.2 s gap */
+    netclient_lerp_at(&l, 0.3f, &p);
+    CHECK_NEAR(p.x, 0.5, 0.01); /* half way, not there after 0.1 s */
+    netclient_lerp_at(&l, 0.4f, &p);
+    CHECK_NEAR(p.x, 1.0, 0.001);
+    netclient_lerp_to(&l, 1.2f, 2, 0, 0, 0, false); /* 1 s gap: 0.25 */
+    netclient_lerp_at(&l, 1.325f, &p);
+    CHECK_NEAR(p.x, 1.5, 0.01);
+    netclient_lerp_to(&l, 1.23f, 3, 0, 0, 0, false); /* 0.03 s gap: 0.1 */
+    netclient_lerp_at(&l, 1.28f, &p); /* from 1.12, where it was drawn */
+    CHECK_NEAR(p.x, 2.06, 0.01);
+    netclient_lerp_at(&l, 1.33f, &p);
+    CHECK_NEAR(p.x, 3.0, 0.001);
+}
+
 void test_netclient(void)
 {
+    test_lerp_gap();
     join();
     test_players();
     test_edits();

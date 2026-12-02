@@ -316,10 +316,20 @@ void netclient_lerp_to(NetLerp *l, float now, float x, float y, float z, float y
         l->from[1] = l->to[1] = y;
         l->from[2] = l->to[2] = z;
         l->yaw_from = l->yaw_to = yaw;
+        l->dur = NETC_LERP;
         l->t0 = now - NETC_LERP;
+        l->at = now;
         return;
     }
+    /* glide over the real gap since the last update, so a thing sent 5
+     * times a second keeps moving until the next one comes */
     netclient_lerp_at(l, now, &here); /* from where it is drawn now: no jump */
+    l->dur = now - l->at;
+    if (!(l->dur > NETC_LERP))
+        l->dur = NETC_LERP;
+    if (l->dur > NETC_LERP_MAX)
+        l->dur = NETC_LERP_MAX;
+    l->at = now;
     l->from[0] = here.x;
     l->from[1] = here.y;
     l->from[2] = here.z;
@@ -333,7 +343,7 @@ void netclient_lerp_to(NetLerp *l, float now, float x, float y, float z, float y
 
 void netclient_lerp_at(const NetLerp *l, float now, NetPose *out)
 {
-    float k = (now - l->t0) / NETC_LERP, d;
+    float k = (now - l->t0) / (l->dur > 0.0f ? l->dur : NETC_LERP), d;
 
     if (!(k > 0.0f))
         k = 0.0f;

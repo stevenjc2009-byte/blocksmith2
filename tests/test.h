@@ -305,6 +305,9 @@ void test_server(void);       /* mp-: three bots on the server: moves and edits 
 void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a restart */
 void test_server_seed(void);  /* mp-: a missing seed is picked and written into server.cfg */
 void test_server_things(void); /* mp-: creatures sent only on change, far ones at 5 Hz */
+void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */
+void test_joinform(void); /* join-: name tags and codes checked, the join form kept */
+void test_game_net_mirror(void); /* join-: the server's animals and drops into the game's */
 
 /* Row 3-03's reference torch light (test_light.c): fills a table for chunk
  * c and its neighbours (nb as chunk_mesh.h, NULL entries air) from the rule
