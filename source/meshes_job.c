@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "gen_job.h"
@@ -41,6 +42,54 @@ static void job_flush(void *ctx, const void *p, size_t bytes)
 
 static const MeshJobOps s_ops = { job_room, job_release, job_flush, NULL };
 
+#ifdef BS2_MESH_TIMES
+/* opt-mesh (12-02): with EXTRA_DEFS=-DBS2_MESH_TIMES, the ms each stage of
+ * a chunk's meshes took (mesh_job.h's MESH_JOB_*), on average over the
+ * last 16 chunks built, to the debug log (svcOutputDebugString(): Azahar's
+ * log, Debug.Emulated). A dropped job's pieces count, its chunk does not. */
+#define TIMES_CHUNKS 16
+static uint64_t s_ticks[MESH_JOB_WATER + 1];
+static int s_chunks;
+
+static void times_print(void)
+{
+    char line[160];
+    double ms = 1000.0 / (double)SYSCLOCK_ARM11 / TIMES_CHUNKS;
+    int n = snprintf(line, sizeof line,
+                     "mesh ms a chunk (%d): light %.2f sky %.2f build %.2f pack %.2f water %.2f total %.2f",
+                     TIMES_CHUNKS, s_ticks[0] * ms, s_ticks[1] * ms, s_ticks[2] * ms, s_ticks[3] * ms,
+                     s_ticks[4] * ms, (s_ticks[0] + s_ticks[1] + s_ticks[2] + s_ticks[3] + s_ticks[4]) * ms);
+
+    svcOutputDebugString(line, n);
+    memset(s_ticks, 0, sizeof s_ticks);
+    s_chunks = 0;
+}
+
+static bool step(MeshJob *jb)
+{
+    int stage = jb->stage;
+    uint64_t t = svcGetSystemTick();
+    bool last = mesh_job_step(jb, &s_ops);
+
+    s_ticks[stage] += svcGetSystemTick() - t;
+    if (last && ++s_chunks == TIMES_CHUNKS)
+        times_print();
+    return last;
+}
+#else
+static bool step(MeshJob *jb)
+{
+    return mesh_job_step(jb, &s_ops);
+}
+#endif
+
+/* Every piece left, at once (mesh_job_finish(), timed with the rest). */
+static void finish(MeshJob *jb)
+{
+    while (jb->on && !step(jb))
+        ;
+}
+
 /* Start a job on loaded chunk (cx, cz); its slot counts as meshed. */
 static void begin(const World *w, MeshJob *jb, int cx, int cz)
 {
@@ -76,7 +125,7 @@ bool meshes_job_now(const World *w, int cx, int cz)
         return true;
     }
     begin(w, &jb, cx, cz);
-    mesh_job_finish(&jb, &s_ops);
+    finish(&jb);
     return meshes_job_put(&jb);
 }
 
@@ -123,8 +172,8 @@ static bool work_piece(void *ctx)
         return true;
     }
     if (s_whole)
-        mesh_job_finish(&s_job, &s_ops);
-    else if (!mesh_job_step(&s_job, &s_ops))
+        finish(&s_job);
+    else if (!step(&s_job))
         return true;
     return meshes_job_put(&s_job);
 }
