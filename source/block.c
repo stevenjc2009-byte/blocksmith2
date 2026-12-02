@@ -198,6 +198,8 @@ int block_face_tile(int block, int face)
             return blk_face_tile(block, face);
         if (und_is(block)) /* und- group: its table (under_blk.c) */
             return und_face_tile(block, face);
+        if (block_is_stem(block)) /* mel-: by its stage */
+            return TILE_STEM_0 + block_stem_stage(block);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
             return TILE_WHEAT_0 + (block - BLOCK_WHEAT);
         if (block_is_cocoa(block)) /* cocoa-: a young pod, by its stage (ripe ones are the case above) */

@@ -7,6 +7,7 @@
 #include "enchant.h"
 #include "farm.h"
 #include "item.h"
+#include "melon.h"
 #include "mine.h"
 #include "monster.h"
 #include "sapling.h"
@@ -58,13 +59,16 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
     made += pop(d, x, y + 1, z, item_drop_of(above), 1);
     made += seeds(d, seed, x, y, z, block);
     made += seeds(d, seed, x, y + 1, z, above);
+    if (block == BLOCK_MELON && tool_harvests(block, tool)) /* mel-: seeds with the slices */
+        made += pop(d, x, y, z, ITEM_MELON_SEEDS, melon_seed_count(seed, x, y, z));
     return made;
 }
 
 int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
               int above, int tool)
 {
-    return broke(d, r, seed, x, y, z, block, item_drop_of(block), dye_drop_count(seed, x, y, z, block), /* dye- */
+    return broke(d, r, seed, x, y, z, block, item_drop_of(block),
+                 block == BLOCK_MELON ? melon_slices(seed, x, y, z) : dye_drop_count(seed, x, y, z, block), /* mel-, dye- */
                  above, tool);
 }
 

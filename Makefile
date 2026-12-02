@@ -70,7 +70,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/creature.c source/creature_spawn.c source/creature_walk.c source/creature_mesh.c source/blocktex_animals.c \
 			source/save_creatures.c source/creature_hit.c source/creature_squid.c source/blocktex_food.c source/blocktex_monsters.c \
 			source/pet.c source/pet_spawn.c source/blocktex_pet.c source/blocktex_spare.c source/creature_mesh_pet.c \
-			source/vill.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/creature_mesh_vill.c \
+			source/vill.c source/vill_spawn.c source/trade.c source/trade_ui.c source/blocktex_vill.c source/blocktex_melon.c source/creature_mesh_vill.c \
 			source/monster.c source/farm.c source/blocktex_farm.c source/sfx.c source/sfxcue.c source/music.c \
 			source/rail.c source/blocktex_ride.c \
 			source/vehicle.c source/vehicle_cart.c source/ride.c source/vehicle_mesh.c source/save_vehicles.c \
@@ -94,7 +94,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
 			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/mesh_job.c source/stream_work.c source/gen_job.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
-			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
+			source/cane.c source/blocktex_itm.c source/trees_cane.c source/melon.c source/trees_melon.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \
 			source/circ.c source/circuit.c source/circuit_power.c source/circuit_net.c source/blocktex_circ.c \
 			source/under_gen.c source/under_blk.c source/blocktex_under.c source/under_sky.c source/under_portal.c source/under_link.c \

@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "bucket.h"
 #include "dye.h"
+#include "melon.h"
 #include "tool.h"
 
 bool item_is(int id)
@@ -40,6 +41,7 @@ int item_food(int id)
     case ITEM_BREAD:       return ITEM_BREAD_FOOD; /* row 6-03 */
     case ITEM_RAW_FISH:    return ITEM_RAW_FISH_FOOD; /* sto- */
     case ITEM_COOKED_FISH: return ITEM_COOKED_FISH_FOOD;
+    case ITEM_MELON_SLICE: return ITEM_MELON_SLICE_FOOD; /* mel- */
     default:               return 0;
     }
 }
@@ -95,6 +97,9 @@ int item_tile(int id)
     case ITEM_IRON_NUGGET:  return TILE_IRON_NUGGET;
     case ITEM_BONE:         return TILE_BONE; /* pets- */
     case ITEM_EMERALD:      return TILE_EMERALD; /* vil- */
+    case ITEM_PUMPKIN_SEEDS: return TILE_PUMPKIN_SEEDS; /* mel- */
+    case ITEM_MELON_SEEDS:   return TILE_MELON_SEEDS;
+    case ITEM_MELON_SLICE:   return TILE_MELON_SLICE;
     default:               return -1;
     }
 }
@@ -149,6 +154,8 @@ int item_drop_of(int block)
         return BLOCK_DIRT;
     case BLOCK_WHEAT_RIPE:
         return ITEM_WHEAT;
+    case BLOCK_MELON: /* mel-: slices (melon_slices()), not the block */
+        return ITEM_MELON_SLICE;
     case BLOCK_COAL_ORE: /* cav- group: iron and gold ore drop themselves */
         return ITEM_COAL;
     case BLOCK_DIAMOND_ORE:
@@ -178,6 +185,8 @@ int item_drop_of(int block)
     case BLOCK_COBWEB: /* itm-: string only from a sword (swd-: tool_sword_web()) */
         return BLOCK_AIR;
     default:
+        if (block_is_stem(block)) /* mel-: a stem gives its seeds back */
+            return melon_seeds_of(block);
         if (block_is_crop(block)) /* not yet ripe: its seed back */
             return ITEM_SEEDS;
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))

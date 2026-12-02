@@ -58,6 +58,10 @@ void map_block_rgb(int block, int rgb[3])
         set(rgb, 110, 110, 110);
         return;
     }
+    if (block_is_stem(block)) { /* mel- */
+        set(rgb, 90, 150, 55);
+        return;
+    }
     if (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) {
         set(rgb, 190, 170, 70);
         return;

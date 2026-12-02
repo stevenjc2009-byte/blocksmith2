@@ -35,6 +35,7 @@ static void test_ids(void)
                                     : id == ITEM_BREAD ? ITEM_BREAD_FOOD /* row 6-03 */
                                     : id == ITEM_RAW_FISH ? ITEM_RAW_FISH_FOOD /* sto- */
                                     : id == ITEM_COOKED_FISH ? ITEM_COOKED_FISH_FOOD
+                                    : id == ITEM_MELON_SLICE ? ITEM_MELON_SLICE_FOOD /* mel- */
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
@@ -56,6 +57,9 @@ static void test_ids(void)
                                     : id == ITEM_COOKED_FISH ? TILE_COOKED_FISH
                                     : id == ITEM_BONE ? TILE_BONE /* pets- */
                                     : id == ITEM_EMERALD ? TILE_EMERALD /* vil- */
+                                    : id == ITEM_PUMPKIN_SEEDS ? TILE_PUMPKIN_SEEDS /* mel- */
+                                    : id == ITEM_MELON_SEEDS ? TILE_MELON_SEEDS
+                                    : id == ITEM_MELON_SLICE ? TILE_MELON_SLICE
                                     : tool_base(id) == ITEM_WOOD_HOE ? TILE_WOOD_HOE /* row 6-07: upgrades too */
                                     : tool_base(id) == ITEM_STONE_HOE ? TILE_STONE_HOE
                                     : id == ITEM_BOAT ? TILE_BOAT /* row 6-06 */

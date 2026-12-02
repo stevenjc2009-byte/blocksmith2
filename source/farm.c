@@ -5,6 +5,7 @@
 #include "chunk.h"
 #include "cocoa.h"
 #include "item.h"
+#include "melon.h"
 #include "sapling.h"
 #include "tool.h"
 
@@ -44,6 +45,10 @@ int farm_use(World *w, int held, int x, int y, int z)
     }
     if (held == ITEM_SEEDS && b == BLOCK_FARMLAND) {
         world_set(w, x, y + 1, z, BLOCK_WHEAT);
+        return FARM_PLANTED;
+    }
+    if (melon_stem_for(held) != BLOCK_AIR && b == BLOCK_FARMLAND) { /* mel- */
+        world_set(w, x, y + 1, z, melon_stem_for(held));
         return FARM_PLANTED;
     }
     return FARM_NONE;
@@ -153,6 +158,16 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                     world_set(w, at[0], at[1], at[2], BLOCK_DIRT);
                     return true;
                 }
+                continue;
+            }
+            if (block_is_stem(b[i]) && i >= FARM_LAYER && b[i - FARM_LAYER] == BLOCK_FARMLAND) { /* mel- */
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) && next(&f->rng) % FARM_DRY_ODDS != 0)
+                    continue; /* dry: slower */
+                if (melon_grow(w, at[0], at[1], at[2], next(&f->rng), at))
+                    return true;
                 continue;
             }
             if (b[i] >= BLOCK_WHEAT && b[i] < BLOCK_WHEAT_RIPE && i >= FARM_LAYER &&

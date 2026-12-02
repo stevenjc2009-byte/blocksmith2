@@ -29,6 +29,9 @@ int tree_cactus_height(const Tree *t);
 /* Plants in the canvas, after the trees (trees_plants.c). */
 void trees_plants(const StructCanvas *cv, const TreeCols *s);
 
+/* Patches of pumpkins and melons, after the plants (trees_melon.c, melon.h). */
+void trees_melon(const StructCanvas *cv, const TreeCols *s);
+
 /* itm- group: sugar cane on the ground beside water, before the plants
  * (trees_cane.c, cane.h). */
 void trees_cane(const StructCanvas *cv, const TreeCols *s);

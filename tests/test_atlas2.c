@@ -110,6 +110,8 @@ static void check_draw(void)
             continue; /* vil-: the emerald and the villagers' tiles, drawn in code */
         if (t == TILE_COCOA_SMALL || t == TILE_COCOA_MID) /* cocoa-: drawn, no longer a slate square */
             continue;
+        if (t >= TILE_MELON_FIRST && t < TILE_MELON_END)
+            continue; /* mel-: the stems, seeds and slice, drawn in code */
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)
             continue; /* circ-: drawn in code */
         if (t >= TILE_RIFT && t <= TILE_EMBERGLOW) /* und-: drawn in code */

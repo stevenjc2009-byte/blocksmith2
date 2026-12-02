@@ -80,6 +80,9 @@ uint32_t blocktex_cocoa_texel(int tile, int x, int y);
 uint32_t blocktex_pet_texel(int tile, int x, int y);     /* TILE_PET_FIRST .. TILE_PET_END - 1 (pets-) */
 uint32_t blocktex_vill_texel(int tile, int x, int y);    /* TILE_VILL_FIRST .. TILE_VILL_END - 1 (vil-) */
 
+/* mel-: the stems, seeds and slice, TILE_MELON_FIRST .. TILE_MELON_END - 1, source/blocktex_melon.c. */
+uint32_t blocktex_melon_texel(int tile, int x, int y);
+
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
 /* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */

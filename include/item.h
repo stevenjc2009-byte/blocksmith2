@@ -140,6 +140,10 @@ enum {
     ITEM_BONE = ITEM_SWORD_ENCH2_END,
     /* vil- group: the emerald villagers trade in (trade.h). After every other item. */
     ITEM_EMERALD,
+    /* mel- group (melon.h): the seeds that plant the stems, and the melon's slice. After every other item. */
+    ITEM_PUMPKIN_SEEDS,
+    ITEM_MELON_SEEDS,
+    ITEM_MELON_SLICE,
     ITEM_END
 };
 
@@ -150,6 +154,7 @@ _Static_assert(BLOCK_COUNT <= ITEM_FIRST, "a block id collides with an item's: m
 _Static_assert(ITEM_END_V9 - ITEM_FIRST_V9 == ITEM_END_1130 - ITEM_FIRST, "an item saved before overnight 11-30 is gone");
 _Static_assert(ITEM_END < ITEM_ID_BAD, "slot ids are saved in 16 bits");
 
+#define ITEM_MELON_SLICE_FOOD 2 /* a melon slice (mel-) */
 #define ITEM_APPLE_FOOD 4    /* food points (survival.h) eating an apple gives */
 #define ITEM_RAW_PORK_FOOD 3 /* and raw pork (row 6-01d) */
 #define ITEM_COOKED_PORK_FOOD 8 /* and cooked pork (row 6-01e) */

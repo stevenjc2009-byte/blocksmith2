@@ -259,6 +259,7 @@ int main(void)
     test_knock();
     test_server_mobs();
     test_server_rift();
+    test_melon();
     test_server_speed();
     test_netplay();
     test_joinform();

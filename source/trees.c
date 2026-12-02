@@ -240,6 +240,7 @@ static void apply(const StructCanvas *cv, const TreeCols *s)
     free(t);
     trees_cane(cv, s); /* itm-: before the plants, which keep off it */
     trees_plants(cv, s);
+    trees_melon(cv, s); /* mel-: over the grass the plants left bare */
 }
 
 void trees_apply_canvas(const StructCanvas *cv, uint32_t seed)

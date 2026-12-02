@@ -16,7 +16,8 @@
  * and lilies of the valley; with those three turned off the old sums all
  * still matched, so nothing else in the world changed.
  * circ- (12-02): sums redone for red ore (ores.c's last kind); with it
- * turned off the old sums all still matched. */
+ * turned off the old sums all still matched.
+ * mel- (12-02): area 2 redone for the pumpkin patches (trees_melon.c). */
 
 #define GOLD_W 4 /* chunks per area side */
 
@@ -51,7 +52,7 @@ static uint32_t gold_sum(const Gold *g)
 
 static const Gold k_gold[] = {
     { 2026u, -2, -2, 0xd0f5e2b3u },   { 2026u, 17, -9, 0xcf4bcf7bu },
-    { 1u, -2, -2, 0x4efa6279u },      { 1u, -40, 33, 0x84130f90u },
+    { 1u, -2, -2, 0x4da5365du },      { 1u, -40, 33, 0x84130f90u },
     { 77u, 5, -3, 0xf5109226u },      { 77u, 250, -300, 0x8e20551eu },
     { 12345u, -2, -2, 0x531dd569u },  { 12345u, 60, 61, 0xe333e6cfu },
     { 999u, -9, 14, 0xca8c6a82u },    { 31337u, -1000, 700, 0x040b608cu },
