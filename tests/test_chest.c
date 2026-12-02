@@ -98,7 +98,8 @@ static void test_ids(void)
                                         : block_is_bed(b) ? BLOCK_BED
                                         : block_is_rail(b) ? BLOCK_RAIL /* row 6-06 */
                                         : block_is_cocoa(b) ? BLOCK_COCOA /* dye- */
-                                        : block_is_sign(b) ? BLOCK_SIGN : b); /* row 7-10 */
+                                        : block_is_sign(b) ? BLOCK_SIGN /* row 7-10 */
+                                        : b == BLOCK_LAMP_LIT ? BLOCK_LAMP : b); /* circ- */
         if (!chest && !furnace && !block_is_door(b) && !block_is_bed(b) && !block_is_sign(b))
             others += block_turned(b, 1.0f) != b;
     }

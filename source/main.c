@@ -39,7 +39,7 @@
 #include "terrain.h"
 #include "texpack_glue.h"
 #include "walk.h"
-#include "water_flow.h"
+#include "circuit.h" /* circ-; and water_flow.h */
 #include "weather.h"
 #include "world.h"
 
@@ -109,6 +109,7 @@ static LidSave s_lid; /* the lid closing or HOME saves the game */
 static float s_daytime = SKY_NEW_WORLD; /* the time of day (sky.h) */
 static Weather s_weather; /* rain and snow (weather.h) */
 static WaterFlow s_flow;   /* flowing water (row 4-04, water_flow.h) */
+static Circuits s_circ;    /* circ-: circuits (circuit.h) */
 static GameRules s_rules;  /* the game mode and death rule (row 5-01, gamemode.h) */
 static Bag s_bag;          /* the bag (row 5-02, bag.h) */
 static Picker s_picker;    /* creative's block picker, in the bag's place (row 5-03) */
@@ -241,6 +242,7 @@ int main(void)
     farm_clock_init(&s_farm, seed);
     water_flow_init(&s_flow);
     water_flow_attach(&s_flow, &s_world); /* before any chunk loads */
+    circuit_attach(&s_circ, &s_world);    /* circ-: after the water, told after it */
     if (s_saving)
         savebg_init(&s_world, survive_animals(), &s_save);
     if (cont) {
@@ -357,6 +359,8 @@ int main(void)
         water_flow_update(&s_flow, &s_world, dt); /* settings open too, like the sky */
         if (!meshes_water_changed(&s_world, s_flow.changed, s_flow.changed_n))
             break; /* out of memory for a mesh */
+        if (!meshes_water_changed(&s_world, s_circ.changed, circuit_update(&s_circ, &s_world, dt)))
+            break; /* circ-: as the water's */
         if (save_due(osGetTime(), saved_at)) {
             wanted = true;
             saved_at = osGetTime();

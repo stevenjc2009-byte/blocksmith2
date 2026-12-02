@@ -1,6 +1,7 @@
 #include "mapcolor.h"
 
 #include "blk.h"
+#include "circ.h"
 #include "block.h"
 #include "shape.h"
 
@@ -16,6 +17,10 @@ static void set(int rgb[3], int r, int g, int b)
 void map_block_rgb(int block, int rgb[3])
 {
     block = shape_base(block); /* shp-: a shaped block is its material's colour */
+    if (block_is_circ(block)) { /* circ- group: its table (circ.c) */
+        circ_map_rgb(block, rgb);
+        return;
+    }
     if (blk_is(block)) { /* the blk- group: its table (blk.c) */
         blk_map_rgb(block, rgb);
         return;

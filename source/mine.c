@@ -3,6 +3,7 @@
 #include "blk.h"
 #include "block.h"
 #include "blocktex.h"
+#include "circ.h"
 #include "shape.h"
 #include "tool.h"
 
@@ -19,6 +20,8 @@ float mine_time(int block)
         return 0.3f; /* 0.2 */
     if (block_is_rail(block)) /* row 6-06 */
         return 1.05f; /* 0.7 */
+    if (block_is_circ(block)) /* circ- group: its table (circ.c) */
+        return circ_mine_time(block);
     if (shape_kind(block) != SHAPE_NONE) /* shp-: as long as what it is cut from */
         return mine_time(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */

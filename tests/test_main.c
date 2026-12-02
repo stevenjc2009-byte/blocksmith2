@@ -79,6 +79,8 @@ int main(void)
     test_creature_squid_keep(); /* sq-fix */
     test_squid_extras();
     test_cocoa();
+    test_circuit();
+    test_circuit_save();
     test_monster();
     test_farm();
     test_farm_use();

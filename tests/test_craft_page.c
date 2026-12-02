@@ -91,13 +91,14 @@ static void page_list(void)
     n = craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL);
     /* shp-: and 7 of the 12 shaped blocks' (the oak and cobblestone stairs
      * and slabs, the trapdoor, fence and gate: no stone, sandstone or glass). */
-    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 - 3 + 7 + 1); /* 9-08: the iron, gold and diamond swords not made (no iron, gold or gem); swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal made black wool too (dye-: no longer: black wool is an ink sac's dye's); bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
+    CHECK_EQ_INT(n, recipe_count() - recipe_blk_count() - recipe_shape_count() - 16 - 1 - 2 - 2 - 1 - 3 + 7 + 1 + 1); /* circ-: the lever, last; 9-08: the iron, gold and diamond swords not made (no iron, gold or gem); swd-: both swords made, string's recipe gone; bed fix: the bed's white wool and the charcoal made black wool too (dye-: no longer: black wool is an ink sac's dye's); bkt-: no iron, no bucket; blk-: of its own the bookshelf only; row 6-03: no wheat, no bread; row 6-07: no tool to upgrade; cav- group: no coal, no iron; sto-: no string or rod, one charcoal (no enchanting table) */
     CHECK_EQ_INT(n > CRAFT_LIST_MAX, 1);
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 2]->out, BLOCK_DOOR); /* sto-: the barrel's before it; swd-: and the two swords' */
     CHECK_EQ_INT(list[CRAFT_LIST_MAX + 3]->out, BLOCK_BED);
-    CHECK_EQ_INT(list[n - 9]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
-    CHECK_EQ_INT(list[n - 2]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
-    CHECK_EQ_INT(list[n - 1]->out, BLOCK_BOOKSHELF); /* blk-: its own last (dye-: no black wool after it) */
+    CHECK_EQ_INT(list[n - 10]->out, BLOCK_SIGN); /* row 6-06: the rail's, the minecart's and the boat's; row 7-10: the sign's last */
+    CHECK_EQ_INT(list[n - 3]->out, BLOCK_OAK_FENCE_GATE); /* shp-: the shaped blocks' after */
+    CHECK_EQ_INT(list[n - 2]->out, BLOCK_BOOKSHELF); /* blk-: its own last (dye-: no black wool after it) */
+    CHECK_EQ_INT(list[n - 1]->out, BLOCK_LEVER); /* circ-: from the sticks and cobblestone, after it */
     craft_init(&c); /* no table: 2 by 2 only, one page */
     CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL) <= CRAFT_LIST_MAX, 1);
     /* The button: under LIST / GRID, clear of it, the list and the hotbar. */
@@ -151,11 +152,11 @@ static void page_press(void)
     CHECK_EQ_INT(count_of(&hb, &bag, BLOCK_PLANKS), 61);
     /* The bed made, the door, the hoes, the rail, the minecart, the boat,
      * the sign, shp-'s 7 shaped blocks and blk-'s bookshelf fill page 2:
-     * two pages, the third gone (swd-: with no sand or charcoal, the swords' two). */
+     * two pages, the third holding only the lever (circ-) (swd-: with no sand or charcoal, the swords' two). */
     CHECK_EQ_INT(c.page, 1);
     bag.block[2] = bag.block[5] = BLOCK_AIR;
     bag.count[2] = bag.count[5] = 0;
-    CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL), 2 * CRAFT_LIST_MAX);
+    CHECK_EQ_INT(craft_list(&hb, &bag, craft_side(&c), list, CRAFT_LIST_ALL), 2 * CRAFT_LIST_MAX + 1);
     bag.block[3] = BLOCK_AIR; /* row 6-03: and no cobblestone, so no stone hoe either */
     bag.count[3] = 0;
     bag.block[4] = BLOCK_AIR; /* shp-: and no sticks, or the oak stairs, slab and trapdoor make two pages */
@@ -265,7 +266,8 @@ static void page_draw(void)
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("BACK"), 1);
     CHECK_EQ_INT(slot_is(2, BLOCK_BOOKSHELF, 1), 1); /* swd-: two shaped blocks before them */
-    CHECK_EQ_INT(slot_is(3, BLOCK_AIR, 0), 1);
+    CHECK_EQ_INT(slot_is(3, BLOCK_LEVER, 1), 1); /* circ- */
+    CHECK_EQ_INT(slot_is(4, BLOCK_AIR, 0), 1);
     c.page = 1;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(page_button_is("MORE"), 1);
@@ -285,7 +287,7 @@ static void page_draw(void)
     bag.block[2] = bag.block[5] = BLOCK_AIR;
     draw(&c, &hb, &bag);
     CHECK_EQ_INT(slot_is(CRAFT_LIST_MAX - 1, BLOCK_BOOKSHELF, 1), 1);
-    CHECK_EQ_INT(page_button_is("BACK"), 1);
+    CHECK_EQ_INT(page_button_is("MORE"), 1); /* circ-: the lever on a third page */
     /* One page: no button, page 1 or not. */
     bag.count[7] = 0;
     bag.block[7] = BLOCK_AIR;

@@ -37,6 +37,7 @@ bool xp_spend(Survival *s, int levels);
 #define XP_ORE_GOLD 2
 #define XP_ORE_DIAMOND 4
 #define XP_ORE_LAPIS 3 /* dye-: lapis ore (Minecraft's 2 to 5) */
+#define XP_ORE_RED 3   /* circ-: red ore (Minecraft's 1 to 5) */
 int xp_for_block(int block);
 
 /* The points for killing a creature of this kind (creature.h). */

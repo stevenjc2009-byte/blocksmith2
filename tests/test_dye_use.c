@@ -199,7 +199,7 @@ static void saving(void)
 
     memset(&s_a, 0, sizeof s_a);
     for (b = BLOCK_LAPIS_ORE; b < BLOCK_COUNT; b++)
-        s_a.blocks[L][b - BLOCK_LAPIS_ORE][3] = (uint8_t)b;
+        s_a.blocks[L + (b - BLOCK_LAPIS_ORE) / CHUNK_SIZE][(b - BLOCK_LAPIS_ORE) % CHUNK_SIZE][3] = (uint8_t)b; /* circ-: past 16 */
     n = (long)save_chunk_pack(&s_a, 1, -1, s_buf);
     memset(s_b.blocks, 0x55, sizeof s_b.blocks);
     CHECK_EQ_INT(save_chunk_unpack(s_buf, n, 1, -1, &s_b), 1);

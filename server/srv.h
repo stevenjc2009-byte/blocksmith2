@@ -12,7 +12,7 @@
 #include "net_frame.h"
 #include "net_list.h"
 #include "net_msg.h"
-#include "water_flow.h"
+#include "circuit.h" /* circ-; and water_flow.h */
 #include "weather.h"
 #include "world.h"
 
@@ -174,6 +174,7 @@ typedef struct Server {
     WaterFlow flow;
     WorldStore store;
     WorldWatch watch;
+    Circuits circ; /* circ-: chained after watch (srv_sim_attach()) */
     Creatures cs;
     Dropped drops;
     Weather weather;

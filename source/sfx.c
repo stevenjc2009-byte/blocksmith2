@@ -4,6 +4,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "circ.h"
 #include "shape.h"
 
 /* How each clip is made: white noise through a one-pole low-pass (lp near
@@ -44,6 +45,8 @@ static const SfxShape k_shapes[SFX_COUNT] = {
 int sfx_material(int block)
 {
     block = shape_base(block); /* shp-: a shaped block sounds as what it is cut from */
+    if (block_is_circ(block)) /* circ- group: its table (circ.c) */
+        return circ_sfx(block);
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_sfx(block);
     if (block == BLOCK_PLANKS || block == BLOCK_LOG || block == BLOCK_BIRCH_LOG ||

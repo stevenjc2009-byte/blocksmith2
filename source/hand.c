@@ -4,6 +4,7 @@
 #include "blk.h"
 #include "block.h"
 #include "cane.h"
+#include "circuit.h"
 #include "gpu.h"
 #include "hand.h"
 #include "door.h"
@@ -138,7 +139,8 @@ bool hand_door(World *w, const Player *player, int x, int y, int z)
 {
     start();
     held_swing(&s_held);
-    if (!door_toggle(w, player, x, y, z) && !shape_toggle(w, player, x, y, z)) /* shp-: a trapdoor, a gate */
+    if (!door_toggle(w, player, x, y, z) && !shape_toggle(w, player, x, y, z) && /* shp-: a trapdoor, a gate */
+        !circuit_use(w, x, y, z)) /* circ-: a lever, a button, a repeater */
         return true;
     return meshes_rebuild_around(w, x, y, z);
 }

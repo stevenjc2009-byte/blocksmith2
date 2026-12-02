@@ -49,6 +49,26 @@ static const Recipe RECIPES_ITM[] = {
     { 3, 3, { NU, NU, NU, NU, NU, NU, NU, NU, NU }, ITEM_IRON_INGOT, 1 },
 };
 
+#define RD BLOCK_RED_DUST
+#define RT BLOCK_RED_TORCH
+#define AI BLOCK_AIR
+
+static const Recipe RECIPES_CIRC[] = {
+    /* circ- group, after the itm- group's, Minecraft's but the lamp (no
+     * glowstone here: a torch in a cross of dust): dust over a stick, a
+     * red torch; a stick over cobblestone, a lever; stone, a button; two
+     * red torches either side of dust over three stone, a repeater. */
+    { 1, 2, { RD, ST }, BLOCK_RED_TORCH, 1 },
+    { 1, 2, { ST, BLOCK_COBBLESTONE }, BLOCK_LEVER, 1 },
+    { 1, 1, { S }, BLOCK_BUTTON, 1 },
+    { 3, 3, { AI, RD, AI, RD, BLOCK_TORCH, RD, AI, RD, AI }, BLOCK_LAMP, 1 },
+    { 3, 2, { RT, RD, RT, S, S, S }, BLOCK_REPEATER, 1 },
+};
+
+#undef RD
+#undef RT
+#undef AI
+
 #undef PL
 #undef ST
 #undef S
@@ -59,11 +79,14 @@ static const Recipe RECIPES_ITM[] = {
 
 #define OWN ((int)(sizeof RECIPES_BLK / sizeof RECIPES_BLK[0]))
 #define ITM ((int)(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0]))
-_Static_assert(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0] == RECIPE_DYE_AFTER, "dye-: recipe.h's count after the dyes");
+#define CIRC ((int)(sizeof RECIPES_CIRC / sizeof RECIPES_CIRC[0]))
+_Static_assert(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0] + sizeof RECIPES_CIRC / sizeof RECIPES_CIRC[0] ==
+                   RECIPE_DYE_AFTER,
+               "dye-: recipe.h's count after the dyes");
 
 int recipe_blk_count(void)
 {
-    return OWN + recipe_dye_count() + ITM;
+    return OWN + recipe_dye_count() + ITM + CIRC;
 }
 
 const Recipe *recipe_blk_at(int i)
@@ -73,5 +96,8 @@ const Recipe *recipe_blk_at(int i)
     if (i < OWN)
         return &RECIPES_BLK[i];
     i -= OWN;
-    return i < recipe_dye_count() ? recipe_dye_at(i) : &RECIPES_ITM[i - recipe_dye_count()];
+    if (i < recipe_dye_count())
+        return recipe_dye_at(i);
+    i -= recipe_dye_count();
+    return i < ITM ? &RECIPES_ITM[i] : &RECIPES_CIRC[i - ITM]; /* circ- last */
 }

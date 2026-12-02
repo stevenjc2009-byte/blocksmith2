@@ -229,6 +229,8 @@ void test_pet_spawn(void); /* pets-: wolf packs, village cats */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */
+void test_circuit(void);      /* circ- group: dust falloff, torch, button, repeater, lamp, door */
+void test_circuit_save(void); /* circ- group: power saved and reloaded, red ore, drops, recipes */
 void test_cocoa(void);         /* cocoa- group: pods grow in 3 stages, ripe drop 3 beans */
 void test_monster(void);       /* row 6-02b/c: monsters come in the dark, fade in the sun, chase and hit */
 void test_farm(void);          /* row 6-03: farmland, wheat, seeds, bread and hoes */

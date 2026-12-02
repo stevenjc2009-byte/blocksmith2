@@ -1,6 +1,7 @@
 #include "block.h"
 #include "blk.h"
 #include "blocktex.h"
+#include "circ.h"
 #include "rail.h"
 #include "shape.h"
 
@@ -190,6 +191,8 @@ int block_face_tile(int block, int face)
     case BLOCK_COCOA_NORTH:
         return TILE_COCOA;
     default:
+        if (block_is_circ(block)) /* circ- group: its table (circ.c) */
+            return circ_face_tile(block, face);
         if (blk_is(block)) /* the blk- group: its table (blk.c) */
             return blk_face_tile(block, face);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
@@ -218,6 +221,8 @@ int block_face_tile(int block, int face)
 
 bool block_solid(int block)
 {
+    if (block_is_circ_part(block)) /* circ-: dust, torch, lever, button, repeater */
+        return false;
     return block == BLOCK_GRASS || block == BLOCK_DIRT || block == BLOCK_STONE ||
            block == BLOCK_SAND || (block >= BLOCK_SNOWY_GRASS && block <= BLOCK_MOSSY_COBBLESTONE) ||
            (block >= BLOCK_BIRCH_LOG && block <= BLOCK_CACTUS) || /* row 4-03: logs, leaves, cactus */
@@ -228,6 +233,7 @@ bool block_solid(int block)
            shape_kind(block) != SHAPE_NONE || /* shp-: stairs, slabs, trapdoor, fence, gate, pane */
            block == BLOCK_BARREL || block == BLOCK_ENCHANT_TABLE || /* sto- */
            block_is_ore(block) || block_is_lava(block) || /* cav- group: lava stops the player too */
+           block_is_lamp(block) || /* circ- */
            blk_solid(block); /* blk- group: all but the saplings and the lantern */
 }
 
@@ -263,6 +269,8 @@ int block_unturned(int block)
         return BLOCK_SIGN; /* row 7-10 */
     if (block_is_cocoa(block))
         return BLOCK_COCOA; /* dye- */
+    if (block == BLOCK_LAMP_LIT)
+        return BLOCK_LAMP; /* circ- */
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 

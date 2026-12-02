@@ -47,8 +47,9 @@ const Recipe *recipe_blk_at(int i);
 /* dye- group (recipe_dye.c): the dyes from their sources, the dyes mixed
  * and the coloured wool, inside the blk- group's: recipe_blk_at(i +
  * recipe_blk_count() - recipe_dye_count() - RECIPE_DYE_AFTER) is
- * recipe_dye_at(i), RECIPE_DYE_AFTER being the itm- group's four after. */
-#define RECIPE_DYE_AFTER 4
+ * recipe_dye_at(i), RECIPE_DYE_AFTER being the itm- group's four and the
+ * circ- group's five after. */
+#define RECIPE_DYE_AFTER 9
 int recipe_dye_count(void);
 const Recipe *recipe_dye_at(int i);
 /* Is r one of them with more than one cell: shapeless (recipe_shapeless()). */

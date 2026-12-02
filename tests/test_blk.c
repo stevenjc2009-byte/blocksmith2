@@ -151,8 +151,8 @@ static void check_recipes(void)
     int i, n, c[CRAFT_CELLS], got[ITEM_END] = { 0 }; /* itm-: outs are items too (wheat) */
 
     /* The group's last, after the upgrades. */
-    CHECK_EQ_INT(recipe_blk_count(), 53); /* itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
-                                           * recipes out, 33 dye recipes in (test_dye.c) */
+    CHECK_EQ_INT(recipe_blk_count(), 53 + 5); /* itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
+                                               * recipes out, 33 dye recipes in (test_dye.c); circ-: 5 */
     CHECK_EQ_INT(recipe_blk_at(0) == recipe_at(recipe_count() - recipe_blk_count()), 1);
     CHECK_EQ_INT(recipe_blk_at(recipe_blk_count()) == 0 && recipe_blk_at(-1) == 0, 1);
     /* Each log: four of its own planks. */

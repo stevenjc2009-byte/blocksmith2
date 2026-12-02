@@ -22,7 +22,8 @@ int world_shape_links(const World *w, int x, int y, int z);
 /* Set cell (x, y, z) to block with state: the block as world_set() does,
  * then the state, and the chunk marked changed so it is saved. False (and
  * the block may still be set) outside a loaded chunk, or when the chunk
- * has no room for another state (CHUNK_STATE_MAX). */
+ * has no room for another state (CHUNK_STATE_MAX). The world's watcher
+ * hears of a change of state alone too (circ-). */
 bool world_set_shape(World *w, int x, int y, int z, int block, int state);
 
 /* Put shaped block b down where the player aims (hit, from cam), as

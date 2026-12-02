@@ -24,6 +24,7 @@
 #define ORE_GOLD_MAX 31
 #define ORE_DIAMOND_MAX 15
 #define ORE_LAPIS_MAX 31 /* dye- */
+#define ORE_RED_MAX 15   /* circ-: red ore, eight veins a chunk, deep as diamond */
 
 /* Put chunk (cx, cz)'s ore veins in its stone. */
 void ores_apply(Chunk *c, uint32_t seed, int cx, int cz);

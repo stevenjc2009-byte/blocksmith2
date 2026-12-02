@@ -236,7 +236,8 @@ bool world_break(World *w, int x, int y, int z)
             world_set(w, ox, y, oz, BLOCK_AIR);
     }
     b = world_get(w, x, y + 1, z);
-    if (b == BLOCK_TORCH || b == BLOCK_LANTERN || block_is_plant(b) || block_is_rail(b)) /* what stood on it (plants: row 4-03, rails: 6-06) */
+    if (b == BLOCK_TORCH || b == BLOCK_LANTERN || block_is_plant(b) || block_is_rail(b) || /* what stood on it (plants: row 4-03, rails: 6-06) */
+        block_is_circ_part(b)) /* circ- */
         world_set(w, x, y + 1, z, BLOCK_AIR);
     else if (block_is_door(b) && !block_door_upper(b)) /* a door stood on it: both halves */
         world_break(w, x, y + 1, z);
