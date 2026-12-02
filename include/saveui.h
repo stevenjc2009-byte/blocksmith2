@@ -35,6 +35,10 @@
 
 typedef enum { SAVEUI_NONE, SAVEUI_SAVED, SAVEUI_FAILED } SaveUiMessage;
 
+/* mp-: a server game saves nothing, so the same spot is CHAT (bottom.c):
+ * drawn like SAVE, "CHAT" in its middle. Hit-tested with saveui_hit(). */
+void saveui_draw_chat_bgr8(unsigned char *buf, int w, int h);
+
 /* Is (x, y) on the SAVE button? */
 bool saveui_hit(int x, int y);
 

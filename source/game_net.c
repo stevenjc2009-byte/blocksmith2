@@ -259,6 +259,11 @@ void game_net_sign(int x, int y, int z, const char *text)
         netclient_sign(&s_np.nc, x, y, z, text);
 }
 
+NetClient *game_net_client(void)
+{
+    return s_on ? &s_np.nc : NULL;
+}
+
 void game_net_knock(float *vx, float *vz, float dt)
 {
     if (s_on)

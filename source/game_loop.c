@@ -16,6 +16,7 @@
 #include "sky.h"
 #include "sneak.h"
 #include "stats.h"
+#include "survive_chat.h"
 #include "survive_life.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
@@ -127,6 +128,9 @@ GameEnd game_loop(Game *g)
                 if (tap == BOTTOM_SAVE && !g->net) {
                     wanted = true;
                     saved_at = osGetTime();
+                } else if (tap == BOTTOM_CHAT) {
+                    survive_chat_edit(g->net); /* mp-: the CHAT button, a server's SAVE spot */
+                    stale = keys_held(); /* keys that shut the keyboard press nothing */
                 } else if (tap == BOTTOM_RESPAWN) {
                     if (g->net)
                         game_net_spill(sp); /* what the player held, to the server */
