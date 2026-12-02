@@ -47,7 +47,9 @@ int mesh_pool_victim(const MeshPoolOps *ops, int pcx, int pcz, int cx, int cz);
 
 /* bytes of memory for chunk (cx, cz)'s mesh, the player in chunk (pcx,
  * pcz), freeing farther meshes for it as above; NULL if it still does not
- * fit. */
+ * fit. opt-mesh (12-02): the slots are read once (ops->holds() 361 times),
+ * not once for each mesh freed; the meshes freed, and their order, are
+ * mesh_pool_victim()'s, again and again. */
 void *mesh_pool_alloc(const MeshPoolOps *ops, size_t bytes, int pcx, int pcz, int cx, int cz);
 
 #endif
