@@ -231,6 +231,7 @@ int main(void)
     test_mesh_job();
     test_mesh_golden();
     test_mesh_onepass();
+    test_mesh_ao_fast();
     test_mesh_edit();
     test_mesh_sky_edit();
     test_itm();
