@@ -14,6 +14,7 @@
  * memory), then packed; it grows to the biggest chunk seen. */
 static MeshVertex *s_scratch;
 static int s_scratch_verts;
+static int s_idle; /* opt-mesh: frames in a row with no band built (mesh_job_idle()) */
 
 static bool grow(int verts)
 {
@@ -86,6 +87,7 @@ static bool build_rows(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
     int n = -1, want;
 
     light_rows(j);
+    s_idle = 0;
     if (s_scratch)
         n = chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, s_scratch_verts - j->built,
                                   j->y, top, true);
@@ -210,4 +212,16 @@ void mesh_job_release(void)
     free(s_scratch);
     s_scratch = NULL;
     s_scratch_verts = 0;
+    s_idle = 0;
+}
+
+void mesh_job_idle(void)
+{
+    if (s_scratch && ++s_idle >= MESH_JOB_IDLE_FRAMES)
+        mesh_job_release();
+}
+
+size_t mesh_job_scratch_bytes(void)
+{
+    return (size_t)s_scratch_verts * sizeof *s_scratch;
 }

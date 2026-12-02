@@ -308,6 +308,7 @@ void test_mesh_golden(void);   /* opt-mesh: golden hashes of meshes and light, k
 void test_mesh_onepass(void);  /* opt-mesh: a mesh job builds each band once, counting only when short */
 void test_mesh_ao_fast(void);  /* opt-mesh: the corner shadow fast path, the same bytes as the full one */
 void test_mesh_edits(void);    /* opt-mesh: an edit rebuilds its own chunk now, the others it touched a frame each */
+void test_mesh_idle(void);     /* opt-mesh: the mesh scratch list goes back to the heap after a while idle */
 void test_mesh_sky_edit(void); /* msky- group: sky light of an edit reaches the next chunk */
 void test_mesh_edit(void);     /* medit- group: edits while a mesh job is part done */
 void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */

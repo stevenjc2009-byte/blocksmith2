@@ -134,13 +134,17 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
 {
     StreamWorkOps ops = { work_now, work_busy, work_load, work_begin, work_piece, NULL };
     StreamBudget b;
+    bool ok;
 
     ops.ctx = w;
     s_whole = jobs != MESHES_FRAME;
     stream_budget_start(&b, svcGetSystemTick(), s_whole ? 0 : FRAME_TICKS,
                         jobs == MESHES_ALL || !s_whole ? 0 : jobs);
     /* hitch-: whole, a load plans as it goes */
-    return stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+    ok = stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+    if (!s_job.on) /* opt-mesh (OPT-17): the scratch list back to the heap after a while idle */
+        mesh_job_idle();
+    return ok;
 }
 
 int meshes_job_edit(const int touched[WORLD_TOUCHED_MAX][2], int n, int now[WORLD_TOUCHED_MAX][2])

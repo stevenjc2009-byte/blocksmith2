@@ -83,4 +83,13 @@ void mesh_job_drop(MeshJob *j, const MeshJobOps *ops);
  * be between pieces); the next job grows it again. */
 void mesh_job_release(void);
 
+/* opt-mesh (12-02), OPT-17: a frame with no job between pieces. After
+ * MESH_JOB_IDLE_FRAMES of them in a row with no band built (5 s at 30 fps)
+ * the scratch list, grown to the biggest chunk yet, goes back to the heap;
+ * a band built starts the count again, so building now and then keeps it
+ * (no malloc a frame). mesh_job_scratch_bytes(): what it holds now. */
+#define MESH_JOB_IDLE_FRAMES 150
+void mesh_job_idle(void);
+size_t mesh_job_scratch_bytes(void);
+
 #endif
