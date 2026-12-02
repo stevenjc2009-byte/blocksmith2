@@ -83,6 +83,31 @@ static bool pack_chunk(void *ctx, const Chunk *c, int cx, int cz)
     return true;
 }
 
+void save_job_take_dim(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *here)
+{
+    Packing pk = { j, here };
+    WorldStore packer = { no_load, pack_chunk, &pk };
+    const WorldStore *real = w->store;
+    SaveJobFile *f;
+
+    w->store = &packer;
+    j->failed += world_save_changed(w);
+    w->store = real;
+    f = add_file(j, here->dir, "boxes.dat", save_boxes_size(&w->boxes)); /* row 5-09 */
+    if (f != NULL)
+        save_boxes_pack(&w->boxes, f->data);
+    if (cs != NULL) { /* row 6-01 */
+        f = add_file(j, here->dir, "creatures.dat", save_creatures_size(cs));
+        if (f != NULL)
+            save_creatures_pack(cs, f->data);
+    }
+    if (rides != NULL) { /* row 6-06c */
+        f = add_file(j, here->dir, "vehicles.dat", save_vehicles_size(rides));
+        if (f != NULL)
+            save_vehicles_pack(rides, f->data);
+    }
+}
+
 void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *sw,
                    const SaveInfo *info, const char *root, const SaveSettings *s)
 {
@@ -91,26 +116,7 @@ void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides
     j->n = 0;
     j->failed = 0;
     if (sw != NULL) {
-        Packing pk = { j, sw };
-        WorldStore packer = { no_load, pack_chunk, &pk };
-        const WorldStore *real = w->store;
-
-        w->store = &packer;
-        j->failed += world_save_changed(w);
-        w->store = real;
-        f = add_file(j, sw->dir, "boxes.dat", save_boxes_size(&w->boxes)); /* row 5-09 */
-        if (f != NULL)
-            save_boxes_pack(&w->boxes, f->data);
-        if (cs != NULL) { /* row 6-01 */
-            f = add_file(j, sw->dir, "creatures.dat", save_creatures_size(cs));
-            if (f != NULL)
-                save_creatures_pack(cs, f->data);
-        }
-        if (rides != NULL) { /* row 6-06c */
-            f = add_file(j, sw->dir, "vehicles.dat", save_vehicles_size(rides));
-            if (f != NULL)
-                save_vehicles_pack(rides, f->data);
-        }
+        save_job_take_dim(j, w, cs, rides, save_here(sw)); /* und-: the underworld's folder while there */
         f = add_file(j, sw->dir, "world.dat", SAVE_INFO_SIZE);
         if (f != NULL)
             save_info_pack(info, f->data);

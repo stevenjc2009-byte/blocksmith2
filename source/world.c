@@ -2,11 +2,13 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "blk.h"
 #include "block.h"
 #include "chunk_state.h"
 #include "terrain.h"
+#include "under.h"
 #include "worldgen.h"
 
 static bool in_pool(const World *w, const Chunk *c)
@@ -50,6 +52,7 @@ void world_init(World *w, uint32_t seed)
     w->torch_edits = 0;
     w->watch = NULL;
     w->map = NULL;
+    w->dim = UNDER_OVER;
     box_init(&w->boxes);
     sign_init(&w->signs);
     for (j = 0; j < WORLD_SLOTS; j++)
@@ -118,14 +121,20 @@ void world_load(World *w, int cx, int cz)
     if (s->chunk == NULL) /* no memory: the chunk stays unloaded */
         return;
     chunk_state_clear(s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
-    if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz))
-        world_gen_chunk(s->chunk, w->seed, cx, cz);
-    else
+    if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz)) {
+        if (w->dim == UNDER_BELOW) /* und-: the underworld's own ground */
+            under_gen_chunk(s->chunk, w->seed, cx, cz);
+        else
+            world_gen_chunk(s->chunk, w->seed, cx, cz);
+    } else if (w->dim != UNDER_BELOW) {
         terrain_fill_biomes(s->chunk, w->seed, cx, cz); /* saves keep blocks only */
+    } else {
+        memset(s->chunk->biome, 0, sizeof s->chunk->biome); /* und-: one biome below */
+    }
     s->cx = cx;
     s->cz = cz;
     s->loaded = true;
-    if (w->map) /* row 7-04: once a load, never a frame */
+    if (w->map && w->dim == UNDER_OVER) /* row 7-04: once a load, never a frame; und-: the map is the world's */
         mapstore_record_chunk(w->map, s->chunk, cx, cz);
     if (w->watch && w->watch->load)
         w->watch->load(w->watch->ctx, w, cx, cz);
@@ -183,7 +192,7 @@ void world_set(World *w, int x, int y, int z, int block)
     chunk_set(c, lx, y, lz, block);
     if (chunk_get(c, lx, y, lz) != before) {
         slot_of(w, cx, cz)->changed = true;
-        if (w->map) /* row 7-04: the one place every block change goes through */
+        if (w->map && w->dim == UNDER_OVER) /* row 7-04: the one place every block change goes through */
             mapstore_set_column(w->map, c, cx, cz, lx, y, lz);
         if (block_emits_light(before) || block_emits_light(block)) /* cav- group: lava; blk-: lanterns */
             w->torch_edits++;

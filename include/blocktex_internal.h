@@ -81,6 +81,8 @@ uint32_t blocktex_pet_texel(int tile, int x, int y);     /* TILE_PET_FIRST .. TI
 
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
+/* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */
+uint32_t blocktex_under_texel(int tile, int x, int y);
 
 /* Any tile from TILE_SPARE_FIRST (page 2): its group's drawer, or the slate
  * spare square; source/blocktex_spare.c. A new page-2 group adds its branch there. */

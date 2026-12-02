@@ -51,6 +51,12 @@ int light_sky_level(int x, int y, int z);
 bool light_sky_reuse(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi, bool *shaded);
 void light_sky_forget(void);
 
+/* und- group: with open on (the underworld, which a red haze lights the
+ * same everywhere, under.h) every cell has LIGHT_SKY: light_sky_build()
+ * works nothing out and returns false. Off at first. Set it only with no
+ * mesh being built. */
+void light_sky_open(bool open);
+
 /* A sky level as a brightness, 0 for 0 up to 1 for LIGHT_SKY: (level /
  * LIGHT_SKY) to the power 1.5, so the light fades gently near the opening
  * and faster deep inside, as Minecraft's does. */

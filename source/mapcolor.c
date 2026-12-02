@@ -2,6 +2,7 @@
 
 #include "blk.h"
 #include "circ.h"
+#include "under_blk.h"
 #include "block.h"
 #include "shape.h"
 
@@ -23,6 +24,10 @@ void map_block_rgb(int block, int rgb[3])
     }
     if (blk_is(block)) { /* the blk- group: its table (blk.c) */
         blk_map_rgb(block, rgb);
+        return;
+    }
+    if (und_is(block)) { /* und- group: its table (under_blk.c) */
+        und_map_rgb(block, rgb);
         return;
     }
     if (block_is_water(block)) {

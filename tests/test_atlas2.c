@@ -110,6 +110,8 @@ static void check_draw(void)
             continue;
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)
             continue; /* circ-: drawn in code */
+        if (t >= TILE_RIFT && t <= TILE_EMBERGLOW) /* und-: drawn in code */
+            continue;
         if (t >= TILE_SWORDS_END) /* 9-08: the three swords took the first spare tiles */
             wrong_spare += c != SPARE_EDGE || s_atlas[(ty + 5) * BLOCKTEX_SIZE + tx + 9] == SPARE_EDGE;
         else

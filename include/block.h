@@ -260,6 +260,12 @@ enum {
     BLOCK_LAMP,
     BLOCK_LAMP_LIT,
     BLOCK_REPEATER,
+    /* und- group */
+    /* und- (row 9-21): the underworld's blocks (under.h). Saved ids: only ever add at the end. */
+    BLOCK_RIFT,       /* the lit doorway in an obsidian frame: not solid, glows (under_portal.h) */
+    BLOCK_CINDERROCK, /* the underworld's dark red rock */
+    BLOCK_ASHSAND,    /* grey ash on its cavern floors */
+    BLOCK_EMBERGLOW,  /* glowing knots in its ceilings */
     BLOCK_COUNT
 };
 

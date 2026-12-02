@@ -133,12 +133,22 @@ typedef struct {
  * so chunks come from their files as they load and changed chunks go to
  * their files as they are put away; its ctx points at this SaveWorld, which
  * must stay where it is while open. */
-typedef struct {
+typedef struct SaveWorld {
     char dir[SAVE_PATH_MAX]; /* the world's folder */
     int id;                  /* its number */
     SaveChunkSet saved;      /* chunks with a file */
     WorldStore store;
+    /* und- (row 9-21): while the player is in the underworld (under.h), its
+     * own folder (worlds/<id>/under), which holds its chunks, boxes.dat,
+     * creatures.dat, vehicles.dat and signs.dat; NULL: this one holds them. */
+    struct SaveWorld *chunks;
 } SaveWorld;
+
+/* The SaveWorld holding sw's chunks and the files that go with them now. */
+static inline SaveWorld *save_here(const SaveWorld *sw)
+{
+    return sw->chunks != NULL ? sw->chunks : (SaveWorld *)sw;
+}
 
 /* --- Packing (no files) --- */
 
@@ -278,7 +288,11 @@ bool save_world_info(const char *root, int id, SaveInfo *info);
  * memory); sw is then closed. */
 bool save_world_open(SaveWorld *sw, const char *root, int id, bool make);
 
-/* Forget sw's chunk set. Closing a closed SaveWorld does nothing. */
+/* The same for the folder dir (und-: the underworld's), noted as world id. */
+bool save_world_open_dir(SaveWorld *sw, const char *dir, int id, bool make);
+
+/* Forget sw's chunk set (and its chunks' SaveWorld's, und-). Closing a
+ * closed SaveWorld does nothing. */
 void save_world_close(SaveWorld *sw);
 
 bool save_world_read(const SaveWorld *sw, SaveInfo *info);

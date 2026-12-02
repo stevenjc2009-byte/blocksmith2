@@ -16,7 +16,7 @@
 #include "sky.h"
 #include "sneak.h"
 #include "stats.h"
-#include "survive_ride.h"
+#include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
 #include "walk.h"
 
@@ -127,12 +127,16 @@ GameEnd game_loop(Game *g)
                 } else if (tap == BOTTOM_RESPAWN) {
                     if (g->net)
                         game_net_spill(sp); /* what the player held, to the server */
-                    if (!survive_respawn(sp, g->settings.view))
+                    if (!(g->net ? survive_respawn(sp, g->settings.view)
+                                 : under_respawn(sp, &g->flow, &g->circ, g->settings.view)))
                         break; /* out of memory for a mesh */
                 }
             }
         }
-        survive_step(sp, dt); /* falls, food (settings open too) */
+        if (g->net)
+            survive_step(sp, dt); /* falls, food (settings open too) */
+        else if (under_step(sp, &g->flow, &g->circ, dt)) /* und-: survive_step(), then a rift crossed */
+            game_save(g, false);
         if (g->net) { /* row 9-15: the server's news, then ours */
             if (!game_net_frame(sp, sneak, hits, dt)) {
                 joinscreen_left(game_net_reason());

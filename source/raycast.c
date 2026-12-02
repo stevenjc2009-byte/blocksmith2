@@ -80,7 +80,7 @@ static bool shape_hit(const World *w, int b, int x, int y, int z, const float o[
 /* bkt- group: does block b stop a ray of this mode (raycast_fluid())? */
 static bool stops(int b, int mode)
 {
-    if (b == BLOCK_AIR)
+    if (b == BLOCK_AIR || b == BLOCK_RIFT) /* und-: a ray goes through a rift, to its frame */
         return false;
     if (mode == RAY_SOURCES && (block_is_water(b) || block_is_lava(b)))
         return b == BLOCK_WATER || b == BLOCK_LAVA; /* past flowing, at a source */

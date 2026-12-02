@@ -1,6 +1,7 @@
 #include "tool.h"
 
 #include "blk.h"
+#include "under_blk.h"
 #include "block.h"
 #include "circ.h"
 #include "enchant.h"
@@ -158,6 +159,8 @@ int tool_wants(int block)
         return tool_wants(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_tool(block);
+    if (und_is(block)) /* und- group: its table (under_blk.c) */
+        return und_tool(block);
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:
@@ -233,6 +236,8 @@ bool tool_needed(int block)
         return blk_tool_needed(block);
     if (block_is_circ(block)) /* circ- */
         return circ_tool_needed(block);
+    if (und_is(block))
+        return und_tool_needed(block);
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 

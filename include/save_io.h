@@ -34,6 +34,10 @@ void save_dir_clear(const char *dir, bool keep_world);
  * afterwards. */
 bool save_dir_delete(const char *dir);
 
+/* und- (row 9-21): dir's under/ folder (the underworld's, under_link.h)
+ * deleted with its files; true if it is gone afterwards. */
+bool save_under_delete(const char *dir);
+
 /* Write n bytes to path by way of path.tmp. */
 bool save_write_file(const char *path, const void *data, size_t n);
 

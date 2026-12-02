@@ -63,7 +63,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_COCOA_NORTH, BLOCK_COCOA + 3);
     CHECK_EQ_INT(BLOCK_LILY_OF_THE_VALLEY, BLOCK_COCOA_NORTH + 1);
     CHECK_EQ_INT(BLOCK_RED_ORE, BLOCK_COCOA_MID_NORTH + 1); /* cocoa-: the young pods come after the lily */
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_REPEATER + 1); /* circ-: the circuit group after them */
+    CHECK_EQ_INT(BLOCK_RIFT, BLOCK_REPEATER + 1); /* circ-: the circuit group after them; und-: then the underworld group */
     CHECK_EQ_INT(BLOCK_COUNT <= 256, 1); /* a chunk keeps a byte a block */
     /* Items right after the iron tools' enchanted ids, counted from there. */
     CHECK_EQ_INT(ITEM_INK_SAC, ITEM_IRON_ENCH_END);

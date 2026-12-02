@@ -24,7 +24,7 @@
  * (save_map_job_add(), row 7-04), then stats.dat (save_stats_job_add(),
  * row 7-06), signs.dat (save_signs_job_add(), row 7-10) and
  * achievements.dat (save_achieve_job_add(), row 7-07). */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 9) /* + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07) */
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 10) /* + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07), under.dat (und-) */
 
 typedef struct {
     char path[SAVE_PATH_MAX];
@@ -48,6 +48,12 @@ typedef struct {
  * from rides (row 6-06c; none if rides is NULL), world.dat from info,
  * then settings.dat from s in root. sw NULL: the world has no folder, so
  * only settings.dat (and the save counts as failed, as it always has). Call it with no job of sw's being written. */
+/* und- (row 9-21): the files of the dimension the world holds, added to j:
+ * every changed chunk (noted in here->saved), boxes.dat, creatures.dat (cs
+ * not NULL) and vehicles.dat (rides not NULL), all in here's folder.
+ * save_job_take() starts with it, for save_here(sw). */
+void save_job_take_dim(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *here);
+
 void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *sw,
                    const SaveInfo *info, const char *root, const SaveSettings *s);
 

@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "light_sky.h"
+#include "under.h"
 
 /* The world-side sky light calls (light_sky.h; overnight 11-30: lighting):
  * one cell's sky level read straight from the loaded chunks, and which
@@ -108,7 +109,7 @@ int light_sky_world(const World *w, int x, int y, int z)
 {
     int f, best = 0;
 
-    if (y >= WORLD_HEIGHT)
+    if (y >= WORLD_HEIGHT || w->dim == UNDER_BELOW) /* und-: the haze below lights every cell */
         return LIGHT_SKY;
     if (y < 0)
         return 0;

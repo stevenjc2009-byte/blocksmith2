@@ -50,5 +50,11 @@ enum {
     TILE_REPEATER_SIDE,
     TILE_CIRC_END
 };
+/* und- group (row 9-21): the underworld's blocks, drawn in code
+ * (blocktex_under.c), spare tiles of page 2 from TILE_SPARE_FIRST + 160. */
+#define TILE_RIFT (TILE_SPARE_FIRST + 160)
+#define TILE_CINDERROCK (TILE_SPARE_FIRST + 161)
+#define TILE_ASHSAND (TILE_SPARE_FIRST + 162)
+#define TILE_EMBERGLOW (TILE_SPARE_FIRST + 163)
 
 #endif

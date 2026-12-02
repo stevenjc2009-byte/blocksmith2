@@ -3,6 +3,7 @@
 #include "block.h"
 #include "item.h"
 #include "place.h"
+#include "under_portal.h"
 #include "world_coords.h"
 
 /* bkt- group: buckets (bucket.h). */
@@ -103,6 +104,8 @@ static int pour(World *w, Hotbar *hb, const GameRules *r, const Player *p, const
     if (fluid == BLOCK_LAVA && place_hits_player(p, x, y, z)) /* lava is solid here */
         return BUCKET_NONE;
     world_set(w, x, y, z, fluid);
+    if (fluid == BLOCK_LAVA) /* und-: lava in an obsidian frame lights a rift */
+        under_portal_light(w, x, y, z);
     if (r->mode != GAMEMODE_CREATIVE) {
         hb->block[hb->chosen] = ITEM_BUCKET;
         hb->count[hb->chosen] = 1;

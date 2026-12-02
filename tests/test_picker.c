@@ -73,16 +73,18 @@ static void test_list(void)
     CHECK_EQ_INT(picker_block(f + 6), BLOCK_RAIL);     /* row 6-06: the straight one along z only */
     CHECK_EQ_INT(picker_block(f + 7), BLOCK_SIGN);     /* row 7-10: the one facing +x only */
     CHECK_EQ_INT(f > 0, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 13 - picker_item_count()), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb; dye-: then lapis ore, the pod, the lily) */
-    CHECK_EQ_INT(picker_block(picker_count() - 12 - picker_item_count()) == BLOCK_SUGAR_CANE &&
-                 picker_block(picker_count() - 11 - picker_item_count()) == BLOCK_COBWEB, 1);
-    CHECK_EQ_INT(picker_block(picker_count() - 10 - picker_item_count()) == BLOCK_LAPIS_ORE &&
-                 picker_block(picker_count() - 9 - picker_item_count()) == BLOCK_COCOA &&
-                 picker_block(picker_count() - 8 - picker_item_count()) == BLOCK_LILY_OF_THE_VALLEY, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 17 - picker_item_count()), BLOCK_LANTERN); /* bkt-: the buckets after it; the last id held (fxi-: flowing lava after it; itm-: then cane and the cobweb; dye-: then lapis ore, the pod, the lily) */
+    CHECK_EQ_INT(picker_block(picker_count() - 16 - picker_item_count()) == BLOCK_SUGAR_CANE &&
+                 picker_block(picker_count() - 15 - picker_item_count()) == BLOCK_COBWEB, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 14 - picker_item_count()) == BLOCK_LAPIS_ORE &&
+                 picker_block(picker_count() - 13 - picker_item_count()) == BLOCK_COCOA &&
+                 picker_block(picker_count() - 12 - picker_item_count()) == BLOCK_LILY_OF_THE_VALLEY, 1);
     /* circ-: then its 7, the lit lamp left out (an unlit one held) */
-    CHECK_EQ_INT(picker_block(picker_count() - 7 - picker_item_count()) == BLOCK_RED_ORE &&
-                 picker_block(picker_count() - 2 - picker_item_count()) == BLOCK_LAMP &&
-                 picker_block(picker_count() - 1 - picker_item_count()) == BLOCK_REPEATER, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 11 - picker_item_count()) == BLOCK_RED_ORE &&
+                 picker_block(picker_count() - 6 - picker_item_count()) == BLOCK_LAMP &&
+                 picker_block(picker_count() - 5 - picker_item_count()) == BLOCK_REPEATER, 1);
+    CHECK_EQ_INT(picker_block(picker_count() - 4 - picker_item_count()) == BLOCK_RIFT && /* und-: its four */
+                 picker_block(picker_count() - 1 - picker_item_count()) == BLOCK_EMBERGLOW, 1);
     /* Every block of the later groups, in id order after the sign: shp-'s
      * 12, sto-'s 2, the cav- group's 5 and blk-'s 44, saplings too. */
     for (b = BLOCK_OAK_STAIRS; b <= BLOCK_LANTERN; b++)
