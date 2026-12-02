@@ -38,6 +38,8 @@
  * the old 3DS's memory is as it was. */
 #define WORLD_POOL 169
 
+#define WORLD_HELD 4 /* bugs-2: changed chunks the store refused, kept in memory (4 x 33 KB at most) */
+
 /* Where changed chunks are kept. load fills c with chunk (cx, cz) as it was
  * saved and returns true, or returns false if it never was (the chunk is
  * then made from the seed); save keeps changed chunk (cx, cz) and returns
@@ -75,7 +77,10 @@ typedef struct World {
     int spares;
     uint32_t seed;
     const WorldStore *store; /* NULL: none */
-    int lost; /* changed chunks put away that the store could not keep */
+    int lost; /* changed chunks put away that the store could not keep (bugs-2: most are held, see WORLD_HELD) */
+    Chunk *held[WORLD_HELD]; /* bugs-2: malloc()ed copies of refused chunks, oldest first */
+    int held_cx[WORLD_HELD], held_cz[WORLD_HELD], held_dim[WORLD_HELD];
+    int held_n;
     unsigned torch_edits; /* world_set() calls that put or took away a torch
                              (row 3-03: meshes.c relights round them) */
     unsigned edits; /* PERF-3: world_set() calls that changed a block (sky_enclosed.h keeps its answer until it moves) */
@@ -85,6 +90,11 @@ typedef struct World {
     Signs signs;   /* the words on its signs (row 7-10, sign.h): none at first */
     int dim;       /* und-: UNDER_OVER, or UNDER_BELOW for the underworld (under.h) */
 } World;
+
+/* bugs-2: how many refused chunks are held in memory now. A held chunk comes
+ * back when it is loaded again and goes to the store at the next
+ * world_save_changed() that can. */
+int world_held(const World *w);
 
 /* Give back the memory a world that held chunks took from malloc() (more
  * than WORLD_POOL at once). Call it before world_init() on a World that was

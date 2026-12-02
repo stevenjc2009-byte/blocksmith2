@@ -29,9 +29,29 @@ static void give_back(World *w, WorldSlot *s)
     s->chunk = NULL;
 }
 
+static void held_drop(World *w, int k)
+{
+    free(w->held[k]);
+    for (; k + 1 < w->held_n; k++) {
+        w->held[k] = w->held[k + 1];
+        w->held_cx[k] = w->held_cx[k + 1];
+        w->held_cz[k] = w->held_cz[k + 1];
+        w->held_dim[k] = w->held_dim[k + 1];
+    }
+    w->held_n--;
+}
+
+int world_held(const World *w)
+{
+    return w->held_n;
+}
+
 void world_release(World *w)
 {
     int i, j;
+
+    while (w->held_n > 0)
+        held_drop(w, w->held_n - 1);
 
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
@@ -50,6 +70,7 @@ void world_init(World *w, uint32_t seed)
     w->seed = seed;
     w->store = NULL;
     w->lost = 0;
+    w->held_n = 0; /* (world_release() first on a used World) */
     w->torch_edits = 0;
     w->edits = 0;
     w->watch = NULL;
@@ -104,11 +125,77 @@ static bool keep(World *w, WorldSlot *s)
     return true;
 }
 
+/* bugs-2: a changed chunk the store refused, copied and held (at most
+ * WORLD_HELD: the oldest goes, counted lost, when it is full; no memory for
+ * the copy: lost). Held for its dimension, until loaded or saved. */
+static void hold(World *w, const WorldSlot *s)
+{
+    int k;
+    Chunk *copy;
+
+    if (w->store == NULL || s->chunk == NULL)
+        return;
+    for (k = 0; k < w->held_n; k++)
+        if (w->held_cx[k] == s->cx && w->held_cz[k] == s->cz && w->held_dim[k] == w->dim) {
+            held_drop(w, k);
+            break;
+        }
+    if (w->held_n == WORLD_HELD) {
+        held_drop(w, 0);
+        w->lost++;
+    }
+    copy = malloc(sizeof *copy);
+    if (copy == NULL)
+        return;
+    memcpy(copy, s->chunk, sizeof *copy);
+    k = w->held_n++;
+    w->held[k] = copy;
+    w->held_cx[k] = s->cx;
+    w->held_cz[k] = s->cz;
+    w->held_dim[k] = w->dim;
+}
+
+/* Hand the held chunks of this dimension to the store again; how many
+ * still would not go. */
+static int retry_held(World *w)
+{
+    int k = 0, left = 0;
+
+    while (k < w->held_n) {
+        if (w->held_dim[k] != w->dim) {
+            k++;
+        } else if (w->store != NULL &&
+                   w->store->save(w->store->ctx, w->held[k], w->held_cx[k], w->held_cz[k])) {
+            held_drop(w, k);
+        } else {
+            left++;
+            k++;
+        }
+    }
+    return left;
+}
+
+/* Take the held copy of (cx, cz), if any, into c. */
+static bool held_take(World *w, Chunk *c, int cx, int cz)
+{
+    int k;
+
+    for (k = 0; k < w->held_n; k++)
+        if (w->held_cx[k] == cx && w->held_cz[k] == cz && w->held_dim[k] == w->dim) {
+            memcpy(c, w->held[k], sizeof *c);
+            held_drop(w, k);
+            return true;
+        }
+    return false;
+}
+
 /* Put away whatever chunk is in slot s. */
 static void put_away(World *w, WorldSlot *s)
 {
-    if (!keep(w, s))
+    if (!keep(w, s)) {
         w->lost++;
+        hold(w, s);
+    }
     s->loaded = false;
     s->changed = false;
     give_back(w, s);
@@ -123,7 +210,9 @@ void world_load(World *w, int cx, int cz)
     if (s->chunk == NULL) /* no memory: the chunk stays unloaded */
         return;
     chunk_state_clear(s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
-    if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz)) {
+    if (held_take(w, s->chunk, cx, cz)) {
+        s->changed = true; /* its edits are not in the store yet */
+    } else if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz)) {
         if (w->dim == UNDER_BELOW) /* und-: the underworld's own ground */
             under_gen_chunk(s->chunk, w->seed, cx, cz);
         else
@@ -136,7 +225,7 @@ void world_load(World *w, int cx, int cz)
     chunk_sum_forget(s->chunk); /* opt-mesh: new blocks, maybe at an old chunk's address */
     s->cx = cx;
     s->cz = cz;
-    s->loaded = true;
+    s->loaded = true; /* (and changed, if it came from the held ones) */
     if (w->map && w->dim == UNDER_OVER) /* row 7-04: once a load, never a frame; und-: the map is the world's */
         mapstore_record_chunk(w->map, s->chunk, cx, cz);
     if (w->watch && w->watch->load)
@@ -153,7 +242,7 @@ void world_unload(World *w, int cx, int cz)
 
 int world_save_changed(World *w)
 {
-    int i, j, failed = 0;
+    int i, j, failed = retry_held(w);
 
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
