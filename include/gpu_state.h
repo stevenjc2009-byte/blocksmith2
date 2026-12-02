@@ -3,7 +3,8 @@
 
 /* The register writes behind gpu.c, one function per part of the PICA200
  * pipeline. Each adds commands to libctru's current GPUCMD buffer.
- * 3DS only: not part of the PC tests. */
+ * 3DS only, except gpu_state_input.c and gpu_state_pack.c, which
+ * tests/test_gpu_state.c runs on the PC (tests/gpu_fake.h). */
 
 #include <3ds.h>
 
@@ -35,6 +36,19 @@ void gpu_state_texenv(void);
 /* The fog's colour (row 3-04), 0xAABBGGRR as the combiner holds it. */
 void gpu_state_fog_color(u32 abgr);
 
+/* OPT-2 (12-02): the vertex format and the uniforms are sent only when
+ * they change (gpu_state_input.c). What the GPU holds is remembered from
+ * this frame's commands; gpu_state_forget() starts again, at each frame's
+ * start, after shaderProgramUse(). */
+#define GPU_STATE_INPUT_NONE 0u
+#define GPU_STATE_INPUT_PACKED 0xFFFFFFFFu
+void gpu_state_forget(void);
+
+/* Is the vertex format `format` (a MeshVertex stride, or
+ * GPU_STATE_INPUT_PACKED) the one last sent? If not, it is about to be:
+ * remembered. */
+bool gpu_state_input_same(u32 format);
+
 /* Vertices come from `verts`: position (3 floats), texture coordinates
  * (2 floats), brightness (3 floats), torch light (1 float, row 3-03),
  * `stride` bytes apart (MeshVertex). */
@@ -50,10 +64,19 @@ u32 gpu_state_packed_input(const void *verts, const void *indices);
  * (gpu_state_packed_input()). */
 void gpu_state_draw_elements(int count, u32 index_offset);
 
-/* Load a 4x4 matrix into the float uniform at register `reg`. */
+/* OPT-2: one packed chunk mesh (faces faces of PackedVertex at verts,
+ * corner numbers quads: mesh_pack_indices() for MESH_PACK_DRAW_FACES) at
+ * corner (ox, oz) through mvp: the corner into uniform off_reg, mvp into
+ * mvp_reg, each only if changed, then MESH_PACK_DRAW_FACES at a time. */
+void gpu_state_draw_packed(const void *verts, int faces, const void *quads, int off_reg, int mvp_reg,
+                           float ox, float oz, const Mat4 *mvp);
+
+/* Load a 4x4 matrix into the float uniform at register `reg` (OPT-2: if it
+ * does not hold it already). */
 void gpu_state_uniform(int reg, const Mat4 *m);
 
-/* Load (x, y, z, w) into the float uniform at register `reg`. */
+/* Load (x, y, z, w) into the float uniform at register `reg` (OPT-2: if
+ * it does not hold it already). */
 void gpu_state_uniform_vec4(int reg, float x, float y, float z, float w);
 
 /* The depth test and depth writes on (the world: nearer wins), or both off

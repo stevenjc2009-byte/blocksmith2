@@ -146,48 +146,6 @@ void gpu_state_fog_color(u32 abgr)
     GPUCMD_AddWrite(GPUREG_TEXENV1_COLOR, abgr);
 }
 
-void gpu_state_vertex_input(const void *verts, unsigned stride)
-{
-    u32 fmt[2], perm[2], bufs[12 * 3];
-
-    GPUCMD_AddWrite(GPUREG_ATTRIBBUFFERS_LOC, osConvertVirtToPhys(verts) >> 3);
-    fmt[0] = GPU_ATTRIBFMT(0, 3, GPU_FLOAT) | GPU_ATTRIBFMT(1, 2, GPU_FLOAT) |
-             GPU_ATTRIBFMT(2, 3, GPU_FLOAT) | GPU_ATTRIBFMT(3, 1, GPU_FLOAT);
-    fmt[1] = (4 - 1) << 28; /* four attributes (row 3-03 added torch light), none fixed */
-    GPUCMD_AddIncrementalWrites(GPUREG_ATTRIBBUFFERS_FORMAT_LOW, fmt, 2);
-    GPUCMD_AddMaskedWrite(GPUREG_VSH_INPUTBUFFER_CONFIG, 0xB, 0xA0000000 | (4 - 1));
-    GPUCMD_AddWrite(GPUREG_VSH_NUM_ATTR, 4 - 1);
-    perm[0] = 0x3210; /* attribute n -> shader input vn */
-    perm[1] = 0;
-    GPUCMD_AddIncrementalWrites(GPUREG_VSH_ATTRIBUTES_PERMUTATION_LOW, perm, 2);
-
-    /* Buffer 0 holds all four attributes; the other eleven are off. */
-    memset(bufs, 0, sizeof bufs);
-    bufs[0] = 0;      /* offset from ATTRIBBUFFERS_LOC */
-    bufs[1] = 0x3210; /* attributes 0, 1, 2, 3 in that order */
-    bufs[2] = (stride << 16) | (4u << 28);
-    GPUCMD_AddIncrementalWrites(GPUREG_ATTRIBBUFFER0_OFFSET, bufs, 12 * 3);
-}
-
-void gpu_state_uniform(int reg, const Mat4 *m)
-{
-    u32 words[16];
-
-    mat4_uniform_words(m, words);
-    GPUCMD_AddWrite(GPUREG_VSH_FLOATUNIFORM_CONFIG, 0x80000000 | (u32)reg);
-    GPUCMD_AddWrites(GPUREG_VSH_FLOATUNIFORM_DATA, words, 16);
-}
-
-void gpu_state_uniform_vec4(int reg, float x, float y, float z, float w)
-{
-    const float v[4] = { w, z, y, x }; /* stored last to first, as mat4_uniform_words() */
-    u32 words[4];
-
-    memcpy(words, v, sizeof words);
-    GPUCMD_AddWrite(GPUREG_VSH_FLOATUNIFORM_CONFIG, 0x80000000 | (u32)reg);
-    GPUCMD_AddWrites(GPUREG_VSH_FLOATUNIFORM_DATA, words, 4);
-}
-
 void gpu_state_depth_write(bool on)
 {
     GPUCMD_AddWrite(GPUREG_DEPTH_COLOR_MASK, depth_word(on));
@@ -200,21 +158,6 @@ void gpu_state_see_through(bool on)
     GPUCMD_AddWrite(GPUREG_BLEND_FUNC, blend_word(on));
     GPUCMD_AddWrite(GPUREG_DEPTH_COLOR_MASK,
                     on ? 1 | (GPU_GREATER << 4) | (GPU_WRITE_COLOR << 8) : depth_word(true));
-}
-
-void gpu_state_draw_triangles(int count)
-{
-    GPUCMD_AddMaskedWrite(GPUREG_PRIMITIVE_CONFIG, 0x2, GPU_TRIANGLES);
-    GPUCMD_AddWrite(GPUREG_RESTART_PRIMITIVE, 1);
-    GPUCMD_AddWrite(GPUREG_INDEXBUFFER_CONFIG, 0x80000000);
-    GPUCMD_AddWrite(GPUREG_NUMVERTICES, (u32)count);
-    GPUCMD_AddWrite(GPUREG_VERTEX_OFFSET, 0);
-    GPUCMD_AddMaskedWrite(GPUREG_GEOSTAGE_CONFIG2, 0x1, 1);  /* array drawing on */
-    GPUCMD_AddMaskedWrite(GPUREG_START_DRAW_FUNC0, 0x1, 0);  /* drawing mode */
-    GPUCMD_AddWrite(GPUREG_DRAWARRAYS, 1);
-    GPUCMD_AddMaskedWrite(GPUREG_START_DRAW_FUNC0, 0x1, 1);  /* back to setup mode */
-    GPUCMD_AddMaskedWrite(GPUREG_GEOSTAGE_CONFIG2, 0x1, 0);  /* array drawing off */
-    GPUCMD_AddWrite(GPUREG_VTX_FUNC, 1);                     /* clear post-vertex cache */
 }
 
 void gpu_state_flush(void)

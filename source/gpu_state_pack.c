@@ -3,7 +3,8 @@
 #include "gpu_state.h"
 #include "mesh_pack.h"
 
-/* oom- (12-01): packed chunk meshes (gpu_state.h, mesh_pack.h). */
+/* oom- (12-01): packed chunk meshes (gpu_state.h, mesh_pack.h). OPT-2
+ * (12-02): the format sent once while it stays (gpu_state_input.c). */
 
 u32 gpu_state_packed_input(const void *verts, const void *indices)
 {
@@ -12,6 +13,10 @@ u32 gpu_state_packed_input(const void *verts, const void *indices)
     u32 fmt[2], perm[2], bufs[12 * 3];
 
     GPUCMD_AddWrite(GPUREG_ATTRIBBUFFERS_LOC, base >> 3);
+    if (gpu_state_input_same(GPU_STATE_INPUT_PACKED)) { /* OPT-2: only where buffer 0 starts */
+        GPUCMD_AddWrite(GPUREG_ATTRIBBUFFER0_OFFSET, vpa - base);
+        return ipa - base;
+    }
     fmt[0] = GPU_ATTRIBFMT(0, 3, GPU_SHORT) | GPU_ATTRIBFMT(1, 2, GPU_SHORT) |
              GPU_ATTRIBFMT(2, 4, GPU_UNSIGNED_BYTE) | GPU_ATTRIBFMT(3, 1, GPU_SHORT);
     fmt[1] = (4 - 1) << 28; /* four attributes, none fixed */
@@ -49,4 +54,19 @@ void gpu_state_draw_elements(int count, u32 index_offset)
     GPUCMD_AddWrite(GPUREG_VTX_FUNC, 1);                        /* clear post-vertex cache */
     GPUCMD_AddMaskedWrite(GPUREG_PRIMITIVE_CONFIG, 0x8, 0);
     GPUCMD_AddMaskedWrite(GPUREG_PRIMITIVE_CONFIG, 0x8, 0);
+}
+
+void gpu_state_draw_packed(const void *verts, int faces, const void *quads, int off_reg, int mvp_reg,
+                           float ox, float oz, const Mat4 *mvp)
+{
+    const PackedVertex *v = verts;
+    int k, n;
+
+    gpu_state_uniform_vec4(off_reg, ox, 0.0f, oz, 0.0f);
+    gpu_state_uniform(mvp_reg, mvp);
+    for (k = 0; k < faces; k += n) {
+        n = faces - k < MESH_PACK_DRAW_FACES ? faces - k : MESH_PACK_DRAW_FACES;
+        gpu_state_draw_elements(n * MESH_QUAD_INDICES,
+                                gpu_state_packed_input(v + k * MESH_QUAD_VERTS, quads));
+    }
 }

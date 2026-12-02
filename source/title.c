@@ -41,7 +41,7 @@ void title_begin(World *w)
 }
 
 /* The name over the world, drawn by the CPU once the GPU has copied the
- * frame to the top screen, as frame_crosshair() draws the crosshair. */
+ * frame to the top screen, as frame_banner() draws an achievement's banner. */
 static void name(void)
 {
     u16 fw = 0, fh = 0;
@@ -70,7 +70,7 @@ void title_top(void)
     mat4_mul(&mvp, &s_proj, &view);
     gpu_frame_begin();
     skydraw(TITLE_TIME, &s_clear, s_world, &cam, &s_proj, &mvp, TITLE_VIEW);
-    meshes_draw(&mvp);
+    meshes_draw(&mvp, cam.x, cam.z); /* OPT-20: nearest first */
     meshes_draw_water(&mvp, cam.x, cam.z); /* overnight 11-30: water: far first */
     gpu_frame_end();
     name();
