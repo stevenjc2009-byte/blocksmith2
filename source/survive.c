@@ -28,8 +28,10 @@
 #include "stats.h"
 #include "survive.h"
 #include "survive_bucket.h"
+#include "survive_close.h"
 #include "survive_fish.h"
 #include "survive_life.h"
+#include "survive_pet.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
 #include "terrain.h"
@@ -166,6 +168,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         chest_close(sp->chest, &sp->world->boxes);
         return true;
     }
+    if (!s_net_hit && survive_pet_use(sp, animal_looked_at(sp, f))) /* pets-: tames, sits; not the server's */
+        return true;
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_dropped);
     { /* row 5-09: L on a crafting table or a chest opens it */
@@ -229,23 +233,10 @@ void survive_step(const SurviveParts *sp, float dt)
     bool swim = player_in_water(sp->world, sp->player, NULL);
     bool wet = swim || player_on_ladder(sp->world, sp->player);
 
-    const Craft *c = sp->craft;
     int health = sp->survival->health; /* row 6-04b: a drop is the hurt sound */
 
     start();
-    if (craft_table_gone(c, sp->player->x, sp->player->y, sp->player->z,
-                         world_get(sp->world, c->table_x, c->table_y, c->table_z)))
-        craft_close(sp->craft, sp->hotbar, sp->bag); /* row 5-09: walked away, or it broke */
-    if (chest_gone(sp->chest, sp->player->x, sp->player->y, sp->player->z,
-                   world_get(sp->world, sp->chest->x, sp->chest->y, sp->chest->z)))
-        chest_close(sp->chest, &sp->world->boxes); /* the same for a chest or a furnace */
-    if (chest_twin_gone(sp->chest,
-                        world_get(sp->world, sp->chest->tx, sp->chest->ty, sp->chest->tz)))
-        chest_close(sp->chest, &sp->world->boxes); /* sto-: a double chest's other half broke */
-    if (sp->chest->taken > 0) { /* sto-: things taken out of a furnace */
-        xp_add(sp->survival, sp->chest->taken * XP_SMELT);
-        sp->chest->taken = 0;
-    }
+    survive_close_far(sp); /* row 5-09, sto-: walked away from a table, chest or furnace */
     survive_fish_step(sp, dt); /* sto-: the bobber */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */

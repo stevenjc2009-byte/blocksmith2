@@ -222,6 +222,10 @@ void test_creature_mesh(void); /* row 6-01: a pig's boxes and tiles, which are d
 void test_creature_walk(void); /* row 6-01b: animals wander, hop, stop at edges, float */
 void test_save_creatures(void); /* row 6-01c: animals saved with the world, creatures.dat */
 void test_creature_hit(void);  /* row 6-01d: R hits animals, they die and drop raw pork */
+void test_pet(void);   /* pets-: taming, sitting, following, packs, cats, boxes, tiles */
+void test_pet_save(void); /* pets-: a tamed pet saved with the world, old files read */
+void test_pet_art(void);  /* pets-: tile art and the boxes */
+void test_pet_spawn(void); /* pets-: wolf packs, village cats */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */

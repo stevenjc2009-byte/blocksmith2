@@ -106,7 +106,7 @@ Creature *creatures_room(Creatures *cs, const World *w, float x, float z)
 
         if (!c->live)
             return c;
-        if (loaded_at(w, c->x, c->z))
+        if (loaded_at(w, c->x, c->z) || (c->pet & CREATURE_PET_TAMED)) /* pets-: a pet is never given up */
             continue;
         d = (c->x - x) * (c->x - x) + (c->z - z) * (c->z - z);
         if (d > most) {

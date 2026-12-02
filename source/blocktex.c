@@ -352,14 +352,6 @@ static uint32_t tile_texel(int tile, int x, int y)
     }
 }
 
-/* Row 9-02: a spare tile (blocktex.h): slate blue, a pale border and diagonal. */
-static uint32_t spare_texel(int x, int y)
-{
-    if (x == 0 || y == 0 || x == BLOCKTEX_TILE - 1 || y == BLOCKTEX_TILE - 1 || x == y)
-        return 0xA0B4D0FFu;
-    return 0x46566EFFu;
-}
-
 void blocktex_build(uint32_t *atlas)
 {
     int x, y;
@@ -368,12 +360,8 @@ void blocktex_build(uint32_t *atlas)
         for (x = 0; x < BLOCKTEX_SIZE; x++) {
             int tile = (y / BLOCKTEX_TILE) * BLOCKTEX_PER_ROW + x / BLOCKTEX_TILE;
 
-            if (tile >= TILE_IRON_SWORD && tile < TILE_SWORDS_END) /* row 9-08 */
-                atlas[y * BLOCKTEX_SIZE + x] = blocktex_item_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
-            else if (tile == TILE_COCOA_SMALL || tile == TILE_COCOA_MID) /* cocoa-: drawn spare tiles */
-                atlas[y * BLOCKTEX_SIZE + x] = blocktex_cocoa_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
-            else if (tile >= TILE_SPARE_FIRST)
-                atlas[y * BLOCKTEX_SIZE + x] = spare_texel(x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
+            if (tile >= TILE_SPARE_FIRST) /* page 2's groups, or the slate square (blocktex_spare.c) */
+                atlas[y * BLOCKTEX_SIZE + x] = blocktex_spare_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);
             else if (!blocktex_sky_texel(x, y, &atlas[y * BLOCKTEX_SIZE + x])) /* overnight 11-30 */
                 atlas[y * BLOCKTEX_SIZE + x] =
                     tile_texel(tile, x % BLOCKTEX_TILE, y % BLOCKTEX_TILE);

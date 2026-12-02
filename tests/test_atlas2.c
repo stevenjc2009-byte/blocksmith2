@@ -104,6 +104,8 @@ static void check_draw(void)
         int tx = (t % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, ty = (t / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
         uint32_t c = s_atlas[ty * BLOCKTEX_SIZE + tx]; /* the border's first texel */
 
+        if (t >= TILE_PET_FIRST && t < TILE_PET_END)
+            continue; /* pets-: drawn in code */
         if (t == TILE_COCOA_SMALL || t == TILE_COCOA_MID) /* cocoa-: drawn, no longer a slate square */
             continue;
         if (t >= TILE_SWORDS_END) /* 9-08: the three swords took the first spare tiles */

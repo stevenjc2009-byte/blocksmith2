@@ -98,6 +98,11 @@ void hand_ink(const World *w, float x, float y, float z)
     particles_ink(&s_bits, x, y, z, light_world_t(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));
 }
 
+void hand_pet_burst(const World *w, float x, float y, float z, bool ok)
+{
+    particles_pet(&s_bits, x, y, z, ok, light_world_t(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));
+}
+
 void hand_dig(void)
 {
     start();

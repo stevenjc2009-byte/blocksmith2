@@ -1,0 +1,38 @@
+#ifndef BLOCKTEX_SPARE_H
+#define BLOCKTEX_SPARE_H
+
+/* The groups of tiles in blocktex.h's spare range (page 2, TILE_SPARE_FIRST
+ * on), split out of blocktex.h to keep it under 400 lines. Included by
+ * blocktex.h after TILE_SPARE_FIRST; include blocktex.h, not this. */
+
+/* cocoa-: the small and medium cocoa pod, drawn in code (blocktex_cocoa.c)
+ * in two spare tiles; the ripe pod is TILE_COCOA. */
+#define TILE_COCOA_SMALL (TILE_SPARE_FIRST + 40)
+#define TILE_COCOA_MID (TILE_SPARE_FIRST + 41)
+
+enum {
+    /* Row 9-08: the iron, gold and diamond swords, the first three spare
+     * tiles (drawn with the other tools, blocktex_items.c). */
+    TILE_IRON_SWORD = TILE_SPARE_FIRST,
+    TILE_GOLD_SWORD,
+    TILE_DIAMOND_SWORD,
+    TILE_SWORDS_END
+};
+
+/* pets- group (blocktex_pet.c): spare tiles of page 2, from TILE_SPARE_FIRST + 80:
+ * the bone, the wolf's fur and face, the cat's fur and face, the grey collar
+ * (tinted per dye) and the taming's bits (top half red hearts, bottom half grey
+ * smoke). */
+#define TILE_PET_FIRST (TILE_SPARE_FIRST + 80)
+enum {
+    TILE_BONE = TILE_PET_FIRST,
+    TILE_WOLF_FUR,
+    TILE_WOLF_FACE,
+    TILE_CAT_FUR,
+    TILE_CAT_FACE,
+    TILE_COLLAR,
+    TILE_PET_FX,
+    TILE_PET_END
+};
+
+#endif

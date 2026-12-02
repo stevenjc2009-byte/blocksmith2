@@ -67,6 +67,10 @@ int main(void)
     test_craft_page();
     test_creature();
     test_creature_mesh();
+    test_pet();
+    test_pet_save();
+    test_pet_spawn();
+    test_pet_art();
     test_creature_mesh_farm();
     test_creature_walk();
     test_save_creatures();

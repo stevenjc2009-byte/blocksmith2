@@ -2,13 +2,15 @@
 
 #include <math.h>
 
+#include "pet.h"
 #include "save_internal.h"
 #include "save_io.h"
 #include "world_coords.h"
 
 /* creatures.dat's packing and reading (save_creatures.h). */
 
-#define CREATURES_VERSION 1u
+#define CREATURES_VERSION 2u /* pets-: the 2 spare bytes of an animal hold its pet state */
+#define CREATURES_VERSION_1 1u /* before pets-: still read, the spare bytes 0 */
 #define TURN_MAX 6.2831853f /* yaw and aim: -pi..pi once it has turned, 0..2 pi as made */
 
 static uint8_t s_buf[SAVE_CREATURES_MAX]; /* one file read at a time */
@@ -57,6 +59,10 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
         p[0] = (uint8_t)c->kind;
         p[1] = c->walking ? 1 : 0;
         p[2] = p[3] = 0;
+        if (pet_tamed(c)) { /* pets-: tamed, sitting, collar (high 4 bits); owner */
+            p[2] = (uint8_t)(1 | ((c->pet & CREATURE_PET_SITTING) ? 2 : 0) | ((c->collar & 15) << 4));
+            p[3] = (uint8_t)(c->owner & 15);
+        }
         put_float(p + 4, c->x);
         put_float(p + 8, c->y);
         put_float(p + 12, c->z);
@@ -78,6 +84,16 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
     return size;
 }
 
+/* An animal's 2 pet bytes (version 2): all 0 if wild; else tamed (bit 0) on a
+ * wolf or cat, sitting (bit 1), bits 2 and 3 0, collar in the high 4 bits,
+ * owner under PET_OWNERS. Version 1 had no pets: both 0. */
+static bool pet_bytes_ok(uint32_t version, int kind, uint8_t flags, uint8_t owner)
+{
+    if (version == CREATURES_VERSION_1 || !(flags & 1))
+        return flags == 0 && owner == 0;
+    return pet_kind(kind) && (flags & 0x0C) == 0 && owner < PET_OWNERS;
+}
+
 /* Where the squares start, in a file of count animals. */
 static const uint8_t *regions_at(const uint8_t *in, uint32_t count)
 {
@@ -96,12 +112,13 @@ bool save_creatures_ok(const uint8_t *in, long n)
         return false;
     regions = get32(regions_at(in, count) - 4);
     if (regions > CREATURE_REGIONS_MAX || n != (long)SAVE_CREATURES_SIZE(count, regions) ||
-        !sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION))
+        !(sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION) ||
+          sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION_1)))
         return false;
     for (i = 0; i < count; i++) {
         const uint8_t *p = in + 12 + i * SAVE_CREATURE_BYTES;
 
-        if (p[1] > 1 || p[2] != 0 || p[3] != 0 ||
+        if (p[1] > 1 || !pet_bytes_ok(get32(in + 4), p[0], p[2], p[3]) ||
             !values_ok(p[0], get_float(p + 4), get_float(p + 8), get_float(p + 12),
                        get_float(p + 16), get_float(p + 20), get_float(p + 24)))
             return false;
@@ -130,6 +147,11 @@ bool save_creatures_unpack(const uint8_t *in, long n, Creatures *cs)
         c->live = true;
         c->kind = p[0];
         c->walking = p[1] != 0;
+        if (p[2] & 1) { /* pets-: a tamed wolf or cat */
+            c->pet = (uint8_t)(CREATURE_PET_TAMED | ((p[2] & 2) ? CREATURE_PET_SITTING : 0));
+            c->collar = (uint8_t)(p[2] >> 4);
+            c->owner = p[3];
+        }
         c->x = get_float(p + 4);
         c->y = get_float(p + 8);
         c->z = get_float(p + 12);
