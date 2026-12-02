@@ -3,6 +3,7 @@
 
 #include "achieve.h"
 #include "bed.h"
+#include "build_view.h"
 #include "block.h"
 #include "chest_pair.h"
 #include "chunk.h"
@@ -110,6 +111,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     int animal, put[3];
 
     start();
+    if (!build_view_frame(sp, dt)) /* row 9-12: the build tools */
+        return false;
     hotbar_keys(sp->hotbar, down); /* row 7-13: PREVIOUS SLOT and NEXT SLOT */
     /* Row 6-06c: R on a boat or cart hits it, L gets in or puts one down. */
     if (!sp->chest->open && survive_ride_hands(sp, &s_dropped, down, held))
@@ -340,6 +343,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     start();
     survive_ride_draw(sp, mvp); /* row 6-06c */
     survive_sign_draw(sp, mvp);  /* row 7-10 */
+    build_view_draw(sp, mvp);    /* row 9-12 */
     survive_fish_draw(sp, mvp);  /* sto- */
     if (!s_animal_verts)
         s_animal_verts = linearAlloc(CREATURES_VERTS_MAX * sizeof *s_animal_verts);
@@ -368,6 +372,7 @@ void survive_exit(void)
     sound_exit();
     survive_ride_exit();
     survive_sign_exit();
+    build_view_exit();
     survive_fish_exit();
     if (s_verts)
         linearFree(s_verts);
