@@ -209,6 +209,8 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
     if (!s_held_verts)
         s_held_verts = linearAlloc(HELD_VERTS_MAX * sizeof *s_held_verts);
     if (s_held_verts) {
+        held_want(&s_held, held);
+        held = held_shown(&s_held); /* a slot change swaps it at the bottom */
         n = held_build(held, eye_light(w, cam), s_held_verts);
         if (n > 0) {
             GSPGPU_FlushDataCache(s_held_verts, n * sizeof *s_held_verts);
@@ -223,6 +225,12 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
 float hand_light(const World *w, const Camera *cam)
 {
     return eye_light(w, cam);
+}
+
+void hand_bob(float phase, float amp)
+{
+    start();
+    held_bob(&s_held, phase, amp);
 }
 
 float hand_swing(void)

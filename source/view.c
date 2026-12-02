@@ -80,6 +80,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
 
     figure_walk(&s_walk, s_have_was ? hypotf(sp->player->x - s_was[0], sp->player->z - s_was[1]) : 0.0f,
                 dt, survive_riding());
+    hand_bob(s_walk.phase, s_walk.amp);
     s_was[0] = sp->player->x;
     s_was[1] = sp->player->z;
     s_have_was = true;

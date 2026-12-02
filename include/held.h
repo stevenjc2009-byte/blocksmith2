@@ -27,11 +27,21 @@
 #define HELD_SWING_TIME 0.25f /* seconds */
 #define HELD_SWING_TIP 0.6f   /* radians it tips forward at the swing's deepest */
 #define HELD_SWING_DIP 0.16f  /* how far it dips down and in then */
+#define HELD_SWITCH_TIME 0.22f /* seconds a slot change takes: down, swap, up */
+#define HELD_LOWER 0.8f        /* how far (view units) the hand drops, out of sight, in a slot change */
+#define HELD_BOB_X 0.02f       /* walking: how far the held thing sways sideways ... */
+#define HELD_BOB_Y 0.025f      /* ... and up and down (view units, at full walk) */
+#define HELD_UNSET (-1)
 
 typedef struct {
     float swing; /* seconds of the swing left; 0: still */
     float over;  /* seconds the last step ran past the swing's end (held_dig() takes them on) */
     int again;   /* held_dig() was called during this swing: the next begins the moment it ends */
+    int shown;   /* the id drawn (HELD_UNSET before the first held_want()) */
+    int want;    /* the id the hotbar has: shown follows it halfway through a slot change */
+    int switching; /* a slot change is going */
+    float sw;    /* how far through it, 0 .. 1 */
+    float bx, by; /* the walk's sway of the hand, view units (held_bob()) */
 } Held;
 
 /* Still. */
@@ -47,6 +57,21 @@ void held_dig(Held *h);
 
 /* Move the swing on by dt seconds. */
 void held_step(Held *h, float dt);
+
+/* The hotbar now holds id. A change of id lowers the hand out of sight,
+ * swaps what is shown at the bottom, and raises it again (a new id
+ * mid-change is taken at the bottom). The first call shows id at once. */
+void held_want(Held *h, int id);
+
+/* The id to draw (after held_want()). */
+int held_shown(const Held *h);
+
+/* How far the hand is lowered by a slot change: 0 none, 1 right down. */
+float held_lower(const Held *h);
+
+/* The walk's sway: phase (radians) and amp (0 .. 1) as FigureWalk has them.
+ * amp 0 leaves the hand where it is. */
+void held_bob(Held *h, float phase, float amp);
 
 /* How deep in the swing it is: 0 still, rising to 1 halfway through and
  * back to 0 at the end. */

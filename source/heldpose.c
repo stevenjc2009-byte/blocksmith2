@@ -134,7 +134,7 @@ static void swing_of(int kind, float u, Swing *s)
     }
 }
 
-void heldpose_place(Mat4 *out, int kind, const Held *h)
+static void place_swung(Mat4 *out, int kind, const Held *h)
 {
     const Rest *r;
     Swing s;
@@ -164,4 +164,13 @@ void heldpose_place(Mat4 *out, int kind, const Held *h)
     mat4_mul(out, out, &m);
     mat4_translate(&t, -r->gx, -r->gy, 0.0f);
     mat4_mul(out, out, &t);
+}
+
+void heldpose_place(Mat4 *out, int kind, const Held *h)
+{
+    Mat4 t;
+
+    place_swung(out, kind, h);
+    mat4_translate(&t, h->bx, h->by - HELD_LOWER * held_lower(h), 0.0f); /* walk's sway, slot change's drop */
+    mat4_mul(out, &t, out);
 }

@@ -14,6 +14,10 @@ void held_init(Held *h)
     h->swing = 0.0f;
     h->over = 0.0f;
     h->again = 0;
+    h->shown = h->want = HELD_UNSET;
+    h->switching = 0;
+    h->sw = 0.0f;
+    h->bx = h->by = 0.0f;
 }
 
 void held_swing(Held *h)
@@ -33,8 +37,50 @@ void held_dig(Held *h)
     h->over = 0.0f;
 }
 
+void held_want(Held *h, int id)
+{
+    h->want = id;
+    if (h->shown == HELD_UNSET)
+        h->shown = id;
+    else if (id != h->shown && !h->switching) {
+        h->switching = 1;
+        h->sw = 0.0f;
+    }
+}
+
+int held_shown(const Held *h)
+{
+    return h->shown == HELD_UNSET ? 0 : h->shown;
+}
+
+float held_lower(const Held *h)
+{
+    return h->switching ? sinf(PI * h->sw) : 0.0f;
+}
+
+void held_bob(Held *h, float phase, float amp)
+{
+    h->bx = HELD_BOB_X * amp * sinf(phase);
+    h->by = HELD_BOB_Y * amp * sinf(2.0f * phase);
+}
+
+static void switch_step(Held *h, float dt)
+{
+    float was = h->sw;
+
+    h->sw += dt / HELD_SWITCH_TIME;
+    if (was < 0.5f && h->sw >= 0.5f)
+        h->shown = h->want;
+    if (h->sw >= 1.0f) {
+        h->sw = 0.0f;
+        h->switching = h->want != h->shown; /* changed again on the way up: down once more */
+    }
+}
+
 void held_step(Held *h, float dt)
 {
+    if (h->switching)
+        switch_step(h, dt);
     if (h->swing <= 0.0f)
         return;
     h->swing -= dt;
