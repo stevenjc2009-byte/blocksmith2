@@ -26,6 +26,16 @@ bool meshes_job_now(const World *w, int cx, int cz);
 /* Slot [j][i]'s meshes were freed: a job on it is dropped. */
 void meshes_job_freed(int i, int j);
 
+/* opt-mesh (12-02): an edit touched the n chunks in touched
+ * (world_touched_chunks()): writes to now those to rebuild at once (its
+ * own chunk; more only when the waiting list is full) and returns how
+ * many; the rest wait (mesh_edits.h). meshes_job_waiting() rebuilds the
+ * first waiting chunk (one) or all of them, those still built; false only
+ * if built wrong. meshes_job_edits_clear() forgets them (meshes_free()). */
+int meshes_job_edit(const int touched[WORLD_TOUCHED_MAX][2], int n, int now[WORLD_TOUCHED_MAX][2]);
+bool meshes_job_waiting(const World *w, bool one);
+void meshes_job_edits_clear(void);
+
 /* In meshes.c, on the slots' meshes. */
 
 void *meshes_job_room(size_t bytes, int cx, int cz); /* room() for a job */

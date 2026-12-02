@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "gen_job.h"
+#include "mesh_edits.h"
 #include "meshes.h"
 #include "meshes_job.h"
 #include "stream_work.h"
@@ -16,6 +17,9 @@
 static MeshJob s_job;
 static bool s_whole; /* each mesh whole: meshes_stream() with jobs */
 #define FRAME_TICKS ((uint64_t)SYSCLOCK_ARM11 / 1000u * 7u)
+/* opt-mesh (12-02): the chunks edits touched past their own, rebuilt one a
+ * frame by meshes_job_waiting() (mesh_edits.h). */
+static MeshEdits s_edits;
 
 static void *job_room(void *ctx, size_t bytes, int cx, int cz)
 {
@@ -137,4 +141,29 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
                         jobs == MESHES_ALL || !s_whole ? 0 : jobs);
     /* hitch-: whole, a load plans as it goes */
     return stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+}
+
+int meshes_job_edit(const int touched[WORLD_TOUCHED_MAX][2], int n, int now[WORLD_TOUCHED_MAX][2])
+{
+    return mesh_edits_plan(&s_edits, touched, n, now);
+}
+
+void meshes_job_edits_clear(void)
+{
+    mesh_edits_clear(&s_edits);
+}
+
+bool meshes_job_waiting(const World *w, bool one)
+{
+    int at[2];
+
+    while (mesh_edits_take(&s_edits, at)) {
+        /* Still loaded and built: else the stream builds it anew anyway. */
+        if (world_chunk(w, at[0], at[1]) && !meshes_job_stale(at[0], at[1]) &&
+            !meshes_job_now(w, at[0], at[1]))
+            return false;
+        if (one)
+            break;
+    }
+    return true;
 }
