@@ -136,7 +136,9 @@ enum {
     ITEM_DIAMOND_SWORD,
     ITEM_SWORD_ENCH2,
     ITEM_SWORD_ENCH2_END = ITEM_SWORD_ENCH2 + 3 * 2 * 3,
-    ITEM_END = ITEM_SWORD_ENCH2_END
+    /* pets-: a wolf's taming bone (pet.h), dropped by a ghoul. After every other item. */
+    ITEM_BONE = ITEM_SWORD_ENCH2_END,
+    ITEM_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

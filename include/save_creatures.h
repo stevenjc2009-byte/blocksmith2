@@ -10,8 +10,11 @@
 
 /* creatures.dat (roadmap row 6-01): a world's animals (creature.h) and
  * which chunks have made theirs, next to its world.dat. Its mark "BS2A",
- * version 1, how many animals, then each one's kind and whether it is
- * walking (a byte each, then 2 bytes of 0), its x, y, z, yaw, aim and
+ * version 2 (pets-; version 1, written before, is still read), how many
+ * animals, then each one's kind and whether it is walking (a byte each,
+ * then 2 bytes: 0 and 0 for a wild one, else for a tamed wolf or cat the
+ * flags byte (bit 0 tamed, bit 1 sitting, the collar in the high 4 bits)
+ * and its owner's number), its x, y, z, yaw, aim and
  * think (4-byte floats) and its random numbers (4 bytes); then how many
  * remembered squares, each one's rx and rz (4 bytes each) and its
  * CREATURE_REGION * CREATURE_REGION / 8 bytes of made chunks; and a CRC-32
@@ -39,7 +42,7 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out);
 /* Is in (n bytes) a whole creatures.dat the game would take: sealed, its
  * size right for its counts (at most CREATURE_MAX animals and
  * CREATURE_REGIONS_MAX squares), each animal a kind there is, walking 0 or
- * 1 and its 2 spare bytes 0, x and z under SAVE_CREATURE_FAR either way,
+ * 1 and its 2 pet bytes right for its version and kind (pets-), x and z under SAVE_CREATURE_FAR either way,
  * its feet from the world's bottom to SAVE_CREATURE_OVER over its top,
  * yaw and aim under a whole turn either way, think 0 to
  * CREATURE_THINK_MAX, and each square in the file once? */

@@ -35,6 +35,8 @@ void hand_splash(const World *w, float x, float y, float z);
 
 /* sq-: a squid at (x, y, z) was hit: a puff of ink (particles_ink()). */
 void hand_ink(const World *w, float x, float y, float z);
+/* pets-: a taming try at (x, y, z): hearts if ok, else smoke (particles_pet()). */
+void hand_pet_burst(const World *w, float x, float y, float z, bool ok);
 
 /* R held on a block being dug (row 5-05): swing again whenever the last
  * swing is over. */

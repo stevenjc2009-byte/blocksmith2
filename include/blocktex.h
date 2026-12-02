@@ -45,10 +45,7 @@
 #define TILE_SPARE_FIRST BLOCKTEX_OLD_TILES
 #define TILE_SPARE_END BLOCKTEX_TILES
 
-/* cocoa-: the small and medium cocoa pod, drawn in code (blocktex_cocoa.c)
- * in two spare tiles; the ripe pod is TILE_COCOA. */
-#define TILE_COCOA_SMALL (TILE_SPARE_FIRST + 40)
-#define TILE_COCOA_MID (TILE_SPARE_FIRST + 41)
+#include "blocktex_spare.h" /* the page-2 spare tile groups (swords, cocoa, pets) */
 
 enum {
     TILE_GRASS_TOP,
@@ -354,12 +351,6 @@ enum {
     TILE_LILY_OF_THE_VALLEY,
     TILE_LAPIS_ORE,
     TILE_DYE_END,
-    /* Row 9-08: the iron, gold and diamond swords, the first three spare
-     * tiles (drawn with the other tools, blocktex_items.c). */
-    TILE_IRON_SWORD = TILE_SPARE_FIRST,
-    TILE_GOLD_SWORD,
-    TILE_DIAMOND_SWORD,
-    TILE_SWORDS_END
 };
 
 /* How solid the water tiles are (0xFF would hide what is behind it). Every
@@ -401,28 +392,6 @@ void blocktex_sub_uv(int tile, int x0, int y0, int x1, int y1, float uv[4]);
  * (font_glyph_index()) in TILE_GLYPHS on. */
 void blocktex_glyph_uv(int glyph, float uv[4]);
 
-/* The sun and the moon's SKY_MOON_DAYS phases as 32 x 32 pictures
- * (overnight 11-30: lighting; blocktex_sky.c), each a 2 x 2 block of tiles
- * past TILE_COUNT that blocktex_build() draws them into. `which` is
- * BLOCKTEX_SKY_SUN, or BLOCKTEX_SKY_MOON + a phase (0 full .. 4 new .. 7). */
-#define BLOCKTEX_SKY_PIC 32
-#define BLOCKTEX_SKY_SUN 0
-#define BLOCKTEX_SKY_MOON 1
-#define BLOCKTEX_SKY_PICS 9
-
-/* The top left tile of a picture's block (the sun's for a `which` out of range). */
-int blocktex_sky_tile(int which);
-
-/* Texture coordinates of a whole picture, as blocktex_tile_uv(). */
-void blocktex_sky_uv(int which, float uv[4]);
-
-/* Texel (x, y) (0 .. BLOCKTEX_SKY_PIC - 1 from the top left) of the sun and
- * of moon phase `phase`, 0xRRGGBBAA; alpha 0 off the disc. */
-uint32_t blocktex_sun32_texel(int x, int y);
-uint32_t blocktex_moon32_texel(int phase, int x, int y);
-
-/* The texel at (ax, ay) of the whole picture, if it is in one of those
- * blocks: written to *out, and true. */
-bool blocktex_sky_texel(int ax, int ay, uint32_t *out);
+#include "blocktex_sky.h" /* the sun and moon pictures (blocktex_sky.c) */
 
 #endif

@@ -207,7 +207,9 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
     float cs = cosf(c->yaw), sn = sinf(c->yaw), t = c->t < 0.0f ? 0.0f : c->t;
     int k, n = 0;
 
-    if (c->kind < 0 || c->kind >= CREATURE_KINDS)
+    if (c->kind == CREATURE_WOLF || c->kind == CREATURE_CAT) /* pets- */
+        return creature_mesh_pet(out, c);
+    if (c->kind < 0 || c->kind >= CREATURE_KINDS || k_kind[c->kind].part == NULL)
         return 0;
     for (k = 0; k < k_kind[c->kind].n; k++)
         n += mesh_part_box_tint(out + n, &k_kind[c->kind].part[k], c->x, c->y, c->z, cs, sn, t, c->hurt > 0.0f,

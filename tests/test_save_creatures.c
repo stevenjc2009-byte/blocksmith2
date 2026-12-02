@@ -93,7 +93,7 @@ static void test_pack(void)
     CHECK_EQ_INT((int)n, SAVE_CREATURES_SIZE(3, 3));
     CHECK_EQ_INT((int)save_creatures_size(&s_a), (int)n);
     CHECK_EQ_INT(save_creatures_ok(s_buf, (long)n), 1);
-    CHECK_EQ_INT(memcmp(s_buf, "BS2A", 4) == 0 && get32(s_buf + 4) == 1u, 1);
+    CHECK_EQ_INT(memcmp(s_buf, "BS2A", 4) == 0 && get32(s_buf + 4) == 2u, 1); /* pets-: version 2 */
     memset(&s_b, 0x5A, sizeof s_b); /* junk, all cleared by the read */
     CHECK_EQ_INT(save_creatures_unpack(s_buf, (long)n, &s_b), 1);
     CHECK_EQ_INT(creatures_live(&s_b), 3);
@@ -168,7 +168,7 @@ static int ok_after(void (*edit)(uint8_t *buf), int seal)
 static void e_none(uint8_t *b) { (void)b; }
 static void e_byte(uint8_t *b) { b[20] ^= 1; }
 static void e_mark(uint8_t *b) { b[3] = 'B'; }
-static void e_version(uint8_t *b) { put32(b + 4, 2); }
+static void e_version(uint8_t *b) { put32(b + 4, 3); } /* pets-: 1 and 2 are read */
 static void e_count_less(uint8_t *b) { put32(b + 8, 2); }
 static void e_count_more(uint8_t *b) { put32(b + 8, 4); }
 static void e_squares_less(uint8_t *b) { put32(animal(b, 3), 2); }
