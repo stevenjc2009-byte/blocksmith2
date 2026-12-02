@@ -42,7 +42,7 @@ static void test_glyph_index(void)
     CHECK_EQ_INT(font_glyph_rows(font_glyph_index('I'))[0] != 0, 1);
 }
 
-/* Every letter's picture: FONT_W by FONT_H texels, black and solid where
+/* Every letter's picture: FONT_W by FONT_H texels, white (row 9-16) and solid where
  * the font has a pixel, clear where it has none. */
 static void test_glyph_pictures(void)
 {
@@ -67,7 +67,7 @@ static void test_glyph_pictures(void)
                 uint32_t t = s_atlas[(top + y) * BLOCKTEX_SIZE + left + x];
                 bool ink = (row[y] & (0x10 >> x)) != 0;
 
-                if (ink ? t != 0x000000FFu : (t & 0xFF) != 0)
+                if (ink ? t != 0xFFFFFFFFu : (t & 0xFF) != 0) /* row 9-16: white ink */
                     bad++;
             }
     }
@@ -143,7 +143,7 @@ static void test_letters(void)
             if (fabsf(d - (plane + SIGN_MESH_LIFT * (nrm[0] + nrm[2]))) > NEAR || side <= lo ||
                 side >= lo + 1.0f || s_v[i].y <= L || s_v[i].y >= L + 1)
                 out_bad++;
-            if (s_v[i].r != 1.0f || s_v[i].g != 1.0f || s_v[i].b != 1.0f)
+            if (s_v[i].r != 0.0f || s_v[i].g != 0.0f || s_v[i].b != 0.0f) /* row 9-16: white ink drawn black */
                 out_bad++;
         }
         CHECK_EQ_INT(out_bad, 0);

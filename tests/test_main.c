@@ -122,6 +122,8 @@ int main(void)
     test_sign();
     test_save_signs();
     test_sign_mesh();
+    test_remoteplayer();
+    test_remote_tag();
     test_achieve();
     test_achieve_hooks();
     test_save_achieve();

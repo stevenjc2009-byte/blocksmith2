@@ -39,7 +39,7 @@ static void letter(MeshVertex *out, int x, int y, int z, int face, float a0, flo
         v->z = (float)z + c0[2] + (c1[2] - c0[2]) * a + out_z;
         v->u = (c == 1 || c == 2) ? uv[2] : uv[0]; /* the right corners get the right edge */
         v->v = (c >= 2) ? uv[3] : uv[1];           /* the top corners the top edge */
-        v->r = v->g = v->b = 1.0f;                 /* black ink: shading would not show */
+        v->r = v->g = v->b = 0.0f;                 /* white ink drawn black (row 9-16): shading would not show */
         v->t = 0.0f;
     }
 }
