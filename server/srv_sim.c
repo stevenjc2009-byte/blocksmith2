@@ -297,6 +297,7 @@ static void dim_step(SrvDim *d, float light, float dt)
         if (!srv_in(c, d))
             continue;
         monsters(d, c, light, dt);
+        c->farm.rain = s->weather.raining;
         farm_grow(&c->farm, &d->world, pcx(c), pcz(c), dt, at);
     }
     srv_mobs_step(d, dt); /* mp-: squid, pets, villagers round every player */

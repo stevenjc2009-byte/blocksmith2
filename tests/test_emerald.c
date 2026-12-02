@@ -37,7 +37,7 @@ static void looks(void)
     int x, y, f, solid = 0, green = 0, grey = 0, rgb[3], i, listed = 0;
 
     CHECK_EQ_INT(BLOCK_EMERALD_ORE, BLOCK_EMBERGLOW + 1); /* saved ids only grow at the end */
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_EMERALD_ORE + 1);
+    CHECK_EQ_INT(BLOCK_EMERALD_ORE + 1, BLOCK_PUMPKIN_STEM); /* mel- stems follow it */
     CHECK_EQ_INT(block_solid(BLOCK_EMERALD_ORE) && block_opaque(BLOCK_EMERALD_ORE) && block_is_ore(BLOCK_EMERALD_ORE), 1);
     for (f = 0; f < FACE_COUNT; f++)
         CHECK_EQ_INT(block_face_tile(BLOCK_EMERALD_ORE, f), TILE_EMERALD_ORE);

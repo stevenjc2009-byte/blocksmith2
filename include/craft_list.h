@@ -32,7 +32,7 @@
 #define CRAFT_LIST_COLS 5
 #define CRAFT_LIST_ROWS CRAFT_SIDE
 #define CRAFT_LIST_MAX (CRAFT_LIST_COLS * CRAFT_LIST_ROWS) /* 15: one page */
-#define CRAFT_LIST_PAGES 8 /* row 6-07's upgrades: 39 recipes; shp-: 51 with the shaped blocks'; blk-: 31 more, room for others' */
+#define CRAFT_LIST_PAGES 9 /* mel-: the pumpkin seeds made recipe 121; row 6-07's upgrades: 39 recipes; shp-: 51 with the shaped blocks'; blk-: 31 more, room for others' */
 #define CRAFT_LIST_ALL (CRAFT_LIST_MAX * CRAFT_LIST_PAGES)
 #define CRAFT_MODE_X HOTBAR_X0 /* 7: the LIST / GRID button, left of the grid */
 #define CRAFT_MODE_Y CRAFT_Y0  /* 90 */

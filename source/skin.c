@@ -132,7 +132,19 @@ int skin_face(int part, int face, int rect[4])
     return k_tile[k_kind[part]];
 }
 
+int skin_first_tile(int skin)
+{
+    if (skin < 1 || skin > TILE_REMOTE_SKINS)
+        return TILE_SKIN_HEAD;
+    return TILE_REMOTE_SKIN_FIRST + (skin - 1) * (TILE_SKIN_LIMBS - TILE_SKIN_HEAD + 1);
+}
+
 void skin_face_uv(int part, int face, float uv[4])
+{
+    skin_face_uv_at(part, face, TILE_SKIN_HEAD, uv);
+}
+
+void skin_face_uv_at(int part, int face, int first, float uv[4])
 {
     int r[4], tile = skin_face(part, face, r);
     float u;
@@ -141,7 +153,7 @@ void skin_face_uv(int part, int face, float uv[4])
         face = FACE_NEG_Z;
         tile = skin_face(SKIN_HEAD, face, r);
     }
-    blocktex_sub_uv(tile, r[0], r[1], r[2], r[3], uv);
+    blocktex_sub_uv(tile - TILE_SKIN_HEAD + first, r[0], r[1], r[2], r[3], uv);
     if (face == FACE_NEG_X) { /* its left is the front: the other way round */
         u = uv[0];
         uv[0] = uv[2];
@@ -149,16 +161,22 @@ void skin_face_uv(int part, int face, float uv[4])
     }
 }
 
-void skin_paint(uint32_t *atlas, const SkinLook *look)
+void skin_paint_at(uint32_t *atlas, const SkinLook *look, int first)
 {
     int tile, x, y;
 
     for (tile = TILE_SKIN_HEAD; tile <= TILE_SKIN_LIMBS; tile++) {
-        int left = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
-        int top = (tile / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
+        int at = first + tile - TILE_SKIN_HEAD;
+        int left = (at % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
+        int top = (at / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
 
         for (y = 0; y < BLOCKTEX_TILE; y++)
             for (x = 0; x < BLOCKTEX_TILE; x++)
                 atlas[(top + y) * BLOCKTEX_SIZE + left + x] = skin_texel(look, tile, x, y);
     }
+}
+
+void skin_paint(uint32_t *atlas, const SkinLook *look)
+{
+    skin_paint_at(atlas, look, TILE_SKIN_HEAD);
 }

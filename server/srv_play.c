@@ -227,22 +227,42 @@ static void teleport(Server *s, SrvConn *c)
     }
 }
 
+/* Does the move of (side, up, down) blocks, dt seconds after the last, fit
+ * the player's buckets (srv.h)? If so, they are spent. */
+static bool move_ok(SrvConn *c, uint8_t flags, float dt, float side, float up, float down)
+{
+    float rate[3] = { ((flags | c->st.flags) & NET_F_RIDE) ? SRV_RIDE_MAX : SRV_FOOT_MAX, SRV_RISE_MAX,
+                      SRV_FALL_MAX };
+    float move[3] = { side, up, down }, spent[3];
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        spent[i] = c->spent[i] + move[i] - rate[i] * dt; /* what is over the limit, so far */
+        spent[i] = spent[i] > 0.0f ? spent[i] : 0.0f;
+        if (spent[i] > rate[i] * SRV_MOVE_LAG + SRV_MOVE_SLACK)
+            return false;
+    }
+    memcpy(c->spent, spent, sizeof spent);
+    return true;
+}
+
 static void on_state(Server *s, SrvConn *c, const NetState *st)
 {
     float x = net_unfix(st->pos.x), y = net_unfix(st->pos.y), z = net_unfix(st->pos.z);
-    float far = dist3(x, y, z, c->x, c->y, c->z);
+    float dy = y - c->y;
     bool respawn = (st->flags & NET_F_RESPAWN) && c->dead;
 
     if ((int16_t)(st->seq - c->st.seq) <= 0)
         return; /* an old one */
-    if (c->tele && !respawn) {
-        if (dist3(x, y, z, c->tele_x, c->tele_y, c->tele_z) > 3.0f) {
-            if (s->now - c->tele_at > 3.0)
-                teleport(s, c);
-            return;
-        }
-        c->tele = false;
-    } else if (!respawn && far > SRV_SPEED_MAX * (float)(s->now - c->st_at) + 4.0f) {
+    if (c->tele && !respawn && dist3(x, y, z, c->tele_x, c->tele_y, c->tele_z) > 3.0f) {
+        if (s->now - c->tele_at > 3.0)
+            teleport(s, c);
+        return; /* not back yet */
+    }
+    if (respawn) {
+        memset(c->spent, 0, sizeof c->spent);
+    } else if (!move_ok(c, st->flags, (float)(s->now - c->st_at), hypotf(x - c->x, z - c->z),
+                        dy > 0.0f ? dy : 0.0f, dy < 0.0f ? -dy : 0.0f)) {
         teleport(s, c); /* too fast: back to where it was */
         return;
     }

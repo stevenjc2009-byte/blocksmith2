@@ -130,7 +130,7 @@ float figure_swing(const FigureWalk *w)
 
 int figure_build(MeshVertex out[FIGURE_VERTS], const FigurePose *pose)
 {
-    int part, face, i, n = 0;
+    int part, face, i, n = 0, first = skin_first_tile(pose->skin);
 
     for (part = 0; part < FIGURE_PARTS; part++) {
         const Box *b = &k_box[part];
@@ -147,7 +147,7 @@ int figure_build(MeshVertex out[FIGURE_VERTS], const FigurePose *pose)
         for (face = 0; face < FACE_COUNT; face++) {
             float uv[4], shade = mesh_face_shade(face);
 
-            skin_face_uv(part, face, uv);
+            skin_face_uv_at(part, face, first, uv);
             for (i = 0; i < MESH_FACE_VERTS; i++) {
                 int k = k_order[i];
                 const signed char *o = mesh_face_corner(face, k);

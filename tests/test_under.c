@@ -99,7 +99,9 @@ static void blocks(void)
     int b;
 
     CHECK_EQ_INT(BLOCK_COUNT <= 256, 1);
-    CHECK_EQ_INT(BLOCK_EMERALD_ORE + 1, BLOCK_COUNT); /* vil-: one more at the end */
+    CHECK_EQ_INT(BLOCK_EMBERGLOW + 1, BLOCK_EMERALD_ORE); /* vil-: one more at the end */
+    CHECK_EQ_INT(BLOCK_EMERALD_ORE + 1, BLOCK_PUMPKIN_STEM); /* mel-: the stems follow */
+    CHECK_EQ_INT(BLOCK_STEM_LAST + 1, BLOCK_COUNT);
     for (b = BLOCK_RIFT; b <= BLOCK_EMBERGLOW; b++) {
         int t = block_face_tile(b, 0);
 

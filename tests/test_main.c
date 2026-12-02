@@ -57,6 +57,7 @@ int main(void)
     test_furnace_block();
     test_furnace_draw();
     test_glass();
+    test_ice_see();
     test_ladder();
     test_ladder_use();
     test_door();
@@ -129,6 +130,7 @@ int main(void)
     test_font();
     test_fps();
     test_mapstore();
+    test_mapfar();
     test_mapcolor();
     test_maptab();
     test_compass();
@@ -150,6 +152,7 @@ int main(void)
     test_achieve_page();
     test_camview();
     test_figure();
+    test_remote_skin();
     test_enchant(); /* sto- */
     test_xp();
     test_fish();
@@ -268,6 +271,8 @@ int main(void)
     test_knock();
     test_server_mobs();
     test_server_rift();
+    test_melon();
+    test_server_speed();
     test_netplay();
     test_joinform();
     test_game_net_mirror();

@@ -82,6 +82,13 @@ void test_backup_more(void)
         memset(s_map.chunk[i].height, 60 + i % 5, MAP_COLUMNS);
     }
     s_map.used = MAP_CHUNKS;
+    for (i = 0; i < MAP_FAR_CHUNKS; i++) { /* and every coarse one */
+        s_map.far[i].cx = i % 64 + 100;
+        s_map.far[i].cz = i / 64;
+        memset(s_map.far[i].top, 1, MAP_FAR_COLUMNS);
+        memset(s_map.far[i].height, 70, MAP_FAR_COLUMNS);
+    }
+    s_map.far_used = MAP_FAR_CHUNKS;
     n = save_map_pack(&s_map, s_buf);
     CHECK_EQ_INT((long)n, (long)SAVE_MAP_MAX);
     one("map.dat", s_buf, n);

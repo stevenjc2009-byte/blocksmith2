@@ -1,6 +1,7 @@
 #ifndef FARM_H
 #define FARM_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "world.h"
@@ -38,19 +39,31 @@ int farm_use(World *w, int held, int x, int y, int z);
  * FARM_STAGE_SECONDS, so a crop takes about that long a stage, ripe in
  * three. Crops in chunks out of reach wait till the player comes back. */
 #define FARM_STAGE_SECONDS 90
+/* Water (as in Minecraft): farmland is wet with water in a cell within
+ * FARM_WET_RANGE blocks sideways, at its level or the one above, or with
+ * rain falling (FarmClock.rain). Dry farmland with nothing growing on it
+ * dries back to dirt when picked; a crop on dry farmland stays, but grows
+ * only one pick in FARM_DRY_ODDS as often. */
+#define FARM_WET_RANGE 4
+#define FARM_DRY_ODDS 3
 #define FARM_REACH 2           /* chunks round the player's: 5 x 5 */
 #define FARM_SAMPLES_MAX 4096  /* cells a chunk a call at most (a long frame) */
 
 typedef struct {
     uint32_t rng; /* picks the cells */
     float carry;  /* the part of a pick owed from the last call */
+    bool rain;    /* it is raining: every farmland is wet (the caller sets it) */
 } FarmClock;
 
 void farm_clock_init(FarmClock *f, uint32_t seed);
 
-/* dt seconds of growth, the player in chunk (pcx, pcz). Grows one crop at
- * most: true and its block in at[0..2] (x, y, z) for its chunk to be
- * rebuilt; false if none grew. */
+/* Is the farmland at (x, y, z) wet: rain, or water within FARM_WET_RANGE? */
+bool farm_wet(const World *w, bool rain, int x, int y, int z);
+
+/* dt seconds of growth, the player in chunk (pcx, pcz). Changes one block
+ * at most, a crop growing or dry farmland drying to dirt: true and its
+ * block in at[0..2] (x, y, z) for its chunk to be rebuilt; false if none
+ * changed. */
 bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3]);
 
 #endif

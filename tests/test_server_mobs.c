@@ -288,8 +288,8 @@ static void kept(float x, float y, float z)
 {
     int step, near_b, lone;
 
-    for (step = 1; step <= 12; step++) { /* A 120 blocks east, at a run the server takes */
-        bots_move(A, x + 10.0f * (float)step, y, z);
+    for (step = 1; step <= 24; step++) { /* A 120 blocks east, 10 a second in a cart: the server takes it */
+        bots_move_flags(A, x + 5.0f * (float)step, y, z, NET_F_RIDE);
         bots_run(0.5);
     }
     near_b = place(CREATURE_WOLF, x + 1.5f, y, z - 1.5f);

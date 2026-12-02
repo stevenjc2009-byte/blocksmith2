@@ -69,5 +69,25 @@ enum {
     TILE_EMERALD_ORE, /* the ore block: stone with green clumps */
     TILE_VILL_END
 };
+/* mel- group (blocktex_melon.c): spare tiles of page 2, from TILE_SPARE_FIRST + 170:
+ * the four stages of a pumpkin or melon stem (cut out), the pumpkin seeds, the
+ * melon seeds and the melon slice. */
+#define TILE_MELON_FIRST (TILE_SPARE_FIRST + 170)
+enum {
+    TILE_STEM_0 = TILE_MELON_FIRST,
+    TILE_STEM_1,
+    TILE_STEM_2,
+    TILE_STEM_3,
+    TILE_PUMPKIN_SEEDS,
+    TILE_MELON_SEEDS,
+    TILE_MELON_SLICE,
+    TILE_MELON_END
+};
+/* rem- group (remote_skins.c): the looks of the other players on a server,
+ * three skin tiles each (head, body, limbs: skin.h) for TILE_REMOTE_SKINS
+ * players, spare tiles of page 2 from TILE_SPARE_FIRST + 210. They are
+ * painted when a player comes (remote_skins_sync()), not by blocktex. */
+#define TILE_REMOTE_SKINS 8
+#define TILE_REMOTE_SKIN_FIRST (TILE_SPARE_FIRST + 210)
 
 #endif

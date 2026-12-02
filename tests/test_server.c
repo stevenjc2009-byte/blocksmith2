@@ -47,13 +47,15 @@ static void join_three(void)
     CHECK_EQ_INT(g_bot[A].nc.remote[g_bot[B].nc.welcome.slot].present, 1);
 }
 
-/* C walks 150 blocks east, 30 a second (under the server's limit). */
+/* C goes 150 blocks east, 11 a second as a cart or boat does (the limit
+ * for walking is lower: test_server_speed.c). */
 static void c_walks_away(void)
 {
     int i;
 
-    for (i = 0; i < 50; i++) {
-        place(C, g_srv_x[C] + 3.0f, g_srv_y[C], g_srv_z[C]);
+    for (i = 0; i < 137; i++) {
+        g_srv_x[C] += 1.1f;
+        bots_move_flags(C, g_srv_x[C], g_srv_y[C], g_srv_z[C], NET_F_RIDE);
         bots_run(0.1);
     }
     CHECK_EQ_INT(g_srv->player[g_bot[C].nc.welcome.slot] != NULL, 1);

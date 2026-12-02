@@ -91,7 +91,7 @@ static void check_mining(void)
 
     for (b = BLOCK_BLK_FIRST; b <= BLOCK_BLK_LAST; b++) {
         bad += block_is_sapling(b) ? mine_time(b) != 0.0f : mine_time(b) <= 0.0f;
-        bad += item_drop_of(b) != b; /* every one drops itself */
+        bad += item_drop_of(b) != (b == BLOCK_MELON ? ITEM_MELON_SLICE : b); /* every one drops itself (mel-: the melon, its slices) */
     }
     CHECK_EQ_INT(bad, 0);
     CHECK_NEAR(mine_time(BLOCK_BIRCH_PLANKS), mine_time(BLOCK_PLANKS), 1e-6);
@@ -151,7 +151,7 @@ static void check_recipes(void)
     int i, n, c[CRAFT_CELLS], got[ITEM_END] = { 0 }; /* itm-: outs are items too (wheat) */
 
     /* The group's last, after the upgrades. */
-    CHECK_EQ_INT(recipe_blk_count(), 53 + 5); /* itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
+    CHECK_EQ_INT(recipe_blk_count(), 53 + 6); /* mel-: the pumpkin seeds; itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
                                                * recipes out, 33 dye recipes in (test_dye.c); circ-: 5 */
     CHECK_EQ_INT(recipe_blk_at(0) == recipe_at(recipe_count() - recipe_blk_count()), 1);
     CHECK_EQ_INT(recipe_blk_at(recipe_blk_count()) == 0 && recipe_blk_at(-1) == 0, 1);

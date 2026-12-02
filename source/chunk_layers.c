@@ -10,7 +10,7 @@
 _Static_assert(BLOCK_AIR == 0, "solid_top() compares layers against zero bytes");
 /* first_air_layer() looks at the ids from BLOCK_SHORT_GRASS up one by one
  * (block_opaque()): the plants and the later blocks, see-through or not.
- * A block that is not opaque must be air, the torch, water or have an id
+ * A block that is not opaque must be air, the torch, ice, water or have an id
  * from the short grass up, as row 5-10's glass and ladder have. */
 _Static_assert(BLOCK_GLASS > BLOCK_DEAD_BUSH, "first_air_layer(): glass is not opaque");
 _Static_assert(BLOCK_LADDER > BLOCK_DEAD_BUSH, "first_air_layer(): a ladder is not opaque");
@@ -41,7 +41,7 @@ static bool row_has_see_through(const uint8_t *row, int n)
 }
 
 /* The first layer, from the bottom, with anything not opaque in it (air, a
- * torch, water of any kind, a plant or another see-through block;
+ * torch, ice, water of any kind, a plant or another see-through block;
  * WORLD_HEIGHT if none; 0 for a missing chunk, which is all air). */
 static int first_air_layer(const Chunk *c)
 {
@@ -52,6 +52,7 @@ static int first_air_layer(const Chunk *c)
     for (y = 0; y < WORLD_HEIGHT; y++)
         if (memchr(c->blocks[y], BLOCK_AIR, sizeof c->blocks[y]) != NULL ||
             memchr(c->blocks[y], BLOCK_TORCH, sizeof c->blocks[y]) != NULL ||
+            memchr(c->blocks[y], BLOCK_ICE, sizeof c->blocks[y]) != NULL || /* see-through, with a low id */
             water_row_has(c->blocks[y][0], sizeof c->blocks[y]) ||
             row_has_see_through(c->blocks[y][0], sizeof c->blocks[y]))
             break;

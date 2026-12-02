@@ -145,6 +145,8 @@ static void check_window(uint32_t seed, int cx0, int cz0)
             for (x = x0; x < x0 + 80; x++) {
                 int g = at(&got, x, y, z), r = at(&ref, x, y, z), b = at(&bare, x, y, z);
 
+                if ((g == BLOCK_PUMPKIN || g == BLOCK_MELON) && r == BLOCK_AIR && at(&got, x, y - 1, z) == BLOCK_GRASS)
+                    continue; /* mel-: a patch's fruit on grass, which the slow reference leaves out like the plants */
                 if (block_is_plant(g)) { /* a plant stands in air, on the ground, with air over it */
                     int below = at(&got, x, y - 1, z), dead = g == BLOCK_DEAD_BUSH;
 

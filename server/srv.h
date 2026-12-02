@@ -16,6 +16,10 @@
 #include "under.h" /* und- */
 #include "under_link.h"
 #include "under_portal.h"
+#include "knock.h"
+#include "player.h"
+#include "vehicle.h"
+#include "walk.h"
 #include "weather.h"
 #include "world.h"
 
@@ -54,7 +58,20 @@
 #define SRV_REACH 8.0f         /* blocks from the eye to a cell's middle a player may touch */
 #define SRV_EDIT_RATE 40.0f    /* cells a second a player may change, */
 #define SRV_EDIT_BURST 120.0f  /* this many at once */
-#define SRV_SPEED_MAX 40.0f    /* blocks a second a player may move (falls, carts) */
+/* How fast a player may move before the server puts it back (on_state()):
+ * a limit for each way of moving, sideways, up and down apart, each from
+ * the game's own speeds with some to spare. Each is a bucket: a move puts
+ * its distance in, the bucket drains at the limit a second (so a player
+ * that stood still or lagged for a while has moved no more than that
+ * says), and it overflows at SRV_MOVE_LAG seconds of the limit and
+ * SRV_MOVE_SLACK blocks (a late packet that comes bunched with the next):
+ * a burst is no trouble, a speed held over the limit for longer is. */
+#define SRV_FOOT_MAX (WALK_SPEED + KNOCK_SPEED + PLAYER_CURRENT + 1.0f) /* on foot, a hit's push on top: 9.6 */
+#define SRV_RIDE_MAX (VEHICLE_CART_SPEED * 1.5f)  /* riding a boat (6) or cart (8): 12; NET_F_RIDE */
+#define SRV_FALL_MAX (PLAYER_FALL_MAX * 1.25f)    /* down: a fall's top speed is 40: 50 */
+#define SRV_RISE_MAX (PLAYER_SWIM_KICK + 2.0f)    /* up: a hop is 8.4, the kick out of water 12: 14 */
+#define SRV_MOVE_LAG 0.25f
+#define SRV_MOVE_SLACK 1.0f
 #define SRV_DIRTY_MAX 4096     /* cells changed in a step, waiting to go out */
 #define SRV_BANS_MAX 256
 #define SRV_LOG_LINES 8
@@ -128,6 +145,7 @@ typedef struct {
     bool tele;      /* sent a teleport: moves wait until one comes near it */
     float tele_x, tele_y, tele_z;
     double tele_at;
+    float spent[3]; /* blocks moved over the limit so far: sideways, up, down (SRV_FOOT_MAX..) */
     /* ping */
     uint32_t ping_token;
     double ping_at, pong_at;

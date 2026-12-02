@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "remoteplayer.h"
 #include "settings.h"
 
 /* Row 7-12: the texture packs (texpack.h) on the 3DS, with the SD card's
@@ -24,5 +25,10 @@ bool texpack_glue_start(uint32_t *atlas, Settings *s);
  * the textures page asks for (settings_pack_apply()) and paint a new look
  * (settings_outfit_apply()); either goes to the GPU at once. */
 void texpack_glue_poll(Settings *s);
+
+/* Each frame in a server game, after game_net_frame(): paint the look of
+ * each other player into the atlas (remote_skins_sync()), and send the atlas
+ * to the GPU if one was (a pack or a new look repaints them all). */
+void texpack_glue_remotes(const RemotePlayers *rps);
 
 #endif

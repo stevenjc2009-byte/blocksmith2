@@ -45,6 +45,7 @@ static const Recipe RECIPES_ITM[] = {
      * iron ingot into nine nuggets and back. */
     { 3, 1, { BLOCK_SUGAR_CANE, BLOCK_SUGAR_CANE, BLOCK_SUGAR_CANE }, ITEM_PAPER, 3 },
     { 2, 2, { ITEM_PAPER, ITEM_PAPER, ITEM_PAPER, ITEM_LEATHER }, ITEM_BOOK, 1 },
+    { 1, 2, { BLOCK_PUMPKIN, BLOCK_PUMPKIN }, ITEM_PUMPKIN_SEEDS, 8 }, /* mel-: a 1 x 1 pumpkin is the carved one */
     { 1, 1, { ITEM_IRON_INGOT }, ITEM_IRON_NUGGET, 9 },
     { 3, 3, { NU, NU, NU, NU, NU, NU, NU, NU, NU }, ITEM_IRON_INGOT, 1 },
 };

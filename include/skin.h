@@ -71,4 +71,15 @@ void skin_face_uv(int part, int face, float uv[4]);
 /* Paint look's three tiles into atlas (blocktex_build()'s picture). */
 void skin_paint(uint32_t *atlas, const SkinLook *look);
 
+/* Other players wear their own looks: skin 0 is the one above
+ * (TILE_SKIN_HEAD, the next two after it), skin n from 1 to
+ * TILE_REMOTE_SKINS the n-th set of three tiles from
+ * TILE_REMOTE_SKIN_FIRST. skin_first_tile() is a skin's head tile (any
+ * other number: skin 0's); skin_paint_at() paints look's three tiles
+ * starting at tile first; skin_face_uv_at() is skin_face_uv() on the
+ * tiles from first. */
+int skin_first_tile(int skin);
+void skin_paint_at(uint32_t *atlas, const SkinLook *look, int first);
+void skin_face_uv_at(int part, int face, int first, float uv[4]);
+
 #endif

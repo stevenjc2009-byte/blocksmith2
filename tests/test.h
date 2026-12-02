@@ -102,6 +102,7 @@ void test_playsave(void);
 void test_font(void);
 void test_fps(void);
 void test_mapstore(void);
+void test_mapfar(void);
 void test_mapcolor(void);
 void test_maptab(void);
 void test_compass(void);
@@ -211,6 +212,7 @@ void test_furnace(void);       /* row 5-09: the furnace, its fire and cooking */
 void test_furnace_block(void); /* row 5-09: the furnace block, its tiles and recipe, charcoal */
 void test_furnace_ui(void);    /* row 5-09: a furnace's screen */
 void test_furnace_draw(void);  /* row 5-09: a furnace's screen drawn */
+void test_ice_see(void);           /* ice is see-through like glass */
 void test_glass(void);         /* row 5-10: glass, see-through but solid */
 void test_ladder(void);        /* row 5-10: ladders, hung on walls and climbed */
 void test_ladder_use(void);    /* row 5-10: placing, falling, drops and climbing */
@@ -345,6 +347,9 @@ void test_survive_world(void); /* mp-: a new world starts with no drops, digging
 void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
 void test_chatinput(void);   /* mp-: when the chat keyboard may open, and what a typed line sends */
 void test_server_mobs(void); /* mp-: pets and trades run by the server */
+void test_remote_skin(void);  /* rem-: other players drawn in their own look: own skin tiles, painted on arrival and change */
+void test_melon(void); /* mel-: pumpkin and melon patches, stems, growth, drops, seeds */
+void test_server_speed(void); /* mp-: the server's limits on walking, riding, falling and rising: a legal player never pulled back */
 void test_server_rift(void); /* und-: the underworld on a server */
 void test_knock(void);        /* mp-: a monster's hit on a server knocks the player away from it */
 void test_server_box(void);    /* mp-: both halves of a double chest, no taps before they come, a furnace runs on */

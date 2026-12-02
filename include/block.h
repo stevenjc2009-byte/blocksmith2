@@ -17,7 +17,7 @@ enum {
     /* Row 4-02 (biomes). Ids are stored in saved worlds: only ever add at the end. */
     BLOCK_SNOWY_GRASS,       /* snow on top, dirt sides with a white fringe */
     BLOCK_SNOW,              /* a whole block of snow: mountain tops, cold beaches */
-    BLOCK_ICE,               /* solid and opaque for now: frozen seas and rivers */
+    BLOCK_ICE,               /* solid but see-through like glass: frozen seas and rivers */
     BLOCK_SANDSTONE,         /* under desert sand */
     BLOCK_RED_SAND,          /* badlands */
     BLOCK_TERRACOTTA,        /* badlands bands: plain orange-brown... */
@@ -267,6 +267,10 @@ enum {
     BLOCK_ASHSAND,    /* grey ash on its cavern floors */
     BLOCK_EMBERGLOW,  /* glowing knots in its ceilings */
     BLOCK_EMERALD_ORE, /* vil-: deep in mountain stone (ores_emerald.c); drops an emerald */
+    /* mel- group (melon.h, block_stem.h): pumpkin then melon stems, four stages each. Add at the end only. */
+    BLOCK_PUMPKIN_STEM,
+    BLOCK_MELON_STEM = BLOCK_PUMPKIN_STEM + 4,
+    BLOCK_STEM_LAST = BLOCK_MELON_STEM + 3,
     BLOCK_COUNT
 };
 
@@ -279,6 +283,7 @@ enum {
  * no more. (The items start past them, item.h.) */
 _Static_assert(BLOCK_COUNT <= 256, "a block id must fit a chunk's byte");
 _Static_assert(BLOCK_LAVA < 128, "cav- group: lava and the ores stay under the SWAR fluid test");
+#include "block_stem.h" /* the stems (mel- group), kept apart for block.h's length */
 
 /* Is id a block's (0 up to BLOCK_COUNT)? Takes an int, so a saved byte
  * can be checked with no warning once BLOCK_COUNT reaches 256 (overnight
@@ -323,13 +328,13 @@ static inline bool block_is_plant(int block)
     return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
            (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) ||
            (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING) || block == BLOCK_SUGAR_CANE ||
-           block == BLOCK_LILY_OF_THE_VALLEY; /* dye- */
+           block == BLOCK_LILY_OF_THE_VALLEY || block_is_stem(block); /* dye-, mel- */
 }
 
 /* Row 6-03: wheat, at any stage of its growth. */
 static inline bool block_is_crop(int block)
 {
-    return block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE;
+    return (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) || block_is_stem(block); /* mel-: and the stems */
 }
 
 /* Is the block a solid cube: something the player cannot walk through?

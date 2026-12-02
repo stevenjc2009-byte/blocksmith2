@@ -59,7 +59,7 @@ static void test_list(void)
     }
     CHECK_EQ_INT(waters, WATERS);
     CHECK_EQ_INT(turned, TURNED);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 4 + picker_item_count()); /* bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 12 + picker_item_count()); /* mel-: no stems; bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 4, 1); /* blk-: 44 more blocks */
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);

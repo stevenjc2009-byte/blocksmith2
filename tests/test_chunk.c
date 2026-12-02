@@ -274,6 +274,21 @@ static void test_plant_under_roof(void)
     free(v);
 }
 
+static void test_buffer_too_small(void) /* moved from test_chunk_ref.c (400-line limit) */
+{
+    /* Room for 4 faces, but the call is only allowed 3: a 4th face written
+     * by mistake lands on the sentinel instead of past the array. */
+    MeshVertex buf[4 * MESH_FACE_VERTS];
+    float sentinel = 12345.0f;
+
+    chunk_clear(&s_c);
+    chunk_set(&s_c, 2, 2, 2, BLOCK_STONE); /* 6 faces, room for 3 */
+    buf[3 * MESH_FACE_VERTS].x = sentinel;
+    CHECK_EQ_INT(chunk_mesh_build(&s_c, k_none, 0.0f, 0.0f, buf, 3 * MESH_FACE_VERTS), -1);
+    CHECK_NEAR(buf[3 * MESH_FACE_VERTS].x, sentinel, 0.0);
+    CHECK_EQ_INT(chunk_mesh_build(&s_c, k_none, 0.0f, 0.0f, buf, 0), -1);
+}
+
 void test_chunk(void)
 {
     test_storage();
@@ -284,4 +299,5 @@ void test_chunk(void)
     test_full_chunk();
     test_build_without_count();
     test_plant_under_roof();
+    test_buffer_too_small();
 }

@@ -196,9 +196,15 @@ void bots_run(double secs)
 
 void bots_move(int b, float x, float y, float z)
 {
+    bots_move_flags(b, x, y, z, 0);
+}
+
+void bots_move_flags(int b, float x, float y, float z, uint8_t flags)
+{
     NetState st;
 
     memset(&st, 0, sizeof st);
+    st.flags = flags;
     st.pos.x = net_fix(x);
     st.pos.y = net_fix(y);
     st.pos.z = net_fix(z);
