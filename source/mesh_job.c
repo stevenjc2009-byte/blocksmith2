@@ -74,18 +74,33 @@ static void light_rows(const MeshJob *j)
         light_sky_build(j->c, j->nb, j->lo - 1, j->hi);
 }
 
+/* opt-mesh (12-02): each band is built once, straight into what is left
+ * of the scratch list, and the length built is its count. Only when it
+ * does not fit (chunk_mesh_build_rows() gives -1, writing nothing past the
+ * room) is the band counted, the list grown to hold it and the band built
+ * again: the first chunk after mesh_job_release(), or a bigger one than
+ * any yet. */
 static bool build_rows(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
 {
     int top = j->y + MESH_JOB_ROWS < j->hi ? j->y + MESH_JOB_ROWS : j->hi;
-    int want = chunk_mesh_count_rows(j->c, j->nb, j->y, top) * MESH_FACE_VERTS, n;
+    int n = -1, want;
 
-    if (!grow(j->built + want))
-        return done(j, ops, MESHES_NO_ROOM);
     light_rows(j);
-    n = chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, want, j->y, top, true);
-    if (n < 0)
-        return done(j, ops, MESHES_BROKEN);
-    j->counted += want;
+    if (s_scratch)
+        n = chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, s_scratch_verts - j->built,
+                                  j->y, top, true);
+    if (n < 0) {
+        want = chunk_mesh_count_rows(j->c, j->nb, j->y, top) * MESH_FACE_VERTS;
+        j->counts++;
+        if (!grow(j->built + want))
+            return done(j, ops, MESHES_NO_ROOM);
+        n = want == 0 ? 0
+                      : chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, want, j->y, top, true);
+        if (n < 0)
+            return done(j, ops, MESHES_BROKEN);
+        j->counted += want - n; /* as counted: built less is caught below */
+    }
+    j->counted += n;
     j->built += n;
     j->y = top;
     if (j->y < j->hi)
@@ -188,4 +203,11 @@ void mesh_job_drop(MeshJob *j, const MeshJobOps *ops)
         return;
     give_back(j, ops);
     j->on = false;
+}
+
+void mesh_job_release(void)
+{
+    free(s_scratch);
+    s_scratch = NULL;
+    s_scratch_verts = 0;
 }
