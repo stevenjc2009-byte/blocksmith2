@@ -37,6 +37,7 @@ static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
 /* Everything one part needs to go from its own frame to the world. */
 typedef struct {
     float ca, sa, py, pz; /* its own turn about x through (py, pz): more swings its bottom forward */
+    float ch, sh;         /* row 9-16: the head's turn about its neck, before the lean */
     float cl, sl;         /* the lean about the hips */
     float cy, sy;         /* the yaw */
     float x, y, z;        /* the feet */
@@ -48,7 +49,10 @@ static void place(const Frame *f, float px, float py, float pz, float out[3])
     float dy = py - f->py, dz = pz - f->pz;
     float y = f->py + dy * f->ca - dz * f->sa;
     float z = f->pz + dy * f->sa + dz * f->ca;
+    float tx = px * f->ch - z * f->sh;
 
+    z = px * f->sh + z * f->ch;
+    px = tx;
     dy = y - HIP;
     y = HIP + dy * f->cl - z * f->sl;
     z = dy * f->sl + z * f->cl;
@@ -82,6 +86,8 @@ static void frame_for(Frame *f, const FigurePose *p, int part)
     f->sa = sinf(a);
     f->py = k_box[part].py;
     f->pz = k_box[part].pz;
+    f->ch = cosf(part == SKIN_HEAD ? p->head : 0.0f);
+    f->sh = sinf(part == SKIN_HEAD ? p->head : 0.0f);
     f->cl = cosf(lean);
     f->sl = sinf(lean);
     f->cy = cosf(p->yaw);

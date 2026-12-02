@@ -113,6 +113,8 @@ void test_stats_page(void);
 void test_sign(void);       /* row 7-10: signs */
 void test_save_signs(void); /* row 7-10: signs.dat */
 void test_sign_mesh(void);  /* row 7-10: the words drawn */
+void test_remoteplayer(void); /* row 9-16: other players moving */
+void test_remote_tag(void);   /* row 9-16: their name tags */
 void test_achieve(void);       /* row 7-07: achievements */
 void test_achieve_hooks(void); /* row 7-07: where each is earned */
 void test_save_achieve(void);  /* row 7-07: achievements.dat */

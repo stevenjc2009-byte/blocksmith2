@@ -240,8 +240,8 @@ enum {
     /* Row 7-10's signs (blocktex_sign.c): the board on a sign's front, oak
      * boards in a darker frame, solid; then the font's letters (font.h) for
      * the words on it, four to a tile in 8 by 8 cells, each FONT_W by
-     * FONT_H texels at its cell's top left, black where the letter is and
-     * clear round it (blocktex_glyph_uv()). */
+     * FONT_H texels at its cell's top left, white ink (a sign tints it black)
+     * clear round it (blocktex_glyph_uv()); the last cell: blocktex_tag.h. */
     TILE_SIGN,
     TILE_GLYPHS,
     TILE_GLYPHS_END = TILE_GLYPHS + 9, /* FONT_GLYPHS cells, four a tile */

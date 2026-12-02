@@ -1,14 +1,17 @@
 #include "blocktex_internal.h"
+#include "blocktex_tag.h"
 #include "font.h"
 
 /* Row 7-10's sign tiles (blocktex.h), drawn in code like the rest: the
  * board on a sign's front, and the font's letters for the words on it. */
 
 #define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
-#define INK 0x000000FFu   /* a letter's texel: black, solid */
+#define INK 0xFFFFFFFFu   /* a letter's texel: white, solid (row 9-16; signs draw it black) */
+#define TAG_CELL 39       /* row 9-16: the name tag's box, the last cell */
 #define CELL 8            /* a letter's cell, four to a tile */
 
 _Static_assert(TILE_GLYPHS_END - TILE_GLYPHS + 1 == (FONT_GLYPHS + 3) / 4, "a cell for every letter");
+_Static_assert(TAG_CELL >= FONT_GLYPHS && TAG_CELL < (TILE_GLYPHS_END - TILE_GLYPHS + 1) * 4, "the tag's own cell");
 
 /* The board: pale oak boards running across, darker where two meet (rows
  * 5 and 10), in a dark frame one texel wide, so the words stand out. */
@@ -38,6 +41,8 @@ static uint32_t glyph(int tile, int x, int y)
     const unsigned char *row = font_glyph_rows(g);
     int cx = x % CELL, cy = y % CELL;
 
+    if (g == TAG_CELL)
+        return 0xFFFFFF00u | BLOCKTEX_TAG_ALPHA;
     if (row == 0 || cx >= FONT_W || cy >= FONT_H)
         return CLEAR;
     return (row[cy] & (0x10 >> cx)) ? INK : CLEAR;
@@ -56,4 +61,12 @@ void blocktex_glyph_uv(int g, float uv[4])
         g = 0;
     cell_of(g, &tile, &x0, &y0);
     blocktex_sub_uv(tile, x0, y0, x0 + FONT_W, y0 + FONT_H, uv);
+}
+
+void blocktex_tag_uv(float uv[4])
+{
+    int tile, x0, y0;
+
+    cell_of(TAG_CELL, &tile, &x0, &y0);
+    blocktex_sub_uv(tile, x0 + 1, y0 + 1, x0 + CELL - 1, y0 + CELL - 1, uv);
 }
