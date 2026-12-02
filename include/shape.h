@@ -24,6 +24,7 @@ enum {
     SHAPE_FENCE,
     SHAPE_GATE,
     SHAPE_PANE,
+    SHAPE_CIRC, /* circ-: a circuit part, its boxes from circ.c; walked through */
     SHAPE_KINDS
 };
 
@@ -95,6 +96,10 @@ int shape_parts(int block, int state, int links, ShapeBox out[SHAPE_BOXES_MAX]);
 /* The boxes the player's body meets: as drawn, but a fence and a shut
  * gate stand SHAPE_FENCE_HIGH tall and an open gate has none. */
 int shape_boxes(int block, int state, int links, ShapeBox out[SHAPE_BOXES_MAX]);
+
+/* circ-: shape.c's box writer: a box in sixteenths, front to +x, turned
+ * k quarters round. */
+void shape_box16(ShapeBox *b, int k, int x0, int y0, int z0, int x1, int y1, int z1);
 
 /* The boxes a held or dropped one is drawn as (at most SHAPE_ITEM_BOXES). */
 int shape_item(int block, ShapeBox out[SHAPE_ITEM_BOXES]);

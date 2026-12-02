@@ -24,6 +24,7 @@ bool break_cell(World *w, int x, int y, int z, HandBroke *br)
     br->y = y;
     br->z = z;
     if ((above == BLOCK_TORCH || above == BLOCK_LANTERN || block_is_plant(above) || block_is_rail(above) || /* rails: row 6-06 */
+         block_is_circ_part(above) || /* circ- */
          (block_is_door(above) && !block_door_upper(above))) &&
         world_get(w, x, y + 1, z) != above) { /* a door stood on it: row 5-10 */
         br->above = above;

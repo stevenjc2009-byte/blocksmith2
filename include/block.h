@@ -250,6 +250,16 @@ enum {
     BLOCK_COCOA_MID_SOUTH,
     BLOCK_COCOA_MID_WEST,
     BLOCK_COCOA_MID_NORTH,
+    /* circ- group: circuits (circ.h): red ore, red dust (its power in its
+     * cell's state), red torch, lever, button, lamp off and lit, repeater. */
+    BLOCK_RED_ORE,
+    BLOCK_RED_DUST,
+    BLOCK_RED_TORCH,
+    BLOCK_LEVER,
+    BLOCK_BUTTON,
+    BLOCK_LAMP,
+    BLOCK_LAMP_LIT,
+    BLOCK_REPEATER,
     BLOCK_COUNT
 };
 
@@ -325,30 +335,6 @@ bool block_solid(int block);
  * light? Every solid block except glass (row 5-10). */
 bool block_opaque(int block);
 
-/* Row 5-09: a chest, whichever way it faces. */
-static inline bool block_is_chest(int block)
-{
-    return block >= BLOCK_CHEST && block <= BLOCK_CHEST_NORTH;
-}
-
-/* Row 5-09: a furnace, whichever way it faces. */
-static inline bool block_is_furnace(int block)
-{
-    return block >= BLOCK_FURNACE && block <= BLOCK_FURNACE_NORTH;
-}
-
-/* Row 7-10: a sign, whichever way it faces. */
-static inline bool block_is_sign(int block)
-{
-    return block >= BLOCK_SIGN && block <= BLOCK_SIGN_NORTH;
-}
-
-/* Row 5-10: a ladder, whichever way it faces. */
-static inline bool block_is_ladder(int block)
-{
-    return block >= BLOCK_LADDER && block <= BLOCK_LADDER_NORTH;
-}
-
 /* The ladder that faces `face` (a side FACE_*): the one put down against
  * the side of a block that faces that way. BLOCK_AIR for the top, the
  * bottom or a value out of range: a ladder hangs only on a side. */
@@ -391,6 +377,7 @@ int block_turned(int block, float yaw);
 int block_unturned(int block);
 
 #include "block_ore.h" /* the ores, lava, the lights and cocoa (dye-), kept apart for block.h's length */
+#include "block_circ.h" /* circ- group: its ids' kinds, kept apart for block.h's length */
 
 /* Is the block water of any kind: still (BLOCK_WATER), flowing or falling
  * (row 4-04)? Everything that treats water as water asks this, never

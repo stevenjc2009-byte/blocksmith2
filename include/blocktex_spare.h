@@ -35,4 +35,20 @@ enum {
     TILE_PET_END
 };
 
+/* circ- group (blocktex_circ.c): spare tiles of page 2, from
+ * TILE_SPARE_FIRST + 120: red ore, red dust, a red torch's side, a lever's
+ * side, a lamp off and lit, a repeater's top and its sides. */
+#define TILE_CIRC_FIRST (TILE_SPARE_FIRST + 120)
+enum {
+    TILE_RED_ORE = TILE_CIRC_FIRST,
+    TILE_RED_DUST,
+    TILE_RED_TORCH,
+    TILE_LEVER,
+    TILE_LAMP,
+    TILE_LAMP_LIT,
+    TILE_REPEATER,
+    TILE_REPEATER_SIDE,
+    TILE_CIRC_END
+};
+
 #endif

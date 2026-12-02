@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "block.h"
+#include "circ.h"
 
 /* Stairs and slabs (shape.h): what each material is cut from, and its two
  * ids. Another wood's are one line here: { BLOCK_<WOOD>_PLANKS,
@@ -30,6 +31,11 @@ static const struct {
     { BLOCK_OAK_FENCE, SHAPE_FENCE, BLOCK_PLANKS },
     { BLOCK_OAK_FENCE_GATE, SHAPE_GATE, BLOCK_PLANKS },
     { BLOCK_GLASS_PANE, SHAPE_PANE, BLOCK_GLASS },
+    { BLOCK_RED_DUST, SHAPE_CIRC, BLOCK_RED_DUST }, /* circ- */
+    { BLOCK_RED_TORCH, SHAPE_CIRC, BLOCK_RED_TORCH },
+    { BLOCK_LEVER, SHAPE_CIRC, BLOCK_LEVER },
+    { BLOCK_BUTTON, SHAPE_CIRC, BLOCK_BUTTON },
+    { BLOCK_REPEATER, SHAPE_CIRC, BLOCK_REPEATER },
 };
 
 /* Every byte's kind and base, made from the two tables on first use. */
@@ -121,6 +127,8 @@ int shape_place_state(int block, float yaw, int face, float fy)
     case SHAPE_GATE:
     case SHAPE_PANE:
         return k;
+    case SHAPE_CIRC:
+        return circ_place_state(block, k);
     default:
         return 0;
     }
@@ -138,6 +146,8 @@ int shape_links(int block, int state, const int nb[6])
     static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
     int kind = shape_kind(block), links = 0, i;
 
+    if (kind == SHAPE_CIRC)
+        return circ_links(block, nb);
     if (kind != SHAPE_FENCE && kind != SHAPE_PANE)
         return 0;
     for (i = 0; i < 4; i++) {
@@ -176,6 +186,11 @@ static void put(ShapeBox *b, int k, int x0, int y0, int z0, int x1, int y1, int 
     b->hi[1] = y1 / 16.0f;
     b->lo[2] = lo[1];
     b->hi[2] = hi[1];
+}
+
+void shape_box16(ShapeBox *b, int k, int x0, int y0, int z0, int x1, int y1, int z1)
+{
+    put(b, k, x0, y0, z0, x1, y1, z1);
 }
 
 /* An arm from a middle post out to side f, w sixteenths either side of
@@ -243,6 +258,9 @@ static int boxes(int block, int state, int links, bool tall, ShapeBox *out)
             if (f != FACE_POS_Y && f != FACE_NEG_Y && (links & (1 << f)))
                 arm(&out[n++], f, 1, 1, 0, 16);
         break;
+    case SHAPE_CIRC: /* the body walks through */
+        n = tall ? 0 : circ_boxes(block, state, links, false, out);
+        break;
     default:
         break;
     }
@@ -275,6 +293,8 @@ int shape_item(int block, ShapeBox out[SHAPE_ITEM_BOXES])
     case SHAPE_PANE:
         put(&out[0], 1, 7, 0, 0, 9, 16, 16);
         return 1;
+    case SHAPE_CIRC:
+        return circ_boxes(block, 0, 0, true, out);
     case SHAPE_NONE:
         return 0;
     default: /* stairs, a slab, a trapdoor: as put down facing +x */
@@ -295,6 +315,8 @@ bool shape_icon_texel(int block, int x, int y)
         return (x >= 2 && x <= 5) || (x >= 10 && x <= 13) || rail;
     case SHAPE_GATE:
         return x <= 2 || x >= 13 ? y >= 2 : rail || ((x == 7 || x == 8) && y >= 4 && y <= 11);
+    case SHAPE_CIRC:
+        return circ_icon_texel(block, x, y);
     default:
         return true;
     }

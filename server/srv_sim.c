@@ -63,6 +63,7 @@ void srv_sim_attach(Server *s)
     s->watch.load = watch_load;
     s->watch.ctx = s;
     world_set_watch(&s->world, &s->watch);
+    circuit_attach(&s->circ, &s->world); /* circ-: told before watch, so its changes are recorded */
     s->store.load = store_load;
     s->store.save = store_save;
     s->store.ctx = s;
@@ -283,4 +284,5 @@ void srv_sim_step(Server *s, float dt)
     creatures_think(&s->cs, &s->world, dt);
     creatures_step(&s->cs, &s->world, dt);
     water_flow_update(&s->flow, &s->world, dt);
+    circuit_update(&s->circ, &s->world, dt); /* circ- */
 }

@@ -41,7 +41,7 @@ const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end);
  * lava cell). Start with blk_light_scan_start(), then call
  * blk_light_scan_next() until it gives NULL. */
 typedef struct {
-    const uint8_t *next[4]; /* each kind's next find at or past the last, or end */
+    const uint8_t *next[5]; /* each kind's next find at or past the last, or end (circ-: lit lamps) */
     const uint8_t *end;
 } BlkLightScan;
 

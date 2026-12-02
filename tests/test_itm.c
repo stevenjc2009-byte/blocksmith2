@@ -299,9 +299,9 @@ static void check_recipes(void)
     CHECK_EQ_INT(makes(g, &n), BLOCK_AIR);
     /* The new recipes at the blk- group's end: 31 then, 35 now (dye-: 53,
      * with 15 wool recipes out and the dyes' 33 in before these four). */
-    CHECK_EQ_INT(recipe_blk_count(), 53);
-    CHECK_EQ_INT(recipe_blk_at(recipe_blk_count() - 1) != NULL &&
-                 recipe_blk_at(recipe_blk_count() - 1)->out == ITEM_IRON_INGOT, 1);
+    CHECK_EQ_INT(recipe_blk_count(), 53 + 5); /* circ-: its 5 after these */
+    CHECK_EQ_INT(recipe_blk_at(recipe_blk_count() - 6) != NULL &&
+                 recipe_blk_at(recipe_blk_count() - 6)->out == ITEM_IRON_INGOT, 1);
 }
 
 void test_itm(void)

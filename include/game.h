@@ -25,7 +25,7 @@
 #include "settings.h"
 #include "survival.h"
 #include "survive.h"
-#include "water_flow.h"
+#include "circuit.h" /* circ-; and water_flow.h */
 #include "weather.h"
 #include "world.h"
 
@@ -53,6 +53,7 @@ typedef struct {
     float daytime;     /* the time of day (sky.h) */
     Weather weather;   /* rain and snow (weather.h) */
     WaterFlow flow;    /* flowing water (row 4-04, water_flow.h) */
+    Circuits circ;     /* circ-: circuits (circuit.h); offline only, like the water */
     GameRules rules;   /* the game mode and death rule (row 5-01, gamemode.h) */
     Bag bag;           /* the bag (row 5-02, bag.h) */
     Picker picker;     /* creative's block picker, in the bag's place (row 5-03) */

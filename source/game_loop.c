@@ -146,6 +146,8 @@ GameEnd game_loop(Game *g)
             water_flow_update(&g->flow, &g->world, dt); /* settings open too, like the sky */
             if (!meshes_water_changed(&g->world, g->flow.changed, g->flow.changed_n))
                 break; /* out of memory for a mesh */
+            if (!meshes_water_changed(&g->world, g->circ.changed, circuit_update(&g->circ, &g->world, dt)))
+                break; /* circ-: as the water's */
             if (save_due(osGetTime(), saved_at)) {
                 wanted = true;
                 saved_at = osGetTime();

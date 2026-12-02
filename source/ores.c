@@ -21,6 +21,7 @@ static const OreKind k_ores[] = {
     { BLOCK_GOLD_ORE, 2, 8, ORE_GOLD_MAX, 0 },
     { BLOCK_DIAMOND_ORE, 1, 7, ORE_DIAMOND_MAX, 0 },
     { BLOCK_LAPIS_ORE, 1, 7, ORE_LAPIS_MAX, 1 }, /* dye-: last, so the others are as they were */
+    { BLOCK_RED_ORE, 8, 8, ORE_RED_MAX, 0 }, /* circ-: after it, the same */
 };
 
 #define ORE_KINDS ((int)(sizeof k_ores / sizeof k_ores[0]))

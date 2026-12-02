@@ -6,10 +6,11 @@
 
 #include <stdbool.h>
 
-/* cav- group: an ore, coal up to diamond; dye-: lapis ore too. */
+/* cav- group: an ore, coal up to diamond; dye-: lapis ore too; circ-: red ore. */
 static inline bool block_is_ore(int block)
 {
-    return (block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE) || block == BLOCK_LAPIS_ORE;
+    return (block >= BLOCK_COAL_ORE && block <= BLOCK_DIAMOND_ORE) || block == BLOCK_LAPIS_ORE ||
+           block == BLOCK_RED_ORE;
 }
 
 /* fxi-: lava of any kind: still (BLOCK_LAVA), flowing or falling. */
@@ -25,7 +26,7 @@ static inline bool block_is_lava(int block)
 static inline bool block_emits_light(int block)
 {
     return block == BLOCK_TORCH || block == BLOCK_LAVA || block == BLOCK_JACK_O_LANTERN ||
-           block == BLOCK_LANTERN;
+           block == BLOCK_LANTERN || block == BLOCK_LAMP_LIT; /* circ-: a lit lamp */
 }
 
 /* dye-: a cocoa pod, whichever way it faces. Not solid, not opaque, drawn

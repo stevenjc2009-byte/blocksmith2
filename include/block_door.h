@@ -8,6 +8,30 @@
 /* Doors and beds: their ids' halves, ways and states (block.h includes
  * this; kept apart only for block.h's length). */
 
+/* Row 5-09: a chest, whichever way it faces. */
+static inline bool block_is_chest(int block)
+{
+    return block >= BLOCK_CHEST && block <= BLOCK_CHEST_NORTH;
+}
+
+/* Row 5-09: a furnace, whichever way it faces. */
+static inline bool block_is_furnace(int block)
+{
+    return block >= BLOCK_FURNACE && block <= BLOCK_FURNACE_NORTH;
+}
+
+/* Row 7-10: a sign, whichever way it faces. */
+static inline bool block_is_sign(int block)
+{
+    return block >= BLOCK_SIGN && block <= BLOCK_SIGN_NORTH;
+}
+
+/* Row 5-10: a ladder, whichever way it faces. */
+static inline bool block_is_ladder(int block)
+{
+    return block >= BLOCK_LADDER && block <= BLOCK_LADDER_NORTH;
+}
+
 /* shp-: every kind of door by its first id, sixteen ids each laid out as
  * BLOCK_DOOR's. A door of another wood is one more X() here (its sixteen
  * ids in the block list, its tiles a line in block.c's k_doors). */

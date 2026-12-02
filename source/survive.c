@@ -181,8 +181,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             bed_use(sp->survival, sp->daytime, hit.x, hit.y, hit.z);
             return true;
         }
-        if (block_is_door(at) || shape_opens(at)) { /* row 5-10: L on a door (shp-: trapdoor, gate) opens or shuts it */
-            sound_play(SFX_DOOR, 0.9f);
+        if (block_is_door(at) || shape_opens(at) || block_circ_usable(at)) { /* row 5-10: L on a door (shp-: trapdoor, gate; circ-) */
+            sound_play(block_circ_usable(at) ? SFX_PLACE : SFX_DOOR, 0.9f);
             return hand_door(sp->world, sp->player, hit.x, hit.y, hit.z);
         }
         if (block_is_sign(at)) { /* row 7-10: L on a sign: the keyboard, to change its words */

@@ -14,7 +14,9 @@
  * reaching across chunk sides, villages, and far-off negative chunks.
  * dye- (12-01): sums redone for lapis ore veins, cocoa pods on jungle logs
  * and lilies of the valley; with those three turned off the old sums all
- * still matched, so nothing else in the world changed. */
+ * still matched, so nothing else in the world changed.
+ * circ- (12-02): sums redone for red ore (ores.c's last kind); with it
+ * turned off the old sums all still matched. */
 
 #define GOLD_W 4 /* chunks per area side */
 
@@ -48,11 +50,11 @@ static uint32_t gold_sum(const Gold *g)
 }
 
 static const Gold k_gold[] = {
-    { 2026u, -2, -2, 0x7b792b33u },   { 2026u, 17, -9, 0xcc64b3a3u },
-    { 1u, -2, -2, 0xe90cc8a7u },      { 1u, -40, 33, 0x56b01bdeu },
-    { 77u, 5, -3, 0xc17da540u },      { 77u, 250, -300, 0x6759aadcu },
-    { 12345u, -2, -2, 0xa5dcdcf9u },  { 12345u, 60, 61, 0xe3f16dd3u },
-    { 999u, -9, 14, 0xd0279952u },    { 31337u, -1000, 700, 0xb23dba00u },
+    { 2026u, -2, -2, 0xd0f5e2b3u },   { 2026u, 17, -9, 0xcf4bcf7bu },
+    { 1u, -2, -2, 0x4efa6279u },      { 1u, -40, 33, 0x84130f90u },
+    { 77u, 5, -3, 0xf5109226u },      { 77u, 250, -300, 0x8e20551eu },
+    { 12345u, -2, -2, 0x531dd569u },  { 12345u, 60, 61, 0xe333e6cfu },
+    { 999u, -9, 14, 0xca8c6a82u },    { 31337u, -1000, 700, 0x040b608cu },
 };
 
 #ifndef FXP_GOLD_PRINT

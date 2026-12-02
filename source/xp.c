@@ -45,6 +45,8 @@ int xp_for_block(int block)
         return XP_ORE_DIAMOND;
     case BLOCK_LAPIS_ORE: /* dye- */
         return XP_ORE_LAPIS;
+    case BLOCK_RED_ORE: /* circ- */
+        return XP_ORE_RED;
     default:
         return 0;
     }

@@ -161,8 +161,10 @@ GameEnd game_play(Game *g)
     g->settings.stats = stats_live(); /* row 7-06: the STATS page shows this world's */
     farm_clock_init(&g->farm, seed);
     water_flow_init(&g->flow);
-    if (!g->net)
+    if (!g->net) {
         water_flow_attach(&g->flow, &g->world); /* before any chunk loads */
+        circuit_attach(&g->circ, &g->world);    /* circ-: after the water, told after it */
+    }
     if (g->saving)
         savebg_init(&g->world, survive_animals(), &g->save);
     if (g->net) {

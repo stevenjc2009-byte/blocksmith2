@@ -2,6 +2,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "circ.h"
 #include "enchant.h"
 #include "item.h"
 #include "shape.h"
@@ -151,6 +152,8 @@ int tool_wants(int block)
         return TOOL_AXE;
     if (block_is_rail(block)) /* row 6-06: quicker with one, though a hand gets it too */
         return TOOL_PICKAXE;
+    if (block_is_circ(block)) /* circ- group: its table (circ.c) */
+        return circ_tool(block);
     if (shape_kind(block) != SHAPE_NONE) /* shp-: what it is cut from wants */
         return tool_wants(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
@@ -228,6 +231,8 @@ bool tool_needed(int block)
 {
     if (blk_is(block))
         return blk_tool_needed(block);
+    if (block_is_circ(block)) /* circ- */
+        return circ_tool_needed(block);
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 
@@ -244,7 +249,8 @@ int tool_tier_needed(int block)
 {
     if (block == BLOCK_GOLD_ORE || block == BLOCK_DIAMOND_ORE)
         return 3;
-    if (block == BLOCK_IRON_ORE || block == BLOCK_LAPIS_ORE) /* dye-: lapis, stone or better */
+    if (block == BLOCK_IRON_ORE || block == BLOCK_LAPIS_ORE || /* dye-: lapis, stone or better */
+        block == BLOCK_RED_ORE) /* circ-: red ore too */
         return 2;
     return tool_needed(block) ? 1 : 0;
 }

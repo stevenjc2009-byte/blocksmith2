@@ -50,12 +50,12 @@ static void test_planks(void)
             g[i] = k_logs[l];
             check_made(g, blk_planks_of(k_logs[l]), 4);
         }
-    /* Not planks, stone or a leaf block; not two logs. */
+    /* Not planks or a leaf block (stone is a button, circ-); not two logs. */
     grid_clear(g);
     g[4] = BLOCK_PLANKS;
     check_made(g, -1, 0);
     g[4] = BLOCK_STONE;
-    check_made(g, -1, 0);
+    check_made(g, BLOCK_BUTTON, 1);
     g[4] = BLOCK_OAK_LEAVES;
     check_made(g, -1, 0);
     g[4] = BLOCK_LOG;

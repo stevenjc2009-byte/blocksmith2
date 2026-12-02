@@ -41,7 +41,7 @@ bool world_set_shape(World *w, int x, int y, int z, int block, int state)
     if (!chunk_state_set(c, lx, y, lz, state))
         return false;
     w->slots[world_slot(cz)][world_slot(cx)].changed = true;
-    if (w->watch && w->watch->set) /* join-: the state alone changed (netplay.h sends it) */
+    if (w->watch && w->watch->set) /* a state alone changed: netplay.h sends it (join-), circuits react (circ-) */
         w->watch->set(w->watch->ctx, w, x, y, z);
     return true;
 }

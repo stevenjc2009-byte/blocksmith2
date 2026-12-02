@@ -43,7 +43,8 @@ static void test_times(void)
         float t = mine_time(b);
 
         if (block_is_water(b) || b == BLOCK_TORCH || block_is_plant(b) || block_is_lava(b) || /* cav- group: lava never breaks (fxi-: any) */
-            b == BLOCK_OBSIDIAN || b == BLOCK_COBWEB) /* itm-: a web by hand, 20 s */
+            b == BLOCK_OBSIDIAN || b == BLOCK_COBWEB || /* itm-: a web by hand, 20 s */
+            b == BLOCK_RED_DUST || b == BLOCK_RED_TORCH || b == BLOCK_REPEATER) /* circ-: at once, as the torch */
             continue; /* blk- group: obsidian, Minecraft's hardest at 50, takes 75 s */
         bad += !(t > 0.0f && t <= 5.25f);
     }
