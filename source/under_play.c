@@ -46,9 +46,11 @@ static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ)
         rides_init(survive_rides());
     }
     dropped_init(survive_drops());
-    water_flow_init(flow);
-    water_flow_attach(flow, w);
-    circuit_attach(circ, w); /* circ-: after the water, as game.c */
+    if (flow != NULL) { /* und-: none on a server (it runs them) */
+        water_flow_init(flow);
+        water_flow_attach(flow, w);
+        circuit_attach(circ, w); /* circ-: after the water, as game.c */
+    }
     meshes_free();
     return true;
 }
@@ -90,4 +92,19 @@ bool under_respawn(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int 
     if (sp->world->dim == UNDER_BELOW)
         swap(sp, flow, circ);
     return survive_respawn(sp, view);
+}
+
+bool under_net_cross(const SurviveParts *sp, int dim, const float pos[3])
+{
+    Player *p = sp->player;
+
+    if (sp->world->dim != dim && !swap(sp, NULL, NULL))
+        return false;
+    p->x = pos[0];
+    p->y = pos[1];
+    p->z = pos[2];
+    p->vy = 0.0f;
+    sp->survival->top = pos[1];
+    return meshes_stream(sp->world, block_to_chunk((int)floorf(pos[0])), block_to_chunk((int)floorf(pos[2])),
+                         UNDER_VIEW, UNDER_JOBS);
 }

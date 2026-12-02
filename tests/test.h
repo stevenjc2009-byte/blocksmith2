@@ -316,6 +316,7 @@ void test_dye_use(void);      /* dye- group: lapis, cocoa and lily drops, planti
 void test_dye_gen(void);      /* dye- group: lapis depth, cocoa on jungle logs, lily biomes */
 void test_qr(void);            /* qr- group: the QR writer, the seed code, reading it back */
 void test_net_msg(void);   /* mp-: every multiplayer message there and back */
+void test_net_dim(void);   /* und-: the player's short step, S_DIM, C_DIM, the welcome's world */
 void test_net_fuzz(void);  /* mp-: random, cut-short and oversized messages never over-read */
 void test_invite(void);    /* mp-: invite codes, typos refused; name tags */
 void test_netclient(void); /* mp-: the client core: join, players, edits, ping, kick */
@@ -328,7 +329,7 @@ void test_survive_world(void); /* mp-: a new world starts with no drops, digging
 void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
 void test_chatinput(void);   /* mp-: when the chat keyboard may open, and what a typed line sends */
 void test_server_mobs(void); /* mp-: pets and trades run by the server */
-void test_server_rift(void); /* mp-: no rift is lit on a server */
+void test_server_rift(void); /* und-: the underworld on a server */
 void test_knock(void);        /* mp-: a monster's hit on a server knocks the player away from it */
 void test_server_box(void);    /* mp-: both halves of a double chest, no taps before they come, a furnace runs on */
 void test_netplay(void);  /* join-: two games on the server core: edits both ways, kick, gone */

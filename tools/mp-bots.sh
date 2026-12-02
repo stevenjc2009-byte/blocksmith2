@@ -5,7 +5,8 @@
 #   sh tools/mp-bots.sh [WORK_DIR] [PORT]
 #
 # Bots join, walk, dig, fill a chest, light a lamp and chat, and check they saw each
-# other (a far one must hear nothing); then a kick, an edit kept over a
+# other (a far one must hear nothing); then a kick, a rift lit and crossed
+# (und-: below again after the restart), an edit kept over a
 # restart, and a ban kept over a restart. Prints bytes a second idle and
 # walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
@@ -77,12 +78,19 @@ admin p | grep -q KICKME
 [ $? -ne 0 ]
 check $? "kicked bot is off the players list"
 
+# 2b. und-: a bot lights a rift and stands in it: the server takes it below
+timeout 30 "$BOT" --port "$P" rift 23 DELVER > "$W/rift.log" 2>&1
+check $? "bot lights a rift and is taken below after 3 s"
+sed -n 's/^bsbot: /      /p' "$W/rift.log"
+
 # 3. the chest a bot put down is still there after a restart
 stop
 start || exit 1
 # shellcheck disable=SC2086
 timeout 30 "$BOT" --port "$P" check 21 $KEPT > "$W/kept.log" 2>&1
 check $? "edit kept over a restart ($KEPT)"
+timeout 30 "$BOT" --port "$P" below 23 DELVER >> "$W/rift.log" 2>&1
+check $? "bot below joins below again after a restart"
 
 # 4. a ban: kicked now, turned away, still turned away after a restart
 timeout 30 "$BOT" --port "$P" hold 22 BANME 25 > "$W/ban.log" 2>&1 &

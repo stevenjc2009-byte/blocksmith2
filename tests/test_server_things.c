@@ -18,7 +18,7 @@ static NetThings s_m;
  * reached the player. */
 static int creature_sends(int b, int sends, float dx)
 {
-    Creature *k = &g_srv->cs.c[0];
+    Creature *k = &g_srv->dim[0].cs.c[0];
     int got = 0, i;
 
     for (i = 0; i < sends; i++) {
@@ -62,8 +62,8 @@ void test_server_things(void)
         return;
     netrx_init(&s_rx);
     for (i = 0; i < CREATURE_MAX; i++)
-        g_srv->cs.c[i].live = false;
-    k = &g_srv->cs.c[0];
+        g_srv->dim[0].cs.c[i].live = false;
+    k = &g_srv->dim[0].cs.c[0];
     memset(k, 0, sizeof *k);
     k->live = true;
     k->kind = CREATURE_PIG;

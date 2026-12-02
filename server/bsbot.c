@@ -15,6 +15,9 @@
  *   bsbot hold ID NAME SECONDS   stay on; exit 0 once kicked, 3 if never
  *   bsbot reject ID NAME         exit 0 if the server turns it away
  *   bsbot check ID X Y Z BLOCK   exit 0 if the server sent that edit
+ *   bsbot rift ID NAME           lights a rift and stands in it: exit 0
+ *                                once the server took it below (und-)
+ *   bsbot below ID NAME          exit 0 if it joins below (und-)
  *
  * Exit 1 means a check failed, 2 bad arguments, 4 no server. */
 
@@ -80,6 +83,7 @@ static void events(BsBot *b)
             b->boxes_seen++;
             break;
         case NETC_EV_TELEPORT:
+        case NETC_EV_DIM: /* und-: taken across, to the far rift */
             b->x = net_unfix(ev.pos.x);
             b->y = net_unfix(ev.pos.y);
             b->z = net_unfix(ev.pos.z);
@@ -254,6 +258,10 @@ int main(int argc, char **argv)
     else if (!strcmp(argv[i], "check") && i + 5 < argc)
         rc = check((uint8_t)atoi(argv[i + 1]), atoi(argv[i + 2]), atoi(argv[i + 3]), atoi(argv[i + 4]),
                    atoi(argv[i + 5]));
+    else if (!strcmp(argv[i], "rift") && i + 2 < argc)
+        rc = bsbot_rift((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
+    else if (!strcmp(argv[i], "below") && i + 2 < argc)
+        rc = bsbot_below((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
     sock_stop();
     return rc;
 }

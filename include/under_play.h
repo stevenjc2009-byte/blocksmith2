@@ -23,4 +23,10 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
  * are there), then survive_respawn(). */
 bool under_respawn(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int view);
 
+/* und-: on a server, which times the rift: into world dim (swapped if not
+ * in it: the chunks, drops, boxes, signs, animals, rides and meshes of the
+ * one left go; no water flow or circuits, the server runs those), the
+ * player's feet at pos. False only if a mesh was built wrong. */
+bool under_net_cross(const SurviveParts *sp, int dim, const float pos[3]);
+
 #endif

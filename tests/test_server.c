@@ -82,20 +82,20 @@ static void test_edits(void)
 
     for (b = A; b <= C; b++)
         bots_clear(b);
-    CHECK_EQ_INT(world_get(&g_srv->world, x, y, z) != BLOCK_AIR, 1); /* stood on */
+    CHECK_EQ_INT(world_get(&g_srv->dim[0].world, x, y, z) != BLOCK_AIR, 1); /* stood on */
     netclient_edit(&g_bot[A].nc, x, y, z, BLOCK_AIR, 0);
     bots_run(0.3);
-    CHECK_EQ_INT(world_get(&g_srv->world, x, y, z), BLOCK_AIR);
+    CHECK_EQ_INT(world_get(&g_srv->dim[0].world, x, y, z), BLOCK_AIR);
     CHECK_EQ_INT(bots_edit_at(B, x, y, z), BLOCK_AIR); /* B sees the hole */
     CHECK_EQ_INT(bots_edit_at(A, x, y, z), -1);        /* no echo to A */
     CHECK_EQ_INT(g_bot[C].edit_n, 0);                  /* nothing to far C */
     CHECK_EQ_INT((int)g_srv->edits_total, 1);
 
     /* 20 blocks off: refused, A told how it really is, B told nothing */
-    far_was = world_get(&g_srv->world, far_x, y, z);
+    far_was = world_get(&g_srv->dim[0].world, far_x, y, z);
     netclient_edit(&g_bot[A].nc, far_x, y, z, far_was == BLOCK_STONE ? BLOCK_DIRT : BLOCK_STONE, 0);
     bots_run(0.3);
-    CHECK_EQ_INT(world_get(&g_srv->world, far_x, y, z), far_was);
+    CHECK_EQ_INT(world_get(&g_srv->dim[0].world, far_x, y, z), far_was);
     CHECK_EQ_INT((int)g_srv->edits_refused, 1);
     CHECK_EQ_INT(bots_edit_at(A, far_x, y, z), far_was);
     CHECK_EQ_INT(bots_edit_at(B, far_x, y, z), -1);

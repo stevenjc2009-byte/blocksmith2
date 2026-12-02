@@ -87,8 +87,9 @@ int srv_dash_text(const Server *s, char *buf, int cap)
         s->cfg.rules.mode == GAMEMODE_CREATIVE ? "creative" : "survival", s->cfg.view, (int)s->daytime,
         s->weather.raining ? "rain" : "clear");
     put(&o, "tick %.2f ms   in %.1f KB/s   out %.1f KB/s   edits %lu (%lu refused, %lu kept)%s\n", s->tick_ms,
-        s->rate_in / 1024.0f, s->rate_out / 1024.0f, s->edits_total, s->edits_refused, s->edits.cells,
-        s->edits.failed ? "   SAVE FAILED" : "");
+        s->rate_in / 1024.0f, s->rate_out / 1024.0f, s->edits_total, s->edits_refused,
+        s->dim[0].edits.cells + s->dim[1].edits.cells,
+        s->dim[0].edits.failed || s->dim[1].edits.failed ? "   SAVE FAILED" : "");
     put(&o, "\nSLOT NAME              PING      X     Y      Z  ONLINE    ADDRESS\n");
     for (i = 0; i < NET_SLOTS; i++) {
         const SrvConn *c = s->player[i];

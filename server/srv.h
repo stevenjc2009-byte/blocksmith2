@@ -13,6 +13,9 @@
 #include "net_list.h"
 #include "net_msg.h"
 #include "circuit.h" /* circ-; and water_flow.h */
+#include "under.h" /* und- */
+#include "under_link.h"
+#include "under_portal.h"
 #include "weather.h"
 #include "world.h"
 
@@ -25,7 +28,13 @@
  * The server owns the world: blocks (kept as edits on top of the land the
  * seed makes; clients make that land themselves), chests and furnaces,
  * signs, drops, creatures, time of day and weather. Each player gets only
- * what is near it, and only what changed. */
+ * what is near it, and only what changed.
+ *
+ * und-: it keeps two worlds, the one above and the underworld (under.h),
+ * each with its own chunks, edits, boxes, signs, creatures, drops, water
+ * and circuits (SrvDim). A player is in one at a time (SrvConn.dim) and is
+ * told only of its own; chat and the time go to all. Standing in a lit
+ * rift UNDER_PORTAL_TIME seconds takes a player across (srv_under.c). */
 
 #define SRV_CONNS 40           /* connections at once, joined or joining */
 #define SRV_OUT_CAP (256 * 1024) /* a connection that falls this far behind is dropped */
@@ -133,6 +142,10 @@ typedef struct {
     FarmClock farm;
     int foe;     /* mp-: the monster (index + 1) that last hit it, for its wolves; 0 none */
     int trading; /* mp-: the villager (index + 1) it trades with; 0 none */
+    /* und-: its world, and its time in a rift */
+    int dim;       /* UNDER_OVER or UNDER_BELOW */
+    bool crossing; /* sent NET_S_DIM, not yet told it was taken: what it says is for the world it left */
+    UnderTimer rift;
 } SrvConn;
 
 /* A cell changed this step, to go to the players whose square holds it. */
@@ -140,6 +153,7 @@ typedef struct {
     int32_t cx, cz;
     NetCellEdit e;
     int8_t from; /* the connection that said so (it has it already), -1 none */
+    int8_t dim;  /* und-: the world it is in */
 } SrvDirty;
 
 typedef struct {
@@ -174,10 +188,13 @@ typedef struct {
     float x, y, z;
     uint8_t yaw;
     NetSlot inv[NET_INV_SLOTS];
+    uint8_t dim; /* und-: the world it was in (srv_under.c saves it) */
 } SrvSeen;
 
-typedef struct Server {
-    SrvConfig cfg;
+/* und-: one of the server's worlds and all that lives in it. */
+typedef struct SrvDim {
+    struct Server *s;
+    int dim; /* UNDER_OVER or UNDER_BELOW: its index in Server.dim */
     World world;
     WaterFlow flow;
     WorldStore store;
@@ -185,9 +202,15 @@ typedef struct Server {
     Circuits circ; /* circ-: chained after watch (srv_sim_attach()) */
     Creatures cs;
     Dropped drops;
+    SrvEdits edits; /* the one above in dir/regions, the one below in dir/under/regions */
+} SrvDim;
+
+typedef struct Server {
+    SrvConfig cfg;
+    SrvDim dim[2]; /* und-: [UNDER_OVER], [UNDER_BELOW] */
+    UnderLink link; /* und-: the pair of rifts joined (under_link.h), one for the server */
     Weather weather;
     float daytime;
-    SrvEdits edits;
     SrvConn conn[SRV_CONNS];
     SrvConn *player[NET_SLOTS];
     SrvDirty dirty[SRV_DIRTY_MAX];
@@ -270,17 +293,18 @@ void srv_send_square(Server *s, SrvConn *c);
 void srv_flush_dirty(Server *s);
 void srv_send_box(SrvBox *sb, SrvConn *c, const Box *b);
 void srv_send_cell(SrvConn *c, int x, int y, int z, int block, int state);
-void srv_sim_attach(Server *s);               /* srv_sim.c */
+void srv_sim_attach(SrvDim *d);               /* srv_sim.c */
 void srv_sim_step(Server *s, float dt);
-void srv_sim_load(Server *s);
-void srv_record(Server *s, int x, int y, int z, int block, int state);
-int srv_spawn_y(Server *s, int x, int z);
+void srv_sim_load(SrvDim *d);
+void srv_record(SrvDim *d, int x, int y, int z, int block, int state);
+int srv_spawn_y(Server *s, int x, int z); /* above */
+bool srv_in(const SrvConn *c, const SrvDim *d); /* und-: c a player in d's world */
 bool srv_box_block(int block);
 void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n); /* srv_use.c */
 bool srv_use(Server *s, SrvConn *c, const uint8_t *p, int n);
 void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z);
 bool srv_mob(Server *s, SrvConn *c, const uint8_t *p, int n); /* srv_mob.c: USE, TRADE */
-void srv_mobs_step(Server *s, float dt); /* squid, pets, villagers round every player */
+void srv_mobs_step(SrvDim *d, float dt); /* squid, pets, villagers round every player in d */
 uint8_t srv_mob_flags(const Creature *k, int me, int *count); /* NET_T_*, for player me */
 int srv_owner(Server *s, const SrvConn *c); /* its pets' owner number, -1 none */
 /* srv_dash.c: the console's screen, and an admin's typed line. */
@@ -302,5 +326,18 @@ SrvSeen *srv_seen(Server *s, const uint8_t id[NET_ID_BYTES], bool make);
 bool srv_write_file(const char *path, const void *data, long n);
 void *srv_read_file(const char *path, long *n);
 bool srv_mkdir(const char *path);
+/* srv_under.c (und-): both worlds made, or read; the one below's own file
+ * (under/world.dat: the link, its boxes, signs and creatures, and who is
+ * below); a player's world; the rift step; NET_C_DIM; may a rift cell be
+ * set there. */
+bool srv_dims_init(Server *s);                 /* before srv_world_read() */
+bool srv_dims_open(Server *s);                 /* after: false if under/world.dat is damaged */
+void srv_dims_free(Server *s);
+void srv_keep(Server *s, const SrvConn *c);    /* c's place, bag and world into its SrvSeen */
+bool srv_under_write(Server *s);
+SrvDim *srv_dim(Server *s, const SrvConn *c);
+void srv_under_step(Server *s, float dt);
+bool srv_under_msg(Server *s, SrvConn *c, const uint8_t *p, int n);
+bool srv_rift_ok(SrvDim *d, int x, int y, int z);
 
 #endif

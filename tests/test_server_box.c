@@ -47,7 +47,7 @@ static void put(int x, int y, int z, int block)
 
 static Box *srv_box(int x, int y, int z)
 {
-    return box_at(&g_srv->world.boxes, x, y, z);
+    return box_at(&g_srv->dim[0].world.boxes, x, y, z);
 }
 
 static Box *cl_box(int x, int y, int z)
@@ -69,8 +69,8 @@ static void double_chest(void)
     put(x, y, z, BLOCK_CHEST);
     put(x + 1, y, z, BLOCK_CHEST);
     bots_run(0.3);
-    CHECK_EQ_INT(chest_partner(&g_srv->world, x, y, z, twin) && twin[0] == x + 1, 1);
-    sb = box_get(&g_srv->world.boxes, x + 1, y, z); /* the other half holds 7 dirt */
+    CHECK_EQ_INT(chest_partner(&g_srv->dim[0].world, x, y, z, twin) && twin[0] == x + 1, 1);
+    sb = box_get(&g_srv->dim[0].world.boxes, x + 1, y, z); /* the other half holds 7 dirt */
     sb->block[4] = BLOCK_DIRT;
     sb->count[4] = 7;
     box_get(&s_cb, x + 1, y, z)->block[4] = BLOCK_SAND; /* what the client had: stale */
@@ -132,7 +132,7 @@ static void furnace(void)
 
     put(x, y, z, BLOCK_FURNACE);
     bots_run(0.3);
-    sb = box_get(&g_srv->world.boxes, x, y, z);
+    sb = box_get(&g_srv->dim[0].world.boxes, x, y, z);
     sb->block[FURNACE_IN] = BLOCK_COBBLESTONE;
     sb->count[FURNACE_IN] = 5;
     sb->block[FURNACE_FUEL] = BLOCK_PLANKS;

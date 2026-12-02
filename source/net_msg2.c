@@ -338,3 +338,53 @@ bool net_get_mob(const uint8_t *p, int n, int type, NetMob *m)
     m->result = netr_u8(&r);
     return !r.err && m->held <= NET_ITEM_MAX && m->result <= 15;
 }
+
+bool net_put_reject(NetW *w, const NetReject *m)
+{
+    int s = net_frame_begin(w, NET_S_REJECT);
+
+    netw_u8(w, m->code);
+    netw_str(w, m->reason, NET_REASON_MAX);
+    return net_frame_end(w, s);
+}
+
+bool net_get_reject(const uint8_t *p, int n, NetReject *m)
+{
+    NetR r;
+
+    memset(m, 0, sizeof *m);
+    if (!net_msg_open(&r, p, n, NET_S_REJECT))
+        return false;
+    m->code = (uint8_t)netr_u8(&r);
+    netr_str(&r, m->reason, NET_REASON_MAX);
+    return !r.err;
+}
+
+/* und-: S_DIM carries the feet, C_DIM the world alone. */
+bool net_put_dim(NetW *w, int type, const NetDim *m)
+{
+    int s;
+
+    if ((type != NET_C_DIM && type != NET_S_DIM) || m->dim > 1) {
+        w->err = true;
+        return false;
+    }
+    s = net_frame_begin(w, type);
+    netw_u8(w, m->dim);
+    if (type == NET_S_DIM)
+        net_msg_put_pos(w, &m->pos);
+    return net_frame_end(w, s);
+}
+
+bool net_get_dim(const uint8_t *p, int n, int type, NetDim *m)
+{
+    NetR r;
+
+    memset(m, 0, sizeof *m);
+    if ((type != NET_C_DIM && type != NET_S_DIM) || !net_msg_open(&r, p, n, type))
+        return false;
+    m->dim = (uint8_t)netr_u8(&r);
+    if (type == NET_S_DIM)
+        net_msg_get_pos(&r, &m->pos);
+    return !r.err && m->dim <= 1;
+}

@@ -43,6 +43,7 @@ static bool get_any(const uint8_t *p, int n)
         NetPlayers players;
         NetThings things;
         NetEdits edits;
+        NetDim dim;
         char text[NET_CHAT_MAX + 1];
     } u;
     uint32_t v;
@@ -76,6 +77,7 @@ static bool get_any(const uint8_t *p, int n)
     case NET_S_GIVE: return net_get_give(p, n, u.inv);
     case NET_S_HURT: return net_get_hurt(p, n, &u.hurt);
     case NET_S_TELEPORT: return net_get_pos(p, n, NET_S_TELEPORT, &u.pos);
+    case NET_C_DIM: case NET_S_DIM: return net_get_dim(p, n, p[0], &u.dim); /* und- */
     case NET_C_USE: case NET_C_TRADE: case NET_S_PET: case NET_S_TRADED: return net_get_mob(p, n, p[0], &u.mob);
     }
     return false;
@@ -95,6 +97,7 @@ static int good_frames(uint8_t *buf, int cap)
     NetTEntry te;
     NetCellEdit ce;
     NetChat ch;
+    NetDim dm;
     int st, i;
 
     netw_init(&w, buf, cap);
@@ -109,6 +112,7 @@ static int good_frames(uint8_t *buf, int cap)
     memset(&wm, 0, sizeof wm);
     wm.view = 4;
     wm.has_inv = 1;
+    wm.dim = 1; /* und-: below */
     strcpy(wm.motd, "MOTD");
     net_put_welcome(&w, &wm);
     memset(&b, 0, sizeof b);
@@ -125,8 +129,12 @@ static int good_frames(uint8_t *buf, int cap)
     net_list_player(&w, &pe);
     pe.slot = 1;
     pe.mask = NET_P_POS | NET_P_HITS | NET_P_HEALTH;
+    pe.d[0] = -3; /* und-: a short step */
     net_list_player(&w, &pe);
-    net_list_end(&w, st, 2);
+    pe.slot = 2;
+    pe.d[0] = 300; /* and a long one */
+    net_list_player(&w, &pe);
+    net_list_end(&w, st, 3);
     memset(&te, 0, sizeof te);
     st = net_list_begin(&w, NET_S_DROPS, 1);
     te.mask = NET_T_NEW | NET_T_POS | NET_T_YAW | NET_T_FLAGS;
@@ -137,6 +145,11 @@ static int good_frames(uint8_t *buf, int cap)
     for (i = 0; i < 5; i++)
         net_edits_add(&w, &ce);
     net_edits_end(&w, st, 5);
+    memset(&dm, 0, sizeof dm);
+    dm.dim = 1;
+    dm.pos.y = 30 * NET_POS_ONE;
+    net_put_dim(&w, NET_S_DIM, &dm);
+    net_put_dim(&w, NET_C_DIM, &dm);
     return w.err ? 0 : w.n;
 }
 
@@ -159,7 +172,7 @@ static void test_cut_short(void)
         frames++;
         at += 2 + len;
     }
-    CHECK_EQ_INT(frames, 12);
+    CHECK_EQ_INT(frames, 14);
     CHECK_EQ_INT(good, frames); /* every whole frame reads */
     CHECK_EQ_INT(cut_bad, cuts); /* and none cut short does */
     CHECK_EQ_INT((int)netr_over, 0);
@@ -309,6 +322,7 @@ void test_net_fuzz(void)
 {
     netr_over = 0;
     test_step();
+    test_net_dim(); /* und-: test_net_dim.c */
     test_cut_short();
     test_random_bytes();
     test_frames();

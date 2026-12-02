@@ -52,11 +52,8 @@ bool srv_init(Server *s, const SrvConfig *cfg)
     memset(s, 0, sizeof *s);
     s->cfg = *cfg;
     s->dirty_from = -1;
-    snprintf(path, sizeof path, "%s/regions", cfg->dir);
-    if (!srv_mkdir(cfg->dir) || !srv_edits_init(&s->edits, path))
+    if (!srv_mkdir(cfg->dir) || !srv_dims_init(s))
         return false;
-    creatures_init(&s->cs);
-    world_init(&s->world, cfg->seed);
     weather_init(&s->weather, cfg->seed);
     s->daytime = SKY_NEW_WORLD;
     if (!srv_world_read(s)) {
@@ -64,15 +61,14 @@ bool srv_init(Server *s, const SrvConfig *cfg)
         if ((old = srv_read_file(path, &n)) != NULL) { /* there, but damaged: never written over */
             free(old);
             fprintf(stderr, "bs2server: %s is damaged\n", path);
-            world_release(&s->world);
-            srv_edits_free(&s->edits);
+            srv_dims_free(s);
             return false;
         }
     }
-    s->world.seed = s->cfg.seed;
-    water_flow_init(&s->flow);
-    srv_sim_attach(s);
-    dropped_init(&s->drops);
+    if (!srv_dims_open(s)) { /* und-: the one below's, damaged */
+        srv_dims_free(s);
+        return false;
+    }
     srv_bans_read(s);
     terrain_find_spawn(s->cfg.seed, &s->spawn_x, &s->spawn_z);
     s->gen_crc = net_gen_crc(s->cfg.seed);
@@ -92,8 +88,7 @@ void srv_free(Server *s)
 
     for (i = 0; i < SRV_CONNS; i++)
         free(s->conn[i].out);
-    world_release(&s->world);
-    srv_edits_free(&s->edits);
+    srv_dims_free(s);
     free(s->seen);
     s->seen = NULL;
 }
@@ -370,21 +365,13 @@ bool srv_save(Server *s)
     int i;
     bool ok;
 
-    for (i = 0; i < NET_SLOTS; i++) {
-        SrvConn *c = s->player[i];
-        SrvSeen *p = c ? srv_seen(s, c->hello.id, true) : NULL;
-
-        if (!p)
-            continue;
-        snprintf(p->name, sizeof p->name, "%s", c->name);
-        p->x = c->x;
-        p->y = c->y;
-        p->z = c->z;
-        p->yaw = c->st.yaw;
-        memcpy(p->inv, c->inv, sizeof p->inv);
-    }
-    ok = srv_edits_save(&s->edits);
+    for (i = 0; i < NET_SLOTS; i++)
+        if (s->player[i])
+            srv_keep(s, s->player[i]);
+    ok = srv_edits_save(&s->dim[UNDER_OVER].edits);
+    ok = srv_edits_save(&s->dim[UNDER_BELOW].edits) && ok;
     ok = srv_world_write(s) && ok;
+    ok = srv_under_write(s) && ok; /* und- */
     srv_log(s, ok ? "saved" : "SAVE FAILED");
     return ok;
 }

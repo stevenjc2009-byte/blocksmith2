@@ -93,12 +93,12 @@ static void test_restart(void)
     CHECK_EQ_INT(bots_connect(A, 0x7F000001u, "alice", 1), 1);
     CHECK_EQ_INT(g_bot[A].nc.phase, NETC_PLAYING);
     CHECK_NEAR(net_unfix(g_bot[A].nc.welcome.pos.x), ax, 0.05); /* back where it was */
-    CHECK_EQ_INT(world_get(&g_srv->world, x, y, z), BLOCK_CHEST);
+    CHECK_EQ_INT(world_get(&g_srv->dim[0].world, x, y, z), BLOCK_CHEST);
     n = netclient_chunk_edits(&g_bot[A].nc, block_to_chunk(x), block_to_chunk(z), &e);
     for (i = 0; i < n; i++)
         found += e[i].cell == net_cell(block_to_local(x), y, block_to_local(z)) && e[i].block == BLOCK_CHEST;
     CHECK_EQ_INT(found, 1); /* and A was sent it on joining */
-    box = box_at(&g_srv->world.boxes, x, y, z);
+    box = box_at(&g_srv->dim[0].world.boxes, x, y, z);
     CHECK_EQ_INT(box != NULL, 1);
     CHECK_EQ_INT(box ? box->count[0] : 0, 5);
 

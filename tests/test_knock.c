@@ -106,12 +106,12 @@ static void served(void)
     y = net_unfix(g_bot[0].nc.welcome.pos.y);
     z = net_unfix(g_bot[0].nc.welcome.pos.z);
     bots_run(0.3);
-    for (i = 0; i < CREATURE_MAX && g_srv->cs.c[i].live; i++)
+    for (i = 0; i < CREATURE_MAX && g_srv->dim[0].cs.c[i].live; i++)
         ;
     CHECK_EQ_INT(i < CREATURE_MAX, 1);
     if (i == CREATURE_MAX)
         return;
-    g = &g_srv->cs.c[i];
+    g = &g_srv->dim[0].cs.c[i];
     memset(g, 0, sizeof *g);
     g->live = true;
     g->kind = CREATURE_GHOUL;

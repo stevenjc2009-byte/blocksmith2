@@ -62,7 +62,7 @@ static int free_slot(void)
 {
     int i;
 
-    for (i = CREATURE_MAX - 1; i > 0 && g_srv->cs.c[i].live; i--)
+    for (i = CREATURE_MAX - 1; i > 0 && g_srv->dim[0].cs.c[i].live; i--)
         ;
     return i;
 }
@@ -70,7 +70,7 @@ static int free_slot(void)
 static int place(int kind, float x, float y, float z)
 {
     int i = free_slot();
-    Creature *c = &g_srv->cs.c[i];
+    Creature *c = &g_srv->dim[0].cs.c[i];
 
     memset(c, 0, sizeof *c);
     c->live = true;
@@ -118,7 +118,7 @@ static float dist(const Creature *k, int b)
 static void pets(float x, float y, float z)
 {
     int w = place(CREATURE_WOLF, x + 1.5f, y, z), n;
-    Creature *k = &g_srv->cs.c[w];
+    Creature *k = &g_srv->dim[0].cs.c[w];
     const NetThing *ta = &g_bot[A].nc.creature[w], *tb = &g_bot[B].nc.creature[w];
     float before;
 
@@ -144,11 +144,11 @@ static void pets(float x, float y, float z)
     CHECK_EQ_INT(ta->count, PET_COLLAR_DEFAULT);
     CHECK_EQ_INT((tb->flags & (NET_T_TAMED | NET_T_MINE)) == NET_T_TAMED, 1); /* B is told: not his */
 
-    game_net_mirror(&g_bot[A].nc, &g_srv->world, &s_mirror, &s_drops, 0.03f);
+    game_net_mirror(&g_bot[A].nc, &g_srv->dim[0].world, &s_mirror, &s_drops, 0.03f);
     CHECK_EQ_INT(pet_tamed(&s_mirror.c[w]) && s_mirror.c[w].owner == NETMOBS_ME, 1);
     CHECK_EQ_INT(s_mirror.c[w].collar, PET_COLLAR_DEFAULT);
     CHECK_EQ_INT(netmobs_pet_use(&g_bot[A].nc, &s_mirror, BLOCK_AIR, w), 1); /* A's game asks */
-    game_net_mirror(&g_bot[B].nc, &g_srv->world, &s_mirror, &s_drops, 0.03f);
+    game_net_mirror(&g_bot[B].nc, &g_srv->dim[0].world, &s_mirror, &s_drops, 0.03f);
     CHECK_EQ_INT(s_mirror.c[w].owner, NETMOBS_OTHER);
     CHECK_EQ_INT(netmobs_pet_use(&g_bot[B].nc, &s_mirror, BLOCK_AIR, w), 0); /* B's does not */
 
@@ -181,11 +181,11 @@ static void trades(float x, float y, float z)
     int i, d;
 
     for (d = 2; d < 6 && !v; d++)
-        v = vill_make(&g_srv->cs, &g_srv->world, (int)floorf(x) - d, (int)floorf(z), VILL_GROWER, 0, 99u);
+        v = vill_make(&g_srv->dim[0].cs, &g_srv->dim[0].world, (int)floorf(x) - d, (int)floorf(z), VILL_GROWER, 0, 99u);
     CHECK_EQ_INT(v != NULL, 1);
     if (!v)
         return;
-    i = (int)(v - g_srv->cs.c);
+    i = (int)(v - g_srv->dim[0].cs.c);
     v->think = 30.0f;
     netclient_trade(&g_bot[A].nc, i, 1); /* not trading with it: nothing */
     bots_run(0.3);
@@ -283,11 +283,11 @@ static void kept(float x, float y, float z)
         bots_run(0.5);
     }
     near_b = place(CREATURE_WOLF, x + 1.5f, y, z - 1.5f);
-    CHECK_EQ_INT(dist(&g_srv->cs.c[near_b], A) > PET_FAR, 1); /* A really is far */
+    CHECK_EQ_INT(dist(&g_srv->dim[0].cs.c[near_b], A) > PET_FAR, 1); /* A really is far */
     lone = place(CREATURE_WOLF, x - 100.0f, y, z);
     bots_run(1.0);
-    CHECK_EQ_INT(g_srv->cs.c[near_b].live && g_srv->cs.c[near_b].kind == CREATURE_WOLF, 1);
-    CHECK_EQ_INT(g_srv->cs.c[lone].live, 0);
+    CHECK_EQ_INT(g_srv->dim[0].cs.c[near_b].live && g_srv->dim[0].cs.c[near_b].kind == CREATURE_WOLF, 1);
+    CHECK_EQ_INT(g_srv->dim[0].cs.c[lone].live, 0);
 }
 
 static void served(void)

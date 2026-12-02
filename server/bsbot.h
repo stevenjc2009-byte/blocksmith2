@@ -44,4 +44,8 @@ bool bsbot_join_all(BsBot *bots, int n, double secs);
 /* bsbot_play.c: the game; true if all it checks held. */
 bool bsbot_play(int bots, double secs, bool far);
 
+/* bsbot_rift.c (und-): light a rift and go below; join and be below. */
+int bsbot_rift(uint8_t id, const char *name);
+int bsbot_below(uint8_t id, const char *name);
+
 #endif

@@ -41,6 +41,16 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
  * goes onto the server's ground (survive.c's own drops are the server's
  * copy there). */
 void game_net_spill(const SurviveParts *sp);
+/* und-: RESPAWN tapped on a server: game_net_spill(), then
+ * survive_respawn(); below, the server is asked to take the player up
+ * first and the respawn follows its NETC_EV_DIM (true: waiting). */
+bool game_net_respawn(const SurviveParts *sp, int view);
+/* und-: at the join, the world the server has the player in (welcome.dim);
+ * on NETC_EV_DIM, the world swapped and the player put at ev->pos
+ * (game_net_dim.c); at the end, single play's link and sky light reset. */
+void game_net_dim_join(const SurviveParts *sp, int dim);
+void game_net_dim(const SurviveParts *sp, const NetEvent *ev);
+void game_net_dim_free(void);
 /* mp-: BottomParts.box_wait on a server: the chest open waits for the
  * server's slots (netbox_waiting()). */
 bool game_net_box_wait(const Chest *ch);

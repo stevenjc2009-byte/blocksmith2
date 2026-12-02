@@ -148,7 +148,10 @@ static void events(NetPlay *np, const NetPlayHooks *h)
             apply_edit(np, &ev, h);
         else if (ev.type == NETC_EV_CHUNK)
             remake(np, ev.x, ev.z, h);
-        else if (h && h->event)
+        else if (ev.type == NETC_EV_DIM && h && h->event) {
+            np->pend_n = 0; /* und-: cells of the world left, not to be sent for the new one */
+            h->event(h->ctx, &ev);
+        } else if (h && h->event)
             h->event(h->ctx, &ev);
     }
 }

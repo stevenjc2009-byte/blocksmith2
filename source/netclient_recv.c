@@ -192,6 +192,7 @@ static bool on_welcome(NetClient *nc, const uint8_t *p, int n)
     nc->daytime = nc->welcome.daytime;
     nc->raining = nc->welcome.raining;
     nc->strength = nc->welcome.strength;
+    nc->dim = nc->welcome.dim;
     if (nc->welcome.has_inv) {
         memcpy(nc->inv, nc->welcome.inv, sizeof nc->inv);
         memcpy(nc->inv_sent, nc->welcome.inv, sizeof nc->inv);
@@ -356,6 +357,8 @@ bool netclient_handle(NetClient *nc, const uint8_t *p, int n)
         return on_things(nc, p, n, type);
     case NET_S_EDITS:
         return on_edits(nc, p, n);
+    case NET_S_DIM: /* und- */
+        return netclient_on_dim(nc, p, n);
     }
     return on_other(nc, type, p, n);
 }

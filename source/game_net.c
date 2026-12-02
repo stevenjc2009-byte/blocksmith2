@@ -19,7 +19,6 @@
 #include "survive_ride.h"
 #include "survive_vill.h"
 #include "trade_ui.h"
-#include "under_portal.h"
 #include "use.h"
 #include "world_coords.h"
 
@@ -124,7 +123,7 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     survive_net(on_hit, on_use);
     trade_ui_net(on_trade);
     trade_ui_close(trade_ui_get());
-    under_portal_allow(false); /* mp-: the server has the one world */
+    game_net_dim_join(sp, wl->dim); /* und-: the world the server has us in */
     dropped_init(survive_drops());
     creatures_init(survive_animals());
     if (wl->has_inv) {
@@ -222,6 +221,10 @@ static void on_event(void *ctx, const NetEvent *ev)
 
             hand_pet_burst(sp->world, c->x, c->y + creature_height(c->kind) + 0.1f, c->z, tamed);
         }
+        break;
+    case NETC_EV_DIM: /* und-: the server took us across */
+        netbox_reset(&s_box);
+        game_net_dim(sp, ev);
         break;
     default: /* mp-: chat (and who came and went) and signs; the roster's names go on the players' tags */
         netchat_event(&s_chat, &s_np.nc, ev, &sp->world->signs);
@@ -386,7 +389,7 @@ void game_net_free(void)
         survive_net(NULL, NULL);
         trade_ui_net(NULL);
         trade_ui_close(trade_ui_get());
-        under_portal_allow(true);
+        game_net_dim_free();
         dropped_init(survive_drops());
         creatures_init(survive_animals());
         rides_init(survive_rides()); /* boats put on the server's water */
