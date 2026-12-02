@@ -160,6 +160,20 @@ void gpu_draw_turned(const void *verts, int faces, const ShadeTurned *at, const 
     gpu_state_draw_packed(verts, faces, s_quads, s_reg[U_POSOFF], s_reg[U_MVP], u.posoff, &u.mvp);
 }
 
+void gpu_draw_spot(const PackedVertex *verts, int faces, const PackSpot *s, const Mat4 *mvp)
+{
+    ShadeMesh m;
+    ShadeUni u;
+
+    if (faces <= 0)
+        return;
+    s_packed_on = false;
+    shade_mesh_packed(&m, s->at[0], s->at[1], s->at[2], 1.0f / s->per);
+    shade_uniforms(&s_shade, &m, mvp, &u);
+    send_shade(&u);
+    gpu_state_draw_packed(verts, faces, s_quads, s_reg[U_POSOFF], s_reg[U_MVP], u.posoff, &u.mvp);
+}
+
 void gpu_draw_sky(const MeshVertex *verts, int count, const Mat4 *mvp)
 {
     gpu_state_depth_write(false);

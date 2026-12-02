@@ -6,6 +6,7 @@
 
 #include "camera.h"
 #include "mesh.h"
+#include "mesh_pack.h"
 #include "world.h"
 
 /* Break particles (roadmap row 3-05, kickoff I-7): when a block breaks,
@@ -109,5 +110,9 @@ int particles_live(const Particles *ps);
  * Returns the number of vertices written: MESH_FACE_VERTS a bit. */
 int particles_build(const Particles *ps, const Camera *cam,
                     MeshVertex out[PARTICLES_VERTS_MAX]);
+
+/* OPT-12: the bits of spot s (mesh_pack.h) among them, packed, a face each:
+ * what the game draws. Returns the number of faces. */
+int particles_pack(const Particles *ps, const Camera *cam, const PackSpot *s, PackedVertex *out);
 
 #endif

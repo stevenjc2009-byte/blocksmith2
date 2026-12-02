@@ -310,6 +310,7 @@ void test_outfit_save(void);   /* row 7-09: the look in settings.dat v7 */
 void test_photo(void);         /* row 7-11: photo mode */
 void test_photo_file(void);    /* row 7-11: a photo's PNG file */
 void test_mesh_pack(void);     /* oom- group: packed chunk meshes, seed 2026's forest fits */
+void test_pack_spot(void);     /* OPT-12: packed drops and bits are the same */
 void test_water_pack(void);    /* OPT-12: packed water is the same water */
 void test_vshader(void);       /* OPT-9: the shorter vertex shader draws what the longer one did */
 void test_mesh_pool(void);     /* oom- group: room for the meshes, far ones go first */

@@ -1,3 +1,4 @@
+#include <math.h>
 #include <string.h>
 
 #include "mesh_pack.h"
@@ -5,6 +6,8 @@
 /* oom- (12-01): packed chunk meshes (mesh_pack.h). */
 
 _Static_assert(sizeof(PackedVertex) == 16, "the GPU reads a packed vertex as 16 bytes");
+
+const unsigned char k_mesh_pack_corner[MESH_QUAD_VERTS] = { 0, 1, 2, 5 };
 
 /* v times scale, rounded to the nearest whole, into *out if it lies in
  * lo .. hi. Rounded by hand: floorf is a library call on the 3DS, nine
@@ -72,10 +75,44 @@ void mesh_pack_face(const MeshVertex q[MESH_QUAD_VERTS], PackedVertex out[MESH_Q
     }
 }
 
+void pack_spot(PackSpot *s, float x, float y, float z, int i)
+{
+    s->at[0] = floorf(x);
+    s->at[1] = floorf(y);
+    s->at[2] = floorf(z);
+    s->per = i == 0 ? PACK_NEAR : MESH_PACK_POS;
+}
+
+bool pack_spot_takes(const PackSpot *s, float x, float y, float z)
+{
+    float dx = fabsf(x - s->at[0]), dy = fabsf(y - s->at[1]), dz = fabsf(z - s->at[2]);
+    float far_off = dx > dy ? dx : dy;
+
+    far_off = dz > far_off ? dz : far_off;
+    return s->per == PACK_NEAR ? far_off < PACK_NEAR_REACH
+                               : far_off >= PACK_NEAR_REACH && far_off < PACK_FAR_REACH;
+}
+
+int mesh_pack_spot(const MeshVertex *in, int n, const PackSpot *s, PackedVertex *out)
+{
+    const MeshVertex *end = in + n;
+    int k;
+
+    for (; in < end; in += MESH_FACE_VERTS, out += MESH_QUAD_VERTS) {
+        PackedVertex look;
+
+        pack_spot_look(in, &look);
+        for (k = 0; k < MESH_QUAD_VERTS; k++) {
+            out[k] = look;
+            pack_spot_place(s, &in[k_mesh_pack_corner[k]], &out[k]);
+        }
+    }
+    return n / MESH_FACE_VERTS * MESH_QUAD_VERTS;
+}
+
 int mesh_pack(const MeshVertex *in, int n, float ox, float oz, PackedVertex *out)
 {
     int f, k;
-    static const int corner[MESH_QUAD_VERTS] = { 0, 1, 2, 5 };
 
     if (n < 0 || n % MESH_FACE_VERTS != 0)
         return -1;
@@ -87,7 +124,7 @@ int mesh_pack(const MeshVertex *in, int n, float ox, float oz, PackedVertex *out
             memcmp(&face[4], &face[2], sizeof *face) != 0)
             return -1;
         for (k = 0; k < MESH_QUAD_VERTS; k++)
-            if (!pack_one(&face[corner[k]], ox, oz, &out[f * MESH_QUAD_VERTS + k]))
+            if (!pack_one(&face[k_mesh_pack_corner[k]], ox, oz, &out[f * MESH_QUAD_VERTS + k]))
                 return -1;
     }
     return n / MESH_FACE_VERTS * MESH_QUAD_VERTS;

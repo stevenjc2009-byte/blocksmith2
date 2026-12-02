@@ -48,10 +48,11 @@ static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
 static bool s_started;
 static void (*s_net_hit)(int animal); /* row 9-15: on a server (survive_net()) */
 static bool (*s_net_use)(const SurviveParts *sp, int animal); /* mp-: L on an animal there */
-/* The drops' and the cracks' vertices, in linear memory for the GPU, made
+/* The drops' (OPT-12: packed) and the cracks' vertices, in linear memory for the GPU, made
  * on first use (as hand.c's bits): with no memory nothing is drawn, but
  * mining and picking up still work. */
-static MeshVertex *s_verts; /* DROPPED_VERTS_MAX + MESH_BLOCK_VERTS */
+static PackedVertex *s_verts;     /* DROPPED_FACES_MAX faces */
+static MeshVertex *s_crack_verts; /* MESH_BLOCK_VERTS */
 /* The torch light of the block being dug, and the block it is for. */
 static float s_crack_t;
 static int s_crack_at[3];
@@ -324,7 +325,7 @@ static float crack_light(const World *w)
 
 void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
 {
-    int n;
+    int i, n;
 
     start();
     survive_ride_draw(sp, mvp); /* row 6-06c */
@@ -333,15 +334,27 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     survive_fish_draw(sp, mvp);  /* sto- */
     creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
     if (!s_verts)
-        s_verts = linearAlloc((DROPPED_VERTS_MAX + MESH_BLOCK_VERTS) * sizeof *s_verts);
-    if (!s_verts)
+        s_verts = linearAlloc(DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
+    for (i = n = 0; s_verts && i < PACK_SPOTS; i++) {
+        PackedVertex *v = s_verts + n * MESH_QUAD_VERTS;
+        PackSpot s;
+        int f;
+
+        pack_spot(&s, sp->cam->x, sp->cam->y, sp->cam->z, i);
+        f = dropped_pack(&s_sw->dropped, sp->cam, &s, v);
+        gpu_draw_spot(v, f, &s, mvp);
+        n += f;
+    }
+    if (n > 0) /* only the vertices written this frame */
+        GSPGPU_FlushDataCache(s_verts, n * MESH_QUAD_VERTS * sizeof *s_verts);
+    if (mine_stage(&s_sw->mine) < 0)
         return;
-    n = dropped_build(&s_sw->dropped, sp->cam, s_verts);
-    if (mine_stage(&s_sw->mine) >= 0)
-        n += mine_crack_build(&s_sw->mine, crack_light(sp->world), s_verts + n);
-    if (n > 0) { /* only the vertices written this frame */
-        GSPGPU_FlushDataCache(s_verts, n * sizeof *s_verts);
-        gpu_draw(s_verts, n, mvp);
+    if (!s_crack_verts)
+        s_crack_verts = linearAlloc(MESH_BLOCK_VERTS * sizeof *s_crack_verts);
+    n = s_crack_verts ? mine_crack_build(&s_sw->mine, crack_light(sp->world), s_crack_verts) : 0;
+    if (n > 0) {
+        GSPGPU_FlushDataCache(s_crack_verts, n * sizeof *s_crack_verts);
+        gpu_draw(s_crack_verts, n, mvp);
     }
 }
 
@@ -356,6 +369,9 @@ void survive_exit(void)
     if (s_verts)
         linearFree(s_verts);
     s_verts = NULL;
+    if (s_crack_verts)
+        linearFree(s_crack_verts);
+    s_crack_verts = NULL;
     creature_draw_exit();
 }
 
