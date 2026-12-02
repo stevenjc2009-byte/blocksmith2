@@ -127,6 +127,7 @@ int main(void)
     test_font();
     test_fps();
     test_mapstore();
+    test_mapfar();
     test_mapcolor();
     test_maptab();
     test_compass();

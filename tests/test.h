@@ -102,6 +102,7 @@ void test_playsave(void);
 void test_font(void);
 void test_fps(void);
 void test_mapstore(void);
+void test_mapfar(void);
 void test_mapcolor(void);
 void test_maptab(void);
 void test_compass(void);

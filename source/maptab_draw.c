@@ -58,16 +58,23 @@ bool maptab_arrow_pixel(int u, int v, float yaw)
 }
 
 /* A column's top and height from the chunks in grid (gx0, gz0 the first
- * one's chunk position), or false if its chunk was never seen. */
-static bool at(const MapChunk *grid[GRID_Z][GRID_X], int gx0, int gz0, int x, int z, int *top,
-               int *h)
+ * one's chunk position), else from the coarse ones in far, or false if its
+ * chunk was never seen. */
+static bool at(const MapChunk *grid[GRID_Z][GRID_X], const MapFar *far[GRID_Z][GRID_X], int gx0,
+               int gz0, int x, int z, int *top, int *h)
 {
     int gx = block_to_chunk(x) - gx0, gz = block_to_chunk(z) - gz0;
     const MapChunk *m;
     int k = block_to_local(z) * CHUNK_SIZE + block_to_local(x);
 
-    if (gx < 0 || gx >= GRID_X || gz < 0 || gz >= GRID_Z || (m = grid[gz][gx]) == NULL)
+    if (gx < 0 || gx >= GRID_X || gz < 0 || gz >= GRID_Z)
         return false;
+    if ((m = grid[gz][gx]) == NULL) {
+        if (far[gz][gx] == NULL)
+            return false;
+        mapstore_far_column(far[gz][gx], block_to_local(x), block_to_local(z), top, h);
+        return true;
+    }
     *top = m->top[k];
     *h = m->height[k];
     return true;
@@ -89,20 +96,24 @@ static void draw_tab(unsigned char *buf, int w, int h, const MapTab *m)
 static void draw_view(const MapTab *m, int x0, int z0)
 {
     const MapChunk *grid[GRID_Z][GRID_X];
+    const MapFar *far[GRID_Z][GRID_X];
     int gx0 = block_to_chunk(x0), gz0 = block_to_chunk(z0 - 1);
     int gx1 = block_to_chunk(x0 + MAP_COLS - 1), gz1 = block_to_chunk(z0 + MAP_ROWS - 1);
     int i, j, u, v;
 
     for (j = 0; j < GRID_Z; j++) /* each chunk looked up once, not each column */
-        for (i = 0; i < GRID_X; i++)
-            grid[j][i] = gx0 + i <= gx1 && gz0 + j <= gz1
-                             ? mapstore_find(&m->store, gx0 + i, gz0 + j)
-                             : NULL;
+        for (i = 0; i < GRID_X; i++) {
+            bool in = gx0 + i <= gx1 && gz0 + j <= gz1;
+
+            grid[j][i] = in ? mapstore_find(&m->store, gx0 + i, gz0 + j) : NULL;
+            far[j][i] = in && grid[j][i] == NULL ? mapstore_find_far(&m->store, gx0 + i, gz0 + j)
+                                                  : NULL;
+        }
     for (j = 0; j < MAP_ROWS; j++)
         for (i = 0; i < MAP_COLS; i++) {
             int rgb[3], top = 0, ht = 0, top_n = 0, h_n = 0;
-            bool seen = at(grid, gx0, gz0, x0 + i, z0 + j, &top, &ht);
-            bool seen_n = at(grid, gx0, gz0, x0 + i, z0 + j - 1, &top_n, &h_n);
+            bool seen = at(grid, far, gx0, gz0, x0 + i, z0 + j, &top, &ht);
+            bool seen_n = at(grid, far, gx0, gz0, x0 + i, z0 + j - 1, &top_n, &h_n);
 
             colour(seen, top, ht, seen_n, top_n, h_n, rgb);
             for (v = 0; v < MAP_PX; v++)

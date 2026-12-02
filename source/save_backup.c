@@ -100,8 +100,8 @@ static bool copy_file(const char *from, const char *to, const char *name)
 
     if (!save_join(src, from, name) || !save_join(dst, to, name))
         return false;
-    if (strcmp(name, "map.dat") == 0) { /* row 7-04: up to SAVE_MAP_MAX, more than a chunk */
-        cap = SAVE_MAP_MAX;
+    if (strcmp(name, "map.dat") == 0) { /* row 7-04: up to SAVE_MAP_FILE_MAX, more than a chunk */
+        cap = SAVE_MAP_FILE_MAX;
         buf = malloc(cap);
         if (buf == NULL)
             return false;

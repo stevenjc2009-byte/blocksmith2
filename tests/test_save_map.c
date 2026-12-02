@@ -55,7 +55,7 @@ static void test_pack(void)
 
     fill(&s_a);
     n = save_map_size(&s_a);
-    CHECK_EQ_INT((int)n, 12 + 5 * (8 + 512) + 4);
+    CHECK_EQ_INT((int)n, 12 + 5 * (8 + 512) + 4 + 4); /* + the coarse count */
     CHECK_EQ_INT((int)save_map_pack(&s_a, s_buf), (int)n);
     CHECK_EQ_INT(memcmp(s_buf, "BS2M", 4), 0);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 1);
@@ -67,7 +67,7 @@ static void test_pack(void)
     CHECK_EQ_INT(save_map_unpack(s_buf, (long)n, &s_b), 1);
     CHECK_EQ_INT(s_b.used, 0);
     /* The biggest map fits its buffer. */
-    CHECK_EQ_INT((int)SAVE_MAP_SIZE(MAP_CHUNKS) == (int)SAVE_MAP_MAX, 1);
+    CHECK_EQ_INT((int)SAVE_MAP_SIZE(MAP_CHUNKS, MAP_FAR_CHUNKS) == (int)SAVE_MAP_MAX, 1);
 }
 
 static void test_bad(void)
@@ -99,18 +99,18 @@ static void test_bad(void)
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 1);
     /* Re-sealed (so the CRC fits), a top that is no block, a height off the top. */
     s_buf[12 + 8 + 3] = (uint8_t)BLOCK_COUNT; /* blk-: no such block while BLOCK_COUNT < 256 */
-    seal_as(s_buf, n, "BS2M", 1);
+    seal_as(s_buf, n, "BS2M", 2);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), block_id_ok((uint8_t)BLOCK_COUNT));
     s_buf[12 + 8 + 3] = 1;
     s_buf[12 + 8 + MAP_COLUMNS + 3] = (uint8_t)WORLD_HEIGHT;
-    seal_as(s_buf, n, "BS2M", 1);
+    seal_as(s_buf, n, "BS2M", 2);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 0);
     s_buf[12 + 8 + MAP_COLUMNS + 3] = 5;
-    seal_as(s_buf, n, "BS2M", 1);
+    seal_as(s_buf, n, "BS2M", 2);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 1); /* back to good: the sealing is right */
     /* The same chunk twice. */
     memcpy(s_buf + 12 + SAVE_MAP_CHUNK_BYTES, s_buf + 12, 8);
-    seal_as(s_buf, n, "BS2M", 1);
+    seal_as(s_buf, n, "BS2M", 2);
     CHECK_EQ_INT(save_map_ok(s_buf, (long)n), 0);
 }
 
