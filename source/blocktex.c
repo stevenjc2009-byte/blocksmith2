@@ -167,21 +167,25 @@ static uint32_t snowy_side_texel(int x, int y)
 }
 
 /* Ice: pale blue, with lighter streaks running one way and faint cracks.
- * It is see-through like glass (block_opaque()): only the frame round the
- * edge, the streaks and the cracks are solid, and between them the texels
- * have alpha 0 (the alpha test drops them) in the same blue. */
+ * It is see-through like glass (block_opaque()): only the streaks and
+ * the cracks are solid, and between them the texels have alpha 0 (the alpha
+ * test drops them) in the same blue. No frame round the edge: a frozen sea
+ * would show a line at every block. The streaks are short, eight to a tile,
+ * spread evenly and wrapping at its sides: none runs on into a long line. */
 static uint32_t ice_texel(int x, int y)
 {
     uint32_t h = hash3((uint32_t)x, (uint32_t)y, 13);
     int d = wobble(h, 5);
-    int streak = ((x + y) % 7 == 0 || (x + y + 3) % 11 == 0) ? 18 : 0;
+    uint32_t line = (uint32_t)(x + y) & 15u;
+    int at = (int)((uint32_t)x - line / 2 * 7) & 15; /* along the line, from its streak's start: spread evenly */
+    int streak = (line & 1u) == 0 && at < 4 + (int)(hash3(line, 0, 14) % 3) ? 18 : 0;
     int crack = (h >> 12) % 17 == 0;
     uint32_t c;
 
     if (crack)
         d -= 18;
     c = rgb(150 + d + streak, 196 + d + streak * 3 / 4, 238 + d / 2 + streak / 3);
-    if (x == 0 || y == 0 || x == 15 || y == 15 || streak || crack)
+    if (streak || crack)
         return c;
     return c & 0xFFFFFF00u;
 }

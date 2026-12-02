@@ -11,7 +11,7 @@
 /* Ice is see-through like glass: solid, but it hides only the faces of ice
  * (or glass) beside it, never a stone's; light and sight go through it;
  * the water beside it draws no face where the ice's own is; its tile has
- * a solid frame and streaks with clear texels between. */
+ * solid streaks and cracks with clear texels between, and no frame. */
 
 static Chunk s_c;
 static uint32_t s_atlas[BLOCKTEX_TEXELS];
@@ -69,7 +69,7 @@ static void ice_layers(void)
 
 static void ice_tile(void)
 {
-    int x, y, solid = 0, clear = 0, edge_clear = 0;
+    int x, y, solid = 0, clear = 0, edge_solid = 0;
 
     blocktex_build(s_atlas);
     for (y = 0; y < BLOCKTEX_TILE; y++)
@@ -79,10 +79,27 @@ static void ice_tile(void)
 
             solid += (t & 0xFF) == 0xFF;
             clear += (t & 0xFF) == 0;
-            edge_clear += (x == 0 || y == 0 || x == 15 || y == 15) && (t & 0xFF) != 0xFF;
+            edge_solid += (x == 0 || y == 0 || x == 15 || y == 15) && (t & 0xFF) == 0xFF;
         }
     CHECK_EQ_INT(solid + clear, BLOCKTEX_TILE * BLOCKTEX_TILE); /* cut out, never half */
-    CHECK_EQ_INT(edge_clear, 0);                                /* the frame is solid */
+    CHECK_EQ_INT(edge_solid <= 24, 1);                          /* of 60: no frame, so no lines between blocks */
+    for (x = 0; x < BLOCKTEX_TILE; x++) { /* no diagonal solid all along: no line across a frozen sea */
+        int col = (TILE_ICE % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, row = (TILE_ICE / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, n = 0;
+
+        for (y = 0; y < BLOCKTEX_TILE; y++)
+            n += (s_atlas[(row + y) * BLOCKTEX_SIZE + col + ((x - y) & 15)] & 0xFF) == 0xFF;
+        CHECK_EQ_INT(n <= 10, 1);
+    }
+    for (y = 0; y < BLOCKTEX_TILE; y += 4) { /* no clear band: it would show a row per block */
+        int col = (TILE_ICE % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE, row = (TILE_ICE / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE;
+        int i, across = 0, down = 0;
+
+        for (i = 0; i < 4 * BLOCKTEX_TILE; i++) {
+            across += (s_atlas[(row + y + i / 16) * BLOCKTEX_SIZE + col + i % 16] & 0xFF) == 0xFF;
+            down += (s_atlas[(row + i % 16) * BLOCKTEX_SIZE + col + y + i / 16] & 0xFF) == 0xFF;
+        }
+        CHECK_EQ_INT(across >= 9 && down >= 9, 1);
+    }
     CHECK_EQ_INT(clear >= 100 && solid >= 50, 1);               /* mostly clear, but there */
 }
 
