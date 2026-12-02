@@ -46,6 +46,8 @@ void bots_pump(void);
 void bots_run(double secs);
 /* Bot b says where it is (feet), facing yaw. */
 void bots_move(int b, float x, float y, float z);
+/* The same with NET_F_* flags (NET_F_RIDE: in a cart or boat). */
+void bots_move_flags(int b, float x, float y, float z, uint8_t flags);
 /* Forget what bot b was told; how many events of type it was told; the
  * block of its last edit at (x, y, z) (-1: none). */
 void bots_clear(int b);

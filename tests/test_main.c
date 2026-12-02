@@ -257,6 +257,7 @@ int main(void)
     test_knock();
     test_server_mobs();
     test_server_rift();
+    test_server_speed();
     test_netplay();
     test_joinform();
     test_game_net_mirror();

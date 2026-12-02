@@ -54,10 +54,12 @@ static void far_walk(BsBot *f, int total)
 {
     int i;
 
-    for (i = 0; i < 50; i++) {
-        bsbot_move(f, f->x + 3.0f, f->y, f->z, 0.0f);
+    f->nc.state.flags |= NET_F_RIDE; /* 11 blocks a second: only a cart or boat goes so fast */
+    for (i = 0; i < 137; i++) {
+        bsbot_move(f, f->x + 1.1f, f->y, f->z, 0.0f);
         bsbot_run(g_b, total, 0.1);
     }
+    f->nc.state.flags &= (uint8_t)~NET_F_RIDE;
 }
 
 /* Does bot j have bot k where k is? */
