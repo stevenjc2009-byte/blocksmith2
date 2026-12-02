@@ -15,6 +15,9 @@ static const int k_scale[2][5] = { { 0, 2, 4, 7, 9 },     /* major five-note */
 /* Chords a bar, as scale steps above the root, four bars round. */
 static const int k_prog[4][4] = { { 0, 3, 4, 0 }, { 0, 4, 3, 2 }, { 0, 2, 3, 4 }, { 0, 3, 0, 4 } };
 
+/* Which of the four progressions suit each key: major, minor. */
+static const int k_fit[2][2] = { { 0, 3 }, { 1, 2 } };
+
 static float s_table[MUSIC_TABLE]; /* one cycle of the tone, peak 1 */
 static bool s_table_made;
 
@@ -77,6 +80,7 @@ static int tune_note(const Music *m, int deg)
 static void start_piece(Music *m)
 {
     float bpm = between(m, 58.0f, 76.0f);
+    int was_chord = m->chord;
     int bars = MUSIC_BARS_MIN + (int)(next(m) % (MUSIC_BARS_MAX - MUSIC_BARS_MIN + 1));
 
     bars = (bars + 3) / 4 * 4; /* whole four-bar phrases */
@@ -87,7 +91,10 @@ static void start_piece(Music *m)
     m->root = 48 + (int)(next(m) % 8u);
     m->minor = (int)(next(m) % 2u);
     m->degree = 5 + (int)(next(m) % 5u);
-    m->chord = (int)(next(m) % 4u); /* the progression, for now */
+    /* The progression suits the key, and is never the last piece's. */
+    m->chord = k_fit[m->minor][next(m) % 2u];
+    if (m->chord == was_chord)
+        m->chord = k_fit[m->minor][0] == m->chord ? k_fit[m->minor][1] : k_fit[m->minor][0];
     m->eighth = 0;
 }
 
@@ -170,7 +177,7 @@ void music_init(Music *m, uint32_t seed)
     m->root = 48;
     m->minor = 0;
     m->degree = 5;
-    m->chord = 0;
+    m->chord = -1; /* none yet */
     m->wait = (int)(between(m, MUSIC_FIRST_MIN, MUSIC_FIRST_MAX) * SFX_RATE);
 }
 
