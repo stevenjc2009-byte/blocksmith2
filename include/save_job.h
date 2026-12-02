@@ -76,6 +76,7 @@ typedef struct {
     const WorldStore *inner;
     const SaveChunkSet *saved;
     void (*wait)(void);
+    void (*wait_read)(void); /* cross-: if not NULL, called instead of wait() before a load */
 } SaveJobStore;
 
 void save_job_store_init(SaveJobStore *h, const WorldStore *inner, const SaveChunkSet *saved,
