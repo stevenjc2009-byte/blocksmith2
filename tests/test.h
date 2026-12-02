@@ -154,6 +154,7 @@ void test_held(void);
 void test_heldpose(void);
 void test_heldmove(void);
 void test_heldfig(void);
+void test_heldfloat(void);
 void test_itemmodel(void); /* row 9-05: flat item models held in the hand and the figure */
 void test_light_world(void);
 void test_weather(void);

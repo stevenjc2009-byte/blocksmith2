@@ -97,8 +97,9 @@ static void test_kinds(void)
 /* The screen is 400 x 240: x from -1 to 1 is 400 pixels, y 240. Every tool
  * is held by the handle at the lower right of the top screen: its handle
  * end lower and further right than its head end, the head nearer the
- * middle and further from the eye; the whole model on the screen and
- * well past the near plane; its sprite turned off the camera's axis. */
+ * middle and further from the eye; the head on the screen and the whole
+ * model well past the near plane (the handle runs off the bottom of the
+ * screen: test_heldfloat.c); its sprite turned off the camera's axis. */
 static void test_tool_rest(void)
 {
     int ids[64], n, i, k, m;
@@ -129,9 +130,10 @@ static void test_tool_rest(void)
         CHECK_EQ_INT(b.vz < a.vz - 0.1f, 1);    /* head further from the eye (-z) */
         for (k = 0; k < m; k++) {
             to_screen(&pl, &s_v[k], &c);
-            off += !(c.w > 0.3f && fabsf(c.x) < 0.98f && fabsf(c.y) < 0.98f);
+            off += !(c.w > 0.3f);
         }
         CHECK_EQ_INT(off, 0);
+        CHECK_EQ_INT(fabsf(b.x) < 0.98f && fabsf(b.y) < 0.98f, 1); /* the head is in view */
         /* The sprite's front normal, turned by the place, against the view axis. */
         nz = pl.m[2][2] / sqrtf(pl.m[0][2] * pl.m[0][2] + pl.m[1][2] * pl.m[1][2] + pl.m[2][2] * pl.m[2][2]);
         CHECK_EQ_INT(fabsf(nz) > 0.3f && fabsf(nz) < 0.93f, 1); /* slanted, not flat on */
@@ -198,8 +200,8 @@ static void tip_at(int id, float u, Scr *out)
     to_screen(&pl, &s_v[tip], out);
 }
 
-/* Every swing of every tool keeps the whole model on the screen and in
- * front of the near plane, and starts and ends at rest. */
+/* Every swing of every tool keeps the head on the screen and the whole
+ * model in front of the near plane, and starts and ends at rest. */
 static void test_swing_inside(void)
 {
     int ids[64], n, i, k, f, m;
@@ -208,11 +210,12 @@ static void test_swing_inside(void)
     itemmodel_use_atlas(s_atlas);
     n = tool_ids(ids, 64);
     for (i = 0; i < n; i++) {
-        int off = 0, loop = 0;
+        int off = 0, loop = 0, hl, tp;
         Mat4 still, end;
         Held h;
 
         m = held_build(ids[i], 0.5f, s_v);
+        ends(s_v, m, &hl, &tp);
         for (f = 0; f <= 32; f++) {
             Mat4 pl;
 
@@ -222,7 +225,9 @@ static void test_swing_inside(void)
                 Scr c;
 
                 to_screen(&pl, &s_v[k], &c);
-                off += !(c.w > 0.3f && fabsf(c.x) < 0.98f && fabsf(c.y) < 0.98f);
+                off += !(c.w > 0.3f);
+                if (k == tp)
+                    off += !(fabsf(c.x) < 0.98f && fabsf(c.y) < 0.98f);
             }
         }
         CHECK_EQ_INT(off, 0);
@@ -242,23 +247,24 @@ static void test_swing_ways(void)
 {
     static const int k_pick[3] = { ITEM_STONE_PICKAXE, ITEM_STONE_AXE, ITEM_STONE_HOE };
     Scr r, a, b, c;
-    float x0, x1, y0, y1, z0, z1, u;
+    float x0, x1, z0, z1, u;
     int i, back;
 
     blocktex_build(s_atlas);
     itemmodel_use_atlas(s_atlas);
-    for (i = 0; i < 3; i++) { /* over and down: back to the eye, then through, lower and further */
+    for (i = 0; i < 3; i++) { /* a chop: out to the right first, then down, in and forward */
         tip_at(k_pick[i], 0.0f, &r);
         for (u = 0.05f, back = 0; u < 0.4f; u += 0.05f) {
             tip_at(k_pick[i], u, &a);
-            back |= a.vz > r.vz + 0.08f;
+            back |= a.x > r.x + 0.04f;
         }
         CHECK_EQ_INT(back, 1);
         tip_at(k_pick[i], 0.55f, &b);
-        CHECK_EQ_INT(b.y < r.y - 0.4f, 1);
-        CHECK_EQ_INT(b.vz < r.vz - 0.25f, 1);
+        CHECK_EQ_INT(b.x < r.x - 0.15f, 1);
+        CHECK_EQ_INT(b.y < r.y - 0.05f, 1);
+        CHECK_EQ_INT(b.vz < r.vz - 0.12f, 1);
     }
-    /* A sword slashes across: a little right, then well to the left; wider than a pickaxe's. */
+    /* A sword slashes across: a little right, then to the left. */
     tip_at(ITEM_STONE_SWORD, 0.0f, &r);
     x0 = x1 = r.x;
     for (u = 0.05f; u <= 1.0f; u += 0.05f) {
@@ -266,22 +272,15 @@ static void test_swing_ways(void)
         x0 = a.x < x0 ? a.x : x0;
         x1 = a.x > x1 ? a.x : x1;
     }
-    CHECK_EQ_INT(x1 > r.x + 0.05f, 1);
-    CHECK_EQ_INT(x0 < r.x - 0.25f, 1);
-    tip_at(ITEM_STONE_PICKAXE, 0.0f, &r);
-    y0 = y1 = r.x;
-    for (u = 0.05f; u <= 1.0f; u += 0.05f) {
-        tip_at(ITEM_STONE_PICKAXE, u, &a);
-        y0 = a.x < y0 ? a.x : y0;
-        y1 = a.x > y1 ? a.x : y1;
-    }
-    CHECK_EQ_INT((x1 - x0) > 2.0f * (y1 - y0), 1);
+    CHECK_EQ_INT(x1 > r.x + 0.04f, 1);
+    CHECK_EQ_INT(x0 < r.x - 0.07f, 1);
+    CHECK_EQ_INT(x1 - x0 > 0.12f, 1);
     /* A shovel scoops: forward, then drawn back past where it began. */
     tip_at(ITEM_STONE_SHOVEL, 0.0f, &r);
     tip_at(ITEM_STONE_SHOVEL, 0.25f, &a);
     tip_at(ITEM_STONE_SHOVEL, 0.75f, &b);
-    CHECK_EQ_INT(a.vz < r.vz - 0.25f, 1);
-    CHECK_EQ_INT(b.vz > r.vz + 0.25f, 1);
+    CHECK_EQ_INT(a.vz < r.vz - 0.2f, 1);
+    CHECK_EQ_INT(b.vz > r.vz + 0.2f, 1);
     /* A rod flicks: back a little, then forward. */
     tip_at(ITEM_FISHING_ROD, 0.0f, &r);
     tip_at(ITEM_FISHING_ROD, 0.15f, &a);
@@ -305,7 +304,7 @@ static void test_dig_loop(void)
 {
     const int ids[3] = { ITEM_STONE_PICKAXE, ITEM_STONE_SWORD, ITEM_STONE_SHOVEL };
     float d[121];
-    int j, f, spike;
+    int j, f, spike, rest;
     Held h;
 
     blocktex_build(s_atlas);
@@ -317,12 +316,13 @@ static void test_dig_loop(void)
 
         held_init(&h);
         ends(s_v, m, &hilt, &tip);
-        spike = 0;
+        spike = rest = 0;
         for (f = 0; f <= 120; f++) {
             Mat4 pl;
 
             held_dig(&h);
             held_step(&h, 1.0f / 30.0f);
+            rest += held_phase(&h) == 0.0f; /* never a frame at rest while R is held */
             heldpose_place(&pl, heldpose_kind(ids[j]), &h);
             to_screen(&pl, &s_v[tip], &now);
             d[f] = f ? hypotf(hypotf(now.x - prev.x, now.y - prev.y), now.vz - prev.vz) : 0.0f;
@@ -332,9 +332,10 @@ static void test_dig_loop(void)
         for (f = 2; f < 120; f++) {
             float nb = d[f - 1] > d[f + 1] ? d[f - 1] : d[f + 1];
 
-            spike += d[f] > 1.8f * nb + 0.03f;
+            spike += d[f] > 1.8f * nb + 0.2f; /* a chop's strike is quick: only a jump beyond it counts */
         }
         CHECK_EQ_INT(spike, 0);
+        CHECK_EQ_INT(rest, 0);
         CHECK_EQ_INT(most > 0.05f && most < 0.8f, 1); /* it does move, and smoothly */
     }
     /* The overshoot is carried: stop 0.01 s past the end, the next swing begins 0.01 s in. */

@@ -24,17 +24,17 @@ typedef struct {
 /* A tool: the picture turned round (yaw about PI shows the back, which the
  * model draws mirrored), so its handle end is at the lower right and its
  * head up at the upper left, tipped away from the eye, seen slanted. */
-#define TOOL(roll_, size_) { 0.50f, -0.34f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
+#define TOOL(roll_, size_) { 0.80f, -0.85f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
 
 static const Rest k_rest[HOLD_KINDS] = {
     [HOLD_BLOCK] = { 0 },
     [HOLD_ITEM] = { 0.48f, -0.22f, -1.0f, -0.55f, -0.15f, 0.15f, 0.38f, 0.0f, 0.0f },
-    [HOLD_PICKAXE] = TOOL(0.52f, 0.65f),
-    [HOLD_AXE] = TOOL(0.52f, 0.65f),
-    [HOLD_SHOVEL] = TOOL(0.52f, 0.65f),
-    [HOLD_HOE] = TOOL(0.52f, 0.65f),
-    [HOLD_SWORD] = TOOL(0.52f, 0.65f),
-    [HOLD_ROD] = TOOL(0.52f, 0.65f),
+    [HOLD_PICKAXE] = TOOL(0.62f, 0.95f),
+    [HOLD_AXE] = TOOL(0.62f, 0.95f),
+    [HOLD_SHOVEL] = TOOL(0.62f, 0.95f),
+    [HOLD_HOE] = TOOL(0.62f, 0.95f),
+    [HOLD_SWORD] = TOOL(0.62f, 0.95f),
+    [HOLD_ROD] = TOOL(0.62f, 0.95f),
 };
 
 int heldpose_kind(int id)
@@ -88,42 +88,44 @@ typedef struct {
  * whole turn or of half of one squared, so all are zero, and flat in their
  * speed's ends, at both u = 0 and u = 1: it begins and ends at rest, and
  * swings run on into one another with no jump. w winds up one way then
- * the other; b is a smooth bell, 0, 1 halfway, 0. */
+ * the other; wu is the first half of that only, squared (smooth at its
+ * ends too: the wind-up before a strike); b is a smooth bell, 0, 1
+ * halfway, 0. */
 static void swing_of(int kind, float u, Swing *s)
 {
-    float w = sinf(2.0f * PI * u), c = sinf(PI * u), b = c * c;
+    float w = sinf(2.0f * PI * u), c = sinf(PI * u), b = c * c, wu = w > 0.0f ? w * w : 0.0f;
 
     memset(s, 0, sizeof *s);
     switch (kind) {
-    case HOLD_PICKAXE: /* over and down: back over the shoulder, then through, head first */
+    case HOLD_PICKAXE: /* a chop: head drawn back and out, then down and in, towards the crosshair */
     case HOLD_AXE:
-        s->rx = 0.80f * w - 0.85f * b;
-        s->rz = -0.25f * b;
+        s->rz = -0.20f * wu + 0.20f * b;
+        s->rx = 0.12f * wu - 0.12f * b;
         s->dx = -0.04f * b;
-        s->dy = -0.07f * b;
-        s->dz = -0.08f * b;
+        s->dy = 0.06f * wu - 0.06f * b;
+        s->dz = -0.10f * b;
         break;
     case HOLD_HOE: /* the same, shorter */
-        s->rx = 0.45f * w - 0.80f * b;
-        s->rz = -0.20f * b;
-        s->dy = -0.06f * b;
-        s->dz = -0.06f * b;
+        s->rz = -0.15f * wu + 0.16f * b;
+        s->rx = 0.10f * wu - 0.10f * b;
+        s->dy = 0.05f * wu - 0.05f * b;
+        s->dz = -0.08f * b;
         break;
-    case HOLD_SWORD: /* a slash across: a little to the right, then right through to the left */
-        s->rz = -0.60f * w + 0.75f * b;
-        s->ry = -0.50f * b;
-        s->rx = -0.30f * b;
-        s->dx = -0.08f * b;
-        s->dz = -0.05f * b;
+    case HOLD_SWORD: /* a slash: out to the right, then through to the left */
+        s->rz = -0.18f * wu + 0.16f * b;
+        s->ry = -0.25f * b;
+        s->rx = -0.10f * b;
+        s->dx = -0.04f * b;
+        s->dz = -0.06f * b;
         break;
     case HOLD_SHOVEL: /* a scoop: forward and down, then drawn back up */
-        s->rx = -0.80f * w;
-        s->dy = -0.08f * b;
-        s->dz = -0.06f * b;
-        s->rz = 0.15f * b;
+        s->rx = -0.30f * w;
+        s->dy = -0.06f * b;
+        s->dz = -0.08f * b;
+        s->rz = 0.10f * b;
         break;
     case HOLD_ROD: /* a flick forward */
-        s->rx = 0.35f * w - 0.50f * b;
+        s->rx = 0.15f * w - 0.20f * b;
         s->dy = -0.04f * b;
         break;
     default: /* an item: a small dip and tip */
