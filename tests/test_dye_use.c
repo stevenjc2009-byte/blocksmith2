@@ -121,12 +121,12 @@ static void pods_fall(void)
         int f = k_sides[i];
 
         world_set(&s_w, block_face_dx(f), L, block_face_dz(f), block_cocoa_facing(f));
-        all |= 1 << (f + WORLD_HUNG_COCOA);
+        all |= 1 << (f + WORLD_HUNG_COCOA) | 1 << (f + WORLD_HUNG_RIPE); /* cocoa-: these are ripe ones */
     }
     world_set(&s_w, 0, L + 1, 1, block_cocoa_facing(FACE_POS_Z)); /* on the cell above */
     world_set(&s_w, 0, L - 1, -1, block_cocoa_facing(FACE_POS_Z)); /* faces the log's way: on another cell */
     CHECK_EQ_INT(world_hung(&s_w, 0, L, 0), all);
-    CHECK_EQ_INT(world_hung(&s_w, 0, L + 1, 0), 1 << (FACE_POS_Z + WORLD_HUNG_COCOA));
+    CHECK_EQ_INT(world_hung(&s_w, 0, L + 1, 0), 1 << (FACE_POS_Z + WORLD_HUNG_COCOA) | 1 << (FACE_POS_Z + WORLD_HUNG_RIPE));
     CHECK_EQ_INT(world_hung(&s_w, 0, L - 1, 0), 0);
     CHECK_EQ_INT(world_break(&s_w, 0, L, 0), 1);
     for (i = 0; i < 4; i++)
@@ -167,7 +167,7 @@ static void planting(void)
         int f = k_sides[i];
 
         CHECK_EQ_INT(put(&far, 0, L, 0, f, ITEM_COCOA_BEANS), 1);
-        CHECK_EQ_INT(world_get(&s_w, block_face_dx(f), L, block_face_dz(f)), block_cocoa_facing(f));
+        CHECK_EQ_INT(world_get(&s_w, block_face_dx(f), L, block_face_dz(f)), block_cocoa_facing_stage(f, COCOA_SMALL)); /* cocoa-: beans plant a small pod */
     }
     CHECK_EQ_INT(put(&far, 0, L, 0, FACE_POS_Y, ITEM_COCOA_BEANS), 0);
     CHECK_EQ_INT(put(&far, 0, L, 0, FACE_NEG_Y, ITEM_COCOA_BEANS), 0);

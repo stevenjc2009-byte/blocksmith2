@@ -155,6 +155,14 @@ int item_drop_of(int block)
     case BLOCK_COCOA_SOUTH:
     case BLOCK_COCOA_WEST:
     case BLOCK_COCOA_NORTH:
+    case BLOCK_COCOA_SMALL:
+    case BLOCK_COCOA_SMALL_SOUTH:
+    case BLOCK_COCOA_SMALL_WEST:
+    case BLOCK_COCOA_SMALL_NORTH:
+    case BLOCK_COCOA_MID:
+    case BLOCK_COCOA_MID_SOUTH:
+    case BLOCK_COCOA_MID_WEST:
+    case BLOCK_COCOA_MID_NORTH:
         return ITEM_COCOA_BEANS;
     case BLOCK_LAVA:
     case BLOCK_LAVA_FLOW_1: /* fxi- */

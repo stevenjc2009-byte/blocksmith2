@@ -98,7 +98,8 @@ int use_hung(Dropped *d, const GameRules *r, int x, int y, int z, int hung)
         if (hung & (1 << f))
             made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_LADDER, 1);
         if (hung & (1 << (f + WORLD_HUNG_COCOA))) /* dye-: a cocoa pod's beans */
-            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), ITEM_COCOA_BEANS, DYE_COCOA_BEANS);
+            made += pop(d, x + block_face_dx(f), y, z + block_face_dz(f), ITEM_COCOA_BEANS,
+                        (hung & (1 << (f + WORLD_HUNG_RIPE))) ? DYE_COCOA_BEANS : 1); /* cocoa-: a young pod, one */
     }
     return made;
 }

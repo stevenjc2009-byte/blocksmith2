@@ -125,13 +125,18 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     animal = (held & KEY_R) ? animal_looked_at(sp, f) : -1;
     if (animal >= 0) { /* row 6-01d: R hits the animal, and digs nothing behind it */
         if (down & KEY_R) {
-            int kind = s_creatures.c[animal].kind;
+            const Creature *c = &s_creatures.c[animal];
+            int kind = c->kind, res, cue;
 
             hand_dig();
-            if (use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]) ==
-                    CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
+            res = use_hit(&s_dropped, &s_creatures, sp->hotbar, sp->rules, animal, f[0], f[2]);
+            if (res == CREATURE_HIT_KILLED && sp->rules->mode == GAMEMODE_SURVIVAL)
                 xp_add(sp->survival, xp_for_kill(kind)); /* sto-: experience */
-            sound_play(SFX_HIT, 1.0f);
+            cue = sfxcue_hit(kind, res); /* sq-: a squid has its own sounds and its ink */
+            if (cue >= 0)
+                sound_play(cue, 1.0f);
+            if (sfxcue_hit_ink(kind, res))
+                hand_ink(sp->world, c->x, c->y + creature_height(kind) * 0.5f, c->z);
         }
         if (sp->rules->mode == GAMEMODE_SURVIVAL && !dig(sp, false, dt))
             return false;

@@ -90,7 +90,7 @@ bool hand_break(World *w, const Camera *cam, HandBroke *broke)
 
         if ((hung & ((1 | 1 << WORLD_HUNG_COCOA) << f)) && world_get(w, lx, hit.y, lz) == BLOCK_AIR) {
             particles_burst(&s_bits, lx, hit.y, lz, pod ? block_cocoa_facing(f) : block_ladder_facing(f), t);
-            broke->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA) << f);
+            broke->hung |= hung & ((1 | 1 << WORLD_HUNG_COCOA | 1 << WORLD_HUNG_RIPE) << f);
         }
     }
     s_lit_age = HAND_LIGHT_REFRESH;
@@ -102,6 +102,11 @@ void hand_splash(const World *w, float x, float y, float z)
     int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z);
 
     particles_splash(&s_bits, x, y, z, light_world_t(w, bx, by, bz)); /* overnight 11-30: torch and sky */
+}
+
+void hand_ink(const World *w, float x, float y, float z)
+{
+    particles_ink(&s_bits, x, y, z, light_world_t(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));
 }
 
 void hand_dig(void)

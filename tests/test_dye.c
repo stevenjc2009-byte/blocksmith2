@@ -62,7 +62,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_COCOA, BLOCK_LAPIS_ORE + 1);
     CHECK_EQ_INT(BLOCK_COCOA_NORTH, BLOCK_COCOA + 3);
     CHECK_EQ_INT(BLOCK_LILY_OF_THE_VALLEY, BLOCK_COCOA_NORTH + 1);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_LILY_OF_THE_VALLEY + 1);
+    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_COCOA_MID_NORTH + 1); /* cocoa-: the young pods come after the lily */
     CHECK_EQ_INT(BLOCK_COUNT <= 256, 1); /* a chunk keeps a byte a block */
     /* Items right after the iron tools' enchanted ids, counted from there. */
     CHECK_EQ_INT(ITEM_INK_SAC, ITEM_IRON_ENCH_END);

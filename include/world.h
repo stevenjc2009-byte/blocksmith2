@@ -144,6 +144,7 @@ void world_set(World *w, int x, int y, int z, int block);
  * WORLD_HUNG_COCOA) for each with a cocoa pod on it facing f
  * (block_cocoa_face()). 0 for none. */
 #define WORLD_HUNG_COCOA 8
+#define WORLD_HUNG_RIPE 16 /* cocoa-: bit f + this also, when that pod is ripe */
 int world_hung(const World *w, int x, int y, int z);
 
 /* Break the block at (x, y, z): it turns to air, and so does a torch

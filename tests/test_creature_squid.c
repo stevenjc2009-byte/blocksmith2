@@ -106,7 +106,7 @@ static void test_spot(void)
     CHECK_EQ_INT(creature_squid_spot(&s_w, 4, 0, &feet), 0);
     fill(5, 50, 0, 5, TERRAIN_SEA - 1, 0, BLOCK_WATER); /* (5, 0): frozen over */
     fill(5, TERRAIN_SEA, 0, 5, TERRAIN_SEA, 0, BLOCK_ICE);
-    CHECK_EQ_INT(creature_squid_spot(&s_w, 5, 0, &feet), 0);
+    CHECK_EQ_INT(creature_squid_spot(&s_w, 5, 0, &feet), 1); /* sq-: ice over deep water is no lid (test_squid_extras.c) */
     CHECK_EQ_INT(creature_squid_spot(&s_w, 6, 0, &feet), 0); /* nothing at all */
 }
 

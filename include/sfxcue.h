@@ -46,4 +46,14 @@ int sfxcue_walk(SfxCue *c, float x, float z, bool on_ground, bool in_water, int 
 bool sfxcue_growl(SfxCue *c, const Creatures *cs, float px, float py, float pz, float dt,
                   SfxPlay *out);
 
+/* sq-: the sound a creature of `kind` makes when hit, `result` being what
+ * creature_hit() said (CREATURE_HIT_*): a squid's own soft hurt or dying
+ * sound, SFX_HIT for any other; -1 for none (a squid whose hit did not
+ * count). */
+int sfxcue_hit(int kind, int result);
+
+/* sq-: does a hit on a creature of `kind` with that result squirt ink (a
+ * squid, whenever the hit counted)? */
+bool sfxcue_hit_ink(int kind, int result);
+
 #endif

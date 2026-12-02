@@ -41,6 +41,9 @@ bool hand_looked_at(const World *w, const Camera *cam, RayHit *hit);
  * the surface): a splash of drops (particles_splash()). */
 void hand_splash(const World *w, float x, float y, float z);
 
+/* sq-: a squid at (x, y, z) was hit: a puff of ink (particles_ink()). */
+void hand_ink(const World *w, float x, float y, float z);
+
 /* R held on a block being dug (row 5-05): swing again whenever the last
  * swing is over. */
 void hand_dig(void);

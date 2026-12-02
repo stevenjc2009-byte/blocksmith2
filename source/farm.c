@@ -3,6 +3,7 @@
 #include "block.h"
 #include "cane.h"
 #include "chunk.h"
+#include "cocoa.h"
 #include "item.h"
 #include "sapling.h"
 #include "tool.h"
@@ -107,6 +108,14 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 at[1] = i / FARM_LAYER;
                 at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
                 if (sapling_grow(w, at[0], at[1], at[2], next(&f->rng)))
+                    return true;
+                continue;
+            }
+            if (block_cocoa_next(b[i]) != BLOCK_AIR && next(&f->rng) % COCOA_ODDS == 0) { /* cocoa-: a young pod */
+                at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
+                at[1] = i / FARM_LAYER;
+                at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
+                if (cocoa_grow(w, at[0], at[1], at[2], at))
                     return true;
                 continue;
             }

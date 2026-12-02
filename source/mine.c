@@ -90,6 +90,14 @@ float mine_time(int block)
     case BLOCK_COCOA_SOUTH:
     case BLOCK_COCOA_WEST:
     case BLOCK_COCOA_NORTH:
+    case BLOCK_COCOA_SMALL:
+    case BLOCK_COCOA_SMALL_SOUTH:
+    case BLOCK_COCOA_SMALL_WEST:
+    case BLOCK_COCOA_SMALL_NORTH:
+    case BLOCK_COCOA_MID:
+    case BLOCK_COCOA_MID_SOUTH:
+    case BLOCK_COCOA_MID_WEST:
+    case BLOCK_COCOA_MID_NORTH:
         return 0.3f; /* 0.2 */
     default: /* planks, logs, cobblestone: 2 */
         return 3.0f;

@@ -36,6 +36,8 @@ bool creature_squid_spot(const World *w, int x, int z, float *feet)
 
     for (top = WORLD_HEIGHT - 1; top >= 0 && world_get(w, x, top, z) == BLOCK_AIR; top--)
         ;
+    while (top >= 0 && world_get(w, x, top, z) == BLOCK_ICE) /* sq-: ice over the water is no lid */
+        top--;
     if (top < 0 || top > TERRAIN_SEA)
         return false;
     for (y = top; y >= 0 && block_is_water(world_get(w, x, y, z)); y--)
