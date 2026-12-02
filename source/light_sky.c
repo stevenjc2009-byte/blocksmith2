@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "chunk_sum.h"
 #include "light_sky.h"
 
 /* Sky light for a chunk's mesh (light_sky.h; overnight 11-30: lighting).
@@ -76,16 +77,11 @@ static void make_tables(void)
     s_tables = true;
 }
 
-/* One above the highest layer of o with any block in it (0 if none). */
+/* One above the highest layer of o with any block in it (0 if none):
+ * kept, not read again (opt-mesh 12-02, chunk_sum.h). */
 static int top_of(const Chunk *o)
 {
-    static const uint8_t k_air[CHUNK_SIZE][CHUNK_SIZE];
-    int y;
-
-    for (y = WORLD_HEIGHT; y > 0; y--)
-        if (memcmp(o->blocks[y - 1], k_air, sizeof k_air) != 0)
-            break;
-    return y;
+    return chunk_sum_of(o)->top;
 }
 
 static void push(unsigned *tail, unsigned head, int gx, int y, int gz)

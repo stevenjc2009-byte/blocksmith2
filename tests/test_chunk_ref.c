@@ -5,6 +5,7 @@
 #include "block.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
+#include "chunk_sum.h"
 #include "light.h"
 #include "light_sky.h"
 #include "mesh.h"
@@ -25,12 +26,12 @@ static const Chunk *const k_none[NB_COUNT] = { NULL };
  * -1, and hands the buffer back (caller frees). */
 static int build(const Chunk *const nb[NB_COUNT], float ox, float oz, MeshVertex **out)
 {
-    int faces = chunk_mesh_count(&s_c, nb);
-    int n;
+    int faces = chunk_mesh_count(&s_c, nb), i;
 
+    for (i = 0; i <= NB_COUNT; i++) /* opt-mesh: blocks[] are written straight here (chunk_sum.h) */
+        chunk_sum_forget(i < NB_COUNT ? &s_nb[i] : &s_c);
     *out = malloc((size_t)(faces > 0 ? faces : 1) * MESH_FACE_VERTS * sizeof **out);
-    n = chunk_mesh_build(&s_c, nb, ox, oz, *out, faces * MESH_FACE_VERTS);
-    return n;
+    return chunk_mesh_build(&s_c, nb, ox, oz, *out, faces * MESH_FACE_VERTS);
 }
 
 /* Which neighbour holds the cell one chunk over by (dx, dz), each -1, 0

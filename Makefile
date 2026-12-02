@@ -48,7 +48,7 @@ HOSTCC		?=	gcc
 HOST_BUILD	:=	build-host
 CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/texswizzle.c source/blocktex.c source/blocktex_sky.c source/blocktex_village.c source/block.c source/mesh.c \
-			source/look.c source/camera.c source/chunk.c source/chunk_mesh.c \
+			source/look.c source/camera.c source/chunk.c source/chunk_sum.c source/chunk_mesh.c \
 			source/terrain.c source/terrain_ground.c source/terrain_fill.c source/biome.c \
 			source/terrain_noise.c source/terrain_spawn.c source/terrain_grid.c source/world.c \
 			source/walk.c source/player.c source/body.c source/raycast.c source/shape_face.c source/place.c source/hotbar.c source/bag.c source/picker.c source/playsave.c \
@@ -92,7 +92,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
 			source/photo.c source/photo_draw.c source/photo_file.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
-			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/mesh_job.c source/stream_work.c source/gen_job.c \
+			source/mesh_pack.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/mesh_edits.c source/mesh_job.c source/stream_work.c source/gen_job.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \

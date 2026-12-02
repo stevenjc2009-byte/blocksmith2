@@ -6,6 +6,7 @@
 
 #include "blk.h"
 #include "block.h"
+#include "chunk_sum.h"
 #include "light.h"
 
 /* light_build() works on the cells within LIGHT_REACH of the ring a mesh
@@ -183,13 +184,18 @@ static void settle(void)
  * there was one. */
 static bool seed_chunk(const Chunk *o, int dx, int dz, bool any, unsigned *tail)
 {
-    const uint8_t *base = &o->blocks[s_y0][0][0], *p;
+    const uint8_t *base, *p;
     BlkLightScan scan; /* fxp-: each byte looked at once a kind, however much lava */
+    int ya, yb;
 
-    blk_light_scan_start(&scan, base, base + (size_t)(s_y1 - s_y0 + 1) * CHUNK_SIZE * CHUNK_SIZE);
+    /* opt-mesh (12-02): only the rows from its first light to its last (chunk_sum.h) */
+    if (!chunk_sum_lights(chunk_sum_of(o), s_y0, s_y1, &ya, &yb))
+        return any;
+    base = &o->blocks[ya][0][0];
+    blk_light_scan_start(&scan, base, base + (size_t)(yb - ya + 1) * CHUNK_SIZE * CHUNK_SIZE);
     while ((p = blk_light_scan_next(&scan)) != NULL) { /* blk-: lanterns; cav- group: lava (block_emits_light()) */
         size_t off = (size_t)(p - base);
-        int y = s_y0 + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
+        int y = ya + (int)(off / (CHUNK_SIZE * CHUNK_SIZE));
         int z = (int)(off / CHUNK_SIZE % CHUNK_SIZE) + dz * CHUNK_SIZE;
         int x = (int)(off % CHUNK_SIZE) + dx * CHUNK_SIZE;
 

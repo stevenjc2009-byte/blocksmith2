@@ -1,7 +1,9 @@
 #include <3ds.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "gen_job.h"
+#include "mesh_edits.h"
 #include "meshes.h"
 #include "meshes_job.h"
 #include "stream_work.h"
@@ -16,6 +18,9 @@
 static MeshJob s_job;
 static bool s_whole; /* each mesh whole: meshes_stream() with jobs */
 #define FRAME_TICKS ((uint64_t)SYSCLOCK_ARM11 / 1000u * 7u)
+/* opt-mesh (12-02): the chunks edits touched past their own, rebuilt one a
+ * frame by meshes_job_waiting() (mesh_edits.h). */
+static MeshEdits s_edits;
 
 static void *job_room(void *ctx, size_t bytes, int cx, int cz)
 {
@@ -36,6 +41,54 @@ static void job_flush(void *ctx, const void *p, size_t bytes)
 }
 
 static const MeshJobOps s_ops = { job_room, job_release, job_flush, NULL };
+
+#ifdef BS2_MESH_TIMES
+/* opt-mesh (12-02): with EXTRA_DEFS=-DBS2_MESH_TIMES, the ms each stage of
+ * a chunk's meshes took (mesh_job.h's MESH_JOB_*), on average over the
+ * last 16 chunks built, to the debug log (svcOutputDebugString(): Azahar's
+ * log, Debug.Emulated). A dropped job's pieces count, its chunk does not. */
+#define TIMES_CHUNKS 16
+static uint64_t s_ticks[MESH_JOB_WATER + 1];
+static int s_chunks;
+
+static void times_print(void)
+{
+    char line[160];
+    double ms = 1000.0 / (double)SYSCLOCK_ARM11 / TIMES_CHUNKS;
+    int n = snprintf(line, sizeof line,
+                     "mesh ms a chunk (%d): light %.2f sky %.2f build %.2f pack %.2f water %.2f total %.2f",
+                     TIMES_CHUNKS, s_ticks[0] * ms, s_ticks[1] * ms, s_ticks[2] * ms, s_ticks[3] * ms,
+                     s_ticks[4] * ms, (s_ticks[0] + s_ticks[1] + s_ticks[2] + s_ticks[3] + s_ticks[4]) * ms);
+
+    svcOutputDebugString(line, n);
+    memset(s_ticks, 0, sizeof s_ticks);
+    s_chunks = 0;
+}
+
+static bool step(MeshJob *jb)
+{
+    int stage = jb->stage;
+    uint64_t t = svcGetSystemTick();
+    bool last = mesh_job_step(jb, &s_ops);
+
+    s_ticks[stage] += svcGetSystemTick() - t;
+    if (last && ++s_chunks == TIMES_CHUNKS)
+        times_print();
+    return last;
+}
+#else
+static bool step(MeshJob *jb)
+{
+    return mesh_job_step(jb, &s_ops);
+}
+#endif
+
+/* Every piece left, at once (mesh_job_finish(), timed with the rest). */
+static void finish(MeshJob *jb)
+{
+    while (jb->on && !step(jb))
+        ;
+}
 
 /* Start a job on loaded chunk (cx, cz); its slot counts as meshed. */
 static void begin(const World *w, MeshJob *jb, int cx, int cz)
@@ -72,7 +125,7 @@ bool meshes_job_now(const World *w, int cx, int cz)
         return true;
     }
     begin(w, &jb, cx, cz);
-    mesh_job_finish(&jb, &s_ops);
+    finish(&jb);
     return meshes_job_put(&jb);
 }
 
@@ -119,8 +172,8 @@ static bool work_piece(void *ctx)
         return true;
     }
     if (s_whole)
-        mesh_job_finish(&s_job, &s_ops);
-    else if (!mesh_job_step(&s_job, &s_ops))
+        finish(&s_job);
+    else if (!step(&s_job))
         return true;
     return meshes_job_put(&s_job);
 }
@@ -130,11 +183,40 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
 {
     StreamWorkOps ops = { work_now, work_busy, work_load, work_begin, work_piece, NULL };
     StreamBudget b;
+    bool ok;
 
     ops.ctx = w;
     s_whole = jobs != MESHES_FRAME;
     stream_budget_start(&b, svcGetSystemTick(), s_whole ? 0 : FRAME_TICKS,
                         jobs == MESHES_ALL || !s_whole ? 0 : jobs);
     /* hitch-: whole, a load plans as it goes */
-    return stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+    ok = stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+    if (!s_job.on) /* opt-mesh (OPT-17): the scratch list back to the heap after a while idle */
+        mesh_job_idle();
+    return ok;
+}
+
+int meshes_job_edit(const int touched[WORLD_TOUCHED_MAX][2], int n, int now[WORLD_TOUCHED_MAX][2])
+{
+    return mesh_edits_plan(&s_edits, touched, n, now);
+}
+
+void meshes_job_edits_clear(void)
+{
+    mesh_edits_clear(&s_edits);
+}
+
+bool meshes_job_waiting(const World *w, bool one)
+{
+    int at[2];
+
+    while (mesh_edits_take(&s_edits, at)) {
+        /* Still loaded and built: else the stream builds it anew anyway. */
+        if (world_chunk(w, at[0], at[1]) && !meshes_job_stale(at[0], at[1]) &&
+            !meshes_job_now(w, at[0], at[1]))
+            return false;
+        if (one)
+            break;
+    }
+    return true;
 }

@@ -9,8 +9,9 @@
  * or two. The pieces, in order:
  * - the torch light, then the sky light, of every row the blocks' mesh
  *   looks at (light.h, light_sky.h), worked out once for the whole chunk;
- * - MESH_JOB_ROWS face layers at a time, counted and built into a scratch
- *   list in the ordinary heap, after the rows before them, so the list
+ * - MESH_JOB_ROWS face layers at a time, built into a scratch list in the
+ *   ordinary heap (counted first only when the list is too short for them:
+ *   opt-mesh 12-02), after the rows before them, so the list
  *   comes out as chunk_mesh_build() writes it (every piece takes the light
  *   worked out above, or works it out again if something else used the
  *   light since);
@@ -51,6 +52,7 @@ typedef struct {
     const Chunk *c, *nb[NB_COUNT];
     int lo, hi, y;      /* the face layers lo .. hi - 1; the next to build */
     int counted, built; /* vertices counted and built so far */
+    int counts;         /* bands counted before building (opt-mesh: only when the scratch was short) */
     int faces;          /* faces packed so far */
     /* Once done: what it came to (MESHES_*, meshes_build.h); when built,
      * the blocks' mesh (packed: PackedVertex, else MeshVertex) and the
@@ -76,5 +78,18 @@ void mesh_job_finish(MeshJob *j, const MeshJobOps *ops);
 
 /* Stop a job that is on, giving back what it took. */
 void mesh_job_drop(MeshJob *j, const MeshJobOps *ops);
+
+/* opt-mesh (12-02): give the scratch list back to the heap (no job may
+ * be between pieces); the next job grows it again. */
+void mesh_job_release(void);
+
+/* opt-mesh (12-02), OPT-17: a frame with no job between pieces. After
+ * MESH_JOB_IDLE_FRAMES of them in a row with no band built (5 s at 30 fps)
+ * the scratch list, grown to the biggest chunk yet, goes back to the heap;
+ * a band built starts the count again, so building now and then keeps it
+ * (no malloc a frame). mesh_job_scratch_bytes(): what it holds now. */
+#define MESH_JOB_IDLE_FRAMES 150
+void mesh_job_idle(void);
+size_t mesh_job_scratch_bytes(void);
 
 #endif

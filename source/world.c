@@ -7,6 +7,7 @@
 #include "blk.h"
 #include "block.h"
 #include "chunk_state.h"
+#include "chunk_sum.h"
 #include "terrain.h"
 #include "under.h"
 #include "worldgen.h"
@@ -131,6 +132,7 @@ void world_load(World *w, int cx, int cz)
     } else {
         memset(s->chunk->biome, 0, sizeof s->chunk->biome); /* und-: one biome below */
     }
+    chunk_sum_forget(s->chunk); /* opt-mesh: new blocks, maybe at an old chunk's address */
     s->cx = cx;
     s->cz = cz;
     s->loaded = true;

@@ -69,6 +69,7 @@ void meshes_free(void)
     for (j = 0; j < WORLD_SLOTS; j++)
         for (i = 0; i < WORLD_SLOTS; i++)
             free_mesh(i, j);
+    meshes_job_edits_clear();
 }
 
 /* oom-: linear memory for the meshes through mesh_pool.h. */
@@ -193,6 +194,8 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs)
             if ((s_meshed[j][i] || s_mesh[j][i] || s_water[j][i]) &&
                 !stream_keep_mesh(w, i, j, pcx, pcz, view))
                 free_mesh(i, j); /* a stale mesh too (meshes_rebuild_around()) */
+    if (!meshes_job_waiting(w, jobs == MESHES_FRAME)) /* opt-mesh: edits' other chunks */
+        return false;
     return meshes_job_work(w, s_meshed, pcx, pcz, view, jobs); /* fps- */
 }
 
@@ -239,15 +242,16 @@ static void stale_mask(const World *w, int x, int z, uint32_t mask,
 
 bool meshes_rebuild_around(const World *w, int x, int y, int z)
 {
-    int touched[WORLD_TOUCHED_MAX][2], box[4];
-    int n, k;
+    int touched[WORLD_TOUCHED_MAX][2], now[WORLD_TOUCHED_MAX][2], box[4];
+    int n, m, k;
     bool torch = w->torch_edits != s_torch_edits;
 
     s_torch_edits = w->torch_edits;
     n = world_touched_chunks(w, x, z, touched);
-    for (k = 0; k < n; k++)
-        if (s_meshed[world_slot(touched[k][1])][world_slot(touched[k][0])] &&
-            !meshes_job_now(w, touched[k][0], touched[k][1]))
+    m = meshes_job_edit(touched, n, now); /* opt-mesh: its own now, the rest a frame each */
+    for (k = 0; k < m; k++)
+        if (s_meshed[world_slot(now[k][1])][world_slot(now[k][0])] &&
+            !meshes_job_now(w, now[k][0], now[k][1]))
             return false;
     stale_mask(w, x, z, light_touched_mask(w, x, y, z, torch), touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */

@@ -4,6 +4,7 @@
 #include "biome.h"
 #include "block.h"
 #include "chunk_mesh.h"
+#include "chunk_mesh_ao.h"
 #include "light.h"
 #include "light_sky.h"
 #include "shape_mesh.h"
@@ -21,12 +22,6 @@ static const signed char k_nb_at[3][3] = {
     { NB_NEG_X, -1, NB_POS_X },
     { NB_NEG_X_POS_Z, NB_POS_Z, NB_POS_X_POS_Z },
 };
-
-/* What a cell is to the faces beside it: nothing (air, a torch, water, a
- * plant), opaque (block_opaque(): it hides every face beside it and shades
- * their corners) or glass (row 5-10: solid but see-through, it hides only
- * the faces of glass beside it and shades nothing). */
-enum { PAD_NONE, PAD_OPAQUE, PAD_GLASS };
 
 static int pad_class(int block)
 {
@@ -61,31 +56,22 @@ static int pad_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y,
     return o != NULL ? pad_class(o->blocks[y][z][x]) : PAD_NONE;
 }
 
-/* The two axes (0 x, 1 y, 2 z) across each face, FACE_* order. */
-static const unsigned char k_across[FACE_COUNT][2] = {
-    { 1, 2 }, { 1, 2 }, { 0, 2 }, { 0, 2 }, { 0, 1 }, { 0, 1 },
-};
-
 /* The cells a count or build looks at, judged once by pad_at()'s rules
  * (fill_pad()): local x and z from -1 to CHUNK_SIZE, y from -1 to
  * WORLD_HEIGHT, at s_pad[y + 1][z + 1][x + 1], each its PAD_* class. One table
  * read per look instead of a solid_at() call: a seen face looks at its own
  * neighbour and eight more for its corner shadows. */
-#define PAD (CHUNK_SIZE + 2)
+#define PAD CHUNK_MESH_PAD
 
 static uint8_t s_pad[WORLD_HEIGHT + 2][PAD][PAD];
 static uint8_t s_solid[256];                /* pad_class() of every byte */
 static uint8_t s_shape[256];                /* shp-: is the byte a shaped block (shape.h)? */
-static float s_bright[LIGHT_TORCH + 1];     /* light_brightness() of every level */
-static float s_sky[LIGHT_SKY + 1];          /* light_sky_brightness() of every level (overnight 11-30) */
 static float s_tint[BIOME_COUNT][3];        /* biome_grass_rgb() of every biome */
 static float s_foliage[BIOME_COUNT][3];     /* biome_foliage_rgb() of every biome (row 4-03) */
 static bool s_tables;
 
-/* One step out of each face (FACE_* order) in s_pad, and one step along
- * each axis (0 x, 1 y, 2 z). */
+/* One step out of each face (FACE_* order) in s_pad. */
 static const int k_pad_step[FACE_COUNT] = { 1, -1, PAD * PAD, -PAD * PAD, PAD, -PAD };
-static const int k_pad_axis[3] = { 1, PAD * PAD, PAD };
 
 /* Judge rows ylo to yhi of s_pad (-1 <= ylo, yhi <= WORLD_HEIGHT). */
 static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, int yhi)
@@ -98,10 +84,7 @@ static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
             s_solid[i] = (uint8_t)pad_class(i);
             s_shape[i] = shape_kind(i) != SHAPE_NONE;
         }
-        for (i = 0; i <= LIGHT_TORCH; i++)
-            s_bright[i] = light_brightness(i);
-        for (i = 0; i <= LIGHT_SKY; i++)
-            s_sky[i] = light_sky_brightness(i);
+        chunk_mesh_ao_tables();
         for (i = 0; i < BIOME_COUNT; i++)
             biome_grass_rgb(i, s_tint[i]);
         for (i = 0; i < BIOME_COUNT; i++)
@@ -130,77 +113,6 @@ static void fill_pad(const Chunk *c, const Chunk *const nb[NB_COUNT], int ylo, i
             out[PAD - 1] = e ? s_solid[e->blocks[y][lz][0]] : 0;
         }
     }
-}
-
-/* The corner shadow levels and light t (chunk_mesh.h) of face f of the
- * block at local (x, y, z), corners in mesh_face_corner() order; torch
- * light only when lit (light_build() found a torch), else 0; sky light
- * (overnight 11-30: lighting) only when shaded (light_sky_build() found a
- * cell under the open sky's full level), else full. Each corner averages
- * both over the same cells. o is the face's own neighbour in s_pad. */
-static void face_ao(const uint8_t *o, int x, int y, int z, int f, bool lit, bool shaded,
-                    unsigned char ao[4], float t[4])
-{
-    int out[3] = { x + k_step[f][0], y + k_step[f][1], z + k_step[f][2] };
-    int a = k_across[f][0], b = k_across[f][1], i, j, k;
-    int sa = k_pad_axis[a], sb = k_pad_axis[b];
-    bool solid[3][3]; /* the layer outside the face, [b step + 1][a step + 1]: opaque? */
-    float br[3][3];   /* its cells' torch brightness, when lit */
-    float sk[3][3];   /* and sky brightness, when shaded */
-
-    for (j = 0; j < 3; j++)
-        for (i = 0; i < 3; i++) {
-            solid[j][i] = (i != 1 || j != 1) && o[(i - 1) * sa + (j - 1) * sb] == PAD_OPAQUE;
-            if (lit || shaded) {
-                int p[3] = { out[0], out[1], out[2] };
-
-                p[a] += i - 1;
-                p[b] += j - 1;
-                br[j][i] = lit ? s_bright[light_level(p[0], p[1], p[2])] : 0.0f;
-                sk[j][i] = shaded ? s_sky[light_sky_level(p[0], p[1], p[2])] : 1.0f;
-            }
-        }
-    for (k = 0; k < 4; k++) {
-        const signed char *q = mesh_face_corner(f, k);
-        int da = q[a] ? 2 : 0, db = q[b] ? 2 : 0;
-        int s1 = solid[1][da], s2 = solid[db][1], cr = solid[db][da];
-        float sum, ssum;
-        int n = 1;
-
-        ao[k] = (unsigned char)((s1 && s2) ? 0 : MESH_AO_OPEN - s1 - s2 - cr);
-        if (!lit && !shaded) {
-            t[k] = 0.0f;
-            continue;
-        }
-        sum = br[1][1];
-        ssum = sk[1][1];
-        if (!s1) {
-            sum += br[1][da];
-            ssum += sk[1][da];
-            n++;
-        }
-        if (!s2) {
-            sum += br[db][1];
-            ssum += sk[db][1];
-            n++;
-        }
-        if (!(s1 && s2) && !cr) {
-            sum += br[db][da];
-            ssum += sk[db][da];
-            n++;
-        }
-        t[k] = shaded ? light_vertex_t(sum / (float)n, ssum / (float)n) : sum / (float)n;
-    }
-}
-
-/* The light t of a block drawn in its own cell (a plant, ladder, door, bed,
- * rail or shaped block): that cell's torch and sky light (overnight 11-30:
- * lighting). */
-static float cell_t(int x, int y, int z, bool lit, bool shaded)
-{
-    float torch = lit ? s_bright[light_level(x, y, z)] : 0.0f;
-
-    return shaded ? light_vertex_t(torch, s_sky[light_sky_level(x, y, z)]) : torch;
 }
 
 /* Multiply a face's colours by a biome's grass tint. Only the top of grass
@@ -332,7 +244,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     if (n + MESH_PLANT_VERTS > max_verts)
                         return -1;
                     mesh_plant(out + n, ox + (float)x, (float)y, oz + (float)z, block_face_tile(b, 0),
-                               cell_t(x, y, z, lit, shaded));
+                               chunk_mesh_cell_t(x, y, z, lit, shaded));
                     if (tint != NULL)
                         for (f = 0; f < MESH_PLANT_FACES; f++)
                             tint_face(out + n + f * MESH_FACE_VERTS, tint);
@@ -343,7 +255,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     if (n + MESH_LADDER_VERTS > max_verts)
                         return -1;
                     n += mesh_ladder(out + n, ox + (float)x, (float)y, oz + (float)z, b, MESH_LADDER_GAP,
-                                     cell_t(x, y, z, lit, shaded));
+                                     chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (block_is_door(b) || block_is_cocoa(b)) { /* a thin box on one side (row 5-10); dye-: a pod */
@@ -351,21 +263,21 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                         return -1;
                     n += (block_is_cocoa(b) ? mesh_cocoa : mesh_door)(out + n, ox + (float)x, (float)y,
                                                                       oz + (float)z, b, false,
-                                                                      cell_t(x, y, z, lit, shaded));
+                                                                      chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (block_is_bed(b)) { /* a low box over the cell (row 5-10) */
                     if (n + MESH_BED_VERTS > max_verts)
                         return -1;
                     n += mesh_bed(out + n, ox + (float)x, (float)y, oz + (float)z, b,
-                                  cell_t(x, y, z, lit, shaded));
+                                  chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (block_is_rail(b)) { /* a flat quad on the floor, or a slope (row 6-06) */
                     if (n + MESH_RAIL_VERTS > max_verts)
                         return -1;
                     n += mesh_rail(out + n, ox + (float)x, (float)y, oz + (float)z, b,
-                                   cell_t(x, y, z, lit, shaded));
+                                   chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (s_shape[b]) { /* shp-: its boxes (shape_mesh.h) */
@@ -374,7 +286,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                                             NULL, 0, 0, 0) > max_verts)
                         return -1;
                     n += shape_mesh_cell(c, nb, x, y, z, shape_mesh_hide(p, k_pad_step, PAD_OPAQUE), out + n, ox, oz,
-                                         cell_t(x, y, z, lit, shaded));
+                                         chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 for (f = 0; f < FACE_COUNT; f++) {
@@ -386,7 +298,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                         continue;
                     if (n + MESH_FACE_VERTS > max_verts)
                         return -1;
-                    face_ao(o, x, y, z, f, lit, shaded, ao, t);
+                    chunk_mesh_face_ao(o, x, y, z, f, lit, shaded, ao, t);
                     mesh_face_lit(out + n, ox + (float)x, (float)y, oz + (float)z, f,
                                   block_face_tile(b, f), ao, t);
                     if (b == BLOCK_GRASS && f == FACE_POS_Y) /* the biome's tint (row 4-02) */
