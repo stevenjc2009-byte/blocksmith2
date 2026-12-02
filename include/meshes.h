@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "mat4.h"
+#include "mesh.h"
 #include "water_flow.h"
 #include "world.h"
 
@@ -50,7 +51,9 @@ bool meshes_rebuild_grown(const World *w, const int at[3]);
  * built wrong. */
 bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n);
 
-/* Every mesh, drawn with mvp (between gpu_frame_begin() and gpu_frame_end()). */
+/* Every mesh mvp may show (OPT-1, view_cull.h: the rest are skipped),
+ * drawn with mvp (between gpu_frame_begin() and gpu_frame_end();
+ * meshes_draw.c). */
 void meshes_draw(const Mat4 *mvp);
 
 /* Every chunk's water, drawn with mvp see-through (gpu_see_through()): one
@@ -58,8 +61,23 @@ void meshes_draw(const Mat4 *mvp);
  * show (the chunks, the clouds, the rain and the bits), before the held
  * block. Leaves see-through off. Overnight 11-30: water: the chunks farthest
  * from the eye at (ex, ez) first (water_look.h), and the water tiles moved
- * on to the time's pictures first (gpu_water_animate()). */
+ * on to the time's pictures first (gpu_water_animate()). OPT-1: only the
+ * chunks mvp may show. */
 void meshes_draw_water(const Mat4 *mvp, float ex, float ez);
+
+/* OPT-1 (12-02): what world slot (i, j) holds, for meshes_draw.c: its
+ * blocks' mesh (verts vertices; packed: mesh_pack.h's PackedVertex, else
+ * MeshVertex; NULL none), its water's, and the chunk they are from. */
+typedef struct {
+    const void *mesh;
+    int verts;
+    bool packed;
+    const MeshVertex *water;
+    int water_verts;
+    int cx, cz;
+} MeshesSlot;
+
+void meshes_slot(int i, int j, MeshesSlot *out);
 
 /* Free every mesh. */
 void meshes_free(void);

@@ -260,6 +260,7 @@ int main(void)
     test_joinform();
     test_game_net_mirror();
     test_game_net_remotes();
+    test_view_cull();
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

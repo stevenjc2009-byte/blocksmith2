@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "chunk_mesh.h"
-#include "gpu.h"
 #include "light.h"
 #include "light_sky.h"
 #include "mesh.h"
@@ -13,7 +12,6 @@
 #include "meshes_job.h"
 #include "sapling.h"
 #include "stream.h"
-#include "water_look.h"
 #include "water_mesh.h"
 
 /* The world's chunk meshes (meshes.h), moved out of main.c. */
@@ -353,44 +351,13 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
     return true;
 }
 
-void meshes_draw(const Mat4 *mvp)
+void meshes_slot(int i, int j, MeshesSlot *out)
 {
-    int i, j;
-
-    for (j = 0; j < WORLD_SLOTS; j++)
-        for (i = 0; i < WORLD_SLOTS; i++)
-            if (s_packed[j][i])
-                gpu_draw_packed(s_mesh[j][i], s_verts[j][i] / MESH_QUAD_VERTS,
-                                (float)(s_water_at[j][i][0] * CHUNK_SIZE),
-                                (float)(s_water_at[j][i][1] * CHUNK_SIZE), mvp);
-            else
-                gpu_draw(s_mesh[j][i], s_verts[j][i], mvp);
-}
-
-void meshes_draw_water(const Mat4 *mvp, float ex, float ez)
-{
-    /* Overnight 11-30: water: the chunks' water farthest first, so nearer
-     * water is mixed over farther, and its tiles moving. */
-    static float x[WORLD_SLOTS * WORLD_SLOTS], z[WORLD_SLOTS * WORLD_SLOTS];
-    static int slot[WORLD_SLOTS * WORLD_SLOTS], order[WORLD_SLOTS * WORLD_SLOTS];
-    int i, j, k, n = 0;
-
-    for (j = 0; j < WORLD_SLOTS; j++)
-        for (i = 0; i < WORLD_SLOTS; i++)
-            if (s_water_verts[j][i] > 0) {
-                x[n] = ((float)s_water_at[j][i][0] + 0.5f) * (float)CHUNK_SIZE;
-                z[n] = ((float)s_water_at[j][i][1] + 0.5f) * (float)CHUNK_SIZE;
-                slot[n++] = j * WORLD_SLOTS + i;
-            }
-    if (n == 0)
-        return;
-    gpu_water_animate(osGetTime());
-    water_order_far_first(x, z, n, ex, ez, order);
-    gpu_see_through(true);
-    for (k = 0; k < n; k++) {
-        j = slot[order[k]] / WORLD_SLOTS;
-        i = slot[order[k]] % WORLD_SLOTS;
-        gpu_draw(s_water[j][i], s_water_verts[j][i], mvp);
-    }
-    gpu_see_through(false);
+    out->mesh = s_mesh[j][i];
+    out->verts = s_verts[j][i];
+    out->packed = s_packed[j][i];
+    out->water = s_water[j][i];
+    out->water_verts = s_water_verts[j][i];
+    out->cx = s_water_at[j][i][0];
+    out->cz = s_water_at[j][i][1];
 }

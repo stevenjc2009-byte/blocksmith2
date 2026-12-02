@@ -186,6 +186,7 @@ void test_lava_anim(void);  /* fxi-: lava moves too */
 void test_flow_lava(void);  /* fxi-: water hardens lava into obsidian */
 void test_lava_flow(void);  /* fxi-: lava flows */
 void test_water_look(void); /* overnight 11-30: water: turned tops, draw order, under water */
+void test_view_cull(void); /* OPT-1: which chunks the camera can see */
 void test_flow_swim(void);
 void test_mine(void);        /* row 5-05: mining takes time */
 void test_dropped(void);     /* row 5-05: drops to pick up */
