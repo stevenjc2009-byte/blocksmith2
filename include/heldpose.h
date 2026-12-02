@@ -1,6 +1,7 @@
 #ifndef HELDPOSE_H
 #define HELDPOSE_H
 
+#include "figure.h"
 #include "held.h"
 #include "mat4.h"
 
@@ -42,5 +43,12 @@ void heldpose_hand(int kind, float out[3]);
 /* The matrix that puts a model of `kind` (held_build()'s vertices) in view
  * space, h's swing and all. */
 void heldpose_place(Mat4 *out, int kind, const Held *h);
+
+/* The held thing (held_build()'s n vertices for id) on a figure's right
+ * hand, for the third person view and for other players: a tool gripped by
+ * its handle (figure_held_tool), another flat item small and centred
+ * (figure_held_item), a block as a block (figure_held). Returns the
+ * number of vertices written to out. */
+int heldpose_on_figure(MeshVertex *out, const MeshVertex *model, int n, int id, const FigurePose *pose);
 
 #endif

@@ -5,6 +5,7 @@
 #include "figure.h"
 #include "gpu.h"
 #include "held.h"
+#include "heldpose.h"
 #include "item.h"
 #include "light.h"
 #include "player.h"
@@ -119,8 +120,7 @@ void remote_draw(const SurviveParts *sp, const Mat4 *mvp, float dt)
         n += figure_build(s_body + n, &pose);
         m = held_build(rp->held, pose.t, s_block);
         if (m > 0 && m <= room) {
-            m = held_flat(rp->held) ? figure_held_item(s_body + n, s_block, m, &pose)
-                                    : figure_held(s_body + n, s_block, m, &pose);
+            m = heldpose_on_figure(s_body + n, s_block, m, rp->held, &pose);
             n += m;
             room -= m;
         }

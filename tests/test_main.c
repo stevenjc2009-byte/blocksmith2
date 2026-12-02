@@ -195,6 +195,7 @@ int main(void)
     test_held();
     test_heldpose();
     test_heldmove();
+    test_heldfig();
     test_itemmodel();
     test_light_world();
     test_light_sky();

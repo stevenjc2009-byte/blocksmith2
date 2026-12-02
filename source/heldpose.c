@@ -174,3 +174,10 @@ void heldpose_place(Mat4 *out, int kind, const Held *h)
     mat4_translate(&t, h->bx, h->by - HELD_LOWER * held_lower(h), 0.0f); /* walk's sway, slot change's drop */
     mat4_mul(out, &t, out);
 }
+
+int heldpose_on_figure(MeshVertex *out, const MeshVertex *model, int n, int id, const FigurePose *pose)
+{
+    if (heldpose_is_tool(heldpose_kind(id)))
+        return figure_held_tool(out, model, n, pose);
+    return held_flat(id) ? figure_held_item(out, model, n, pose) : figure_held(out, model, n, pose);
+}
