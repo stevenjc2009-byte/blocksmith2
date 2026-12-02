@@ -56,6 +56,7 @@ enum {
     CREATURE_GHOUL, CREATURE_CRAWLER, /* row 6-02: the monsters */
     CREATURE_SQUID, /* sq-: after the monsters, so no saved kind moves (creature_squid.h) */
     CREATURE_WOLF, CREATURE_CAT, /* pets- (row 9-18): tamed with a bone / raw fish, follow and sit (pet.h) */
+    CREATURE_VILLAGER, /* vil- (row 9-19): lives in a village, trades (vill.h); after the cat, so no saved kind moves */
     CREATURE_KINDS
 };
 
@@ -140,8 +141,8 @@ typedef struct {
     float dry;           /* sq-: seconds a squid has been out of water */
     bool afloat;         /* sq-: a squid in water: no gravity (creatures_step()) */
     uint8_t pet;         /* pets-: CREATURE_PET_* bits of a wolf or cat (pet.h); saved */
-    uint8_t collar;      /* pets-: its collar's dye, 0..15 in the wool's order; saved */
-    uint8_t owner;       /* pets-: the player (0..15) it follows; saved */
+    uint8_t collar;      /* pets-: its collar's dye, 0..15 in the wool's order; saved (vil-: a villager's job) */
+    uint8_t owner;       /* pets-: the player (0..15) it follows; saved (vil-: a villager's house, vill.h) */
     int16_t foe;         /* pets-: 1 + the index of the monster a wolf is going for, 0 none; not saved */
 } Creature;
 
@@ -167,6 +168,7 @@ typedef struct {
     int lit_next; /* where the next step starts looking for a stale torch light */
     unsigned squid_turn; /* sq-fix: creature_squids_keep() calls since creatures_init() */
     unsigned pet_turn;   /* pets-: pets_keep() calls since creatures_init() */
+    unsigned vill_turn;  /* vil-: vills_keep() calls since creatures_init() */
     int16_t owner_foe;   /* pets-: 1 + the index of the monster that last hit the player, 0 none */
 } Creatures;
 

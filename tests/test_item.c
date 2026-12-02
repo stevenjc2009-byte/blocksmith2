@@ -55,6 +55,7 @@ static void test_ids(void)
                                     : id == ITEM_RAW_FISH ? TILE_RAW_FISH
                                     : id == ITEM_COOKED_FISH ? TILE_COOKED_FISH
                                     : id == ITEM_BONE ? TILE_BONE /* pets- */
+                                    : id == ITEM_EMERALD ? TILE_EMERALD /* vil- */
                                     : tool_base(id) == ITEM_WOOD_HOE ? TILE_WOOD_HOE /* row 6-07: upgrades too */
                                     : tool_base(id) == ITEM_STONE_HOE ? TILE_STONE_HOE
                                     : id == ITEM_BOAT ? TILE_BOAT /* row 6-06 */

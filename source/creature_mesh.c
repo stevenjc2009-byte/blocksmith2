@@ -209,6 +209,8 @@ int creature_mesh(MeshVertex out[CREATURE_VERTS_MAX], const Creature *c)
 
     if (c->kind == CREATURE_WOLF || c->kind == CREATURE_CAT) /* pets- */
         return creature_mesh_pet(out, c);
+    if (c->kind == CREATURE_VILLAGER) /* vil- */
+        return creature_mesh_vill(out, c);
     if (c->kind < 0 || c->kind >= CREATURE_KINDS || k_kind[c->kind].part == NULL)
         return 0;
     for (k = 0; k < k_kind[c->kind].n; k++)

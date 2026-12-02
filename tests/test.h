@@ -226,6 +226,8 @@ void test_pet(void);   /* pets-: taming, sitting, following, packs, cats, boxes,
 void test_pet_save(void); /* pets-: a tamed pet saved with the world, old files read */
 void test_pet_art(void);  /* pets-: tile art and the boxes */
 void test_pet_spawn(void); /* pets-: wolf packs, village cats */
+void test_vill(void);  /* vil-: villagers made in villages, home at night, saved */
+void test_trade(void); /* vil-: trading with villagers, the trade panel */
 void test_creature_squid(void); /* sq-: squid swim in deep water, dry on land, drop ink sacs */
 void test_creature_squid_keep(void); /* sq-fix: squid near the player on the game's own load path */
 void test_squid_extras(void); /* sq- extras: squid under ice, ink puff, squid sounds */

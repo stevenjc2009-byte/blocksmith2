@@ -14,7 +14,8 @@
  * animals, then each one's kind and whether it is walking (a byte each,
  * then 2 bytes: 0 and 0 for a wild one, else for a tamed wolf or cat the
  * flags byte (bit 0 tamed, bit 1 sitting, the collar in the high 4 bits)
- * and its owner's number), its x, y, z, yaw, aim and
+ * and its owner's number; vil-: for a villager bit 2 and its job in the
+ * high 4 bits, and its house's number, vill.h), its x, y, z, yaw, aim and
  * think (4-byte floats) and its random numbers (4 bytes); then how many
  * remembered squares, each one's rx and rz (4 bytes each) and its
  * CREATURE_REGION * CREATURE_REGION / 8 bytes of made chunks; and a CRC-32
