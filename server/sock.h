@@ -21,6 +21,8 @@ void sock_stop(void);
 Sock sock_listen(uint32_t ip, int port);
 /* A waiting connection, and where from; SOCK_NONE if none. */
 Sock sock_accept(Sock l, uint32_t *ip);
+/* host's first IPv4 address (the PC's normal resolver); false if it has none. */
+bool sock_resolve(const char *host, uint32_t *ip);
 /* Start a connection (it finishes in the background: sock_wait()). */
 Sock sock_connect(uint32_t ip, int port);
 /* Bytes read (0: none yet), or -1 when it closed or failed. */

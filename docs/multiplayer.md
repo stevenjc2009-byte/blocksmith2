@@ -41,6 +41,7 @@ If you run it again, it updates the program and keeps the world, the settings an
 | `max_players` | 1 to 32 |
 | `view` | chunks each way that edits are sent, 2 to 16 |
 | `motd` | up to 32 characters |
+| `proxy_protocol` | `on` or `off` (default `off`): read a PROXY header from a local tunnel, see "No port forwarding: playit.gg" |
 
 Restart the server to apply changes: `systemctl restart bs2server`.
 
@@ -74,6 +75,7 @@ Type a key, then Enter:
 | `U 0` | Lift ban 0. |
 | `I` | Invite codes for this machine's addresses, and how to set up port forwarding. |
 | `I 81.2.3.4` | The invite code for that address. Use the router's public address. |
+| `I name.gl.at.ply.gg:12345` | A tunnel's address (host:port): printed as the address to share. Invite codes hold only an IPv4 address, so no code is made for a name. |
 | `S` | Save now. |
 | `Q` | Save and stop the server. |
 | `P` | Players: slot, name, ping and position, one line each. |
@@ -94,7 +96,39 @@ Codes look like `ABCD-EFGH` for the usual port, or `ABCD-EFGH-JKMN` for any othe
 
 Codes use Crockford base 32, so letters that look alike are read as the same.
 Every code ends in a CRC, so a mistyped letter is turned away rather than
-sent to a wrong address. The join screen also accepts a plain address, `a.b.c.d` or `a.b.c.d:port`.
+sent to a wrong address. The join screen also accepts a plain address, `a.b.c.d` or `a.b.c.d:port`,
+and a host name with its port, `name.example.com:12345` (letters, digits, dots and dashes; the
+port is required). The name is looked up when you press A; the screen says JOINING until it
+answers, and says SERVER NAME NOT FOUND if the name does not exist. The last address typed is
+kept in `join.dat`.
+
+## No port forwarding: playit.gg
+
+A tunnel service gives the server a public address without touching the router. The agent runs
+on the server box and connects out to playit.gg, and to the game on `127.0.0.1:25570`.
+
+1. Install the agent from playit's official apt repository (follow the current instructions on
+   playit.gg, "Linux, Debian/Ubuntu"), then start it: `systemctl enable --now playit`.
+2. Read its log (`journalctl -u playit`) for the claim link. Open it in a browser and sign in
+   to link the agent to your playit account.
+3. In the playit dashboard, make a **TCP** tunnel to local address `127.0.0.1`, port `25570`.
+   Turn on **proxy protocol v2** on that tunnel.
+4. In `server.cfg` set `proxy_protocol = on` and restart: `systemctl restart bs2server`.
+5. Share the address the dashboard shows, for example `name.gl.at.ply.gg:12345`. Players type
+   it on the JOIN SERVER screen as `host.name:port`. Type `I name.gl.at.ply.gg:12345` on the
+   console to see it printed as the address to share (no code: invite codes hold only IPv4).
+
+Both switches must be on together. With the tunnel's header on but `proxy_protocol` off, no
+one can join (the header is not a hello). With `proxy_protocol` on but no header, the same.
+
+What the server does: it reads the header only on a connection that comes from `127.x.x.x`
+(the tunnel), never on one from a real address, so a player on the network cannot claim another
+address. The header's address becomes the player's address in the players table, the per-address
+limit (8 connections) and bans. A connection that is still `127.x` is the tunnel itself, so it is
+never banned or counted by address; a ban of such a player holds by lasting id only. A bad or
+slow header closes the connection (10 seconds at most, the same wait as for a hello). Version 2
+(binary, IPv4 and IPv6) and version 1 (text, IPv4) are both read; an IPv6 player is shown as a
+made-up address in `240.0.0.0/4` that stays the same for that player.
 
 ## Protocol (version 1)
 

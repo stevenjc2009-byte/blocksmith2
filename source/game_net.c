@@ -46,13 +46,12 @@ static NetRemoteSync s_sync; /* the other players into remote_players() */
 bool game_net_join(const JoinForm *f, const uint8_t outfit[NET_OUTFIT], const char **why)
 {
     NetPipe pipe;
-    uint32_t ip;
-    int port;
+    HostAddr a;
 
-    *why = joinform_code(f->code, &ip, &port);
+    *why = joinform_target(f->code, &a);
     if (*why)
         return false;
-    if (!netsock_open(&pipe, ip, port, why))
+    if (!netsock_open(&pipe, &a, why))
         return false;
     netplay_begin(&s_np, &pipe, f->id, f->name, outfit);
     s_on = false;
@@ -63,8 +62,12 @@ bool game_net_join(const JoinForm *f, const uint8_t outfit[NET_OUTFIT], const ch
 int game_net_wait(float dt)
 {
     netplay_pump(&s_np, dt, NULL);
-    if (s_np.phase == NP_ENDED)
+    if (s_np.phase == NP_ENDED) {
+        const char *better = netsock_why(); /* a name not found says more than "could not connect" */
         memcpy(s_why, s_np.reason, sizeof s_why);
+        if (better && !strcmp(s_why, "COULD NOT CONNECT") && strlen(better) < sizeof s_why)
+            memcpy(s_why, better, strlen(better) + 1);
+    }
     return s_np.phase;
 }
 

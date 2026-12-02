@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "hostaddr.h"
 #include "invite.h"
 #include "net_msg.h"
 
@@ -11,7 +12,7 @@
  * next time in SAVE_ROOT/join.dat (the lasting id, the name tag, the
  * code). Pure C. */
 
-#define JOINFORM_TEXT 32 /* room for what is typed (a code or a.b.c.d:port) */
+#define JOINFORM_TEXT HOSTADDR_TEXT /* room for what is typed: a code, a.b.c.d:port or host.name:port */
 
 typedef struct {
     uint8_t id[NET_ID_BYTES]; /* who we are to servers, for good (bans, our bag) */
@@ -26,6 +27,10 @@ const char *joinform_name(const char *typed, char out[NET_NAME_MAX + 1]);
 /* A typed invite code or a.b.c.d[:port]: NULL if good (*ip, *port set),
  * else what is wrong. */
 const char *joinform_code(const char *typed, uint32_t *ip, int *port);
+/* The same, and host.name:port too (a server behind a tunnel): NULL if
+ * good (*a set), else what is wrong. join.dat keeps the typed text as it
+ * is, so older files read the same. */
+const char *joinform_target(const char *typed, HostAddr *a);
 
 /* The file at path into f: false (f empty, a fresh id from seed) if there
  * is none or it is not one. */

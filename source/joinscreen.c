@@ -40,17 +40,17 @@ static const char *type_name(void)
     return bad;
 }
 
-/* X: the server code (an invite code, or a.b.c.d:port). */
+/* X: the server code (an invite code, a.b.c.d:port or host.name:port). */
 static const char *type_code(void)
 {
     SwkbdState kb;
     char text[JOINFORM_TEXT * 4 + 1];
     const char *bad = NULL;
-    uint32_t ip;
-    int port, i;
+    HostAddr a;
+    int i;
 
     swkbdInit(&kb, SWKBD_TYPE_NORMAL, 2, JOINFORM_TEXT - 1);
-    swkbdSetHintText(&kb, "The server's code");
+    swkbdSetHintText(&kb, "Code, IP:port or name:port");
     swkbdSetInitialText(&kb, s_form.code);
     swkbdSetValidation(&kb, SWKBD_NOTEMPTY_NOTBLANK, 0, 0);
     text[0] = '\0';
@@ -58,7 +58,7 @@ static const char *type_code(void)
         for (i = 0; text[i]; i++)
             if (text[i] >= 'a' && text[i] <= 'z')
                 text[i] = (char)(text[i] - 'a' + 'A');
-        bad = strlen(text) >= JOINFORM_TEXT ? "THAT CODE IS NOT RIGHT" : joinform_code(text, &ip, &port);
+        bad = strlen(text) >= JOINFORM_TEXT ? "THAT CODE IS NOT RIGHT" : joinform_target(text, &a);
         if (!bad) {
             memcpy(s_form.code, text, strlen(text) + 1);
             joinform_write(&s_form, JOIN_PATH);

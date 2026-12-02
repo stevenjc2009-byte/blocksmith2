@@ -1,5 +1,7 @@
 #include "joinform.h"
 
+#include <string.h>
+
 #include "font.h"
 #include "framebuffer.h"
 #include "newworld.h"
@@ -89,10 +91,16 @@ static void field(unsigned char *buf, int w, int h, int label_y, const char *lab
 {
     centred(buf, w, h, w / 2, label_y, label, TEXT_SCALE, NEWWORLD_GREY, NEWWORLD_GREY,
             NEWWORLD_GREY);
-    if (value[0])
-        centred(buf, w, h, w / 2, y, value, TEXT_SCALE, SETTINGS_GOLD_R, SETTINGS_GOLD_G,
-                SETTINGS_GOLD_B);
-    else
+    if (value[0]) {
+        /* a long host name: small, and its end if even that is too wide */
+        int scale = font_text_width(value, TEXT_SCALE) <= w - 8 ? TEXT_SCALE : 1;
+        int room = (w - 8) / (FONT_W + 1), n = (int)strlen(value);
+
+        if (scale == 1 && n > room)
+            value += n - room;
+        centred(buf, w, h, w / 2, y + (scale == 1 ? 4 : 0), value, scale, SETTINGS_GOLD_R,
+                SETTINGS_GOLD_G, SETTINGS_GOLD_B);
+    } else
         centred(buf, w, h, w / 2, y, "NONE YET", TEXT_SCALE, 120, 120, 120);
 }
 

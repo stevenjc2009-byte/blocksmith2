@@ -7,7 +7,8 @@
 # Bots join, walk, dig, fill a chest, light a lamp and chat, and check they saw each
 # other (a far one must hear nothing); then a kick, a rift lit and crossed
 # (und-: below again after the restart), an edit kept over a
-# restart, and a ban kept over a restart. Prints bytes a second idle and
+# restart, and a ban kept over a restart; then a second server behind a
+# fake playit tunnel (PROXY v2 from two fake addresses). Prints bytes a second idle and
 # walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
 
@@ -109,6 +110,57 @@ timeout 30 "$BOT" --port "$P" hold 22 BANME 1 >> "$W/ban.log" 2>&1
 [ $? -eq 3 ]
 check $? "unbanned bot joins again"
 stop
+
+# 5. behind a tunnel (playit.gg): proxy_protocol = on, bots send a PROXY v2
+# header from fake addresses. They are different players at different
+# addresses; banning one by name does not touch the other.
+T=$((P + 10))
+mkdir -p "$W/tworld"
+printf 'seed = 0\nproxy_protocol = on\n' > "$W/tworld/server.cfg"
+"$SRV" --dir "$W/tworld" --port "$T" --for 100 >> "$W/tunnel.log" 2>&1 &
+SPID=$!
+i=0
+until "$SRV" --port "$T" --admin p > /dev/null 2>&1; do
+    i=$((i + 1))
+    [ $i -ge 50 ] && { echo "FAIL  tunnel server did not start"; FAIL=1; break; }
+    sleep 0.2
+done
+tadmin() { "$SRV" --port "$T" --admin "$1"; }
+ton() {
+    i=0
+    until tadmin p | grep -q " $1 "; do
+        i=$((i + 1))
+        [ $i -ge 50 ] && return 1
+        sleep 0.2
+    done
+}
+timeout 40 "$BOT" --port "$T" --proxy 1.2.3.4 hold 31 TUNA 12 > "$W/tuna.log" 2>&1 &
+H1=$!
+timeout 40 "$BOT" --port "$T" --proxy 5.6.7.8 hold 32 TUNB 12 > "$W/tunb.log" 2>&1 &
+H2=$!
+ton TUNA && ton TUNB
+check $? "two tunnel bots join"
+tadmin d | sed "/^LOG/q" > "$W/tplayers.txt"
+grep " TUNA " "$W/tplayers.txt" | grep -q "1\.2\.3\.4"
+check $? "tunnel bot A is shown at its own address 1.2.3.4"
+grep " TUNB " "$W/tplayers.txt" | grep -q "5\.6\.7\.8"
+check $? "tunnel bot B is shown at its own address 5.6.7.8"
+grep -q "127\.0\.0\.1" "$W/tplayers.txt"
+[ $? -ne 0 ]
+check $? "neither is shown as the tunnel's 127.0.0.1"
+tadmin "b TUNA" > /dev/null
+wait $H1
+check $? "banned tunnel bot is told and its socket closed"
+timeout 30 "$BOT" --port "$T" --proxy 1.2.3.4 reject 33 TUNC >> "$W/tuna.log" 2>&1
+check $? "a new id from the banned fake address is turned away"
+tadmin p | grep -q " TUNB "
+check $? "the other tunnel bot (another address) is still playing"
+wait $H2
+timeout 30 "$BOT" --port "$T" --proxy 5.6.7.8 hold 34 TUND 1 >> "$W/tunb.log" 2>&1
+[ $? -eq 3 ]
+check $? "a new bot from the other fake address still joins"
+tadmin q > /dev/null 2>&1
+wait "$SPID"
 
 if [ $FAIL -eq 0 ]; then echo "mp-bots: PASS"; else echo "mp-bots: FAIL (logs in $W)"; fi
 exit $FAIL

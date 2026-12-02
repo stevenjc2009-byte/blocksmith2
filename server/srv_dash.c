@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "hostaddr.h"
 #include "invite.h"
 
 /* mp-: the server's console (srv.h): the screen the dashboard shows (on
@@ -52,16 +53,25 @@ static void invites(const Server *s, Out *o)
     if (s->addrs_n == 0)
         put(o, "  (no address found: friends can type this machine's IP)\n");
     put(o, "  Over the internet: forward TCP port %d on the router to this machine,\n", s->cfg.port);
-    put(o, "  then type I, a space and the router's public address for that code.\n");
+    put(o, "  then type I, a space and the router's public address for that code;\n");
+    put(o, "  or, with a playit.gg tunnel, I, a space and its name:port to share.\n");
 }
 
 /* The code for an address typed after I (the router's public one). */
 static bool invite_for(const Server *s, const char *arg, Out *o)
 {
-    char code[INVITE_TEXT];
+    char code[INVITE_TEXT], shown[HOSTADDR_TEXT];
     uint32_t ip;
     int port = s->cfg.port;
+    HostAddr a;
 
+    if (hostaddr_parse_name(arg, a.host, &a.port)) { /* a tunnel's name: no code can hold it */
+        a.named = true;
+        hostaddr_text(&a, shown);
+        put(o, "  share this address: %s\n", shown);
+        put(o, "  (an invite code holds only an IPv4 address: friends type %s on the join screen)\n", shown);
+        return true;
+    }
     if (!invite_parse(arg, &ip, &port)) {
         put(o, "not an address: %s\n", arg);
         return false;
@@ -131,7 +141,7 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
     Out o = {reply, cap, 0};
     char word = (char)toupper((unsigned char)line[0]);
     const char *arg = line[0] ? line + 1 : line;
-    char name[NET_NAME_MAX + 1] = "";
+    char name[NET_NAME_MAX + 1] = "", full[HOSTADDR_TEXT] = ""; /* full: as typed, for I */
     int slot, i;
 
     reply[0] = 0;
@@ -144,6 +154,9 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
         for (k = 0; k < sizeof name - 1 && arg[k] && arg[k] != '\n' && arg[k] != '\r'; k++)
             name[k] = (char)toupper((unsigned char)arg[k]);
         name[k] = 0;
+        for (k = 0; k < sizeof full - 1 && arg[k] && arg[k] != '\n' && arg[k] != '\r'; k++)
+            full[k] = arg[k];
+        full[k] = 0;
     }
     switch (word) {
     case 'K':
@@ -179,8 +192,8 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
         put(&o, "unbanned\n");
         return true;
     case 'I':
-        if (name[0])
-            return invite_for(s, name, &o);
+        if (full[0])
+            return invite_for(s, full, &o);
         invites(s, &o);
         return true;
     case 'S':

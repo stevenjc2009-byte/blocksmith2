@@ -130,6 +130,9 @@ bool srv_config_read(SrvConfig *cfg, const char *path)
             cfg->max_players = clamp(atoi(value), 1, NET_SLOTS);
         else if (!strcmp(key, "view"))
             cfg->view = clamp(atoi(value), 2, 16);
+        else if (!strcmp(key, "proxy_protocol"))
+            cfg->proxy_protocol = !strcmp(value, "on") || !strcmp(value, "yes") || !strcmp(value, "true") ||
+                                  !strcmp(value, "1");
         else if (!strcmp(key, "motd"))
             snprintf(cfg->motd, sizeof cfg->motd, "%s", value);
     }
@@ -218,7 +221,7 @@ bool srv_banned(const Server *s, const uint8_t id[NET_ID_BYTES], uint32_t ip)
     int i;
 
     for (i = 0; i < s->bans_n; i++)
-        if ((s->bans[i].ip != 0 && s->bans[i].ip == ip) ||
+        if ((s->bans[i].ip != 0 && !srv_loopback(ip) && s->bans[i].ip == ip) ||
             (id && memcmp(s->bans[i].id, none, NET_ID_BYTES) && !memcmp(s->bans[i].id, id, NET_ID_BYTES)))
             return true;
     return false;

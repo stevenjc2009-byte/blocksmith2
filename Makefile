@@ -101,8 +101,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/build.c source/build_job.c source/buildui.c \
 			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
-			source/invite.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c \
-			source/remoteplayer.c source/remoteplayer_tag.c \
+			source/invite.c source/hostaddr.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c \n			source/remoteplayer.c source/remoteplayer_tag.c \
 			source/netplay.c source/joinform.c source/joinform_draw.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC
