@@ -218,6 +218,14 @@ static void words(void)
     u = at(UPD_INSTALLED);
     CHECK_EQ_INT(line_is(&u, "INSTALLED") && detail_is(&u, "RESTART THE GAME"), 1);
     CHECK_EQ_INT(same(upd_left_button(&u), "START  QUIT") && !upd_right_button(&u), 1);
+    u.can_restart = true; /* the .cia: START restarts into the new version */
+    CHECK_EQ_INT(line_is(&u, "INSTALLED") && detail_is(&u, "START OPENS THE NEW ONE"), 1);
+    CHECK_EQ_INT(same(upd_left_button(&u), "START  OPEN") && !upd_right_button(&u), 1);
+    CHECK_EQ_INT(font_text_width(upd_left_button(&u), 2) <= WORLDLIST_BUTTON_W, 1); /* fits */
+    CHECK_EQ_INT(upd_key(&u, UPD_KEY_START), UPD_ACT_QUIT);
+    u = at(UPD_FOUND);
+    u.can_restart = true; /* only INSTALLED says RESTART */
+    CHECK_EQ_INT(same(upd_left_button(&u), "A  INSTALL"), 1);
 }
 
 static void buttons(void)

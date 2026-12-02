@@ -47,6 +47,14 @@ AccessControlInfo:
   RunnableOnSleep               : false
   SpecialMemoryArrange          : true
 
+  # Real 3DS only: without this the sound start-up (ndspInit) writes to DSP
+  # memory the process never had mapped and crashes (data abort at
+  # 0x1FF57FFE, steve's photo 2026-12-02). Emulators do not enforce it.
+  IORegisterMapping:
+    - 1ff00000-1ff7ffff   # DSP memory
+  MemoryMapping:
+    - 1f000000-1f5fffff:r # VRAM
+
   SystemCallAccess:
     ControlMemory: 1
     QueryMemory: 2

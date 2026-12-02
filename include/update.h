@@ -18,7 +18,8 @@
  *                               reply (cut short, not JSON, no tag)
  * Only A on "UPDATE ... FOUND" installs: the .cia is streamed into the
  * 3DS's own installer (update_net.h) with a percent and a bar, then
- * "INSTALLED" / "RESTART THE GAME" with only START (quit) left, or
+ * "INSTALLED" / "RESTART THE GAME" with only START (quit) left (as the
+ * .cia: "START OPENS THE NEW ONE", START restarts into it), or
  * "INSTALL FAILED" and the game as it was. No world is open on the start
  * screens, so every world is already saved when an install starts.
  *
@@ -74,6 +75,7 @@ typedef struct {
     UpdCheck check;    /* what the check found, once it has */
     uint32_t done;     /* bytes of the .cia installed so far */
     uint32_t total;    /* its size, 0 if not known */
+    bool can_restart;  /* run as the .cia: START on INSTALLED restarts into the new one */
 } Update;
 
 /* The keys the screen takes (and the buttons that stand for them). */

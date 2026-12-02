@@ -37,6 +37,7 @@ bool update_screen_run(FpsCounter *fps, u64 *paced, bool show_fps)
 
     upd_version_game(&game);
     upd_open(&u, &game);
+    u.can_restart = !envIsHomebrew(); /* the .cia; a .3dsx just quits */
     if (!updnet_check_start(&game)) {
         upd_check_reply(&c, 0, NULL, 0, &game); /* no thread: CHECK FAILED */
         upd_checked(&u, &c);
@@ -67,8 +68,11 @@ bool update_screen_run(FpsCounter *fps, u64 *paced, bool show_fps)
             quit = false;
             break;
         }
-        if (act == UPD_ACT_QUIT)
+        if (act == UPD_ACT_QUIT) {
+            if (u.state == UPD_INSTALLED && u.can_restart)
+                aptSetChainloaderToSelf(); /* on exit the 3DS starts the new version */
             break;
+        }
 
         fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
         upd_draw_bgr8(fb, fh, fw, &u);

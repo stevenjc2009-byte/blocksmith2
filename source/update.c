@@ -187,7 +187,7 @@ void upd_detail(const Update *u, char *out, size_t n)
         snprintf(out, n, "THE GAME IS AS IT WAS");
         break;
     case UPD_INSTALLED:
-        snprintf(out, n, "RESTART THE GAME");
+        snprintf(out, n, u->can_restart ? "START OPENS THE NEW ONE" : "RESTART THE GAME");
         break;
     default:
         break;
@@ -196,7 +196,9 @@ void upd_detail(const Update *u, char *out, size_t n)
 
 const char *upd_left_button(const Update *u)
 {
-    return u->state == UPD_FOUND ? "A  INSTALL" : u->state == UPD_INSTALLED ? "START  QUIT" : NULL;
+    if (u->state == UPD_INSTALLED)
+        return u->can_restart ? "START  OPEN" : "START  QUIT";
+    return u->state == UPD_FOUND ? "A  INSTALL" : NULL;
 }
 
 const char *upd_right_button(const Update *u)
