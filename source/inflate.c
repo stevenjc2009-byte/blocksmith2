@@ -166,8 +166,8 @@ static void stored(Stream *s)
         return;
     }
     len = s->in[s->pos] | (size_t)s->in[s->pos + 1] << 8;
-    if ((s->in[s->pos + 2] ^ 0xFF) != s->in[s->pos] ||
-        (s->in[s->pos + 3] ^ 0xFF) != s->in[s->pos + 1]) {
+    if ((s->in[s->pos] ^ s->in[s->pos + 2]) != 0xFF || /* each byte and its complement */
+        (s->in[s->pos + 1] ^ s->in[s->pos + 3]) != 0xFF) {
         s->err = INFLATE_BAD; /* the length and its complement disagree */
         return;
     }

@@ -1,5 +1,6 @@
 #include "netclient.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /* mp-: the multiplayer client core, what the server says (netclient.h). */
@@ -41,7 +42,7 @@ static void push_text(NetClient *nc, int type, int slot, const char *text)
     memset(&ev, 0, sizeof ev);
     ev.type = type;
     ev.slot = slot;
-    strncpy(ev.text, text, NET_CHAT_MAX);
+    snprintf(ev.text, sizeof ev.text, "%s", text); /* gcc 12: strncpy truncation warning */
     netclient_push_event(nc, &ev);
 }
 
