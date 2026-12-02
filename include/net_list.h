@@ -28,6 +28,7 @@
 #define NET_P_ENTRY_MAX 27
 
 #define NET_T_POS 0x01   /* i16 x3 step */
+#define NET_T_STEP 0x08  /* mp-: i8 x3 step instead, on the wire only (read back as NET_T_POS) */
 #define NET_T_YAW 0x02   /* u8 */
 #define NET_T_FLAGS 0x04 /* u8 NET_T_WALK .. */
 #define NET_T_NEW 0x40   /* u16 kind (creature kind or item id), u8 count, i32 x3 */

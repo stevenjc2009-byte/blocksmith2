@@ -27,7 +27,7 @@ CORE_OBJ	:=	$(patsubst source/%.c,$(OUT)/core/%.o,$(CORE))
 
 all: $(OUT)/bs2server$(EXE) $(OUT)/bsbot$(EXE)
 
-$(OUT)/core/%.o: $(TOP)/source/%.c
+$(OUT)/core/%.o: $(TOP)/source/%.c $(wildcard $(TOP)/include/*.h)
 	@mkdir -p $(OUT)/core
 	$(CC) $(FLAGS) -c $< -o $@
 

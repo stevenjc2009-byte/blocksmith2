@@ -22,7 +22,7 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 2 /* mp-: 2 added USE, TRADE, PET and TRADED */
+#define NET_VERSION 3 /* mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP */
 #define NET_PORT 25570
 #define NET_FRAME_MAX 4096 /* payload bytes */
 #define NET_NAME_MAX 16
