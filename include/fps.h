@@ -22,10 +22,23 @@
  * on the next one after that. */
 bool fps_pace_done(uint64_t last, uint64_t now);
 
+/* PERF-1: what the counter box also shows (SHOW FPS): chunks drawn, meshes
+ * held, linear memory free (MB, what the meshes are made in) and the longest
+ * frame, in ms. They change only when a count finishes (once a second, as
+ * the number does), so the bottom screen is not redrawn for them every
+ * frame (bottom_dirty.h). All zero until the first count has finished. */
+typedef struct {
+    int chunks, meshes, free_mb, worst_ms;
+} FpsStats;
+
 typedef struct {
     uint64_t start; /* when the current count began */
     int frames;     /* frames since then */
     int shown;      /* frames a second over the last count; 0 until one has finished */
+    uint64_t prev;  /* the previous frame's end */
+    uint64_t worst; /* the longest frame in this count, ticks */
+    FpsStats now;   /* the latest fps_sample() */
+    FpsStats stats; /* now, and worst, as the last count finished */
 } FpsCounter;
 
 void fps_init(FpsCounter *c, uint64_t now);
@@ -34,6 +47,15 @@ void fps_init(FpsCounter *c, uint64_t now);
  * count began, shown becomes the frames a second over that time, rounded,
  * and a new count begins at now. */
 void fps_frame(FpsCounter *c, uint64_t now);
+
+/* The game's latest numbers (any frame; the last before a count finishes is
+ * the one shown). Values are kept as given. */
+void fps_sample(FpsCounter *c, int chunks, int meshes, int free_mb);
+
+/* The stats line: "42c 49m 12MB 33ms" (each number cut to 999, 999, 99,
+ * 999); empty until the first count has finished (stats.worst_ms 0). */
+#define FPS_STATS_LEN 24
+void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN]);
 
 /* The counter's words: "30 FPS"; " 7 FPS" under ten; "99 FPS" for 99 and
  * up; "-- FPS" before the first count has finished (shown 0). */
@@ -49,5 +71,9 @@ void fps_text(int shown, char out[FPS_TEXT_LEN]);
 #define FPS_PAD 4
 #define FPS_BOX_GREY 24
 void fps_draw_bgr8(unsigned char *buf, int w, int h, int shown);
+
+/* The stats line (fps_stats_text) in the same kind of box, just under the
+ * counter's. Draws nothing while the line is empty. */
+void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st);
 
 #endif

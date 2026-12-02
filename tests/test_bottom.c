@@ -58,6 +58,7 @@ static void parts_new(Parts *p, GameMode mode, DeathRule death)
     p->bp.boxes = &p->boxes;
     p->bp.map = NULL; /* row 7-04: no map here */
     p->bp.online = false;
+    p->bp.fps_stats = NULL;
 }
 
 static int hx(int k) { return HOTBAR_X0 + k * P + P / 2; }

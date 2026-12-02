@@ -102,6 +102,7 @@ void test_save_bag(void);
 void test_playsave(void);
 void test_font(void);
 void test_fps(void);
+void test_fps_stats(void); /* PERF-1: the stats line under the counter */
 void test_mapstore(void);
 void test_mapfar(void);
 void test_mapcolor(void);

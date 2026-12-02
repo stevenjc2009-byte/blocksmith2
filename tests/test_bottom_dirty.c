@@ -56,7 +56,7 @@ static BottomParts parts(void)
     memset(&s_nc, 0, sizeof s_nc);
     netchat_init(&s_chat);
     return (BottomParts){ &s_settings, &s_rules, &s_hotbar, &s_bag, &s_picker, &s_survival,
-                          s_atlas, &s_craft, &s_chest, &s_boxes, &s_map, false, NULL, &s_chat };
+                          s_atlas, &s_craft, &s_chest, &s_boxes, &s_map, false, NULL, &s_chat, NULL };
 }
 
 /* One small change, picked by k: visible or not. */
@@ -112,6 +112,35 @@ static void key_follows_picture(void)
     CHECK_EQ_INT(missed, 0);
     CHECK_EQ_INT(plain, 600); /* nothing open: never "always" */
     CHECK_EQ_INT(kept > 30, 1); /* hidden changes keep the key */
+}
+
+/* PERF-1: the stats line under the counter changes the key when its numbers
+ * change (once a second), and the picture with it; with SHOW FPS off, or no
+ * stats, it does not. */
+static void stats_line(void)
+{
+    BottomParts bp = parts();
+    FpsStats st = { 40, 50, 9, 40 };
+    bool always;
+    uint32_t a, b;
+
+    bp.fps_stats = &st;
+    s_settings.fps = true;
+    a = bottom_key(&bp, SAVEUI_NONE, 30, &always);
+    bottom_draw_bgr8(s_was, BW, BH, &bp, SAVEUI_NONE, 30);
+    CHECK_EQ_INT(bottom_key(&bp, SAVEUI_NONE, 30, &always), a);
+    st.chunks = 41;
+    b = bottom_key(&bp, SAVEUI_NONE, 30, &always);
+    bottom_draw_bgr8(s_now, BW, BH, &bp, SAVEUI_NONE, 30);
+    CHECK_EQ_INT(a != b, 1);
+    CHECK_EQ_INT(memcmp(s_was, s_now, sizeof s_now) != 0, 1);
+    a = b;
+    st.worst_ms = 66;
+    CHECK_EQ_INT(bottom_key(&bp, SAVEUI_NONE, 30, &always) != a, 1);
+    s_settings.fps = false; /* not shown: not in the key */
+    a = bottom_key(&bp, SAVEUI_NONE, 30, &always);
+    st.free_mb = 3;
+    CHECK_EQ_INT(bottom_key(&bp, SAVEUI_NONE, 30, &always), a);
 }
 
 /* What is open: drawn every frame. */
@@ -198,6 +227,7 @@ static void stepper(void)
 void test_bottom_dirty(void)
 {
     key_follows_picture();
+    stats_line();
     always_open();
     stepper();
 }

@@ -197,6 +197,8 @@ GameEnd game_loop(Game *g)
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, sneak, dt); /* row 7-08 */
+        if (g->settings.fps) /* PERF-1: only when it is shown */
+            fps_sample(&g->fps, meshes_drawn(), meshes_held(), (int)(linearSpaceFree() >> 20));
         frame_end(&g->fps, &g->paced);
     }
     return GAME_EXIT; /* the system closing the game, or out of memory for a mesh */
