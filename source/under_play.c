@@ -16,7 +16,10 @@
 
 /* The rift in play (under_play.h). */
 
-#define UNDER_VIEW 2 /* chunks made at once round the far rift; the rest stream in */
+#define UNDER_VIEW 2 /* the stream's view at the far rift (stream_view() makes it 2 at least) */
+#define UNDER_JOBS 25 /* made at once there: the next ring's 16 loads and the 3 x 3's 9 meshes, nearest
+                      * first (stream_next()); the rest stream in. All 5 x 5 froze a crossing 4.2 s on
+                      * the emulator, 3.2 s of it meshes (12-02) */
 
 static UnderTimer s_timer;
 static bool s_timed;
@@ -78,7 +81,7 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
     p->vy = 0.0f;
     sp->survival->top = pos[1]; /* no fall from the height left */
     meshes_stream(sp->world, block_to_chunk((int)floorf(pos[0])), block_to_chunk((int)floorf(pos[2])), UNDER_VIEW,
-                  MESHES_ALL);
+                  UNDER_JOBS);
     return true;
 }
 
