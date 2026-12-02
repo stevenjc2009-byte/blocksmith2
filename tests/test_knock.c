@@ -46,6 +46,49 @@ static void pushed(void)
     CHECK_EQ_INT(moved < -0.4f && moved > -0.7f, 1); /* about half a block back */
 }
 
+/* Single player: the same push, away from the monster on both axes, dying
+ * away, none for no hit, cleared on death. */
+static void offline(void)
+{
+    static Creatures cs;
+    Knock k = {0.0f, 0.0f};
+    float vx, vz;
+    int i;
+
+    memset(&cs, 0, sizeof cs);
+    cs.c[2].live = true;
+    cs.c[2].kind = CREATURE_GHOUL;
+    cs.c[2].x = 10.0f;
+    cs.c[2].z = 20.0f;
+    knock_strike(&k, 3, 3, &cs, 9.0f, 21.0f); /* player at -x, +z of it */
+    CHECK_EQ_INT(k.vx < -1.0f && k.vz > 1.0f, 1);
+    knock_strike(&k, 3, 3, &cs, 11.0f, 19.0f); /* player at +x, -z of it */
+    CHECK_EQ_INT(k.vx > 1.0f && k.vz < -1.0f, 1);
+    {   /* exactly the server's numbers */
+        int8_t kx, kz;
+        Knock s = {0.0f, 0.0f};
+
+        knock_from(10.0f, 20.0f, 11.0f, 19.0f, &kx, &kz);
+        knock_hit(&s, kx, kz);
+        CHECK_EQ_INT(s.vx == k.vx && s.vz == k.vz, 1);
+    }
+    for (i = 0; i < 60; i++) { /* it dies away */
+        vx = vz = 0.0f;
+        knock_walk(&k, &vx, &vz, 1.0f / 60.0f);
+        CHECK_EQ_INT(vx >= 0.0f && vz <= 0.0f, 1);
+    }
+    CHECK_EQ_INT(k.vx == 0.0f && k.vz == 0.0f, 1);
+    knock_strike(&k, 0, 3, &cs, 9.0f, 21.0f); /* no damage (creative, armour): no push */
+    CHECK_EQ_INT(k.vx == 0.0f && k.vz == 0.0f, 1);
+    knock_strike(&k, 3, 0, &cs, 9.0f, 21.0f); /* no monster named: no push */
+    CHECK_EQ_INT(k.vx == 0.0f && k.vz == 0.0f, 1);
+    knock_strike(&k, 3, 3, &cs, 9.0f, 21.0f);
+    knock_dead(&k, false); /* alive: kept */
+    CHECK_EQ_INT(k.vx != 0.0f, 1);
+    knock_dead(&k, true); /* dead: gone */
+    CHECK_EQ_INT(k.vx == 0.0f && k.vz == 0.0f, 1);
+}
+
 /* The real server: a ghoul beside bot 0, on its +x side, hits it: the
  * hurt says knocked to -x. */
 static void served(void)
@@ -90,5 +133,6 @@ static void served(void)
 void test_knock(void)
 {
     pushed();
+    offline();
     served();
 }

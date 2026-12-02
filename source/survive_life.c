@@ -1,6 +1,7 @@
 #include "creature.h"
 #include "creature_squid.h"
 #include "furnace.h"
+#include "knock.h"
 #include "sky.h"
 #include "survival.h"
 #include "survive_pet.h"
@@ -8,6 +9,18 @@
 #include "survive_life.h"
 
 /* Split from survive.c (400-line rule). */
+
+static Knock s_knock; /* a monster's push, dying away (knock.h, as on a server) */
+
+void survive_knock(float *vx, float *vz, float dt)
+{
+    knock_walk(&s_knock, vx, vz, dt);
+}
+
+void survive_knock_clear(void)
+{
+    s_knock.vx = s_knock.vz = 0.0f;
+}
 
 void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *ms, float dt)
 {
@@ -17,16 +30,21 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
     creature_squids_keep(cs, sp->world, sp->player->x, sp->player->z); /* sq-fix */
     { /* row 6-02b: monsters come in the dark and fade in the sun */
         SkyLook look;
+        int hurt;
 
         sky_look(*sp->daytime, &look);
         monsters_step(ms, cs, sp->world, sp->rules, sp->player->x, sp->player->y,
                       sp->player->z, look.light, dt);
-        /* Row 6-02c: they chase the player and hit; a hit bumps them up. */
-        if (survival_hurt(sp->survival, sp->rules,
-                          monsters_hunt(cs, sp->rules, !survival_dead(sp->survival),
-                                        sp->player->x, sp->player->y, sp->player->z, dt)) > 0 &&
-            sp->player->on_ground)
+        /* Row 6-02c: they chase the player and hit; a hit bumps them up,
+         * and away from the monster (as on a server). */
+        hurt = survival_hurt(sp->survival, sp->rules,
+                             monsters_hunt(cs, sp->rules, !survival_dead(sp->survival),
+                                           sp->player->x, sp->player->y, sp->player->z, dt));
+
+        if (hurt > 0 && sp->player->on_ground)
             sp->player->vy = MONSTER_KNOCK_UP;
+        knock_strike(&s_knock, hurt, cs->owner_foe, cs, sp->player->x, sp->player->z);
+        knock_dead(&s_knock, survival_dead(sp->survival));
     }
     survive_pet_step(sp, dt); /* pets-: keep wild ones near, tamed ones follow */
     survive_vill_step(sp, dt); /* vil-: villagers in the villages, home at night */
