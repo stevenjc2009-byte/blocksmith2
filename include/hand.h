@@ -93,6 +93,9 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
 float hand_light(const World *w, const Camera *cam);
 float hand_swing(void);
 
+/* The walk's phase (radians) and amp (0 .. 1), FigureWalk's: the held thing sways with it. */
+void hand_bob(float phase, float amp);
+
 /* Free the bits' and the held block's vertex memory. */
 void hand_exit(void);
 

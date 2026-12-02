@@ -7,6 +7,7 @@
 #include "frame.h"
 #include "gpu.h"
 #include "hand.h"
+#include "heldpose.h"
 #include "held.h"
 #include "meshes.h"
 #include "photo_play.h"
@@ -58,8 +59,7 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
     n = figure_build(s_fig, &pose);
     held = hotbar_block(sp->hotbar);
     m = held_build(held, pose.t, s_block);
-    n += held_flat(held) ? figure_held_item(s_fig + n, s_block, m, &pose) /* row 9-05 */
-                         : figure_held(s_fig + n, s_block, m, &pose);
+    n += heldpose_on_figure(s_fig + n, s_block, m, held, &pose); /* row 9-05, hold-: by kind */
     GSPGPU_FlushDataCache(s_fig, n * sizeof *s_fig);
     gpu_draw(s_fig, n, mvp);
 }
@@ -80,6 +80,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
 
     figure_walk(&s_walk, s_have_was ? hypotf(sp->player->x - s_was[0], sp->player->z - s_was[1]) : 0.0f,
                 dt, survive_riding());
+    hand_bob(s_walk.phase, s_walk.amp);
     s_was[0] = sp->player->x;
     s_was[1] = sp->player->z;
     s_have_was = true;

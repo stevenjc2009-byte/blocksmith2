@@ -210,3 +210,26 @@ int figure_held_item(MeshVertex *out, const MeshVertex *model, int n, const Figu
     }
     return n;
 }
+
+int figure_held_tool(MeshVertex *out, const MeshVertex *model, int n, const FigurePose *pose)
+{
+    Frame f;
+    float q[3];
+    int k;
+
+    if (n < 0)
+        n = 0;
+    if (n > ITEMMODEL_MAX_VERTS)
+        n = ITEMMODEL_MAX_VERTS;
+    frame_for(&f, pose, SKIN_ARM_R);
+    for (k = 0; k < n; k++) { /* the handle's corner at the fist, the picture running forward and up from it */
+        out[k] = model[k];
+        place(&f, k_hand[0] + model[k].z * FIGURE_TOOL_PX,
+              k_hand[1] + (model[k].y + FIGURE_TOOL_GRIP) * FIGURE_TOOL_PX,
+              k_hand[2] - (model[k].x + FIGURE_TOOL_GRIP) * FIGURE_TOOL_PX, q);
+        out[k].x = q[0];
+        out[k].y = q[1];
+        out[k].z = q[2];
+    }
+    return n;
+}

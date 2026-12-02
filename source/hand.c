@@ -9,6 +9,7 @@
 #include "hand.h"
 #include "door.h"
 #include "held.h"
+#include "heldpose.h"
 #include "light.h"
 #include "meshes.h"
 #include "particles.h"
@@ -107,8 +108,7 @@ void hand_pet_burst(const World *w, float x, float y, float z, bool ok)
 void hand_dig(void)
 {
     start();
-    if (s_held.swing <= 0.0f)
-        held_swing(&s_held);
+    held_dig(&s_held);
 }
 
 bool hand_placed_after(World *w, int x, int y, int z)
@@ -209,13 +209,12 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
     if (!s_held_verts)
         s_held_verts = linearAlloc(HELD_VERTS_MAX * sizeof *s_held_verts);
     if (s_held_verts) {
+        held_want(&s_held, held);
+        held = held_shown(&s_held); /* a slot change swaps it at the bottom */
         n = held_build(held, eye_light(w, cam), s_held_verts);
         if (n > 0) {
             GSPGPU_FlushDataCache(s_held_verts, n * sizeof *s_held_verts);
-            if (held_flat(held)) /* row 9-05: an item is a flat model */
-                held_place_flat(&place, &s_held);
-            else
-                held_place(&place, &s_held);
+            heldpose_place(&place, heldpose_kind(held), &s_held); /* hold-: by the kind of thing */
             mat4_mul(&m, proj, &place);
             gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* its place is not in the world */
             gpu_draw_front(s_held_verts, n, &m);
@@ -226,6 +225,12 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
 float hand_light(const World *w, const Camera *cam)
 {
     return eye_light(w, cam);
+}
+
+void hand_bob(float phase, float amp)
+{
+    start();
+    held_bob(&s_held, phase, amp);
 }
 
 float hand_swing(void)
