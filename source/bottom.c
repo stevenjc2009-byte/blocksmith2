@@ -62,8 +62,8 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
 {
     if (bottom_dead(bp))
         return deathui_hit(bp->rules->death, x, y) ? BOTTOM_RESPAWN : BOTTOM_NONE;
-    if (saveui_hit(x, y)) /* row 9-15: a server game saves nothing */
-        return bp->online ? BOTTOM_NONE : BOTTOM_SAVE;
+    if (saveui_hit(x, y)) /* row 9-15: a server game saves nothing; its button is CHAT (mp-) */
+        return bp->online ? BOTTOM_CHAT : BOTTOM_SAVE;
     if (map_tap(bp, x, y))
         return BOTTOM_NONE;
     if (trade_ui_get()->open) { /* vil-: a trade, a hotbar slot, else shut it */
@@ -169,6 +169,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             netchat_draw_bgr8(bp->chat, buf, w, h); /* mp- */
         if (!bp->online)
             saveui_draw_bgr8(buf, w, h, msg);
+        else
+            saveui_draw_chat_bgr8(buf, w, h); /* mp-: the SAVE spot is CHAT */
     }
     if (bp->settings->fps) /* row 7-02: SHOW FPS */
         fps_draw_bgr8(buf, w, h, fps_shown);

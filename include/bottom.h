@@ -58,7 +58,8 @@ typedef struct {
 typedef enum {
     BOTTOM_NONE,   /* nothing more for the caller to do */
     BOTTOM_SAVE,   /* SAVE was tapped */
-    BOTTOM_RESPAWN /* RESPAWN was tapped on the death screen */
+    BOTTOM_RESPAWN, /* RESPAWN was tapped on the death screen */
+    BOTTOM_CHAT    /* mp-: CHAT was tapped (a server game: the SAVE spot) */
 } BottomTap;
 
 /* Is the player dead: a survival world, health 0 (survival.h)? */

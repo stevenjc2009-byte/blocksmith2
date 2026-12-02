@@ -51,6 +51,8 @@ const ChatLog *game_net_chat(void);
 void game_net_knock(float *vx, float *vz, float dt);
 /* mp-: the words now on sign (x, y, z) (blank: rubbed out) to the server. */
 void game_net_sign(int x, int y, int z, const char *text);
+/* mp-: the connection while playing on a server, NULL otherwise (chat). */
+NetClient *game_net_client(void);
 /* QUIT: say goodbye and close. */
 void game_net_leave(void);
 /* Why the game ended, in capitals. */

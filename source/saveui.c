@@ -21,6 +21,14 @@ bool saveui_hit(int x, int y)
     return x >= SAVEUI_X && x < SAVEUI_X + SAVEUI_WIDTH && y >= SAVEUI_Y && y < SAVEUI_Y + SAVEUI_HEIGHT;
 }
 
+void saveui_draw_chat_bgr8(unsigned char *buf, int w, int h)
+{
+    rect(buf, w, h, SAVEUI_X, SAVEUI_Y, SAVEUI_WIDTH, SAVEUI_HEIGHT, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+    font_draw_bgr8(buf, w, h, SAVEUI_X + (SAVEUI_WIDTH - font_text_width("CHAT", TEXT_SCALE)) / 2,
+                   SAVEUI_Y + (SAVEUI_HEIGHT - FONT_H * TEXT_SCALE) / 2, "CHAT", TEXT_SCALE, 255, 255,
+                   255);
+}
+
 void saveui_draw_bgr8(unsigned char *buf, int w, int h, SaveUiMessage msg)
 {
     const char *text;

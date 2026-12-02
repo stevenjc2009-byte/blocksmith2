@@ -252,6 +252,7 @@ int main(void)
     test_survive_world();
     test_server_box();
     test_netchat();
+    test_chatinput();
     test_knock();
     test_server_mobs();
     test_server_rift();

@@ -274,7 +274,7 @@ static void test_online(void)
 
     parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
     p.bp.online = true;
-    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_NONE);
+    CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_CHAT); /* mp-: the spot is CHAT */
     draw(&p, SAVEUI_NONE, 29);
     fb_fill_bgr8(s_ref, BW * BH, 80, 150, 60);
     hotbar_draw_bgr8(s_ref, BW, BH, &p.hotbar, s_atlas);
@@ -282,6 +282,7 @@ static void test_online(void)
     hud_xp_draw_bgr8(s_ref, BW, BH, &p.survival);
     bag_draw_bgr8(s_ref, BW, BH, &p.bag, s_atlas);
     craft_draw_bgr8(s_ref, BW, BH, &p.craft, &p.hotbar, &p.bag, s_atlas);
+    saveui_draw_chat_bgr8(s_ref, BW, BH);
     fps_draw_bgr8(s_ref, BW, BH, 29);
     CHECK_EQ_INT(unlike(), 0);
     p.bp.online = false; /* offline the same tap saves */
