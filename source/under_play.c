@@ -103,5 +103,5 @@ bool under_net_cross(const SurviveParts *sp, int dim, const float pos[3])
     p->vy = 0.0f;
     sp->survival->top = pos[1];
     return meshes_stream(sp->world, block_to_chunk((int)floorf(pos[0])), block_to_chunk((int)floorf(pos[2])),
-                         UNDER_VIEW, UNDER_JOBS);
+                         UNDER_VIEW, UNDER_ARRIVE_JOBS);
 }
