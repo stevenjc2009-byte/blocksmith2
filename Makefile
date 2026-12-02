@@ -55,7 +55,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/font.c source/fps.c source/stream.c source/settings.c source/settings_draw.c source/settings_keys.c \
 			source/seed.c source/gamemode.c source/newworld.c source/save.c source/save_crc.c source/save_set.c source/save_info.c source/save_files.c source/saveui.c \
 			source/worldname.c source/save_worlds.c source/worldlist.c source/lidsave.c \
-			source/save_backup.c source/sky.c source/light.c source/light_world.c source/light_sky.c source/light_sky_world.c source/cloud.c \
+			source/save_backup.c source/sky.c source/sky_enclosed.c source/light.c source/light_world.c source/light_sky.c source/light_sky_world.c source/cloud.c \
 			source/particles.c source/held.c source/weather.c source/save_job.c source/save_leave.c 			source/water.c source/water_mesh.c \
 			source/structure_templates.c source/structure.c source/village.c source/village_site.c \
 			source/village_apply.c source/village_cache.c source/village_ctx.c source/ruins.c source/worldgen.c \

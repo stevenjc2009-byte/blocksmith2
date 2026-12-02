@@ -78,6 +78,7 @@ typedef struct World {
     int lost; /* changed chunks put away that the store could not keep */
     unsigned torch_edits; /* world_set() calls that put or took away a torch
                              (row 3-03: meshes.c relights round them) */
+    unsigned edits; /* PERF-3: world_set() calls that changed a block (sky_enclosed.h keeps its answer until it moves) */
     const WorldWatch *watch; /* NULL: nobody (row 4-04) */
     Boxes boxes; /* what its chests hold (row 5-09, box.h): none at first */
     MapStore *map; /* where the player has been (row 7-04, mapstore.h); NULL: none kept */
