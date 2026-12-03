@@ -3,6 +3,7 @@
 
 #include "achieve.h"
 #include "bed.h"
+#include "blob_shadow_draw.h"
 #include "build_view.h"
 #include "block.h"
 #include "chest_pair.h"
@@ -335,6 +336,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     build_view_draw(sp, mvp);    /* row 9-12 */
     survive_fish_draw(sp, mvp);  /* sto- */
     creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
+    blob_shadows_draw(&s_creatures, sp->world, sp->cam, mvp); /* LIGHT-12 */
     if (!s_verts)
         s_verts = linearAlloc(DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
     for (i = n = 0; s_verts && i < PACK_SPOTS; i++) {

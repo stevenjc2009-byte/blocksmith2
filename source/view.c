@@ -10,6 +10,7 @@
 #include "hand.h"
 #include "held.h"
 #include "hurtflash.h"
+#include "blob_shadow_draw.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "remoteplayer_draw.h"
@@ -95,8 +96,10 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);
-    if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
+    if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist)) {
         draw_figure(sp, &mvp, sneak);
+        blob_shadow_player_draw(sp->world, sp->player, &mvp); /* LIGHT-12: only where the figure shows */
+    }
     remote_draw(sp, &mvp, dt); /* row 9-16: other players */
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (photo || camview_third(s->camera))
@@ -119,6 +122,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
 void view_exit(void)
 {
     skydraw_exit();
+    blob_shadow_draw_exit();
     memset(&s_hurt, 0, sizeof s_hurt);
     remote_draw_exit();
     frame_exit(); /* OPT-6: the crosshair's memory */

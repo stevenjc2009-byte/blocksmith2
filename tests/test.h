@@ -222,6 +222,7 @@ void test_stars(void);
 void test_flicker(void);
 void test_deepcave(void);
 void test_hurtflash(void);
+void test_blobshadow(void);
 void test_glass(void);         /* row 5-10: glass, see-through but solid */
 void test_ladder(void);        /* row 5-10: ladders, hung on walls and climbed */
 void test_ladder_use(void);    /* row 5-10: placing, falling, drops and climbing */

@@ -86,7 +86,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/save_shape.c source/blocktex_shape.c source/recipe_shape.c \
 			source/enchant.c source/blocktex_sto.c source/xp.c source/fish.c \
 			source/chest_pair.c source/enchant_ui.c source/silk.c \
-			source/caves.c source/ores.c source/ores_emerald.c source/lava.c source/blocktex_ores.c source/stars.c source/hurtflash.c source/blocktex_looks.c \
+			source/caves.c source/ores.c source/ores_emerald.c source/lava.c source/blocktex_ores.c source/stars.c source/hurtflash.c source/blob_shadow.c source/blocktex_looks.c \
 			source/blk.c source/blocktex_blk.c source/recipe_blk.c source/sapling.c source/mesh_blk.c \
 			source/bucket.c source/blocktex_bucket.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \

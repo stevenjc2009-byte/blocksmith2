@@ -90,4 +90,11 @@ enum {
 #define TILE_REMOTE_SKINS 8
 #define TILE_REMOTE_SKIN_FIRST (TILE_SPARE_FIRST + 210)
 
+/* LIGHT-12: the blob shadow under the player and animals (blob_shadow.h),
+ * drawn in code (blocktex_spare.c): a black disc, two alphas, both over the
+ * alpha test's 0x80 so the whole of it is drawn. */
+#define TILE_BLOB_SHADOW (TILE_SPARE_FIRST + 250)
+#define BLOB_SHADOW_ALPHA_IN 0x98
+#define BLOB_SHADOW_ALPHA_OUT 0x80
+
 #endif
