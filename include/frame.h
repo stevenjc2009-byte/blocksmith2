@@ -27,6 +27,10 @@ void frame_crosshair(void);
  * one), then written out. */
 void frame_banner(void);
 
+/* LIGHT-19: the red hurt flash (hurtflash.h) of strength `level` laid over
+ * the top screen's picture the same way; level 0 (the usual) touches nothing. */
+void frame_hurt(float level);
+
 /* The crosshair's memory. */
 void frame_exit(void);
 
