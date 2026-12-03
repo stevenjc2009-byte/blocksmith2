@@ -336,20 +336,25 @@ bool save_world_delete(const char *root, int id);
 /* Has world id a backup whose world.dat reads? */
 bool save_backup_exists(const char *root, int id);
 
-/* Back world id up, in place of any backup it had: the old backup's
- * world.dat goes first (so a backup cut short is no backup), then the
- * rest of it, then the world's name.dat and chunk files are copied, its
- * world.dat last. False if world id does not read or a file could not
- * be written (there is then no backup). */
+/* Back world id up, in place of any backup it had: the world's name.dat
+ * and chunk files, its world.dat last, are copied to backups/<id>.new and
+ * only a whole copy that reads is swapped in for the old backup (bugs-3:
+ * the old one is never touched before). False if world id does not read or
+ * a file could not be written (the old backup is then still there). */
 bool save_backup_make(const char *root, int id);
 
-/* Put world id back as its backup holds it (the backup is kept): every
- * file in the world's folder but its world.dat goes, the backup's
- * name.dat and chunk files are copied in, then its world.dat last, so a
- * restore cut short still leaves a world that reads (restoring again
- * finishes it). False if there is no backup or a file could not be
- * written. */
+/* Put world id back as its backup holds it (the backup is kept): the
+ * backup's files are copied to worlds/<id>.new, world.dat last, and only
+ * a whole copy that reads is swapped in for the world (bugs-3: the world
+ * is never touched before, so a restore cut short leaves it as it was).
+ * False if there is no backup or a file could not be written. */
 bool save_backup_restore(const char *root, int id);
+
+/* bugs-3: put right a backup or restore the power cut short (a folder
+ * left as <id>.new or <id>.old beside worlds/<id> or backups/<id>): the
+ * finished new copy, else the old one, is the folder again; what is left
+ * over goes. Run by save_root_make(). */
+void save_backup_recover(const char *root);
 
 /* Delete world id's backup: its world.dat first, then the rest, then its
  * folder. True if the folder is gone afterwards. */

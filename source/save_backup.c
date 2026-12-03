@@ -182,34 +182,64 @@ static bool dirs(const char *root, int id, char world[SAVE_PATH_MAX], char backu
            save_backup_dir(backup, root, id);
 }
 
+/* Does dir hold a world.dat that reads? */
+static bool dir_reads(const char *dir)
+{
+    char path[SAVE_PATH_MAX];
+
+    return save_join(path, dir, "world.dat") &&
+           save_read_file(path, s_copy, SAVE_INFO_SIZE, whole, "world.dat") >= 0;
+}
+
 bool save_backup_exists(const char *root, int id)
 {
-    char world[SAVE_PATH_MAX], backup[SAVE_PATH_MAX], path[SAVE_PATH_MAX];
+    char world[SAVE_PATH_MAX], backup[SAVE_PATH_MAX];
 
-    return dirs(root, id, world, backup) && save_join(path, backup, "world.dat") &&
-           save_read_file(path, s_copy, SAVE_INFO_SIZE, whole, "world.dat") >= 0;
+    return dirs(root, id, world, backup) && dir_reads(backup);
+}
+
+/* bugs-3: from's files into a new folder beside the target (target.new),
+ * world.dat last; only a whole copy that reads is swapped in for the old
+ * one. Any failure: the new folder goes (unless the power did), the target
+ * stays as it was. */
+static bool refill(const char *from, const char *target)
+{
+    char stage[SAVE_PATH_MAX];
+    bool ok = save_stage_begin(target, stage) && copy_files(from, stage) &&
+              copy_under(from, stage) && copy_file(from, stage, "world.dat") &&
+              dir_reads(stage) && save_stage_swap(stage, target);
+
+    if (!ok && !save_stopped())
+        save_stage_delete(stage);
+    return ok;
+}
+
+void save_backup_recover(const char *root)
+{
+    char dir[SAVE_PATH_MAX];
+
+    if (save_join(dir, root, "worlds"))
+        save_stage_recover_all(dir);
+    if (save_join(dir, root, "backups"))
+        save_stage_recover_all(dir);
 }
 
 bool save_backup_make(const char *root, int id)
 {
     char world[SAVE_PATH_MAX], backup[SAVE_PATH_MAX];
 
-    if (!dirs(root, id, world, backup) || !save_world_exists(root, id) || !save_make_dirs(backup))
+    if (!dirs(root, id, world, backup) || !save_world_exists(root, id))
         return false;
-    save_dir_clear(backup, false); /* its world.dat first: no backup from here */
-    return copy_files(world, backup) && copy_under(world, backup) &&
-           copy_file(world, backup, "world.dat") && save_backup_exists(root, id);
+    return refill(world, backup) && save_backup_exists(root, id);
 }
 
 bool save_backup_restore(const char *root, int id)
 {
     char world[SAVE_PATH_MAX], backup[SAVE_PATH_MAX];
 
-    if (!dirs(root, id, world, backup) || !save_backup_exists(root, id) || !save_make_dirs(world))
+    if (!dirs(root, id, world, backup) || !save_backup_exists(root, id))
         return false;
-    save_dir_clear(world, true); /* world.dat kept: the world still reads */
-    return copy_files(backup, world) && copy_under(backup, world) &&
-           copy_file(backup, world, "world.dat") && save_world_exists(root, id);
+    return refill(backup, world) && save_world_exists(root, id);
 }
 
 bool save_backup_delete(const char *root, int id)

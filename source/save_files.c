@@ -65,7 +65,7 @@ bool save_write_file(const char *path, const void *data, size_t n)
     bool ok;
     int len = snprintf(tmp, sizeof tmp, "%s.tmp", path);
 
-    if (len <= 0 || len >= (int)sizeof tmp)
+    if (len <= 0 || len >= (int)sizeof tmp || save_op_fail())
         return false;
     f = fopen(tmp, "wb");
     if (f == NULL)
@@ -116,6 +116,7 @@ bool save_root_make(const char *root)
 {
     char worlds[SAVE_PATH_MAX];
 
+    save_backup_recover(root); /* bugs-3: a backup or restore the power cut short */
     return save_make_dirs(root) && save_join(worlds, root, "worlds") && save_make_dirs(worlds);
 }
 

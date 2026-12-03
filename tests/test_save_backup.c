@@ -264,32 +264,29 @@ static void test_restore(void)
 
 static void test_cut_short(void)
 {
-    /* A backup cut short is no backup: a folder where a chunk file must go
-     * stops the copy, and the old backup's world.dat went first. */
+    /* bugs-3: a backup is written beside the old one and swapped in, so
+     * what stood where a chunk file goes (here a folder) cannot stop it:
+     * the new copy replaces the old one whole. (A copy cut short: see
+     * test_backup_fail.c: the old one stays.) */
     remove(W1 "/x7z7.chk");
     write_info(55);
     CHECK_EQ_INT(save_backup_make(ROOT, 1), 1);
     CHECK_EQ_INT(remove(B1 "/x1z-1.chk"), 0);
     CHECK_EQ_INT(MAKE_DIR(B1 "/x1z-1.chk"), 0);
     CHECK_EQ_INT(file_write(B1 "/x1z-1.chk/f", (const uint8_t *)"x", 1), 1);
-    CHECK_EQ_INT(save_backup_make(ROOT, 1), 0);
-    CHECK_EQ_INT(save_backup_exists(ROOT, 1), 0);
-    CHECK_EQ_INT(file_exists(B1 "/world.dat"), 0);
-    CHECK_EQ_INT(file_exists(B1 "/world.dat.tmp"), 0);
-    wipe(B1 "/x1z-1.chk");
     CHECK_EQ_INT(save_backup_make(ROOT, 1), 1);
-    /* A restore cut short leaves a world that reads: its world.dat stays
-     * until the rest is in (restore again to finish). */
+    CHECK_EQ_INT(save_backup_exists(ROOT, 1), 1);
+    CHECK_EQ_INT(is_dir(B1 "/x1z-1.chk"), 0);
+    CHECK_EQ_INT(same(W1 "/x1z-1.chk", B1 "/x1z-1.chk"), 1);
+    /* The same for a restore: the world comes back as the backup holds it. */
     write_info(66);
     CHECK_EQ_INT(remove(W1 "/x1z-1.chk"), 0);
     CHECK_EQ_INT(MAKE_DIR(W1 "/x1z-1.chk"), 0);
     CHECK_EQ_INT(file_write(W1 "/x1z-1.chk/f", (const uint8_t *)"x", 1), 1);
-    CHECK_EQ_INT(save_backup_restore(ROOT, 1), 0);
-    CHECK_EQ_INT(save_world_exists(ROOT, 1), 1);
-    CHECK_EQ_INT((int)seed_of_world(), 66);
-    wipe(W1 "/x1z-1.chk");
     CHECK_EQ_INT(save_backup_restore(ROOT, 1), 1);
+    CHECK_EQ_INT(save_world_exists(ROOT, 1), 1);
     CHECK_EQ_INT((int)seed_of_world(), 55);
+    CHECK_EQ_INT(is_dir(W1 "/x1z-1.chk"), 0);
     CHECK_EQ_INT(same(W1 "/x1z-1.chk", B1 "/x1z-1.chk"), 1);
 }
 
