@@ -118,6 +118,21 @@ static bool same_state(const NetState *a, const NetState *b)
            a->health == b->health;
 }
 
+/* The inventory, if it changed since the last one sent. */
+static void flush_inv(NetClient *nc)
+{
+    NetW w;
+
+    if (!nc->inv_new || nc->phase != NETC_PLAYING)
+        return;
+    out_begin(nc, &w);
+    net_put_inv(&w, nc->inv);
+    out_done(nc, &w);
+    memcpy(nc->inv_sent, nc->inv, sizeof nc->inv);
+    nc->inv_new = false;
+    nc->inv_clock = 0.0f;
+}
+
 void netclient_tick(NetClient *nc, float dt)
 {
     NetW w;
@@ -140,14 +155,8 @@ void netclient_tick(NetClient *nc, float dt)
         nc->state_clock = 0.0f;
         nc->state.flags &= (uint8_t)~NET_F_RESPAWN; /* once */
     }
-    if (nc->inv_new && nc->inv_clock >= NETC_INV_EVERY) {
-        out_begin(nc, &w);
-        net_put_inv(&w, nc->inv);
-        out_done(nc, &w);
-        memcpy(nc->inv_sent, nc->inv, sizeof nc->inv);
-        nc->inv_new = false;
-        nc->inv_clock = 0.0f;
-    }
+    if (nc->inv_clock >= NETC_INV_EVERY)
+        flush_inv(nc);
 }
 
 void netclient_set_state(NetClient *nc, const NetState *s)
@@ -225,6 +234,7 @@ void netclient_box_slot(NetClient *nc, int x, int y, int z, int slot, int id, in
     m.slot = (uint8_t)slot;
     m.item.id = (uint16_t)(id < 0 ? 0 : id);
     m.item.count = (uint16_t)(count < 0 ? 0 : count);
+    flush_inv(nc); /* bugs-4: the bag first, or an item moved into the chest is in both */
     out_begin(nc, &w);
     net_put_box_slot(&w, NET_C_BOX_SLOT, &m);
     out_done(nc, &w);
@@ -237,6 +247,7 @@ void netclient_box_close(NetClient *nc)
     nc->box_open = false;
     if (nc->phase != NETC_PLAYING)
         return;
+    flush_inv(nc);
     out_begin(nc, &w);
     net_put_simple(&w, NET_C_BOX_CLOSE);
     out_done(nc, &w);
@@ -327,6 +338,7 @@ void netclient_bye(NetClient *nc)
 
     if (nc->phase == NETC_PLAYING) {
         flush_edits(nc);
+        flush_inv(nc); /* bugs-4: the bag as it was left */
         out_begin(nc, &w);
         net_put_simple(&w, NET_C_BYE);
         out_done(nc, &w);
