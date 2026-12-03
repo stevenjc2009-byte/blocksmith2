@@ -288,18 +288,18 @@ static void edits(uint32_t *h, bool flat)
     }
 }
 
-#define GOLD_REAL_WHOLE 0xaab0b79eu
-#define GOLD_REAL_JOB 0x130116a5u
+#define GOLD_REAL_WHOLE 0x090e7042u
+#define GOLD_REAL_JOB 0x03dcd5d5u
 #define GOLD_REAL_TORCH 0xc5b80475u
 #define GOLD_REAL_SKY 0x614ab865u
 #define GOLD_REAL_CELLS 0x286b3738u
-#define GOLD_REAL_EDITS 0x18ff2786u
-#define GOLD_FLAT_WHOLE 0x995540b4u
-#define GOLD_FLAT_JOB 0x882ea8b7u
+#define GOLD_REAL_EDITS 0x47ac9698u
+#define GOLD_FLAT_WHOLE 0x17bcf3c6u
+#define GOLD_FLAT_JOB 0x10e413cfu
 #define GOLD_FLAT_TORCH 0x4d2c5e63u
 #define GOLD_FLAT_SKY 0x35fc7215u
 #define GOLD_FLAT_CELLS 0xcacd91bfu
-#define GOLD_FLAT_EDITS 0x41d6878bu
+#define GOLD_FLAT_EDITS 0x353fd398u
 
 void test_mesh_golden(void)
 {

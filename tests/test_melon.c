@@ -57,7 +57,7 @@ static void pictures(void)
 {
     int t, x, y;
 
-    for (t = TILE_STEM_0; t < TILE_MELON_END; t++) {
+    for (t = TILE_STEM_0; t <= TILE_MELON_SLICE; t++) {
         int clear = 0, solid = 0;
 
         for (y = 0; y < 16; y++)
@@ -68,6 +68,39 @@ static void pictures(void)
                     solid++;
             }
         CHECK_EQ_INT(clear > 0 && solid > 6, 1);
+    }
+}
+
+/* bugs-8: the top and bottom of a pumpkin or melon are not the side's ribs. */
+static void tops(void)
+{
+    static const int k_b[4] = { BLOCK_PUMPKIN, BLOCK_MELON, BLOCK_CARVED_PUMPKIN, BLOCK_JACK_O_LANTERN };
+    int k;
+
+    for (k = 0; k < 4; k++) {
+        int top = block_face_tile(k_b[k], FACE_POS_Y);
+
+        CHECK_EQ_INT(top != TILE_PUMPKIN_SIDE && top != TILE_MELON_SIDE, 1);
+        CHECK_EQ_INT(block_face_tile(k_b[k], FACE_NEG_Y), top);
+    }
+    CHECK_EQ_INT(block_face_tile(BLOCK_PUMPKIN, FACE_POS_Y), TILE_PUMPKIN_TOP);
+    CHECK_EQ_INT(block_face_tile(BLOCK_MELON, FACE_POS_Y), TILE_MELON_TOP);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PUMPKIN, FACE_POS_X), TILE_PUMPKIN_SIDE); /* sides as they were */
+    CHECK_EQ_INT(block_face_tile(BLOCK_MELON, FACE_POS_X), TILE_MELON_SIDE);
+    /* a top is a whole square (no clear texel) and not one flat colour */
+    for (k = TILE_PUMPKIN_TOP; k <= TILE_MELON_TOP; k++) {
+        int x, y, flat = 1;
+        uint32_t first = blocktex_melon_texel(k, 0, 0);
+
+        for (y = 0; y < 16; y++)
+            for (x = 0; x < 16; x++) {
+                uint32_t c = blocktex_melon_texel(k, x, y);
+
+                CHECK_EQ_INT((c & 0xFFu) != 0, 1);
+                if (c != first)
+                    flat = 0;
+            }
+        CHECK_EQ_INT(flat, 0);
     }
 }
 
@@ -296,6 +329,7 @@ void test_melon(void)
 {
     ids();
     pictures();
+    tops();
     planting();
     direct();
     growing();

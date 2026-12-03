@@ -53,7 +53,7 @@ static void check_looks(void)
             int t = block_face_tile(b, f);
 
             bad_tile += !((t >= TILE_BIRCH_PLANKS && t < TILE_COUNT) || t == TILE_PLANKS ||
-                          t == TILE_SANDSTONE_TOP);
+                          t == TILE_SANDSTONE_TOP || t == TILE_PUMPKIN_TOP || t == TILE_MELON_TOP);
         }
         bad_solid += block_solid(b) != !(cross || lamp);
         bad_solid += block_opaque(b) != !(cross || lamp);
@@ -73,7 +73,7 @@ static void check_looks(void)
     CHECK_EQ_INT(block_face_tile(BLOCK_HAY_BALE, FACE_NEG_Z), TILE_HAY_SIDE);
     CHECK_EQ_INT(block_face_tile(BLOCK_CARVED_PUMPKIN, FACE_NEG_X), TILE_PUMPKIN_FACE);
     CHECK_EQ_INT(block_face_tile(BLOCK_JACK_O_LANTERN, FACE_POS_Z), TILE_JACK_FACE);
-    CHECK_EQ_INT(block_face_tile(BLOCK_PUMPKIN, FACE_POS_Y), TILE_PUMPKIN_SIDE);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PUMPKIN, FACE_POS_Y), TILE_PUMPKIN_TOP); /* bugs-8 */
     CHECK_EQ_INT(block_face_tile(BLOCK_WOOL_RED, FACE_POS_X), TILE_WOOL_WHITE + 14);
     CHECK_EQ_INT(block_face_tile(BLOCK_JUNGLE_PLANKS, FACE_NEG_Y), TILE_JUNGLE_PLANKS);
     CHECK_EQ_INT(block_face_tile(BLOCK_SPRUCE_SAPLING, FACE_POS_X), TILE_SPRUCE_SAPLING);

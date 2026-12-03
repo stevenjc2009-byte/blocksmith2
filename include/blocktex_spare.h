@@ -71,7 +71,7 @@ enum {
 };
 /* mel- group (blocktex_melon.c): spare tiles of page 2, from TILE_SPARE_FIRST + 170:
  * the four stages of a pumpkin or melon stem (cut out), the pumpkin seeds, the
- * melon seeds and the melon slice. */
+ * melon seeds, the melon slice and (bugs-8) the tops of a pumpkin and a melon. */
 #define TILE_MELON_FIRST (TILE_SPARE_FIRST + 170)
 enum {
     TILE_STEM_0 = TILE_MELON_FIRST,
@@ -81,6 +81,8 @@ enum {
     TILE_PUMPKIN_SEEDS,
     TILE_MELON_SEEDS,
     TILE_MELON_SLICE,
+    TILE_PUMPKIN_TOP,
+    TILE_MELON_TOP,
     TILE_MELON_END
 };
 /* rem- group (remote_skins.c): the looks of the other players on a server,
