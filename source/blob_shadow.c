@@ -24,7 +24,7 @@ int blob_shadow_quad(const World *w, float x, float y, float z, float half, cons
     gap = gap < 0.0f ? 0.0f : gap;
     scale = 1.0f - 0.2f * gap;
     scale = scale < 0.33f ? 0.33f : scale;
-    r = half * 1.1f * scale;
+    r = half * 1.5f * scale;
     for (k = 0; k < BLOB_SHADOW_VERTS; k++) {
         int q = k_order[k];
         MeshVertex *o = &out[k];
