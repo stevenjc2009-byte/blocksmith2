@@ -92,6 +92,17 @@ enum {
 #define TILE_REMOTE_SKINS 8
 #define TILE_REMOTE_SKIN_FIRST (TILE_SPARE_FIRST + 210)
 
+/* The v0.4.0 blocks' tiles (blocktex_more.c, more_blk.h), spare tiles from
+ * TILE_SPARE_FIRST + 42. */
+#define TILE_MORE_FIRST (TILE_SPARE_FIRST + 42)
+enum {
+    TILE_POLISHED_STONE = TILE_MORE_FIRST,
+    TILE_RED_ROCK,
+    TILE_PALE_ROCK,
+    TILE_DARK_ROCK,
+    TILE_MORE_END
+};
+
 /* LIGHT-12: the blob shadow under the player and animals (blob_shadow.h),
  * drawn in code (blocktex_spare.c): a black disc, two alphas, both over the
  * alpha test's 0x80 so the whole of it is drawn. */

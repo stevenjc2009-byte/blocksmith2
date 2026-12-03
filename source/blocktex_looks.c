@@ -19,7 +19,7 @@ static int pebble_at(int cell_x, int cell_y, int *px, int *py)
 }
 
 /* Distance across the tile, the short way round. */
-static int wrap(int d)
+int blocktex_wrap(int d)
 {
     d &= BLOCKTEX_TILE - 1;
     return d > BLOCKTEX_TILE / 2 ? d - BLOCKTEX_TILE : d;
@@ -34,8 +34,8 @@ uint32_t blocktex_gravel_texel(int x, int y)
         for (cx = x / PEBBLE_CELL - 1; cx <= x / PEBBLE_CELL + 1; cx++) {
             int px, py, dx, dy, q, k = pebble_at(cx, cy, &px, &py);
 
-            dx = wrap(x - px);
-            dy = wrap(y - py);
+            dx = blocktex_wrap(x - px);
+            dy = blocktex_wrap(y - py);
             q = dx * dx + dy * dy;
             if (q < best) {
                 second = best;
@@ -68,7 +68,7 @@ int blocktex_grass_patch(int x, int y)
 
 /* Wrapping value noise on a lattice of `cell` texels (a divisor of 16),
  * -amp .. +amp; smooth between lattice points, seamless across tiles. */
-static int vnoise(int x, int y, int cell, int amp, uint32_t seed)
+int blocktex_vnoise(int x, int y, int cell, int amp, uint32_t seed)
 {
     uint32_t span = (uint32_t)(2 * amp + 1);
     int n = BLOCKTEX_TILE / cell, gx = x / cell, gy = y / cell, fx = x % cell, fy = y % cell;
@@ -85,7 +85,7 @@ static int vnoise(int x, int y, int cell, int amp, uint32_t seed)
  * no blotch that repeats loudly. Also the ground of every ore tile. */
 uint32_t blocktex_stone_texel(int x, int y)
 {
-    int v = 124 + wobble(hash3((uint32_t)x, (uint32_t)y, 3), 10) + vnoise(x, y, 4, 10, 4) + vnoise(x, y, 8, 9, 5);
+    int v = 124 + wobble(hash3((uint32_t)x, (uint32_t)y, 3), 10) + blocktex_vnoise(x, y, 4, 10, 4) + blocktex_vnoise(x, y, 8, 9, 5);
 
     return rgb(v, v, v + 2);
 }
@@ -105,7 +105,7 @@ int blocktex_ore_cluster(int x, int y, uint32_t seed, int n)
         uint32_t h = hash3((uint32_t)k, seed, 61);
         int cx = k * BLOCKTEX_TILE / n + (int)(h % 5u);
         int cy = (n == 3 ? (k == 0 ? 1 : k == 1 ? 2 : 0) : k_row[k] % n) * BLOCKTEX_TILE / n + (int)((h >> 8) % 5u);
-        int dx = wrap(x - cx), dy = wrap(y - cy), d2 = dx * dx + dy * dy;
+        int dx = blocktex_wrap(x - cx), dy = blocktex_wrap(y - cy), d2 = dx * dx + dy * dy;
         int size = k == 0 ? 2 : (int)((h >> 16) % 3u);
 
         if (d2 <= (size == 0 ? 1 : size == 1 ? 2 : 4) && (d2 != 4 || ((h >> 20) + (unsigned)(dx + dy)) % 2u == 0))
@@ -128,7 +128,7 @@ int blocktex_leaf_gap(int x, int y, int conifer)
 
 int blocktex_leaf_soft(int x, int y)
 {
-    return vnoise(x, y, 4, 9, 6);
+    return blocktex_vnoise(x, y, 4, 9, 6);
 }
 
 /* Obsidian: near black with scattered purple glints, each one texel or
@@ -155,7 +155,7 @@ int blocktex_cobble_shade(int x, int y)
     int best = 1 << 20, second = 1 << 20, at = 0, k, v, gap;
 
     for (k = 0; k < 10; k++) {
-        int dx = wrap(x - k_at[k][0]), dy = wrap(y - k_at[k][1]), q = dx * dx + dy * dy;
+        int dx = blocktex_wrap(x - k_at[k][0]), dy = blocktex_wrap(y - k_at[k][1]), q = dx * dx + dy * dy;
 
         if (q < best) {
             second = best;
@@ -169,7 +169,7 @@ int blocktex_cobble_shade(int x, int y)
     if (gap < 5)
         return 74 + wobble(hash3((uint32_t)x, (uint32_t)y, 19), 5); /* the gap */
     v = 118 + (int)(hash3((uint32_t)at, 3, 17) % 29u) - 14 + wobble(hash3((uint32_t)x, (uint32_t)y, 18), 5);
-    return v - 4 * (wrap(x - k_at[at][0]) + wrap(y - k_at[at][1])); /* a round top, lit from the upper left */
+    return v - 4 * (blocktex_wrap(x - k_at[at][0]) + blocktex_wrap(y - k_at[at][1])); /* a round top, lit from the upper left */
 }
 
 /* Mossy cobble: moss over 4-texel patches (they wrap) and the gaps round them. */

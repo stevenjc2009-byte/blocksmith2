@@ -4,7 +4,7 @@
  *
  *   looks_sheet all   <out.png>   every tile of both pages at 8x, with a
  *                                  1-pixel grey gap, 16 tiles a row
- *   looks_sheet tiled <out.png>   the tiles in TILED_LIST, each repeated
+ *   looks_sheet tiled <out.png>   the tiles in TILED_LIST (more: the v0.4.0 blocks' tiles), each repeated
  *                                  4 x 4 (as a wall of them shows) at 4x
  * Texels with alpha under 128 are drawn on a magenta-grey check. */
 #include <stdio.h>
@@ -42,7 +42,7 @@ int main(int argc, char **argv)
     int w, h, i, x, y;
 
     if (argc < 3) {
-        fprintf(stderr, "usage: looks_sheet all|tiled <out.png>\n");
+        fprintf(stderr, "usage: looks_sheet all|tiled|more <out.png>\n");
         return 2;
     }
     blocktex_build(atlas);
@@ -63,7 +63,8 @@ int main(int argc, char **argv)
                         atlas[ty * BLOCKTEX_SIZE + tx], x / s, y / s);
                 }
     } else {
-        const int s = 4, n = (int)(sizeof k_tiled / sizeof k_tiled[0]), per = 5;
+        const int more = strcmp(argv[1], "more") == 0;
+        const int s = 4, n = more ? TILE_MORE_END - TILE_MORE_FIRST : (int)(sizeof k_tiled / sizeof k_tiled[0]), per = 5;
         const int cell = BLOCKTEX_TILE * 4 * s + 8;
 
         w = per * cell;
@@ -73,8 +74,9 @@ int main(int argc, char **argv)
         for (i = 0; i < n; i++)
             for (y = 0; y < BLOCKTEX_TILE * 4 * s; y++)
                 for (x = 0; x < BLOCKTEX_TILE * 4 * s; x++) {
-                    int tx = (k_tiled[i] % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x / s) % BLOCKTEX_TILE;
-                    int ty = (k_tiled[i] / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y / s) % BLOCKTEX_TILE;
+                    int tile = more ? TILE_MORE_FIRST + i : k_tiled[i];
+                    int tx = (tile % BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (x / s) % BLOCKTEX_TILE;
+                    int ty = (tile / BLOCKTEX_PER_ROW) * BLOCKTEX_TILE + (y / s) % BLOCKTEX_TILE;
 
                     put(rgb, w, (i % per) * cell + x, (i / per) * cell + y,
                         atlas[ty * BLOCKTEX_SIZE + tx], x / s, y / s);

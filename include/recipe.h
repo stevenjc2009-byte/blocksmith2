@@ -44,6 +44,10 @@ const Recipe *recipe_shape_at(int i);
  * recipe_count() - recipe_blk_count()). */
 int recipe_blk_count(void);
 const Recipe *recipe_blk_at(int i);
+/* The v0.4.0 blocks' recipes (recipe_more.c, more_blk.h), inside the blk-
+ * group's, between its own and the dyes. */
+int recipe_more_count(void);
+const Recipe *recipe_more_at(int i);
 /* dye- group (recipe_dye.c): the dyes from their sources, the dyes mixed
  * and the coloured wool, inside the blk- group's: recipe_blk_at(i +
  * recipe_blk_count() - recipe_dye_count() - RECIPE_DYE_AFTER) is

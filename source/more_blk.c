@@ -1,0 +1,78 @@
+#include "more_blk.h"
+
+#include "blocktex.h"
+#include "sfx.h"
+#include "tool.h"
+
+/* What each of the v0.4.0 blocks is like (more_blk.h). Break times are
+ * Minecraft's hardness times 1.5 seconds by hand, as blk.c's. */
+typedef struct {
+    short side, top, bottom; /* TILE_*: the four sides, the top, the bottom */
+    float mine;              /* seconds by hand */
+    signed char tool;        /* TOOL_* */
+    signed char needs;       /* drops only to that tool */
+    signed char sfx;         /* SFX_STONE, SFX_WOOD or SFX_SOFT */
+    unsigned char rgb[3];    /* on the map */
+} MoreLook;
+
+#define K(b) [(b) - BLOCK_POLISHED_STONE]
+#define ALL(t) t, t, t
+#define ROCK(t, s, r, g, b) { ALL(t), s, TOOL_PICKAXE, 1, SFX_STONE, { r, g, b } }
+
+static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
+    K(BLOCK_POLISHED_STONE) = ROCK(TILE_POLISHED_STONE, 2.25f, 140, 141, 144),
+    K(BLOCK_RED_ROCK) = ROCK(TILE_RED_ROCK, 2.25f, 150, 104, 88),
+    K(BLOCK_PALE_ROCK) = ROCK(TILE_PALE_ROCK, 2.25f, 190, 190, 186),
+    K(BLOCK_DARK_ROCK) = ROCK(TILE_DARK_ROCK, 2.25f, 88, 90, 96),
+};
+
+#undef K
+#undef ALL
+#undef ROCK
+
+static const MoreLook *look(int block)
+{
+    return &k_look[block - BLOCK_POLISHED_STONE];
+}
+
+int mor_face_tile(int block, int face)
+{
+    if (!mor_is(block) || face < 0 || face >= FACE_COUNT)
+        return -1;
+    if (face == FACE_POS_Y)
+        return look(block)->top;
+    return face == FACE_NEG_Y ? look(block)->bottom : look(block)->side;
+}
+
+bool mor_solid(int block)
+{
+    return mor_is(block);
+}
+
+float mor_mine_time(int block)
+{
+    return mor_is(block) ? look(block)->mine : -1.0f;
+}
+
+int mor_tool(int block)
+{
+    return mor_is(block) ? look(block)->tool : TOOL_NONE;
+}
+
+bool mor_tool_needed(int block)
+{
+    return mor_is(block) && look(block)->needs;
+}
+
+int mor_sfx(int block)
+{
+    return mor_is(block) ? look(block)->sfx : SFX_STONE;
+}
+
+void mor_map_rgb(int block, int rgb[3])
+{
+    int i;
+
+    for (i = 0; i < 3; i++)
+        rgb[i] = mor_is(block) ? look(block)->rgb[i] : 150;
+}

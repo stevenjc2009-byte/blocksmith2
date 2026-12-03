@@ -38,5 +38,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_melon_texel(tile, x, y);
     if (tile >= TILE_VILL_FIRST && tile < TILE_VILL_END) /* vil- */
         return blocktex_vill_texel(tile, x, y);
+    if (tile >= TILE_MORE_FIRST && tile < TILE_MORE_END) /* the v0.4.0 blocks */
+        return blocktex_more_texel(tile, x, y);
     return spare_texel(x, y);
 }

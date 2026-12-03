@@ -1,6 +1,7 @@
 #include "tool.h"
 
 #include "blk.h"
+#include "more_blk.h"
 #include "under_blk.h"
 #include "block.h"
 #include "circ.h"
@@ -161,6 +162,8 @@ int tool_wants(int block)
         return blk_tool(block);
     if (und_is(block)) /* und- group: its table (under_blk.c) */
         return und_tool(block);
+    if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
+        return mor_tool(block);
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:
@@ -239,6 +242,8 @@ bool tool_needed(int block)
         return circ_tool_needed(block);
     if (und_is(block))
         return und_tool_needed(block);
+    if (mor_is(block))
+        return mor_tool_needed(block);
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 

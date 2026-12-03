@@ -1,5 +1,6 @@
 #include "block.h"
 #include "blk.h"
+#include "more_blk.h"
 #include "under_blk.h"
 #include "blocktex.h"
 #include "circ.h"
@@ -200,6 +201,8 @@ int block_face_tile(int block, int face)
             return blk_face_tile(block, face);
         if (und_is(block)) /* und- group: its table (under_blk.c) */
             return und_face_tile(block, face);
+        if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
+            return mor_face_tile(block, face);
         if (block_is_stem(block)) /* mel-: by its stage */
             return TILE_STEM_0 + block_stem_stage(block);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
@@ -242,7 +245,8 @@ bool block_solid(int block)
            block_is_ore(block) || block_is_lava(block) || /* cav- group: lava stops the player too */
            block_is_lamp(block) || /* circ- */
            blk_solid(block) || /* blk- group: all but the saplings and the lantern */
-           und_solid(block);   /* und- group: all but the rift */
+           und_solid(block) || /* und- group: all but the rift */
+           mor_solid(block);
 }
 
 bool block_opaque(int block)

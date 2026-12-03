@@ -6,7 +6,8 @@
 #include "item.h"
 
 /* The blk- group's recipes (blk.h), after recipe.c's own, the upgrades
- * included, so no older index moves. dye-: the dyes and the coloured wool
+ * included, so no older index moves. The v0.4.0 blocks' come next
+ * (recipe_more.c). dye-: the dyes and the coloured wool
  * (recipe_dye.c) come between its own and the itm- group's, so an index
  * counted from either end stays put. */
 
@@ -87,7 +88,7 @@ _Static_assert(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0] + sizeof RECIPES_CIRC 
 
 int recipe_blk_count(void)
 {
-    return OWN + recipe_dye_count() + ITM + CIRC;
+    return OWN + recipe_more_count() + recipe_dye_count() + ITM + CIRC;
 }
 
 const Recipe *recipe_blk_at(int i)
@@ -97,6 +98,9 @@ const Recipe *recipe_blk_at(int i)
     if (i < OWN)
         return &RECIPES_BLK[i];
     i -= OWN;
+    if (i < recipe_more_count()) /* the v0.4.0 blocks' */
+        return recipe_more_at(i);
+    i -= recipe_more_count();
     if (i < recipe_dye_count())
         return recipe_dye_at(i);
     i -= recipe_dye_count();
