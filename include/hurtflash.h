@@ -3,8 +3,8 @@
 
 #include <stdbool.h>
 
-/* v0.4.0 looks (LIGHT-19): when the player loses health the picture washes
- * red for HURTFLASH_S seconds, fading out, strongest at the screen's edge.
+/* v0.4.0 looks (LIGHT-19): when the player loses health the edge of the
+ * picture turns red for HURTFLASH_S seconds, fading out.
  * Plain C, no 3DS calls: view.c steps it each frame and frame.c's
  * frame_hurt() lays it over the top screen's picture (as frame_banner()
  * lays the achievement banner), only while it shows. */
@@ -23,10 +23,13 @@ void hurtflash_step(HurtFlash *f, int health, float dt);
 float hurtflash_level(const HurtFlash *f);
 
 /* Lay the flash of strength `level` over the w x h BGR8 picture (400 x 240,
- * kept as framebuffer.h describes): every pixel is mixed towards red, a
- * little in the middle and at most HURTFLASH_EDGE_PCT percent at the very
- * edge, all times level. level 0 changes nothing. */
+ * kept as framebuffer.h describes): a band HURTFLASH_BAND pixels wide round
+ * the edge is mixed towards red, at most HURTFLASH_EDGE_PCT percent at the
+ * very edge and none at the band's inside, all times level. The middle is
+ * not touched (a third of the pixels, so a hit costs little). level 0
+ * changes nothing. */
 #define HURTFLASH_EDGE_PCT 70
+#define HURTFLASH_BAND 30
 void hurtflash_draw_bgr8(unsigned char *buf, int w, int h, float level);
 
 #endif

@@ -55,11 +55,12 @@ static void drawing(void)
     mid_r = px(200, 120)[2];
     edge_r = px(0, 0)[2];
     edge_g = px(0, 0)[1];
-    CHECK_EQ_INT(mid_r > 100 && mid_r < 125, 1);  /* a hint of red in the middle: still see through it */
+    CHECK_EQ_INT(mid_r == 100 && px(30, 30)[2] == 100, 1); /* inside the band nothing changes */
     CHECK_EQ_INT(edge_r > 170 && edge_g < 50, 1); /* the corner is quite red */
     CHECK_EQ_INT(px(399, 239)[2] > 170 && px(0, 239)[2] > 170 && px(399, 0)[2] > 170, 1); /* all four */
     CHECK_EQ_INT(px(200, 0)[2] > mid_r && px(0, 120)[2] > mid_r, 1);                  /* edges over the middle */
-    CHECK_EQ_INT(px(100, 60)[2] > mid_r && px(100, 60)[2] < edge_r, 1);               /* rising outwards */
+    CHECK_EQ_INT(px(15, 60)[2] > mid_r && px(15, 60)[2] < px(2, 60)[2], 1);           /* rising outwards */
+    CHECK_EQ_INT(px(15, 60)[2] == px(384, 60)[2] && px(100, 15)[2] == px(100, 224)[2] && px(100, 15)[2] == px(15, 60)[2], 1); /* the same on all four sides */
     grey();
     hurtflash_draw_bgr8(s_pic, W, H, 0.5f);
     half_edge_r = px(0, 0)[2];
