@@ -150,6 +150,7 @@ void test_save_backup(void);
 void test_backup_more(void);
 void test_backup_fail(void);
 void test_net_boxinv(void);
+void test_dropped_full(void);
 void test_ao(void);
 void test_sky(void);
 void test_light(void);

@@ -193,6 +193,7 @@ int main(void)
     test_backup_more();
     test_backup_fail();
     test_net_boxinv();
+    test_dropped_full();
     test_ao();
     test_sky();
     test_light();
