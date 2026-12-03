@@ -123,9 +123,11 @@ static void check_area(uint32_t seed, Tally *t)
 
                 if (block_is_ore(b)) {
                     k = b - BLOCK_COAL_ORE;
-                    t->ore[k]++;
-                    t->ore_lo[k] = y < t->ore_lo[k] ? y : t->ore_lo[k];
-                    t->ore_hi[k] = y > t->ore_hi[k] ? y : t->ore_hi[k];
+                    if (k >= 0 && k < 4) { /* not lapis, red or emerald ore: their ids are not beside these */
+                        t->ore[k]++;
+                        t->ore_lo[k] = y < t->ore_lo[k] ? y : t->ore_lo[k];
+                        t->ore_hi[k] = y > t->ore_hi[k] ? y : t->ore_hi[k];
+                    }
                     bad_ore += !(mark(wx, y, wz) & WAS_STONE) || near_spawn; /* only in stone */
                 }
                 if (y < h)
