@@ -51,7 +51,7 @@ static void uniforms(const Scene *c, const Mat4 *mvp, bool packed, float ox, flo
     float fog[4] = { c->start, slope, 0.0f, 0.0f };
     float axes[4] = { 1.0f, c->under ? 1.0f : 0.0f, 1.0f, 0.0f };
     float packk[4] = { 1.0f, 1.0f, 1.0f, 1.0f }, packoff[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-    Shade sh;
+    Shade sh = { { 0.0f } };
     ShadeMesh m;
     ShadeUni u;
     bool ok = true;

@@ -13,6 +13,8 @@ int main(void)
     test_blocktex();
     test_texsky();
     test_stars();
+    test_flicker();
+    test_deepcave();
     test_mesh();
     test_look();
     test_camera();
