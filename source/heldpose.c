@@ -24,17 +24,17 @@ typedef struct {
 /* A tool: the picture turned round (yaw about PI shows the back, which the
  * model draws mirrored), so its handle end is at the lower right and its
  * head up at the upper left, tipped away from the eye, seen slanted. */
-#define TOOL(roll_, size_) { 0.80f, -0.85f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
+#define TOOL(x_, roll_, size_) { (x_), -0.85f, -1.0f, PI - 0.55f, -0.35f, (roll_), (size_), -0.38f, -0.38f }
 
 static const Rest k_rest[HOLD_KINDS] = {
     [HOLD_BLOCK] = { 0 },
     [HOLD_ITEM] = { 0.48f, -0.22f, -1.0f, -0.55f, -0.15f, 0.15f, 0.38f, 0.0f, 0.0f },
-    [HOLD_PICKAXE] = TOOL(0.62f, 0.95f),
-    [HOLD_AXE] = TOOL(0.62f, 0.95f),
-    [HOLD_SHOVEL] = TOOL(0.62f, 0.95f),
-    [HOLD_HOE] = TOOL(0.62f, 0.95f),
-    [HOLD_SWORD] = TOOL(0.62f, 0.95f),
-    [HOLD_ROD] = TOOL(0.62f, 0.95f),
+    [HOLD_PICKAXE] = TOOL(0.80f, 0.62f, 0.95f),
+    [HOLD_AXE] = TOOL(0.86f, 0.62f, 0.95f), /* its blade is on the crosshair side: further out */
+    [HOLD_SHOVEL] = TOOL(0.80f, 0.62f, 0.95f),
+    [HOLD_HOE] = TOOL(0.86f, 0.62f, 0.95f), /* its blade is on the crosshair side: further out */
+    [HOLD_SWORD] = TOOL(0.80f, 0.62f, 0.95f),
+    [HOLD_ROD] = TOOL(0.80f, 0.62f, 0.95f),
 };
 
 int heldpose_kind(int id)
@@ -75,6 +75,22 @@ static void rotate_z(Mat4 *out, float a)
     out->m[1][0] = sinf(a);
 }
 
+/* Half a turn about the handle's line (the tile's diagonal): the other face
+ * of the picture, the working side now on the other side of the handle. An
+ * axe and a hoe are held so, their blade towards what they strike. */
+static bool turned(int kind)
+{
+    return kind == HOLD_AXE || kind == HOLD_HOE;
+}
+
+static void turn_over(Mat4 *out)
+{
+    mat4_identity(out);
+    out->m[0][0] = out->m[1][1] = 0.0f;
+    out->m[0][1] = out->m[1][0] = 1.0f;
+    out->m[2][2] = -1.0f;
+}
+
 /* A swing's turns about the hand, view axes (rx: positive brings the head
  * to the eye, negative sends it away; ry about the vertical, positive
  * turns it to the left; rz: positive leans the head to the left) and how
@@ -105,9 +121,10 @@ static void swing_of(int kind, float u, Swing *s)
         s->dy = 0.06f * wu - 0.06f * b;
         s->dz = -0.10f * b;
         break;
-    case HOLD_HOE: /* the same, shorter */
-        s->rz = -0.15f * wu + 0.16f * b;
+    case HOLD_HOE: /* the same, a wider turn: its turned blade sits nearer the grip */
+        s->rz = -0.25f * wu + 0.25f * b;
         s->rx = 0.10f * wu - 0.10f * b;
+        s->dx = -0.04f * b;
         s->dy = 0.05f * wu - 0.05f * b;
         s->dz = -0.08f * b;
         break;
@@ -164,6 +181,10 @@ static void place_swung(Mat4 *out, int kind, const Held *h)
     mat4_identity(&m);
     m.m[0][0] = m.m[1][1] = m.m[2][2] = r->size;
     mat4_mul(out, out, &m);
+    if (turned(kind)) {
+        turn_over(&m);
+        mat4_mul(out, out, &m);
+    }
     mat4_translate(&t, -r->gx, -r->gy, 0.0f);
     mat4_mul(out, out, &t);
 }
@@ -179,6 +200,18 @@ void heldpose_place(Mat4 *out, int kind, const Held *h)
 
 int heldpose_on_figure(MeshVertex *out, const MeshVertex *model, int n, int id, const FigurePose *pose)
 {
+    if (turned(heldpose_kind(id))) { /* the same half turn as in first person: the blade out front */
+        static MeshVertex over[ITEMMODEL_MAX_VERTS];
+        int k;
+
+        for (k = 0; k < n && k < ITEMMODEL_MAX_VERTS; k++) {
+            over[k] = model[k];
+            over[k].x = model[k].y;
+            over[k].y = model[k].x;
+            over[k].z = -model[k].z;
+        }
+        return figure_held_tool(out, over, n, pose);
+    }
     if (heldpose_is_tool(heldpose_kind(id)))
         return figure_held_tool(out, model, n, pose);
     return held_flat(id) ? figure_held_item(out, model, n, pose) : figure_held(out, model, n, pose);

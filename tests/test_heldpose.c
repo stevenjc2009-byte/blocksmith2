@@ -137,7 +137,8 @@ static void test_tool_rest(void)
         /* The sprite's front normal, turned by the place, against the view axis. */
         nz = pl.m[2][2] / sqrtf(pl.m[0][2] * pl.m[0][2] + pl.m[1][2] * pl.m[1][2] + pl.m[2][2] * pl.m[2][2]);
         CHECK_EQ_INT(fabsf(nz) > 0.3f && fabsf(nz) < 0.93f, 1); /* slanted, not flat on */
-        CHECK_EQ_INT(nz < 0.0f, 1); /* the model's back faces the eye: its picture shows mirrored */
+        k = heldpose_kind(ids[i]); /* the back faces the eye; an axe's and a hoe's front (test_heldmove.c) */
+        CHECK_EQ_INT(nz < 0.0f, k != HOLD_AXE && k != HOLD_HOE);
     }
     itemmodel_use_atlas(NULL);
 }

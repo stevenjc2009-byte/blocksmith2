@@ -1,10 +1,13 @@
 #include <math.h>
+#include <string.h>
 
 #include "block.h"
+#include "blocktex.h"
 #include "figure.h"
 #include "held.h"
 #include "heldpose.h"
 #include "item.h"
+#include "itemmodel.h"
 #include "test.h"
 
 #define PI 3.14159265f
@@ -148,9 +151,82 @@ static void test_bob(void)
     CHECK_NEAR(o[1], rest[1], 0.0005);
 }
 
+/* The working side of an axe and of a hoe, at rest, is on the crosshair's
+ * side of the handle: the head's middle is left of the handle's line. */
+static void test_blade_side(void)
+{
+    static const int k_ids[4] = { ITEM_WOOD_AXE, ITEM_STONE_AXE, ITEM_WOOD_HOE, ITEM_STONE_HOE };
+    static uint32_t atlas[BLOCKTEX_TEXELS];
+    static MeshVertex v[HELD_VERTS_MAX];
+    int i, j, n, heads;
+
+    blocktex_build(atlas);
+    itemmodel_use_atlas(atlas);
+    for (i = 0; i < 4; i++) {
+        float side = 0.0f;
+        Mat4 m;
+        Held h;
+
+        held_init(&h);
+        n = held_build(k_ids[i], 0.5f, v);
+        heldpose_place(&m, heldpose_kind(k_ids[i]), &h);
+        for (j = 0, heads = 0; j < n; j++) {
+            float mid = (v[j].x + v[j].y) * 0.5f;
+            const float at[4] = { v[j].x, v[j].y, 0.0f, 1.0f }, on[4] = { mid, mid, 0.0f, 1.0f };
+            float a[4], b[4];
+
+            if (mid < 0.1f) /* the handle's half of the tile */
+                continue;
+            mat4_mul_vec4(&m, at, a);
+            mat4_mul_vec4(&m, on, b);
+            side += a[0] - b[0];
+            heads++;
+        }
+        CHECK_EQ_INT(heads > 0, 1);
+        CHECK_EQ_INT(side / (float)(heads > 0 ? heads : 1) < -0.01f, 1);
+    }
+    itemmodel_use_atlas(NULL);
+}
+
+/* On a figure (facing -z) the same: the blade is on the front side of the
+ * handle, the head's middle forward of where the handle's line passes. */
+static void test_blade_front(void)
+{
+    static const int k_ids[4] = { ITEM_WOOD_AXE, ITEM_STONE_AXE, ITEM_WOOD_HOE, ITEM_STONE_HOE };
+    static uint32_t atlas[BLOCKTEX_TEXELS];
+    static MeshVertex v[HELD_VERTS_MAX], o[HELD_VERTS_MAX], l[HELD_VERTS_MAX];
+    int i, j, n, heads;
+
+    blocktex_build(atlas);
+    itemmodel_use_atlas(atlas);
+    for (i = 0; i < 4; i++) {
+        FigurePose p;
+        float front = 0.0f;
+
+        memset(&p, 0, sizeof p);
+        n = held_build(k_ids[i], 0.5f, v);
+        CHECK_EQ_INT(heldpose_on_figure(o, v, n, k_ids[i], &p), n);
+        for (j = 0; j < n; j++) { /* the same points moved onto the handle's line */
+            l[j] = v[j];
+            l[j].x = l[j].y = (v[j].x + v[j].y) * 0.5f;
+        }
+        heldpose_on_figure(l, l, n, k_ids[i], &p);
+        for (j = 0, heads = 0; j < n; j++)
+            if (v[j].x + v[j].y >= 0.2f) {
+                front += l[j].z - o[j].z;
+                heads++;
+            }
+        CHECK_EQ_INT(heads > 0, 1);
+        CHECK_EQ_INT(front / (float)(heads > 0 ? heads : 1) > 0.01f, 1);
+    }
+    itemmodel_use_atlas(NULL);
+}
+
 void test_heldmove(void)
 {
     test_slot_change();
     test_drop();
     test_bob();
+    test_blade_side();
+    test_blade_front();
 }
