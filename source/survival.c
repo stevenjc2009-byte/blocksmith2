@@ -14,6 +14,37 @@ void survival_init(Survival *s, float y)
     s->bed = false;
     s->bed_x = s->bed_y = s->bed_z = 0;
     s->xp_level = s->xp_points = 0; /* sto- */
+    s->air = SURVIVAL_AIR_S; /* PLAY-4 */
+    s->drown = 0.0f;
+}
+
+int survival_breathe(Survival *s, const GameRules *r, bool head_under, float dt)
+{
+    int hurt = 0;
+
+    if (r->mode != GAMEMODE_SURVIVAL || survival_dead(s)) {
+        s->air = SURVIVAL_AIR_S;
+        s->drown = 0.0f;
+        return 0;
+    }
+    if (!head_under) {
+        s->air += dt * (SURVIVAL_AIR_S / SURVIVAL_AIR_REFILL_S);
+        if (s->air > SURVIVAL_AIR_S)
+            s->air = SURVIVAL_AIR_S;
+        s->drown = 0.0f;
+        return 0;
+    }
+    if (s->air >= dt) {
+        s->air -= dt;
+        return 0;
+    }
+    s->drown += dt - s->air; /* only the time past the last breath counts */
+    s->air = 0.0f;
+    while (s->drown >= SURVIVAL_DROWN_S && !survival_dead(s)) {
+        s->drown -= SURVIVAL_DROWN_S;
+        hurt += survival_hurt(s, r, 2);
+    }
+    return hurt;
 }
 
 int survival_hurt(Survival *s, const GameRules *r, int halves)

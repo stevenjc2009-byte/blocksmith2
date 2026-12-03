@@ -130,6 +130,15 @@ bool player_in_water(const World *w, const Player *p, float *surface)
     return true;
 }
 
+bool player_head_in_water(const World *w, const Player *p)
+{
+    int x = down(p->x), z = down(p->z), y = down(p->y + PLAYER_EYE);
+
+    if (!is_water(w, x, y, z))
+        return false;
+    return is_water(w, x, y + 1, z) || p->y + PLAYER_EYE < (float)y + water_height(world_get(w, x, y, z));
+}
+
 bool player_on_ladder(const World *w, const Player *p)
 {
     int x = down(p->x), y = down(p->y + EPS), z = down(p->z), k;

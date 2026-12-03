@@ -242,6 +242,7 @@ void survive_step(const SurviveParts *sp, float dt)
     survive_close_far(sp); /* row 5-09, sto-: walked away from a table, chest or furnace */
     survive_fish_step(sp, dt); /* sto-: the bobber */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
+    survival_breathe(sp->survival, sp->rules, player_head_in_water(sp->world, sp->player), dt); /* PLAY-4 */
     survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */
                   lava_burn(&s_sw->lava_wait, lava_touching(sp->world, sp->player), dt));
     if (!s_net_hit) /* row 9-15: on a server these are its */

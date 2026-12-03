@@ -1,5 +1,6 @@
 #include "hud.h"
 
+#include <math.h>
 #include <stdio.h>
 
 #include "font.h"
@@ -26,6 +27,41 @@ static const char *const k_food[7] = {
     "BB.....",
     "B......",
 };
+
+/* b the bubble's rim, B its inside. */
+static const char *const k_bubble[5] = {
+    ".bbb.",
+    "bBBBb",
+    "bBBBb",
+    "bBBBb",
+    ".bbb.",
+};
+
+int hud_bubble_x(int k)
+{
+    return HUD_FOOD_X0 + (HUD_ICON - HUD_BUBBLE) / 2 - k * HUD_PITCH;
+}
+
+static void bubbles(unsigned char *buf, int w, int h, const Survival *s)
+{
+    int left = (int)ceilf(s->air * (float)HUD_BUBBLES / SURVIVAL_AIR_S - 0.001f);
+    int k, c, r, u, v;
+
+    if (s->air >= SURVIVAL_AIR_S || survival_dead(s))
+        return;
+    for (k = 0; k < left && k < HUD_BUBBLES; k++)
+        for (r = 0; r < 5; r++)
+            for (c = 0; c < 5; c++) {
+                char p = k_bubble[r][c];
+
+                if (p == '.')
+                    continue;
+                for (v = 0; v < 2; v++)
+                    for (u = 0; u < 2; u++)
+                        fb_put_bgr8(buf, w, h, hud_bubble_x(k) + 2 * c + u, HUD_BUBBLE_Y + 2 * r + v,
+                                    p == 'b' ? 70 : 170, p == 'b' ? 150 : 215, 255);
+            }
+}
 
 int hud_heart_x(int k)
 {
@@ -80,6 +116,7 @@ void hud_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
         icon(buf, w, h, hud_heart_x(k), k_heart, s->health - 2 * k, true);
         icon(buf, w, h, hud_food_x(k), k_food, s->food - 2 * k, false);
     }
+    bubbles(buf, w, h, s); /* PLAY-4 */
 }
 
 void hud_xp_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
