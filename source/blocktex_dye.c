@@ -114,13 +114,7 @@ static const char k_art[ART][16][17] = {
  * the ore's stone is stone's own). */
 static uint32_t stone(int x, int y)
 {
-    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 3);
-    uint32_t patch = hash3((uint32_t)(x / 4), (uint32_t)(y / 3), 4);
-    int v = 124 + wobble(h, 12);
-
-    if (patch % 4 == 0)
-        v -= 22;
-    return rgb(v, v, v + 2);
+    return blocktex_stone_texel(x, y);
 }
 
 /* Lapis ore: stone with six small blue clumps, lit on their upper left. */

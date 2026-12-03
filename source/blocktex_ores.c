@@ -13,36 +13,12 @@
  * stone's own). */
 static uint32_t stone(int x, int y)
 {
-    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 3);
-    uint32_t patch = hash3((uint32_t)(x / 4), (uint32_t)(y / 3), 4);
-    int v = 124 + wobble(h, 12);
-
-    if (patch % 4 == 0)
-        v -= 22;
-    return rgb(v, v, v + 2);
+    return blocktex_stone_texel(x, y);
 }
 
-/* Is texel (x, y) in one of an ore's flecks: five small clumps, set by
- * the ore's seed, each two or three texels across? 2 for a lit texel of
- * one, 1 for its shade, 0 for none. */
-static int fleck(int x, int y, uint32_t seed)
+static uint32_t ore(int x, int y, uint32_t seed, int n, int r, int g, int b)
 {
-    int k;
-
-    for (k = 0; k < 5; k++) {
-        uint32_t h = hash3((uint32_t)k, seed, 61);
-        int cx = 2 + (int)(h % 12), cy = 2 + (int)((h >> 8) % 12);
-        int dx = x - cx, dy = y - cy;
-
-        if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1 && (dx == 0 || dy == 0 || (h >> 16) % 3 == 0))
-            return dx + dy < 0 ? 2 : 1;
-    }
-    return 0;
-}
-
-static uint32_t ore(int x, int y, uint32_t seed, int r, int g, int b)
-{
-    int f = fleck(x, y, seed);
+    int f = blocktex_ore_cluster(x, y, seed, n);
     int d = wobble(hash3((uint32_t)x, (uint32_t)y, seed + 1), 10);
 
     if (f == 0)
@@ -155,10 +131,10 @@ static uint32_t diamond(int x, int y)
 uint32_t blocktex_ore_texel(int tile, int x, int y)
 {
     switch (tile) {
-    case TILE_COAL_ORE:    return ore(x, y, 81, 20, 20, 24);
-    case TILE_IRON_ORE:    return ore(x, y, 82, 200, 160, 130);
-    case TILE_GOLD_ORE:    return ore(x, y, 83, 230, 190, 40);
-    case TILE_DIAMOND_ORE: return ore(x, y, 84, 80, 220, 215);
+    case TILE_COAL_ORE:    return ore(x, y, 81, 4, 20, 20, 24);
+    case TILE_IRON_ORE:    return ore(x, y, 82, 5, 200, 160, 130);
+    case TILE_GOLD_ORE:    return ore(x, y, 83, 3, 230, 190, 40);
+    case TILE_DIAMOND_ORE: return ore(x, y, 84, 3, 80, 220, 215);
     case TILE_LAVA:        return lava(x, y);
     case TILE_COAL:        return coal(x, y);
     case TILE_IRON_INGOT:  return ingot(x, y, 200, 200, 204);

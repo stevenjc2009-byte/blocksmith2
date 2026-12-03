@@ -11,6 +11,7 @@ int main(void)
     test_mat4();
     test_texswizzle();
     test_blocktex();
+    test_texsky();
     test_mesh();
     test_look();
     test_camera();

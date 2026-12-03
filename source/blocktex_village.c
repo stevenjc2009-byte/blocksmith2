@@ -49,24 +49,14 @@ uint32_t blocktex_log_top_texel(int x, int y)
     ring = 0;
     while ((ring + 1) * (ring + 1) * 12 <= r2)
         ring++;
-    return ring % 2 ? rgb(168 + d, 130 + d, 78 + d * 6 / 10) : rgb(190 + d, 152 + d, 96 + d * 6 / 10);
+    return ring % 2 ? rgb(172 + d, 134 + d, 82 + d * 6 / 10) : rgb(184 + d, 146 + d, 90 + d * 6 / 10);
 }
 
 /* Cobblestone (row 4-05): rounded grey stones laid in rows 4 texels tall,
  * each row shifted, each stone its own shade, with dark gaps between. */
 static int cobble_shade(int x, int y)
 {
-    int row = y / 4, shift = row % 2 ? 3 : 0;
-    int stone = (x + shift) / 5;
-    int sx = (x + shift) % 5, sy = y % 4;
-    int v = 126 + ((int)hash3((uint32_t)stone, (uint32_t)row, 17) % 40) - 20 +
-            wobble(hash3((uint32_t)x, (uint32_t)y, 18), 6);
-
-    if (sx == 4 || sy == 3)
-        return 70 + wobble(hash3((uint32_t)x, (uint32_t)y, 19), 5); /* the gap */
-    if ((sx == 0 && sy == 0) || (sx == 3 && sy == 0))
-        v -= 18; /* the stone's rounded corners */
-    return v;
+    return blocktex_cobble_shade(x, y);
 }
 
 uint32_t blocktex_cobble_texel(int x, int y)
@@ -82,8 +72,7 @@ uint32_t blocktex_cobble_texel(int x, int y)
 uint32_t blocktex_mossy_cobble_texel(int x, int y)
 {
     int v = cobble_shade(x, y);
-    uint32_t patch = hash3((uint32_t)(x / 3), (uint32_t)(y / 3), 20);
-    int moss = patch % 100 < 40 || (v < 90 && patch % 100 < 70);
+    int moss = blocktex_moss_at(x, y, v);
 
     if (moss) {
         int d = wobble(hash3((uint32_t)x, (uint32_t)y, 21), 9);
