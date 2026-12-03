@@ -20,7 +20,9 @@ static uint32_t grass_blades(int x, int y, int r, int g, int b)
  * 88, 150, 50). */
 static uint32_t grass_texel(int x, int y)
 {
-    return grass_blades(x, y, 118, 178, 84);
+    int p = blocktex_grass_patch(x, y); /* looks: soft patches, so a field is not flat noise */
+
+    return grass_blades(x, y, 118 + p / 2, 178 + p, 84 + p / 3);
 }
 
 /* Dirt: brown with darker crumbs and the odd pale pebble. */
@@ -39,13 +41,7 @@ static uint32_t dirt_texel(int x, int y)
 /* Stone: grey, with darker patches a few texels across. */
 static uint32_t stone_texel(int x, int y)
 {
-    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 3);
-    uint32_t patch = hash3((uint32_t)(x / 4), (uint32_t)(y / 3), 4);
-    int v = 124 + wobble(h, 12);
-
-    if (patch % 4 == 0)
-        v -= 22;
-    return rgb(v, v, v + 2);
+    return blocktex_stone_texel(x, y);
 }
 
 /* Grass side: dirt with a ragged strip of grass hanging from the top edge. */
@@ -234,18 +230,6 @@ static uint32_t terracotta_texel(int x, int y, int r, int g, int b, uint32_t id)
     return rgb(r + d, g + d * 8 / 10, b + d * 7 / 10);
 }
 
-/* Gravel: grey and brown stones two or three texels across. */
-static uint32_t gravel_texel(int x, int y)
-{
-    uint32_t stone = hash3((uint32_t)(x + y / 3) / 3, (uint32_t)(y + x / 4) / 3, 17);
-    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 18);
-    int v = 110 + (int)(stone % 56) - 28 + wobble(h, 7);
-
-    if (stone % 5 == 0)
-        return rgb(v + 14, v + 4, v - 12); /* a brownish stone */
-    return rgb(v, v, v + 2);
-}
-
 /* Row 5-05: the cracks on a block being mined (mine.h), stage 0 to 3, each
  * with the lines of the stages before it and more: dark lines about a
  * texel wide spreading from the middle, see-through between (alpha 0, as
@@ -314,7 +298,7 @@ static uint32_t tile_texel(int tile, int x, int y)
     case TILE_TERRACOTTA_YELLOW: return terracotta_texel(x, y, 186, 133, 36, 21);
     case TILE_TERRACOTTA_RED:    return terracotta_texel(x, y, 143, 61, 46, 22);
     case TILE_TERRACOTTA_BROWN:  return terracotta_texel(x, y, 77, 51, 36, 23);
-    case TILE_GRAVEL:     return gravel_texel(x, y);
+    case TILE_GRAVEL:     return blocktex_gravel_texel(x, y);
     case TILE_PLANKS:     return blocktex_planks_texel(x, y);
     case TILE_LOG_SIDE:   return blocktex_log_side_texel(x, y);
     case TILE_LOG_TOP:    return blocktex_log_top_texel(x, y);

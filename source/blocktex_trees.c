@@ -69,15 +69,9 @@ static uint32_t log_top(int kind, int x, int y)
 static uint32_t leaves(int x, int y, int conifer)
 {
     uint32_t h = hash3((uint32_t)x, (uint32_t)y, conifer ? 52 : 51);
-    uint32_t blob = hash3((uint32_t)(x / 2), (uint32_t)(y / 2), conifer ? 53 : 54);
-    int d = wobble(h, 16);
-    int gap;
+    int d = wobble(h, 16) + blocktex_leaf_soft(x, y);
 
-    if (conifer)
-        gap = (h >> 11) % 6 == 0 || (x % 4 == 2 && (blob % 3) == 0 && y % 3 != 0);
-    else
-        gap = (blob % 5) == 0 || (h >> 11) % 11 == 0;
-    if (gap)
+    if (blocktex_leaf_gap(x, y, conifer))
         return rgb(40 + d / 3, 58 + d / 3, 34 + d / 4);
     if ((h >> 15) % 7 == 0)
         d += 24; /* a lit leaf */

@@ -16,6 +16,8 @@ typedef struct {
     float eye[3]; /* where the fog is measured from, on steps the GPU's numbers hold (shade_fog()) */
     float start, slope;
     float axes[3]; /* 1 for the ways the fog counts */
+    float dip;     /* LIGHT-2: how far the torch light has sunk this frame, 0 (steady) .. 0.1 */
+    float deep;    /* LIGHT-7: 0 near the surface .. 1 deep down; the cave's floor light halves */
 } Shade;
 
 /* How a mesh's numbers are scaled: whole numbers for a packed mesh
@@ -45,6 +47,19 @@ typedef struct {
 } ShadeUni;
 
 void shade_light(Shade *s, float r, float g, float b);
+
+/* LIGHT-2: how far a torch's light sinks below steady at `seconds`: 0 to
+ * SHADE_FLICKER_MAX, three slow sines of unrelated speeds, so it never
+ * settles into a beat. */
+#define SHADE_FLICKER_MAX 0.10f
+float shade_flicker(float seconds);
+
+/* LIGHT-7: how deep the eye is, 0 at height 32 or above to 1 at height 8
+ * or below (world y; the sea and the hills are above 32). */
+float shade_deep(float eye_y);
+
+/* The torch dip and the depth for the draws after (both 0 is the old look). */
+void shade_look(Shade *s, float dip, float deep);
 
 /* Fog as gpu_set_fog_under()'s (all_ways) or gpu_set_fog()'s; end not past
  * start is none. The eye goes on the nearest 128th of a block (coarser past

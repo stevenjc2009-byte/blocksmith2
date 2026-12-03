@@ -70,6 +70,7 @@ static void scene(Scene *s, float x, float y, float z, float yaw, bool under, co
     mat4_mul(&s->mvp, &s->mvp, &a);
     mat4_translate(&a, -x, -y, -z);
     mat4_mul(&s->mvp, &s->mvp, &a);
+    memset(&s->sh, 0, sizeof s->sh); /* LIGHT-2, LIGHT-7: no flicker, no depth */
     shade_light(&s->sh, light[0], light[1], light[2]);
     shade_fog(&s->sh, x, under ? y : 0.0f, z, under ? 0.0f : 3.0f, under ? 14.0f : 30.0f, under);
 }

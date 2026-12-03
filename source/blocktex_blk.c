@@ -87,9 +87,9 @@ static uint32_t bookshelf(int x, int y)
     if (y <= 1 || y == 14 || y == 15 || y == 7 || y == 8)
         return blocktex_planks_texel(x, y);
     if (pick % 7 == 0 && y < (shelf ? 11 : 4))
-        return rgb(40, 28, 18); /* a gap above a short book */
+        return rgb(58, 42, 28); /* a gap above a short book */
     if (x % 2 == 1)
-        d -= 18; /* the spine's edge */
+        d -= 12; /* the spine's edge */
     if (y == (shelf ? 11 : 4))
         return rgb(c[0] / 2 + 100, c[1] / 2 + 90, c[2] / 2 + 60); /* a band of gilt */
     return rgb(c[0] + d, c[1] + d, c[2] + d);
@@ -242,12 +242,7 @@ static uint32_t packed_ice(int x, int y)
 /* Obsidian: near black, glints of purple. */
 static uint32_t obsidian(int x, int y)
 {
-    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 228);
-    int d = wobble(h, 5);
-
-    if (hash3((uint32_t)(x / 2), (uint32_t)(y / 2), 229) % 6 == 0)
-        return rgb(58 + d, 34 + d, 86 + d);
-    return rgb(20 + d, 14 + d, 30 + d);
+    return blocktex_obsidian_texel(x, y);
 }
 
 /* ---- wool ------------------------------------------------------------ */

@@ -79,6 +79,11 @@ void gpu_set_light(float light);
  * light is a cool blue-silver, sky.h's SkyLook light_rgb). */
 void gpu_set_light_rgb(float r, float g, float b);
 
+/* LIGHT-2, LIGHT-7: the torch light's dip this frame (gpu_shade.h's
+ * shade_flicker(), 0 steady) and the depth (shade_deep(), 0 near the
+ * surface, 1 deep: the cave's floor light halves). Stay until set again. */
+void gpu_set_look(float dip, float deep);
+
 /* Fog for the draws after it (row 3-04): none out to `start` blocks from
  * the eye at (ex, ez) across the ground (height not counted), all the fog's
  * colour from `end` on, an even mix between. `end` not past `start` is no

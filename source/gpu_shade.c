@@ -16,6 +16,27 @@ void shade_light(Shade *s, float r, float g, float b)
     s->light[2] = b;
 }
 
+float shade_flicker(float seconds)
+{
+    float v = 0.5f + 0.2f * sinf(seconds * 7.3f) + 0.17f * sinf(seconds * 12.9f + 1.3f) + 0.13f * sinf(seconds * 21.1f + 4.1f);
+
+    v = v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v;
+    return SHADE_FLICKER_MAX * v;
+}
+
+float shade_deep(float eye_y)
+{
+    float d = (32.0f - eye_y) / 24.0f;
+
+    return d < 0.0f ? 0.0f : d > 1.0f ? 1.0f : d;
+}
+
+void shade_look(Shade *s, float dip, float deep)
+{
+    s->dip = dip;
+    s->deep = deep;
+}
+
 /* v on the nearest 128th, or the finest step (128th, 64th, ...) whose count
  * is under 2 to the 17th. */
 static float snap(float v)
@@ -80,8 +101,8 @@ void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUn
     for (k = 0; k < 3; k++) {
         out->lightk[k] = s->light[k] * m->rgb;
         out->lightd[k] = out->lightk[k] * -(1.0f / 64.0f);
-        out->cavek[k] = LIGHT_CAVE * m->rgb;
-        out->warmk[k] = k_warm[k] * m->rgb;
+        out->cavek[k] = LIGHT_CAVE * (1.0f - 0.5f * s->deep) * m->rgb;
+        out->warmk[k] = k_warm[k] * (1.0f - s->dip) * m->rgb;
         out->fogk[k] = s->axes[k] * m->step * s->slope;
     }
     shade_place(s, m, out);

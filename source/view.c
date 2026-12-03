@@ -1,5 +1,6 @@
 #include <3ds.h>
 #include <math.h>
+#include <string.h>
 
 #include "camview.h"
 #include "controls.h"
@@ -9,6 +10,8 @@
 #include "hand.h"
 #include "heldpose.h"
 #include "held.h"
+#include "hurtflash.h"
+#include "blob_shadow_draw.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "remoteplayer_draw.h"
@@ -27,6 +30,7 @@ static MeshVertex s_block[HELD_VERTS_MAX]; /* the held block before it goes in t
 static FigureWalk s_walk;
 static float s_was[2];  /* where the feet were last frame */
 static bool s_have_was; /* s_was set */
+static HurtFlash s_hurt; /* LIGHT-19: the red flash when hurt */
 
 void view_switch(Settings *s)
 {
@@ -84,6 +88,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     s_was[0] = sp->player->x;
     s_was[1] = sp->player->z;
     s_have_was = true;
+    hurtflash_step(&s_hurt, sp->survival ? sp->survival->health : 0, dt);
     seen.cam = &at;
     camera_view(&view, &at);
     mat4_mul(&mvp, proj, &view);
@@ -92,8 +97,10 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);
-    if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist))
+    if (photo ? dist >= CAMVIEW_HIDE : camview_figure(s->camera, dist)) {
         draw_figure(sp, &mvp, sneak);
+        blob_shadow_player_draw(sp->world, sp->player, &mvp); /* LIGHT-12: only where the figure shows */
+    }
     remote_draw(sp, &mvp, dt); /* row 9-16: other players */
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (photo || camview_third(s->camera))
@@ -106,13 +113,18 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     gpu_frame_end();
     if (photo)
         photo_capture(&s->photo);
-    else if (camview_crosshair(s->camera))
-        frame_banner(); /* only while an achievement's banner shows */
+    else {
+        frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: only for 0.3 s after a hit */
+        if (camview_crosshair(s->camera))
+            frame_banner(); /* only while an achievement's banner shows */
+    }
 }
 
 void view_exit(void)
 {
     skydraw_exit();
+    blob_shadow_draw_exit();
+    memset(&s_hurt, 0, sizeof s_hurt);
     remote_draw_exit();
     frame_exit(); /* OPT-6: the crosshair's memory */
     if (s_fig)

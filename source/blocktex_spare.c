@@ -8,8 +8,22 @@ static uint32_t spare_texel(int x, int y)
     return 0x46566EFFu;
 }
 
+/* LIGHT-12: a black disc, the heart of it darker than its rim; nothing outside. */
+static uint32_t blob_texel(int x, int y)
+{
+    int dx = 2 * x - (BLOCKTEX_TILE - 1), dy = 2 * y - (BLOCKTEX_TILE - 1), d2 = dx * dx + dy * dy;
+
+    if (d2 <= 7 * 7)
+        return BLOB_SHADOW_ALPHA_IN;
+    if (d2 <= 13 * 13)
+        return BLOB_SHADOW_ALPHA_OUT;
+    return 0u;
+}
+
 uint32_t blocktex_spare_texel(int tile, int x, int y)
 {
+    if (tile == TILE_BLOB_SHADOW)
+        return blob_texel(x, y);
     if (tile >= TILE_IRON_SWORD && tile < TILE_SWORDS_END) /* row 9-08 */
         return blocktex_item_texel(tile, x, y);
     if (tile == TILE_COCOA_SMALL || tile == TILE_COCOA_MID) /* cocoa- */

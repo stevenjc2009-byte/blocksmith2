@@ -6,6 +6,7 @@
 #include "fps.h"
 #include "frame.h"
 #include "gpu.h"
+#include "hurtflash.h"
 
 /* Frame pacing, the crosshair and the achievement banner (frame.h), moved
  * out of main.c. */
@@ -54,6 +55,21 @@ void frame_banner(void)
     size = (u32)fw * fh * 3;
     GSPGPU_InvalidateDataCache(fb, size);
     achieve_banner_draw_bgr8(fb, fh, fw, achieve_live()); /* row 7-07 */
+    GSPGPU_FlushDataCache(fb, size);
+}
+
+void frame_hurt(float level)
+{
+    u16 fw = 0, fh = 0;
+    u8 *fb;
+    u32 size;
+
+    if (level <= 0.0f)
+        return; /* the picture is not touched */
+    fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
+    size = (u32)fw * fh * 3;
+    GSPGPU_InvalidateDataCache(fb, size);
+    hurtflash_draw_bgr8(fb, fh, fw, level);
     GSPGPU_FlushDataCache(fb, size);
 }
 

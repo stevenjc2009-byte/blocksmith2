@@ -44,6 +44,18 @@ uint32_t blocktex_log_top_texel(int x, int y);
 uint32_t blocktex_cobble_texel(int x, int y);
 uint32_t blocktex_mossy_cobble_texel(int x, int y);
 
+/* v0.4.0 looks, source/blocktex_looks.c: gravel as pebbles, the grass top's
+ * soft patches (-9 .. +9). */
+uint32_t blocktex_gravel_texel(int x, int y);
+int blocktex_grass_patch(int x, int y);
+uint32_t blocktex_stone_texel(int x, int y);
+int blocktex_ore_cluster(int x, int y, uint32_t seed, int n);
+int blocktex_leaf_gap(int x, int y, int conifer);
+int blocktex_leaf_soft(int x, int y);
+uint32_t blocktex_obsidian_texel(int x, int y);
+int blocktex_cobble_shade(int x, int y);
+int blocktex_moss_at(int x, int y, int v);
+
 /* The row 4-03 tiles, in source/blocktex_trees.c. */
 uint32_t blocktex_tree_texel(int tile, int x, int y); /* TILE_BIRCH_LOG_SIDE .. TILE_APPLE */
 
