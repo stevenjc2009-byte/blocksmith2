@@ -12,6 +12,7 @@ int main(void)
     test_texswizzle();
     test_blocktex();
     test_texsky();
+    test_stars();
     test_mesh();
     test_look();
     test_camera();

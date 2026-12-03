@@ -1,11 +1,14 @@
 #include <3ds.h>
+#include <math.h>
 #include <string.h>
 
+#include "blocktex.h"
 #include "cloud.h"
 #include "gpu.h"
 #include "sky.h"
 #include "sky_enclosed.h"
 #include "skydraw.h"
+#include "stars.h"
 #include "under.h"
 #include "water.h"
 
@@ -18,6 +21,7 @@ static MeshVertex *s_clouds; /* CLOUD_VERTS_MAX (row 3-04), the same way, but */
 static CloudCells s_cells;   /* written only when these cells or this grey */
 static float s_grey = -1.0f; /* change (fix batch, problem 9; -1: never) */
 static int s_cloud_n;
+static MeshVertex *s_stars;  /* LIGHT-4: STARS_VERTS_MAX, the same way */
 static MeshVertex *s_drops;  /* WEATHER_VERTS_MAX, the same way (row 3-06) */
 
 void skydraw(float t, const Weather *weather, const World *world, const Camera *cam,
@@ -46,11 +50,23 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
     if (!s_quads)
         s_quads = linearAlloc(SKY_QUADS_MAX * sizeof *s_quads);
     if (s_quads && !under && !shut && plan.sky) {
-        n = sky_quads(&look, s_quads);
-        GSPGPU_FlushDataCache(s_quads, SKY_QUADS_MAX * sizeof *s_quads);
         turn.x = turn.y = turn.z = 0.0f;
         camera_view(&turned, &turn);
         mat4_mul(&sky, proj, &turned);
+        if (!s_stars)
+            s_stars = linearAlloc(STARS_VERTS_MAX * sizeof *s_stars);
+        if (s_stars) { /* LIGHT-4: stars, behind the sun and moon, night only */
+            float fade = stars_fade(look.sun[1], weather->strength), uv[4];
+
+            blocktex_sky_uv(BLOCKTEX_SKY_SUN, uv);
+            n = stars_build(6.2831853f * (t - floorf(t)), fade, look.clear, uv, s_stars);
+            if (n > 0) {
+                GSPGPU_FlushDataCache(s_stars, n * sizeof *s_stars);
+                gpu_draw_sky(s_stars, n, &sky);
+            }
+        }
+        n = sky_quads(&look, s_quads);
+        GSPGPU_FlushDataCache(s_quads, SKY_QUADS_MAX * sizeof *s_quads);
         gpu_draw_sky(s_quads, n, &sky); /* no fog yet: gpu_frame_begin() */
     }
     if (under) /* overnight 11-30: water: blue-green, dimmed by the depth */
@@ -113,7 +129,9 @@ void skydraw_exit(void)
         linearFree(s_clouds);
     if (s_drops)
         linearFree(s_drops);
-    s_quads = s_clouds = s_drops = NULL;
+    if (s_stars)
+        linearFree(s_stars);
+    s_quads = s_clouds = s_drops = s_stars = NULL;
     s_grey = -1.0f;
     sky_enclosed_reset();
 }
