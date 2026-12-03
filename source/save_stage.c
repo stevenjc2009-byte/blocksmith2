@@ -10,6 +10,7 @@
 
 int g_save_fail_after = -1;
 bool g_save_fail_dead = false;
+bool g_save_fail_once = false;
 static int s_ops;
 
 void save_fail_reset(void)
@@ -21,6 +22,8 @@ bool save_op_fail(void)
 {
     if (g_save_fail_after < 0)
         return false;
+    if (g_save_fail_once)
+        return s_ops++ == g_save_fail_after;
     return s_ops++ >= g_save_fail_after;
 }
 

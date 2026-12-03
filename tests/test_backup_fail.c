@@ -86,16 +86,19 @@ static void back_up_again(void)
 {
     g_save_fail_after = -1;
     g_save_fail_dead = false;
+    g_save_fail_once = false;
     CHECK_EQ_INT(save_root_make(ROOT), 1);
 }
 
 #define MAX_OPS 400
 
-static void test_make_fails(bool dead)
+/* once: a single write or rename fails (a locked file), the rest work.
+ * Returns the number of the first n the run got through. */
+static int test_make_fails(bool dead, bool once, int upto)
 {
     int n, ended = -1, tried = 0;
 
-    for (n = 0; n < MAX_OPS && ended < 0; n++) {
+    for (n = 0; n < (once ? upto : MAX_OPS) && (once || ended < 0); n++) {
         bool ok;
         int got;
 
@@ -103,6 +106,7 @@ static void test_make_fails(bool dead)
         save_fail_reset();
         g_save_fail_after = n;
         g_save_fail_dead = dead;
+        g_save_fail_once = once;
         ok = save_backup_make(ROOT, 1);
         back_up_again();
         got = which(B1);
@@ -119,18 +123,21 @@ static void test_make_fails(bool dead)
         CHECK_EQ_INT(is_dir(B1 ".new"), 0);
         CHECK_EQ_INT(is_dir(B1 ".old"), 0);
         CHECK_EQ_INT(is_state(W1, 1), 1);
-        if (ok)
+        if (ok && ended < 0)
             ended = n;
     }
-    CHECK(ended >= 4); /* a backup is more than a few writes */
-    CHECK(tried == ended + 1);
+    if (!once) {
+        CHECK(ended >= 4); /* a backup is more than a few writes */
+        CHECK(tried == ended + 1);
+    }
+    return ended;
 }
 
-static void test_restore_fails(bool dead)
+static void test_restore_fails(bool dead, bool once, int upto)
 {
     int n, ended = -1;
 
-    for (n = 0; n < MAX_OPS && ended < 0; n++) {
+    for (n = 0; n < (once ? upto : MAX_OPS) && (once || ended < 0); n++) {
         bool ok;
         int got;
 
@@ -138,6 +145,7 @@ static void test_restore_fails(bool dead)
         save_fail_reset();
         g_save_fail_after = n;
         g_save_fail_dead = dead;
+        g_save_fail_once = once;
         ok = save_backup_restore(ROOT, 1);
         back_up_again();
         got = which(W1);
@@ -150,17 +158,24 @@ static void test_restore_fails(bool dead)
         CHECK_EQ_INT(is_dir(W1 ".old"), 0);
         CHECK_EQ_INT(is_state(B1, 0), 1); /* the backup is kept */
         CHECK_EQ_INT(save_world_exists(ROOT, 1), 1);
-        if (ok)
+        if (ok && ended < 0)
             ended = n;
     }
-    CHECK(ended >= 4);
+    if (!once)
+        CHECK(ended >= 4);
 }
 
 void test_backup_fail(void)
 {
-    test_make_fails(false);
-    test_make_fails(true);
-    test_restore_fails(false);
-    test_restore_fails(true);
+    int total = test_make_fails(false, false, 0);
+
+    test_make_fails(true, false, 0);
+    test_restore_fails(false, false, 0);
+    test_restore_fails(true, false, 0);
+    /* one write fails and the next ones work: that must not slip a
+     * short copy in */
+    test_make_fails(false, true, total + 2);
+    test_restore_fails(false, true, total + 2);
     g_save_fail_after = -1;
+    g_save_fail_once = false;
 }

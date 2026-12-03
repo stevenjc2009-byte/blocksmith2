@@ -53,6 +53,7 @@ bool save_rename_dir(const char *from, const char *to);
  * run either. */
 extern int g_save_fail_after;
 extern bool g_save_fail_dead;
+extern bool g_save_fail_once; /* only the n-th one fails, the rest work */
 void save_fail_reset(void);
 bool save_op_fail(void);
 bool save_stopped(void);
