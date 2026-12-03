@@ -201,7 +201,7 @@ static void placed(void)
         for (i = 0; i < PACK_SPOTS; i++) {
             static const int16_t k_at[4][3] = { { 0, 0, 0 }, { 28671, -28671, 511 }, { -28671, 28671, 3 }, { -1, 77, 10000 } };
             Mat4 view;
-            Shade sh = { { 0.0f } };
+            Shade sh = { .dip = 0.0f }; /* zeroed */
             ShadeMesh m;
             ShadeUni u;
             PackSpot s;

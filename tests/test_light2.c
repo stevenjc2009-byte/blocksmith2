@@ -28,7 +28,7 @@ static void range(void)
 
 static void uniforms(void)
 {
-    Shade s = { { 0.0f } };
+    Shade s = { .dip = 0.0f }; /* zeroed */
     ShadeMesh m;
     ShadeUni steady, dim;
     Mat4 id = { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } } };

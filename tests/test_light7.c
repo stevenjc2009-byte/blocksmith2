@@ -16,7 +16,7 @@ static void depth(void)
 
 static void floor_light(void)
 {
-    Shade s = { { 0.0f } };
+    Shade s = { .dip = 0.0f }; /* zeroed */
     ShadeMesh m, p;
     ShadeUni top, mid, deep, packed;
     Mat4 id = { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 }, { 0, 0, 1, 0 }, { 0, 0, 0, 1 } } };
