@@ -33,7 +33,8 @@
  * block over the head, and is gone DROPPED_LIFE seconds after it dropped.
  *
  * There is room for DROPPED_MAX drops at once; a new one with no room left
- * takes the place of the oldest. Drops are not kept in world.dat: leaving
+ * first makes room by joining two equal drops near each other (dropped_room()),
+ * else takes the place of the least valuable. Drops are not kept in world.dat: leaving
  * the world loses them. */
 
 #define DROPPED_MAX 64
@@ -90,6 +91,13 @@ void dropped_step(Dropped *d, const World *w, float dt);
 /* The player, feet's middle at (px, py, pz), picks up what is in reach
  * into hb and bag. Returns how many things went in. */
 int dropped_pickup(Dropped *d, Hotbar *hb, Bag *bag, float px, float py, float pz);
+
+/* bugs-7 (dropped_room.c): a place for a new drop when all DROPPED_MAX are
+ * live. Two equal plain drops within 3 blocks that fit in one stack join
+ * (the older one's age stays) and the freed place is it; else the least
+ * valuable drop's place: a plain stack before a tool, the smallest stack,
+ * the oldest of those. The caller overwrites it. */
+DroppedItem *dropped_room(Dropped *d);
 
 /* How many drops there are now. */
 int dropped_live(const Dropped *d);

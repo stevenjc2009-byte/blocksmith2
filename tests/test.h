@@ -149,6 +149,10 @@ void test_worldlist_ask(void); /* test_worldlist_ask.c, called by test_worldlist
 void test_lidsave(void);
 void test_save_backup(void);
 void test_backup_more(void);
+void test_backup_fail(void);
+void test_net_boxinv(void);
+void test_dropped_full(void);
+void test_drown(void);
 void test_ao(void);
 void test_sky(void);
 void test_light(void);
@@ -362,6 +366,8 @@ void test_server_admin(void); /* mp-: kick, ban, unban and edits kept over a res
 void test_server_seed(void);  /* mp-: a missing seed is picked and written into server.cfg */
 void test_server_things(void); /* mp-: creatures sent only on change, far ones at 5 Hz */
 void test_server_circ(void);   /* mp-: a lever one bot throws lights a lamp and opens a door for the other */
+void test_world_held(void); /* bugs-2: a chunk whose save failed is kept in memory */
+void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
 void test_survive_world(void); /* mp-: a new world starts with no drops, digging, line or stats from the last */
 void test_netchat(void);      /* mp-: a server's chat and signs shown, and a sign rubbed out reaches the others */
 void test_chatinput(void);   /* mp-: when the chat keyboard may open, and what a typed line sends */

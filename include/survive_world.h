@@ -18,6 +18,7 @@
 
 typedef struct {
     Dropped dropped;
+    Dropped other_drops; /* the world not entered's (survive_world_swap_drops()) */
     Mine mine;
     Fish fish;
     float lava_wait; /* to lava's next burn (lava.h) */
@@ -25,6 +26,10 @@ typedef struct {
 } SurviveWorld;
 
 extern SurviveWorld g_survive_world;
+
+/* Exchange the drops lying about with those of the other world (the rift
+ * crossed): each world's wait, kept, while the player is in the other. */
+void survive_world_swap_drops(void);
 
 /* All of it as at a new world's start: before the world's files are read
  * in (savebg.h), or a server's game begins (game_net.h). */

@@ -107,12 +107,12 @@ static void test_full(void)
 
     dropped_init(&d);
     for (k = 0; k < DROPPED_MAX; k++)
-        dropped_pop(&d, (float)k * 2.0f, 11.0f, 0.5f, BLOCK_STONE, 1);
+        dropped_pop(&d, (float)k * 4.0f, 11.0f, 0.5f, BLOCK_STONE, 1);
     CHECK_EQ_INT(dropped_live(&d), DROPPED_MAX);
     for (k = 0; k < DROPPED_MAX; k++)
         d.d[k].age = (float)k;
     d.d[17].age = 200.0f;
-    /* No room: the oldest makes way. */
+    /* No room, none to join (bugs-7: four apart, more than DROPPED_COMPACT): the oldest of the least worth makes way. */
     dropped_pop(&d, -20.0f, 11.0f, 0.5f, BLOCK_LOG, 1);
     CHECK_EQ_INT(dropped_live(&d), DROPPED_MAX);
     CHECK_EQ_INT(d.d[17].id == BLOCK_LOG && d.d[17].age == 0.0f, 1);

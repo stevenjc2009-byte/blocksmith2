@@ -38,6 +38,26 @@ bool save_dir_delete(const char *dir);
  * deleted with its files; true if it is gone afterwards. */
 bool save_under_delete(const char *dir);
 
+/* bugs-3 (save_stage.c): a folder is written as dir.new, checked, then
+ * swapped in for dir, so the old one stays whole until then. */
+bool save_stage_begin(const char *target, char stage[SAVE_PATH_MAX]); /* dir.new, empty */
+bool save_stage_swap(const char *stage, const char *target);          /* dir -> dir.old, stage -> dir */
+bool save_stage_delete(const char *dir);                              /* a staged folder and its under/ */
+void save_stage_recover(const char *target);     /* put right a swap cut short */
+void save_stage_recover_all(const char *parent); /* every dir.new / dir.old in parent */
+bool save_rename_dir(const char *from, const char *to);
+
+/* Test hook: from the n-th write or folder rename on, every one fails
+ * (g_save_fail_after = n after save_fail_reset(); -1 is off). dead makes
+ * it a power cut: save_stopped() then holds and the clean-up must not
+ * run either. */
+extern int g_save_fail_after;
+extern bool g_save_fail_dead;
+extern bool g_save_fail_once; /* only the n-th one fails, the rest work */
+void save_fail_reset(void);
+bool save_op_fail(void);
+bool save_stopped(void);
+
 /* Write n bytes to path by way of path.tmp. */
 bool save_write_file(const char *path, const void *data, size_t n);
 

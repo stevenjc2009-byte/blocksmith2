@@ -27,6 +27,9 @@
 #define SURVIVAL_HUNGER_S 60.0f /* a full bar lasts 20 minutes: one day and night */
 #define SURVIVAL_TICK_S 4.0f
 #define SURVIVAL_HEAL_FOOD 18
+#define SURVIVAL_AIR_S 10.0f       /* PLAY-4: seconds of air with the head under water */
+#define SURVIVAL_AIR_REFILL_S 2.0f /* back to full in this long at the surface */
+#define SURVIVAL_DROWN_S 1.0f      /* once out of air: a heart this often */
 
 typedef struct {
     int health; /* 0 .. SURVIVAL_MAX; 0 is dead */
@@ -37,6 +40,8 @@ typedef struct {
     bool bed;     /* row 5-10: a bed was slept in (bed.h): come back beside it */
     int bed_x, bed_y, bed_z; /* the half L was pressed on */
     int xp_level, xp_points; /* sto-: experience (xp.h) */
+    float air;   /* PLAY-4: 0 .. SURVIVAL_AIR_S, seconds of breath left */
+    float drown; /* seconds toward the next drowning hurt */
 } Survival;
 
 /* Full health and food, the feet at height y, no bed, no experience. */
@@ -52,6 +57,15 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
 /* Eat something giving `food` points: false, with nothing changed, if it
  * is no food, the food bar is full or the player is dead. */
 bool survival_eat(Survival *s, int food);
+
+/* PLAY-4: breathing, after survival_step(): `head_under` is the eyes being
+ * under water (player_head_in_water(), player.h). In a survival world, under
+ * water the air goes down by dt; with none left the player loses a heart
+ * (2 halves) every SURVIVAL_DROWN_S; at the surface the air comes back to
+ * full in SURVIVAL_AIR_REFILL_S. Always full, nothing taken, in a creative
+ * world (the game's only gentle rule: GameRules has no peaceful flag) or
+ * once dead. Returns the half hearts taken. */
+int survival_breathe(Survival *s, const GameRules *r, bool head_under, float dt);
 
 /* Row 6-02c: a monster's hit of `halves` half hearts. In a creative world
  * or once dead nothing is taken. Returns the half hearts taken. */

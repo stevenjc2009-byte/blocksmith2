@@ -25,7 +25,17 @@
 int hud_heart_x(int k);
 int hud_food_x(int k);
 
-/* Draw the hearts and food of s. */
+/* PLAY-4: the bubbles, drawn by hud_draw_bgr8() while the air is not full:
+ * a row of up to HUD_BUBBLES, 5 by 5 pictures at twice the size, right
+ * above the food (HUD_BUBBLE_Y .. +10, between the tabs and the hearts),
+ * one for each second of air left (rounded up), the first at the right end
+ * as in Minecraft. */
+#define HUD_BUBBLES 10
+#define HUD_BUBBLE 10
+#define HUD_BUBBLE_Y 35
+int hud_bubble_x(int k); /* the left edge of bubble k (0 the rightmost) */
+
+/* Draw the hearts and food of s (and its bubbles). */
 void hud_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s);
 
 /* sto-: the experience under them (xp.h): a green bar filling toward the

@@ -11,10 +11,20 @@ void survive_world_reset(void)
     SurviveWorld *sw = &g_survive_world;
 
     dropped_init(&sw->dropped);
+    dropped_init(&sw->other_drops);
     mine_init(&sw->mine);
     fish_init(&sw->fish, SURVIVE_FISH_SEED);
     sw->lava_wait = 0.0f;
     sw->crack_lit = false;
     stats_init(stats_live());
     achieve_init(achieve_live());
+}
+
+void survive_world_swap_drops(void)
+{
+    SurviveWorld *sw = &g_survive_world;
+    Dropped t = sw->dropped;
+
+    sw->dropped = sw->other_drops;
+    sw->other_drops = t;
 }

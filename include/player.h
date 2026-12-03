@@ -70,6 +70,11 @@ bool player_fits(const World *w, float x, float y, float z);
  * given, to the height of the top of that run of water. */
 bool player_in_water(const World *w, const Player *p, float *surface);
 
+/* PLAY-4: are the eyes under water: the cell PLAYER_EYE over the feet is
+ * water and its surface (water_height()) is above the eyes, or water lies
+ * over it? */
+bool player_head_in_water(const World *w, const Player *p);
+
 /* Is the body on a ladder: is the block at its feet one, or the block
  * above that (a ladder hung at head height, row 5-10)? */
 bool player_on_ladder(const World *w, const Player *p);

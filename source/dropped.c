@@ -36,19 +36,15 @@ void dropped_init(Dropped *d)
     d->rng = RNG_START;
 }
 
-/* An empty place for a new drop, or else the oldest's. */
+/* An empty place for a new drop; a full list makes room (dropped_room()). */
 static DroppedItem *free_place(Dropped *d)
 {
-    DroppedItem *old = &d->d[0];
     int k;
 
-    for (k = 0; k < DROPPED_MAX; k++) {
+    for (k = 0; k < DROPPED_MAX; k++)
         if (!d->d[k].live)
             return &d->d[k];
-        if (d->d[k].age > old->age)
-            old = &d->d[k];
-    }
-    return old;
+    return dropped_room(d);
 }
 
 void dropped_pop(Dropped *d, float x, float y, float z, int id, int n)
