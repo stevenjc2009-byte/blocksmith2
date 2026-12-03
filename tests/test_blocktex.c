@@ -221,6 +221,7 @@ void test_blocktex(void)
             !(tile_of(i) >= TILE_ITM_FIRST && tile_of(i) < TILE_ITM_END) && /* itm- group: cane, web and the items */
             !(tile_of(i) >= TILE_DYE_FIRST && tile_of(i) <= TILE_LILY_OF_THE_VALLEY) && /* dye- group: all but the ore */
             tile_of(i) != TILE_COCOA_SMALL && tile_of(i) != TILE_COCOA_MID && /* cocoa-: the young pods, cut out */
+            tile_of(i) != TILE_BLOB_SHADOW && /* LIGHT-12: the blob shadow is a soft disc */
             tile_of(i) != TILE_BONE && /* pets-: the bone is cut out */
             tile_of(i) != TILE_EMERALD && /* vil-: the emerald is cut out */
             !(tile_of(i) >= TILE_STEM_0 && tile_of(i) < TILE_MELON_END) && /* mel-: stems, seeds, slice: cut out */
