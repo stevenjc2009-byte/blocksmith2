@@ -5,9 +5,12 @@
 #include "block.h"
 #include "chunk_mesh.h"
 #include "chunk_mesh_ao.h"
+#include "chunk_state.h"
 #include "grass_tint.h"
 #include "light.h"
 #include "light_sky.h"
+#include "mesh_more.h"
+#include "more_blk.h"
 #include "shape_mesh.h"
 #include "water.h"
 
@@ -302,7 +305,10 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                         return -1;
                     chunk_mesh_face_ao(o, x, y, z, f, lit, shaded, ao, t);
                     mesh_face_lit(out + n, ox + (float)x, (float)y, oz + (float)z, f,
-                                  block_face_tile(b, f), ao, t);
+                                  b == BLOCK_PILLAR ? mor_pillar_tile(chunk_state(c, x, y, z), f)
+                                                    : block_face_tile(b, f), ao, t);
+                    if (b == BLOCK_PILLAR && mor_pillar_turned(chunk_state(c, x, y, z), f)) /* BLK-8 */
+                        mesh_turn_uv(out + n, TILE_PILLAR_SIDE);
                     if (b == BLOCK_GRASS && f == FACE_POS_Y) /* the biome's tint (row 4-02) */
                         grass_tint_face(out + n, ox + (float)x, oz + (float)z, x, z);
                     else if (b >= BLOCK_OAK_LEAVES && b <= BLOCK_ACACIA_LEAVES) /* leaves: every face (row 4-03) */

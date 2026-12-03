@@ -7,6 +7,7 @@
 #include "block.h"
 #include "cane.h"
 #include "item.h"
+#include "more_blk.h"
 #include "rail.h"
 #include "sapling.h"
 #include "shape.h"
@@ -162,6 +163,8 @@ bool place_hit(World *w, const Player *p, const Camera *cam, const RayHit *hit, 
     if (!(shape_kind(b) != SHAPE_NONE ? shape_place(w, p, cam, hit, b, x, y, z) /* shp- */
                                       : place_block(w, p, hit, block_turned(b, cam->yaw), x, y, z)))
         return false;
+    if (b == BLOCK_PILLAR && mor_pillar_state(hit->face) != MOR_UPRIGHT) /* BLK-8: no room in the chunk: upright */
+        world_set_shape(w, *x, *y, *z, b, mor_pillar_state(hit->face));
     if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
         rail_lay(w, *x, *y, *z, cam->yaw);
     return true;

@@ -26,4 +26,20 @@ bool mor_tool_needed(int block);
 int mor_sfx(int block);
 void mor_map_rgb(int block, int rgb[3]);
 
+/* BLK-8: a pillar's cell state: the axis its length runs along. */
+enum {
+    MOR_UPRIGHT,
+    MOR_ALONG_X,
+    MOR_ALONG_Z,
+};
+
+/* The state a pillar put against face `face` (FACE_*) takes: along the way
+ * the face looks, as a log's. */
+int mor_pillar_state(int face);
+
+/* The tile a pillar with that state shows on a face, and whether the tile
+ * is drawn a quarter round there (its grooves run up the tile). */
+int mor_pillar_tile(int state, int face);
+bool mor_pillar_turned(int state, int face);
+
 #endif

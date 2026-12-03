@@ -2,14 +2,17 @@
  * drops, sounds, map colours, the creative list and the recipes. */
 #include "blocktex.h"
 #include "block.h"
+#include "chunk_mesh.h"
 #include "item.h"
 #include "mapcolor.h"
 #include "mine.h"
 #include "more_blk.h"
 #include "net_msg.h"
 #include "picker.h"
+#include "place.h"
 #include "recipe.h"
 #include "sfx.h"
+#include "shape_world.h"
 #include "test.h"
 #include "test_v040.h"
 #include "tool.h"
@@ -131,9 +134,99 @@ static void check_rocks(void)
     CHECK_EQ_INT(made_all(2, 2, BLOCK_STONE, &n), BLOCK_STONE_BRICKS); /* as before */
 }
 
+/* A placed pillar's cell, put against face `face` of a stone block at
+ * (8, 40, 8): its state, and how many of its faces show each tile. */
+static void check_pillar_on(int face, int want, int ends_axis)
+{
+    static World w;
+    static MeshVertex v[64 * MESH_FACE_VERTS];
+    Player p = { 0 };
+    Camera cam = { 0 };
+    RayHit hit = { 0 };
+    int x, y, z, f, i, n, ends = 0, run_ok = 0, sides = 0, axis;
+    float end_uv[4], side_uv[4];
+
+    test_world_cleared(&w);
+    p.x = p.z = 2.5f;
+    p.y = 60.0f;
+    world_set(&w, 8, 40, 8, BLOCK_STONE);
+    hit.x = hit.z = 8;
+    hit.y = 40;
+    hit.face = face;
+    CHECK_EQ_INT(place_hit(&w, &p, &cam, &hit, BLOCK_PILLAR, &x, &y, &z), 1);
+    CHECK_EQ_INT(world_get(&w, x, y, z), BLOCK_PILLAR);
+    CHECK_EQ_INT(world_shape_state(&w, x, y, z), want);
+    /* Alone, all six faces are drawn: ends on the axis, the grooves of the
+     * others run along it. */
+    world_set(&w, 8, 40, 8, BLOCK_AIR);
+    n = chunk_mesh_build_rows(world_chunk(&w, 0, 0), NULL, 0.0f, 0.0f, v, 64 * MESH_FACE_VERTS, 0, WORLD_HEIGHT, false);
+    CHECK_EQ_INT(n, 6 * MESH_FACE_VERTS);
+    blocktex_tile_uv(TILE_PILLAR_END, end_uv);
+    blocktex_tile_uv(TILE_PILLAR_SIDE, side_uv);
+    for (f = 0; f + MESH_FACE_VERTS <= n; f += MESH_FACE_VERTS) {
+        const MeshVertex *a = &v[f];
+        float mid_u = 0, mid_v = 0, d[3] = { 0, 0, 0 };
+        int along = -1;
+
+        for (i = 0; i < MESH_FACE_VERTS; i++) {
+            mid_u += a[i].u / MESH_FACE_VERTS;
+            mid_v += a[i].v / MESH_FACE_VERTS;
+        }
+        if (mid_u > end_uv[0] && mid_u < end_uv[2] && mid_v > (end_uv[1] < end_uv[3] ? end_uv[1] : end_uv[3]) &&
+            mid_v < (end_uv[1] > end_uv[3] ? end_uv[1] : end_uv[3])) {
+            for (axis = 0; axis < 3; axis++) { /* flat across its axis */
+                float lo = 1e9f, hi = -1e9f;
+
+                for (i = 0; i < MESH_FACE_VERTS; i++) {
+                    float q = axis == 0 ? a[i].x : axis == 1 ? a[i].y : a[i].z;
+
+                    lo = q < lo ? q : lo;
+                    hi = q > hi ? q : hi;
+                }
+                ends += hi - lo < 0.01f && axis == ends_axis;
+            }
+            continue;
+        }
+        sides++;
+        for (i = 1; i < MESH_FACE_VERTS; i++) { /* two corners with one u: the way between them is the grooves' */
+            float du = a[i].u - a[0].u, dv = a[i].v - a[0].v;
+
+            if (du * du < 1e-9f && dv * dv > 1e-9f) {
+                d[0] = a[i].x - a[0].x;
+                d[1] = a[i].y - a[0].y;
+                d[2] = a[i].z - a[0].z;
+            }
+        }
+        for (axis = 0; axis < 3; axis++)
+            if (d[axis] * d[axis] > 0.5f)
+                along = axis;
+        run_ok += along == ends_axis;
+    }
+    CHECK_EQ_INT(ends, 2);
+    CHECK_EQ_INT(sides, 4);
+    CHECK_EQ_INT(run_ok, 4);
+}
+
+/* BLK-8: chiseled stone and the pillar. */
+static void check_chiseled(void)
+{
+    int n;
+
+    cube(BLOCK_CHISELED_STONE, 2.25, TOOL_PICKAXE, 1, SFX_STONE, BLOCK_CHISELED_STONE);
+    cube(BLOCK_PILLAR, 1.2, TOOL_PICKAXE, 1, SFX_STONE, BLOCK_PILLAR);
+    CHECK_EQ_INT(made_all(1, 2, BLOCK_STONE_SLAB, &n) == BLOCK_CHISELED_STONE && n == 1, 1);
+    CHECK_EQ_INT(made_all(1, 2, BLOCK_STONE_BRICKS, &n) == BLOCK_PILLAR && n == 2, 1);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PILLAR, FACE_POS_Y), TILE_PILLAR_END);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PILLAR, FACE_POS_X), TILE_PILLAR_SIDE);
+    check_pillar_on(FACE_POS_Y, MOR_UPRIGHT, 1);
+    check_pillar_on(FACE_POS_X, MOR_ALONG_X, 0);
+    check_pillar_on(FACE_NEG_Z, MOR_ALONG_Z, 2);
+}
+
 void test_more_blk(void)
 {
     check_ids();
     check_looks();
     check_rocks();
+    check_chiseled();
 }

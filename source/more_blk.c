@@ -24,6 +24,9 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
     K(BLOCK_RED_ROCK) = ROCK(TILE_RED_ROCK, 2.25f, 150, 104, 88),
     K(BLOCK_PALE_ROCK) = ROCK(TILE_PALE_ROCK, 2.25f, 190, 190, 186),
     K(BLOCK_DARK_ROCK) = ROCK(TILE_DARK_ROCK, 2.25f, 88, 90, 96),
+    K(BLOCK_CHISELED_STONE) = ROCK(TILE_CHISELED_STONE, 2.25f, 122, 122, 124),
+    K(BLOCK_PILLAR) = { TILE_PILLAR_SIDE, TILE_PILLAR_END, TILE_PILLAR_END, 1.2f, TOOL_PICKAXE, 1, SFX_STONE,
+                        { 222, 217, 206 } },
 };
 
 #undef K
@@ -67,6 +70,27 @@ bool mor_tool_needed(int block)
 int mor_sfx(int block)
 {
     return mor_is(block) ? look(block)->sfx : SFX_STONE;
+}
+
+int mor_pillar_state(int face)
+{
+    if (face == FACE_POS_X || face == FACE_NEG_X)
+        return MOR_ALONG_X;
+    return face == FACE_POS_Z || face == FACE_NEG_Z ? MOR_ALONG_Z : MOR_UPRIGHT;
+}
+
+int mor_pillar_tile(int state, int face)
+{
+    return mor_pillar_state(face) == state ? TILE_PILLAR_END : TILE_PILLAR_SIDE;
+}
+
+bool mor_pillar_turned(int state, int face)
+{
+    if (mor_pillar_state(face) == state)
+        return false; /* an end */
+    /* A side tile's up is +y on the four sides and -z on the top and the
+     * bottom: along the pillar there, or across it. */
+    return state == MOR_ALONG_X || (state == MOR_ALONG_Z && (face == FACE_POS_X || face == FACE_NEG_X));
 }
 
 void mor_map_rgb(int block, int rgb[3])
