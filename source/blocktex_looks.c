@@ -145,21 +145,31 @@ uint32_t blocktex_obsidian_texel(int x, int y)
     return rgb(20 + d, 14 + d, 30 + d);
 }
 
-/* Cobblestone: rows 4 texels tall, three stones to a row (5, 5 and 6 wide)
- * slid by a different amount each row, all round the tile so it joins. */
+/* Cobblestone: ten round stones of mixed sizes laid so no seam runs
+ * straight across, wrapping round the tile; each lit from the upper left,
+ * dark where two of them meet. */
 int blocktex_cobble_shade(int x, int y)
 {
-    int row = y / 4, sy = y % 4, xx = (x - (int)(hash3((uint32_t)row, 17, 22) % 16u)) & 15;
-    int idx = xx < 5 ? 0 : xx < 10 ? 1 : 2, sx = xx - (idx == 0 ? 0 : idx == 1 ? 5 : 10);
-    int w = idx == 2 ? 6 : 5;
-    int v = 118 + (int)(hash3((uint32_t)(idx + 3 * row), (uint32_t)row, 17) % 33u) - 16 +
-            wobble(hash3((uint32_t)x, (uint32_t)y, 18), 6);
+    static const signed char k_at[10][2] = { { 2, 1 }, { 8, 2 }, { 13, 0 }, { 5, 6 }, { 11, 6 },
+                                             { 0, 8 }, { 3, 12 }, { 8, 11 }, { 13, 12 }, { 15, 4 } };
+    int best = 1 << 20, second = 1 << 20, at = 0, k, v, gap;
 
-    if (sx == w - 1 || sy == 3)
-        return 72 + wobble(hash3((uint32_t)x, (uint32_t)y, 19), 5); /* the gap */
-    if ((sx == 0 && sy == 0) || (sx == w - 2 && sy == 0))
-        v -= 14; /* the stone's rounded corners */
-    return v;
+    for (k = 0; k < 10; k++) {
+        int dx = wrap(x - k_at[k][0]), dy = wrap(y - k_at[k][1]), q = dx * dx + dy * dy;
+
+        if (q < best) {
+            second = best;
+            best = q;
+            at = k;
+        } else if (q < second) {
+            second = q;
+        }
+    }
+    gap = second - best;
+    if (gap < 5)
+        return 74 + wobble(hash3((uint32_t)x, (uint32_t)y, 19), 5); /* the gap */
+    v = 118 + (int)(hash3((uint32_t)at, 3, 17) % 29u) - 14 + wobble(hash3((uint32_t)x, (uint32_t)y, 18), 5);
+    return v - 4 * (wrap(x - k_at[at][0]) + wrap(y - k_at[at][1])); /* a round top, lit from the upper left */
 }
 
 /* Mossy cobble: moss over 4-texel patches (they wrap) and the gaps round them. */
