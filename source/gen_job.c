@@ -15,7 +15,7 @@
 /* How far past a chunk its generation looks at plans: trees_blocked() for
  * trunks up to TREES_REACH outside it, on a grid of TREES_CELL jittered
  * within a cell (trees.c looks one cell further each way). */
-#define REACH (TREES_REACH + 2 * TREES_CELL)
+#define REACH GEN_JOB_REACH
 
 enum { V_OFF, V_TRY, V_SITE, V_TAIL };
 enum { R_OFF, R_TRY, R_VILLAGE };

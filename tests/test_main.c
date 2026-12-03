@@ -267,6 +267,8 @@ int main(void)
     test_cane();
     test_itm_gen();
     test_gen_job();
+    test_gen_work();
+    test_stream_gen();
     test_dye();
     test_dye_use();
     test_dye_gen();

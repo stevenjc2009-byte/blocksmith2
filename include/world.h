@@ -117,6 +117,10 @@ int world_slot(int c);
  * (terrain.h). */
 void world_load(World *w, int cx, int cz);
 
+/* core- (12-03): the same, with the chunk as the seed makes it already made
+ * (gen_work.h): copied in, unless the store has it saved. */
+void world_load_made(World *w, int cx, int cz, const Chunk *made);
+
 /* Put chunk (cx, cz) away, if it is loaded: if it was changed, it goes to
  * the store first (w->lost counts one that could not be kept). */
 void world_unload(World *w, int cx, int cz);

@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "trees.h"
+
 /* hitch- (12-01): the village and ruin plans a new chunk's generation needs,
  * made a piece at a time over frames before world_load() makes the chunk.
  *
@@ -28,6 +30,9 @@
  * is in the caches, so world_load() of it plans nothing. A plan begun for
  * another chunk is finished first. */
 bool gen_job_prep(uint32_t seed, int cx, int cz);
+
+/* core-: how far past a chunk (blocks) gen_job_prep() looks for plans. */
+#define GEN_JOB_REACH (TREES_REACH + 2 * TREES_CELL)
 
 /* Drop a plan begun (it is begun again when asked for). */
 void gen_job_reset(void);

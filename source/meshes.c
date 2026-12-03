@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "chunk_mesh.h"
+#include "gen_core.h"
 #include "light.h"
 #include "light_sky.h"
 #include "mesh.h"
@@ -70,6 +71,7 @@ void meshes_free(void)
         for (i = 0; i < WORLD_SLOTS; i++)
             free_mesh(i, j);
     meshes_job_edits_clear();
+    gen_core_drain(); /* core-: this world is going, or its dimension changed */
 }
 
 /* oom-: linear memory for the meshes through mesh_pool.h. */

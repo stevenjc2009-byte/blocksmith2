@@ -114,7 +114,8 @@ static void put_away(World *w, WorldSlot *s)
     give_back(w, s);
 }
 
-void world_load(World *w, int cx, int cz)
+/* made: the chunk as the seed makes it, if it is already (gen_work.h). */
+static void load(World *w, int cx, int cz, const Chunk *made)
 {
     WorldSlot *s = slot_of(w, cx, cz);
 
@@ -124,9 +125,12 @@ void world_load(World *w, int cx, int cz)
         return;
     chunk_state_clear(s->chunk); /* shp-: none left from the chunk before (chunk_state.h) */
     if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz)) {
-        if (w->dim == UNDER_BELOW) /* und-: the underworld's own ground */
+        if (made != NULL) /* core- */
+            memcpy(s->chunk, made, sizeof *made);
+        else if (w->dim == UNDER_BELOW) { /* und-: the underworld's own ground */
+            memset(s->chunk->biome, 0, sizeof s->chunk->biome); /* core-: not the chunk before's */
             under_gen_chunk(s->chunk, w->seed, cx, cz);
-        else
+        } else
             world_gen_chunk(s->chunk, w->seed, cx, cz);
     } else if (w->dim != UNDER_BELOW) {
         terrain_fill_biomes(s->chunk, w->seed, cx, cz); /* saves keep blocks only */
@@ -141,6 +145,16 @@ void world_load(World *w, int cx, int cz)
         mapstore_record_chunk(w->map, s->chunk, cx, cz);
     if (w->watch && w->watch->load)
         w->watch->load(w->watch->ctx, w, cx, cz);
+}
+
+void world_load(World *w, int cx, int cz)
+{
+    load(w, cx, cz, NULL);
+}
+
+void world_load_made(World *w, int cx, int cz, const Chunk *made)
+{
+    load(w, cx, cz, made);
 }
 
 void world_unload(World *w, int cx, int cz)
