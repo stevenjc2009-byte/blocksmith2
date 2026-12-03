@@ -1,4 +1,5 @@
 #include "test.h"
+#include "test_v040.h"
 
 int g_checks = 0;
 int g_fails = 0;

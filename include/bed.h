@@ -32,6 +32,11 @@ bool bed_night(float t);
  * *daytime becomes the next day's BED_MORNING. True if the night was slept. */
 bool bed_use(Survival *s, float *daytime, int x, int y, int z);
 
+/* The same for a bed in world dim (UNDER_*): a bed below does nothing, as
+ * the player comes back above, where that bed is not (v0.4.0: L on one lost
+ * the real bed). */
+bool bed_use_in(int dim, Survival *s, float *daytime, int x, int y, int z);
+
 /* Respawning (survive.c), the chunks round s's bed loaded: stand p beside
  * the bed, on its first free spot. A spot is a cell beside either half
  * (the half L was pressed on first), on the bed's level, with the body

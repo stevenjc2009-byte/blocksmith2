@@ -6,6 +6,7 @@
 #include "block.h"
 #include "body.h"
 #include "sky.h"
+#include "under.h"
 
 bool bed_night(float t)
 {
@@ -25,6 +26,11 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z)
     *daytime = sky_advance(floorf(*daytime) + 1.0f + BED_MORNING, 0.0f);
     achieve_earn(achieve_live(), ACHIEVE_SLEEP); /* row 7-07 */
     return true;
+}
+
+bool bed_use_in(int dim, Survival *s, float *daytime, int x, int y, int z)
+{
+    return dim == UNDER_OVER && bed_use(s, daytime, x, y, z);
 }
 
 /* Can the player stand with their feet in cell (x, y, z): it and the cell

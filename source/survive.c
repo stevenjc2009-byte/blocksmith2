@@ -182,7 +182,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
                                                           : BLOCK_AIR;
 
         if (block_is_bed(at)) { /* row 5-10: L on a bed: the player's bed, and sleep if night */
-            bed_use(sp->survival, sp->daytime, hit.x, hit.y, hit.z);
+            bed_use_in(sp->world->dim, sp->survival, sp->daytime, hit.x, hit.y, hit.z);
             return true;
         }
         if (block_is_door(at) || shape_opens(at) || block_circ_usable(at)) { /* row 5-10: L on a door (shp-: trapdoor, gate; circ-) */

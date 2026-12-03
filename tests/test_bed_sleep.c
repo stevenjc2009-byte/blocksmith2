@@ -13,6 +13,7 @@
 #include "sky.h"
 #include "survival.h"
 #include "test.h"
+#include "under.h"
 #include "weather.h"
 #include "world.h"
 
@@ -93,6 +94,12 @@ static void sleep_use(void)
     CHECK_NEAR(t, BED_MORNING, 1e-5f);
     t = 3.3f; /* a later day: no sleep */
     CHECK_EQ_INT(bed_use(&s, &t, 7, L + 1, 9), 0);
+    /* A bed below does nothing, by day or night; one above works. */
+    t = 0.75f;
+    CHECK_EQ_INT(bed_use_in(UNDER_BELOW, &s, &t, 1, L, 1), 0);
+    CHECK_NEAR(t, 0.75f, 0.0f);
+    CHECK_EQ_INT(s.bed == 1 && s.bed_x == 7 && s.bed_y == L + 1 && s.bed_z == 9, 1);
+    CHECK_EQ_INT(bed_use_in(UNDER_OVER, &s, &t, 7, L + 1, 9), 1);
     /* Respawning keeps the bed; a new world has none. */
     survival_respawn(&s, 70.0f);
     CHECK_EQ_INT(s.health, SURVIVAL_MAX);
