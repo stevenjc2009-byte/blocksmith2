@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "gen_state.h"
 #include "structure_templates.h"
 #include "terrain.h"
 #include "terrain_noise.h"
@@ -29,9 +30,9 @@ static int run_length(const Ctx *c, int x, int z, int dx, int dz, int want, int 
     for (i = 0; i < want; i++) {
         int px = x + dx * i, pz = z + dz * i, h, k;
 
-        if (!site_land(px, pz) || occ_at(c, px, pz) != OCC_FREE)
+        if (!site_land_in(c->site, px, pz) || occ_at(c, px, pz) != OCC_FREE)
             break;
-        h = site_height(px, pz);
+        h = site_height_in(c->site, px, pz);
         if (abs(h - prev) > 1)
             break;
         /* a path must not run alongside another one: no neighbour that is a
@@ -64,7 +65,7 @@ static bool lay_paths(Ctx *c)
         if (hv(c, 100 + d, 0) % 100 >= 80)
             continue;
         n = run_length(c, p->cx + dx * 3, p->cz + dz * 3, dx, dz, want,
-                       site_height(p->cx + dx * 2, p->cz + dz * 2), p->cx + dx * 2, p->cz + dz * 2);
+                       site_height_in(c->site, p->cx + dx * 2, p->cz + dz * 2), p->cx + dx * 2, p->cz + dz * 2);
         if (n < 5)
             continue;
         c->paths[c->npaths].ox = p->cx + dx * 3;
@@ -92,7 +93,7 @@ static bool lay_paths(Ctx *c)
         sz = a->dx * side;
         ox = a->ox + a->dx * j + sx;
         oz = a->oz + a->dz * j + sz;
-        n = run_length(c, ox, oz, sx, sz, want, site_height(ox - sx, oz - sz), ox - sx, oz - sz);
+        n = run_length(c, ox, oz, sx, sz, want, site_height_in(c->site, ox - sx, oz - sz), ox - sx, oz - sz);
         if (n < 4)
             continue;
         c->paths[c->npaths].ox = ox;
@@ -140,15 +141,15 @@ static bool try_place(Ctx *c, Lane *ln, int tmpl, int salt)
     }
     if (occ_at(c, ox, oz) != OCC_PATH)
         return false;
-    fy = site_height(ox, oz);
+    fy = site_height_in(c->site, ox, oz);
     for (z = z0 - 1; z <= z0 + D; z++)
         for (x = x0 - 1; x <= x0 + W; x++) {
             bool in = x >= x0 && x < x0 + W && z >= z0 && z < z0 + D;
             int o = occ_at(c, x, z);
 
-            if (!site_land(x, z))
+            if (!site_land_in(c->site, x, z))
                 return false;
-            if (in ? o != OCC_FREE || abs(site_height(x, z) - fy) > VILLAGE_FIT
+            if (in ? o != OCC_FREE || abs(site_height_in(c->site, x, z) - fy) > VILLAGE_FIT
                    : o == OCC_BUILD || o == OCC_WELL || o == OCC_LAMP)
                 return false;
         }
@@ -196,7 +197,7 @@ bool village_site_head(Ctx *c, int cx, int cz)
     VillagePlan *p = c->p;
 
     memset(p, 0, sizeof *p);
-    occ_clear();
+    occ_clear(c);
     p->cx = cx;
     p->cz = cz;
     p->style = village_style(c->seed, cx, cz);
@@ -211,9 +212,9 @@ bool village_site_tail(Ctx *c, int cx, int cz)
     for (z = -3; z <= 3; z++)
         for (x = -3; x <= 3; x++) {
             int h;
-            if (!site_land(cx + x, cz + z))
+            if (!site_land_in(c->site, cx + x, cz + z))
                 return false;
-            h = site_height(cx + x, cz + z);
+            h = site_height_in(c->site, cx + x, cz + z);
             lo = h < lo ? h : lo;
             hi = h > hi ? h : hi;
         }
@@ -226,7 +227,7 @@ bool village_site_tail(Ctx *c, int cx, int cz)
         for (x = -2; x <= 2; x++)
             if (abs(x) == 2 || abs(z) == 2)
                 add_path_col(c, cx + x, cz + z);
-    put_building(c, TMPL_WELL, 0, 0, cx - 1, cz - 1, 3, 3, site_height(cx, cz), OCC_WELL);
+    put_building(c, TMPL_WELL, 0, 0, cx - 1, cz - 1, 3, 3, site_height_in(c->site, cx, cz), OCC_WELL);
     if (!lay_paths(c) || !place_buildings(c))
         return false;
     place_lamps(c);
@@ -269,6 +270,8 @@ bool village_start(Ctx *c, uint32_t seed, int rx, int rz, bool has_spawn, int sx
     c->spx = sx;
     c->spz = sz;
     c->p = out;
+    c->site = &gen_state()->site;
+    c->occ = gen_state()->occ;
     return hv(c, 1, 1) % 100 < VILLAGE_CHANCE;
 }
 

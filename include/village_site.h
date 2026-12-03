@@ -39,4 +39,20 @@ bool site_land(int x, int z);
 /* y of the top ground block of a column inside the grid, -1 outside. */
 int site_height(int x, int z);
 
+/* core- (12-03): the same two, of grid g (the planner holds its thread's:
+ * Ctx.site), so its hot loops look for no thread's state. */
+static inline bool site_land_in(const SiteGrid *g, int x, int z)
+{
+    int gx = x - g->x0, gz = z - g->z0;
+
+    return gx >= 0 && gx < SITE_SIZE && gz >= 0 && gz < SITE_SIZE && g->land[gz][gx];
+}
+
+static inline int site_height_in(const SiteGrid *g, int x, int z)
+{
+    int gx = x - g->x0, gz = z - g->z0;
+
+    return gx >= 0 && gx < SITE_SIZE && gz >= 0 && gz < SITE_SIZE ? g->height[gz][gx] : -1;
+}
+
 #endif

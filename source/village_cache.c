@@ -2,6 +2,7 @@
 
 #include <string.h>
 
+#include "gen_state.h"
 #include "structure.h"
 #include "structure_templates.h"
 
@@ -18,73 +19,67 @@ bool village_plan(uint32_t seed, int rx, int rz, VillagePlan *out)
 
 /* ---- the cache ---- */
 
-#define CACHE_SIZE 6
-
-static struct {
-    bool used;
-    uint32_t seed;
-    int rx, rz;
-    VillagePlan plan;
-} s_cache[CACHE_SIZE];
-static int s_next, s_made;
-
 void village_cache_clear(void)
 {
-    memset(s_cache, 0, sizeof s_cache);
-    s_next = 0;
+    GenState *g = gen_state();
+
+    memset(g->village, 0, sizeof g->village);
+    g->village_next = 0;
 }
 
-static int find(uint32_t seed, int rx, int rz)
+static int find(const GenState *g, uint32_t seed, int rx, int rz)
 {
     int i;
 
-    for (i = 0; i < CACHE_SIZE; i++)
-        if (s_cache[i].used && s_cache[i].seed == seed && s_cache[i].rx == rx && s_cache[i].rz == rz)
+    for (i = 0; i < GEN_VILLAGES; i++)
+        if (g->village[i].used && g->village[i].seed == seed && g->village[i].rx == rx && g->village[i].rz == rz)
             return i;
     return -1;
 }
 
 /* The next entry, taken for region (rx, rz). */
-static int take(uint32_t seed, int rx, int rz)
+static int take(GenState *g, uint32_t seed, int rx, int rz)
 {
-    int i = s_next;
+    int i = g->village_next;
 
-    s_next = (s_next + 1) % CACHE_SIZE;
-    s_cache[i].used = true;
-    s_cache[i].seed = seed;
-    s_cache[i].rx = rx;
-    s_cache[i].rz = rz;
+    g->village_next = (g->village_next + 1) % GEN_VILLAGES;
+    g->village[i].used = true;
+    g->village[i].seed = seed;
+    g->village[i].rx = rx;
+    g->village[i].rz = rz;
     return i;
 }
 
 const VillagePlan *village_get(uint32_t seed, int rx, int rz)
 {
-    int i = find(seed, rx, rz);
+    GenState *g = gen_state();
+    int i = find(g, seed, rx, rz);
 
     if (i < 0) {
-        i = take(seed, rx, rz);
-        village_plan(seed, rx, rz, &s_cache[i].plan);
-        s_made++;
+        i = take(g, seed, rx, rz);
+        village_plan(seed, rx, rz, &g->village[i].plan);
+        g->village_made++;
     }
-    return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
+    return g->village[i].plan.valid ? &g->village[i].plan : NULL;
 }
 
 /* hitch- (12-01): see village.h. */
 bool village_cached(uint32_t seed, int rx, int rz)
 {
-    return find(seed, rx, rz) >= 0;
+    return find(gen_state(), seed, rx, rz) >= 0;
 }
 
 void village_cache_put(uint32_t seed, int rx, int rz, const VillagePlan *p)
 {
-    int i = find(seed, rx, rz);
+    GenState *g = gen_state();
+    int i = find(g, seed, rx, rz);
 
-    s_cache[i < 0 ? take(seed, rx, rz) : i].plan = *p;
+    g->village[i < 0 ? take(g, seed, rx, rz) : i].plan = *p;
 }
 
 int village_cache_made(void)
 {
-    return s_made;
+    return gen_state()->village_made;
 }
 
 bool village_door_outside(const VillageBuilding *b, int *x, int *z)

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "gen_state.h"
 #include "structure_templates.h"
 #include "terrain.h"
 #include "ruins_internal.h"
@@ -145,73 +146,67 @@ bool ruin_plan(uint32_t seed, int rx, int rz, RuinPlan *out)
 
 /* ---- the cache ---- */
 
-#define CACHE_SIZE 16
-
-static struct {
-    bool used;
-    uint32_t seed;
-    int rx, rz;
-    RuinPlan plan;
-} s_cache[CACHE_SIZE];
-static int s_next, s_made;
-
 void ruin_cache_clear(void)
 {
-    memset(s_cache, 0, sizeof s_cache);
-    s_next = 0;
+    GenState *g = gen_state();
+
+    memset(g->ruin, 0, sizeof g->ruin);
+    g->ruin_next = 0;
 }
 
-static int find(uint32_t seed, int rx, int rz)
+static int find(const GenState *g, uint32_t seed, int rx, int rz)
 {
     int i;
 
-    for (i = 0; i < CACHE_SIZE; i++)
-        if (s_cache[i].used && s_cache[i].seed == seed && s_cache[i].rx == rx && s_cache[i].rz == rz)
+    for (i = 0; i < GEN_RUINS; i++)
+        if (g->ruin[i].used && g->ruin[i].seed == seed && g->ruin[i].rx == rx && g->ruin[i].rz == rz)
             return i;
     return -1;
 }
 
 /* The next entry, taken for region (rx, rz). */
-static int take(uint32_t seed, int rx, int rz)
+static int take(GenState *g, uint32_t seed, int rx, int rz)
 {
-    int i = s_next;
+    int i = g->ruin_next;
 
-    s_next = (s_next + 1) % CACHE_SIZE;
-    s_cache[i].used = true;
-    s_cache[i].seed = seed;
-    s_cache[i].rx = rx;
-    s_cache[i].rz = rz;
+    g->ruin_next = (g->ruin_next + 1) % GEN_RUINS;
+    g->ruin[i].used = true;
+    g->ruin[i].seed = seed;
+    g->ruin[i].rx = rx;
+    g->ruin[i].rz = rz;
     return i;
 }
 
 const RuinPlan *ruin_get(uint32_t seed, int rx, int rz)
 {
-    int i = find(seed, rx, rz);
+    GenState *g = gen_state();
+    int i = find(g, seed, rx, rz);
 
     if (i < 0) {
-        i = take(seed, rx, rz);
-        ruin_plan(seed, rx, rz, &s_cache[i].plan);
-        s_made++;
+        i = take(g, seed, rx, rz);
+        ruin_plan(seed, rx, rz, &g->ruin[i].plan);
+        g->ruin_made++;
     }
-    return s_cache[i].plan.valid ? &s_cache[i].plan : NULL;
+    return g->ruin[i].plan.valid ? &g->ruin[i].plan : NULL;
 }
 
 /* hitch- (12-01): see ruins.h. */
 bool ruin_cached(uint32_t seed, int rx, int rz)
 {
-    return find(seed, rx, rz) >= 0;
+    return find(gen_state(), seed, rx, rz) >= 0;
 }
 
 void ruin_cache_put(uint32_t seed, int rx, int rz, const RuinPlan *p)
 {
-    int i = find(seed, rx, rz);
+    GenState *g = gen_state();
+    int i = find(g, seed, rx, rz);
 
-    s_cache[i < 0 ? take(seed, rx, rz) : i].plan = *p;
+    g->ruin[i < 0 ? take(g, seed, rx, rz) : i].plan = *p;
 }
 
 int ruin_cache_made(void)
 {
-    return s_made;
+    return gen_state()->ruin_made;
 }
 
 /* itm-: does column (lx, lz)'s wall stand at height y? */
