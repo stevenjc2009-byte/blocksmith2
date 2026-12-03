@@ -5,13 +5,13 @@
 
 #include "mesh.h"
 
-/* v0.4.0 looks (LIGHT-4): stars. A hundred little squares of sky, each a
+/* v0.4.0 looks (LIGHT-4): stars. 180 little squares of sky, each a
  * fixed spot on the sphere that turns about the north-south axis with the
  * sun and moon (the same angle), drawn behind everything with them
  * (skydraw.c). Plain C, no 3DS calls. Only those above the horizon are
  * written, so about half the table: at most STARS_VERTS_MAX vertices
- * (600), six a star, one draw. By day none are drawn (0 vertices). */
-#define STARS_N 100
+ * (1080), six a star, one draw. By day none are drawn (0 vertices). */
+#define STARS_N 180
 #define STARS_VERTS_MAX (STARS_N * MESH_FACE_VERTS)
 
 /* How strongly the stars show: 1 with the sun well below the horizon

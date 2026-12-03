@@ -42,7 +42,7 @@ static void built(void)
         angle = 6.2831853f * (float)a / 8.0f;
         n = stars_build(angle, 1.0f, 0x16203EFFu, k_uv, s_a);
         CHECK_EQ_INT(n % 6, 0);
-        CHECK_EQ_INT(n >= 6 * 25 && n <= 6 * 75, 1); /* about half the hundred are above the horizon */
+        CHECK_EQ_INT(n >= 6 * 45 && n <= 6 * 135, 1); /* about half the hundred are above the horizon */
         for (i = 0; i < n; i++) {
             float r = sqrtf(s_a[i].x * s_a[i].x + s_a[i].y * s_a[i].y + s_a[i].z * s_a[i].z);
 
