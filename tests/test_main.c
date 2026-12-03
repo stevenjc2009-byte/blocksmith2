@@ -22,6 +22,7 @@ int main(void)
     test_camera();
     test_chunk();
     test_chunk_ref();
+    test_grass_tint();
     test_terrain();
     test_biome();
     test_world();

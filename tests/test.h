@@ -73,6 +73,7 @@ void test_look(void);
 void test_camera(void);
 void test_chunk(void);
 void test_chunk_ref(void);
+void test_grass_tint(void);
 void test_terrain(void);
 void test_world(void);
 void test_stream(void);

@@ -23,6 +23,7 @@
  *
  * Biome tint (row 4-02): the top face of a BLOCK_GRASS cell has its vertex
  * r,g,b multiplied by biome_grass_rgb() of the column's biome (c->biome),
+ * faded over a few columns where biomes meet (grass_tint.h),
  * so the lightened grass tile reads green in a forest, yellow in a savanna,
  * dark in a swamp. Side and bottom faces and other blocks are not tinted.
  *

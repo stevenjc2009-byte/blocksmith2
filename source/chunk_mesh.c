@@ -5,6 +5,7 @@
 #include "block.h"
 #include "chunk_mesh.h"
 #include "chunk_mesh_ao.h"
+#include "grass_tint.h"
 #include "light.h"
 #include "light_sky.h"
 #include "shape_mesh.h"
@@ -220,6 +221,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
         return 0;
     /* The cells the faces look into: one layer under lo up to hi. */
     fill_pad(c, nb, lo - 1, hi);
+    grass_tint_start(c, nb);
     if (!(reuse && light_reuse(c, nb, lo - 1, hi, &lit))) /* fps- */
         lit = light_build(c, nb, lo - 1, hi);
     if (!(reuse && light_sky_reuse(c, nb, lo - 1, hi, &shaded)))
@@ -302,7 +304,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     mesh_face_lit(out + n, ox + (float)x, (float)y, oz + (float)z, f,
                                   block_face_tile(b, f), ao, t);
                     if (b == BLOCK_GRASS && f == FACE_POS_Y) /* the biome's tint (row 4-02) */
-                        tint_face(out + n, s_tint[c->biome[z][x] < BIOME_COUNT ? c->biome[z][x] : 0]);
+                        grass_tint_face(out + n, ox + (float)x, oz + (float)z, x, z);
                     else if (b >= BLOCK_OAK_LEAVES && b <= BLOCK_ACACIA_LEAVES) /* leaves: every face (row 4-03) */
                         tint_face(out + n, block_tint(b, c->biome[z][x]));
                     n += MESH_FACE_VERTS;

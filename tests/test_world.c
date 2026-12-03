@@ -1,13 +1,13 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "biome.h"
 #include "block.h"
 #include "chunk.h"
 #include "chunk_mesh.h"
 #include "mesh.h"
 #include "terrain.h"
 #include "test.h"
+#include "test_grass.h"
 #include "world.h"
 #include "worldgen.h"
 
@@ -305,7 +305,7 @@ static int ref_build(int cx, int cz, MeshVertex *out)
                             ao[k] = (unsigned char)test_ref_ao(world_solid, NULL, wx, y, wz, f, k);
                         mesh_face_ao(out + n, (float)wx, (float)y, (float)wz, f, block_face_tile(b, f), ao);
                         if (b == BLOCK_GRASS && f == FACE_POS_Y) /* row 4-02: biome tint */
-                            test_ref_grass_tint(out + n, world_chunk(&s_w, cx, cz)->biome[z][x]);
+                            test_ref_grass_at(&s_w, out + n, cx, cz);
                         else
                             test_ref_tree_tint(out + n, MESH_FACE_VERTS, b, world_chunk(&s_w, cx, cz)->biome[z][x]);
                         n += MESH_FACE_VERTS;
@@ -354,6 +354,7 @@ static void test_meshes(void)
             rn = ref_build(cx, cz, ref);
             for (i = 0; i < n; i++)
                 got[i].t = 0.0f; /* cav- group: lava lights a cave; the light is test_light's, not this */
+            test_ref_near_rgb(got, ref, n < rn ? n : rn);
             wrong += n != rn || n != faces * MESH_FACE_VERTS ||
                      memcmp(got, ref, (size_t)(n > 0 ? n : 0) * sizeof *got) != 0;
             with_nb += faces;
