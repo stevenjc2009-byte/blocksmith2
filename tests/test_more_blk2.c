@@ -1,11 +1,13 @@
 /* The v0.4.0 blocks, second batch (more_blk.h, from BLK-17): what each one
  * is, how survival gets it, and what it does in the world. */
+#include "blk.h"
 #include "blocktex.h"
 #include "block.h"
 #include "chunk_mesh.h"
 #include "farm.h"
 #include "furnace.h"
 #include "item.h"
+#include "light.h"
 #include "mine.h"
 #include "player.h"
 #include "more_blk.h"
@@ -171,6 +173,26 @@ static void check_moss(void)
     CHECK_EQ_INT(world_get(&w, 0, 40, 0), BLOCK_MOSS_BLOCK);
 }
 
+/* BLK-24: the glow crystal is a pickaxe block that shines as a torch does. */
+static void check_glow(void)
+{
+    static World w;
+    const uint8_t seen[1] = { BLOCK_GLOW_CRYSTAL };
+
+    CHECK_EQ_INT(BLOCK_GLOW_CRYSTAL, BLOCK_MOSS_BLOCK + 1);
+    mb_cube(BLOCK_GLOW_CRYSTAL, 2.25, TOOL_PICKAXE, 1, SFX_STONE, BLOCK_GLOW_CRYSTAL);
+    CHECK_EQ_INT(tool_harvests(BLOCK_GLOW_CRYSTAL, ITEM_WOOD_PICKAXE), 1);
+    CHECK_EQ_INT(block_face_tile(BLOCK_GLOW_CRYSTAL, FACE_POS_Z), TILE_GLOW_CRYSTAL);
+    CHECK_EQ_INT(block_emits_light(BLOCK_GLOW_CRYSTAL), 1);
+    CHECK_EQ_INT(blk_find_light(seen, seen + 1) == seen, 1);
+    test_world_cleared(&w); /* in the dark, a block off its side is lit by it */
+    CHECK_EQ_INT(light_world_level(&w, 9, 40, 8), 0);
+    world_set(&w, 8, 40, 8, BLOCK_GLOW_CRYSTAL);
+    CHECK_EQ_INT(light_world_level(&w, 8, 40, 8), LIGHT_TORCH);
+    CHECK_EQ_INT(light_world_level(&w, 9, 40, 8), LIGHT_TORCH - 1);
+    CHECK_EQ_INT(light_world_level(&w, 8 + 4, 40, 8), LIGHT_TORCH - 4);
+}
+
 void test_more_blk2(void)
 {
     int b, bad = 0;
@@ -180,6 +202,7 @@ void test_more_blk2(void)
     check_bone();
     check_dirts();
     check_moss();
+    check_glow();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
         bad += !block_id_ok(b) || mb_in_picker(b) != 1;
     CHECK_EQ_INT(bad, 0);

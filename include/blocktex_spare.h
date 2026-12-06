@@ -119,6 +119,7 @@ enum {
     TILE_COARSE_DIRT,
     TILE_MUD,
     TILE_MOSS_BLOCK, /* BLK-14 */
+    TILE_GLOW_CRYSTAL, /* BLK-24 */
     TILE_MORE_END
 };
 

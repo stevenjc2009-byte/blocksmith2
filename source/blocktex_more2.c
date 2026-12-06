@@ -164,6 +164,21 @@ static uint32_t moss_block(int x, int y)
     return rgb(72 + v / 2, 112 + v, 40 + v / 3);
 }
 
+/* A glow crystal: a faceted cyan body lit from inside, bright in the heart
+ * and dark in the seams between its facets. */
+static uint32_t glow_crystal(int x, int y)
+{
+    int dx = x < 8 ? 7 - x : x - 8, dy = y < 8 ? 7 - y : y - 8, heart = 15 - (dx > dy ? dx : dy) * 2;
+    int facet = (x + y) / 5 + (x - y + 16) / 5; /* diagonal bands */
+    int v = heart * 5 + (facet % 3) * 14 + grain(x, y, 500, 6);
+
+    if ((x + y) % 5 == 0 || (x - y + 16) % 5 == 0)
+        v -= 34; /* a seam */
+    if (hash3((uint32_t)x, (uint32_t)y, 501) % 19u == 0)
+        v += 40; /* a spark */
+    return rgb(64 + v / 2, 140 + v, 150 + v);
+}
+
 uint32_t blocktex_more2_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -178,6 +193,7 @@ uint32_t blocktex_more2_texel(int tile, int x, int y)
     case TILE_COARSE_DIRT: return coarse_dirt(x, y);
     case TILE_MUD: return mud(x, y);
     case TILE_MOSS_BLOCK: return moss_block(x, y);
+    case TILE_GLOW_CRYSTAL: return glow_crystal(x, y);
     default: return rgb(255, 0, 255);
     }
 }

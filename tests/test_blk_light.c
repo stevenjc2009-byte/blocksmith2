@@ -17,7 +17,7 @@
 
 static World s_w;
 
-/* blk_find_light() finds each of the six (lava: cav- group; circ-: the lit lamp; und-: the rift) at every place and alignment,
+/* blk_find_light() finds each of the seven (lava: cav- group; circ-: the lit lamp; und-: the rift; BLK-24: the glow crystal) at every place and alignment,
  * and nothing else, against a byte-by-byte scan. */
 static void find(void)
 {
@@ -27,8 +27,8 @@ static void find(void)
 
     for (i = 0; i < 256; i++)
         n += block_emits_light(i);
-    CHECK_EQ_INT(n, 6); /* circ-: the lit lamp; und-: the rift */
-    for (lit = 0; lit < 6; lit++)
+    CHECK_EQ_INT(n, 7); /* circ-: the lit lamp; und-: the rift; BLK-24: the glow crystal */
+    for (lit = 0; lit < 7; lit++)
         for (at = 0; at < 40; at++)
             for (from = 0; from < 5; from++)
                 for (len = 0; from + len <= 48; len += 7) {
@@ -36,7 +36,7 @@ static void find(void)
 
                     for (i = 0; i < 64; i++)
                         buf[i] = k_near[(i * 7 + at) % sizeof k_near];
-                    buf[at] = lit == 0 ? BLOCK_TORCH : lit == 1 ? BLOCK_JACK_O_LANTERN : lit == 2 ? BLOCK_LANTERN : lit == 3 ? BLOCK_LAVA : lit == 4 ? BLOCK_LAMP_LIT : BLOCK_RIFT;
+                    buf[at] = lit == 0 ? BLOCK_TORCH : lit == 1 ? BLOCK_JACK_O_LANTERN : lit == 2 ? BLOCK_LANTERN : lit == 3 ? BLOCK_LAVA : lit == 4 ? BLOCK_LAMP_LIT : lit == 5 ? BLOCK_RIFT : BLOCK_GLOW_CRYSTAL;
                     for (i = from; i < from + len && want == NULL; i++)
                         if (block_emits_light(buf[i]))
                             want = &buf[i];
@@ -102,11 +102,11 @@ static void scan(void)
  * light_world_level(); putting or taking one counts as a torch edit. */
 static void glow(void)
 {
-    static const int k_lit[3] = { BLOCK_TORCH, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN };
+    static const int k_lit[4] = { BLOCK_TORCH, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN, BLOCK_GLOW_CRYSTAL };
     const Chunk *nb[NB_COUNT];
     int k;
 
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
         unsigned before;
 
         test_world_cleared(&s_w);
