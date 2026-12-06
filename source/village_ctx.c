@@ -9,15 +9,13 @@
 /* The site grid of what is built where, and the small helpers the village
  * planner uses on it (see village_internal.h). */
 
-static uint8_t s_occ[SITE_SIZE][SITE_SIZE]; /* what is on each column of the site grid */
-
 int occ_at(const Ctx *c, int x, int z)
 {
     int gx = x - (c->p->cx - SITE_HALF), gz = z - (c->p->cz - SITE_HALF);
 
     if (gx < 0 || gx >= SITE_SIZE || gz < 0 || gz >= SITE_SIZE)
         return OCC_OUT;
-    return s_occ[gz][gx];
+    return c->occ[gz][gx];
 }
 
 void occ_set(const Ctx *c, int x, int z, int v)
@@ -25,7 +23,7 @@ void occ_set(const Ctx *c, int x, int z, int v)
     int gx = x - (c->p->cx - SITE_HALF), gz = z - (c->p->cz - SITE_HALF);
 
     if (gx >= 0 && gx < SITE_SIZE && gz >= 0 && gz < SITE_SIZE)
-        s_occ[gz][gx] = (uint8_t)v;
+        c->occ[gz][gx] = (uint8_t)v;
 }
 
 uint32_t hv(const Ctx *c, int a, int b)
@@ -40,7 +38,7 @@ void add_path_col(Ctx *c, int x, int z)
     if (p->npath < VILLAGE_MAX_PATH) {
         p->path[p->npath].x = x;
         p->path[p->npath].z = z;
-        p->path[p->npath].y = (uint8_t)site_height(x, z);
+        p->path[p->npath].y = (uint8_t)site_height_in(c->site, x, z);
         p->npath++;
     }
     occ_set(c, x, z, OCC_PATH);
@@ -64,7 +62,7 @@ void put_building(Ctx *c, int tmpl, int rot, int mirror, int x0, int z0, int W, 
     b->fy = fy;
     for (z = 0; z < D; z++)
         for (x = 0; x < W; x++) {
-            int gh = site_height(x0 + x, z0 + z);
+            int gh = site_height_in(c->site, x0 + x, z0 + z);
             b->gh[z * W + x] = (uint8_t)gh;
             if (gh > top)
                 top = gh;
@@ -98,7 +96,7 @@ void place_lamps(Ctx *c)
                 int z = pa->oz + pa->dz * idx + pa->dx * side;
                 int dx, dz, clear = 1;
 
-                if (!site_land(x, z) || occ_at(c, x, z) != OCC_FREE || near_spawn(c, x, z, 1, 1, 2))
+                if (!site_land_in(c->site, x, z) || occ_at(c, x, z) != OCC_FREE || near_spawn(c, x, z, 1, 1, 2))
                     continue;
                 for (dz = -1; dz <= 1; dz++)
                     for (dx = -1; dx <= 1; dx++) {
@@ -107,7 +105,7 @@ void place_lamps(Ctx *c)
                             clear = 0;
                     }
                 if (clear && c->p->nbuild < VILLAGE_MAX_BUILD) {
-                    put_building(c, TMPL_LAMP, 0, 0, x, z, 1, 1, site_height(x, z), OCC_LAMP);
+                    put_building(c, TMPL_LAMP, 0, 0, x, z, 1, 1, site_height_in(c->site, x, z), OCC_LAMP);
                     done = true;
                 }
             }
@@ -115,7 +113,7 @@ void place_lamps(Ctx *c)
     }
 }
 
-void occ_clear(void)
+void occ_clear(const Ctx *c)
 {
-    memset(s_occ, 0, sizeof s_occ);
+    memset(c->occ, 0, SITE_SIZE * sizeof c->occ[0]);
 }

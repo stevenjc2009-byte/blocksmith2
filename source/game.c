@@ -7,6 +7,7 @@
 #include "controls.h"
 #include "game.h"
 #include "game_net.h"
+#include "gen_core.h"
 #include "gpu.h"
 #include "hand.h"
 #include "meshes.h"
@@ -236,6 +237,7 @@ GameEnd game_play(Game *g)
 
 void game_exit(void)
 {
+    gen_core_exit();
     netsock_exit();
     view_exit(); /* the sky's and the figure's memory */
     hand_exit();

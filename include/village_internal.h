@@ -24,6 +24,8 @@ typedef struct {
     bool has_spawn;
     int spx, spz;
     VillagePlan *p;
+    const SiteGrid *site;      /* core-: its thread's grid, and what is on it (gen_state.h) */
+    uint8_t (*occ)[SITE_SIZE];
     Path paths[MAX_PATHS];
     int npaths;
     Lane lanes[MAX_LANES];
@@ -32,7 +34,7 @@ typedef struct {
 
 int occ_at(const Ctx *c, int x, int z);
 void occ_set(const Ctx *c, int x, int z, int v);
-void occ_clear(void);
+void occ_clear(const Ctx *c);
 uint32_t hv(const Ctx *c, int a, int b);
 bool near_spawn(const Ctx *c, int x0, int z0, int W, int D, int margin);
 void put_building(Ctx *c, int tmpl, int rot, int mirror, int x0, int z0, int W, int D, int fy, int mark);

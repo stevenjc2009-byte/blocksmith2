@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "trees.h"
+
 /* hitch- (12-01): the village and ruin plans a new chunk's generation needs,
  * made a piece at a time over frames before world_load() makes the chunk.
  *
@@ -20,13 +22,17 @@
  *
  * One plan is made at a time, its site grid in a grid of its own, so a
  * village planned at once between two pieces (filling the shared grid)
- * cannot spoil it. Not for several threads at once. */
+ * cannot spoil it. Each thread makes its
+ * own (gen_state.h). */
 
 /* A piece of planning for chunk (cx, cz) of a world with this seed, or
  * none: true, having done nothing, when every plan its generation looks at
  * is in the caches, so world_load() of it plans nothing. A plan begun for
  * another chunk is finished first. */
 bool gen_job_prep(uint32_t seed, int cx, int cz);
+
+/* core-: how far past a chunk (blocks) gen_job_prep() looks for plans. */
+#define GEN_JOB_REACH (TREES_REACH + 2 * TREES_CELL)
 
 /* Drop a plan begun (it is begun again when asked for). */
 void gen_job_reset(void);

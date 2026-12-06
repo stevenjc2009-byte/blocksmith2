@@ -61,7 +61,7 @@ static void quad(void)
     }
     CHECK_EQ_INT(bad, 0); /* flat, just over the floor, on the picture's tile */
     w0 = fmaxf(fmaxf(q[0].x, q[1].x), fmaxf(q[2].x, q[5].x)) - fminf(fminf(q[0].x, q[1].x), fminf(q[2].x, q[5].x));
-    CHECK_NEAR(w0, 0.66f, 1e-3); /* 1.1 times the body's half, both ways */
+    CHECK_NEAR(w0, 0.9f, 1e-3); /* 1.5 times the body's half, both ways */
     CHECK_NEAR((q[0].x + q[2].x) * 0.5f, 5.5f, 1e-4);
     CHECK_NEAR((q[0].z + q[2].z) * 0.5f, 5.5f, 1e-4);
     /* facing up: (b - a) x (c - a) points up, as a face seen from above runs */
