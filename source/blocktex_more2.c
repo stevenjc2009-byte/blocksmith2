@@ -53,12 +53,32 @@ static uint32_t bundle_top(int x, int y)
     return rgb(226 + d, 204 + d, 128 + d);
 }
 
+/* Framed glass: a wooden frame two texels wide with a cross of the same
+ * wood between four panes of clear glass, a glint in each pane's corner. */
+static uint32_t framed_glass(int x, int y)
+{
+    bool wood = x < 2 || x > 13 || y < 2 || y > 13 || x == 7 || x == 8 || y == 7 || y == 8;
+    int d = grain(x, y, 430, 6), lx = (x - 2) % 7, ly = (y - 2) % 7;
+
+    if (wood) {
+        if (x == 0 || y == 0)
+            d += 16; /* lit on its top and left */
+        else if (x == 15 || y == 15)
+            d -= 18;
+        else if (x == 2 || y == 2 || x == 9 || y == 9)
+            d -= 10; /* the shadow of the rim on the pane's side */
+        return rgb(160 + d, 120 + d, 72 + d);
+    }
+    return lx + ly == 2 && lx <= 2 ? rgb(236, 246, 248) : CLEAR;
+}
+
 uint32_t blocktex_more2_texel(int tile, int x, int y)
 {
     switch (tile) {
     case TILE_COAL_BLOCK: return coal_block(x, y);
     case TILE_CANE_BUNDLE_SIDE: return bundle_side(x, y);
     case TILE_CANE_BUNDLE_TOP: return bundle_top(x, y);
+    case TILE_FRAMED_GLASS: return framed_glass(x, y);
     default: return rgb(255, 0, 255);
     }
 }

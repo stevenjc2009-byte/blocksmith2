@@ -13,7 +13,10 @@ typedef struct {
     signed char needs;       /* drops only to that tool, this tier of it (tool.h) or better; 0: to anything */
     signed char sfx;         /* SFX_STONE, SFX_WOOD or SFX_SOFT */
     unsigned char rgb[3];    /* on the map */
+    unsigned char flags;     /* MORF_* */
 } MoreLook;
+
+enum { MORF_CLEAR = 1 }; /* see-through: not opaque */
 
 #define K(b) [(b) - BLOCK_POLISHED_STONE]
 #define ALL(t) t, t, t
@@ -36,6 +39,7 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
     K(BLOCK_COAL_BLOCK) = ROCK(TILE_COAL_BLOCK, 7.5f, 30, 30, 34),
     K(BLOCK_CANE_BUNDLE) = { TILE_CANE_BUNDLE_SIDE, TILE_CANE_BUNDLE_TOP, TILE_CANE_BUNDLE_TOP, 0.75f, TOOL_NONE, 0,
                              SFX_SOFT, { 214, 190, 112 } },
+    K(BLOCK_FRAMED_GLASS) = { ALL(TILE_FRAMED_GLASS), 0.45f, TOOL_NONE, 0, SFX_STONE, { 170, 150, 104 }, MORF_CLEAR },
 };
 
 #undef K
@@ -60,6 +64,11 @@ int mor_face_tile(int block, int face)
 bool mor_solid(int block)
 {
     return mor_is(block);
+}
+
+bool mor_clear(int block)
+{
+    return mor_is(block) && (look(block)->flags & MORF_CLEAR) != 0;
 }
 
 float mor_mine_time(int block)

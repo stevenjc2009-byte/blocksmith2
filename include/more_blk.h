@@ -21,6 +21,7 @@ static inline bool mor_is(int block)
  * stone, 3: the other metals' iron); its sound (SFX_*); its map colour. */
 int mor_face_tile(int block, int face);
 bool mor_solid(int block);
+bool mor_clear(int block); /* a solid cube light and sight go through, as glass's (block_opaque()) */
 float mor_mine_time(int block);
 int mor_tool(int block);
 int mor_tool_tier(int block);

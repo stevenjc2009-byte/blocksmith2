@@ -111,6 +111,7 @@ enum {
     TILE_COAL_BLOCK, /* BLK-17 (blocktex_more2.c from here) */
     TILE_CANE_BUNDLE_SIDE,
     TILE_CANE_BUNDLE_TOP,
+    TILE_FRAMED_GLASS, /* BLK-13 */
     TILE_MORE_END
 };
 
