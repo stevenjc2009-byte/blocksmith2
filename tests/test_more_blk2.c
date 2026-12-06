@@ -205,6 +205,7 @@ void test_more_blk2(void)
     check_glow();
     test_more_plants();
     test_more_pads();
+    test_more_vines();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
         bad += !block_id_ok(b) || mb_in_picker(b) != 1;
     CHECK_EQ_INT(bad, 0);

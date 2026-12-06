@@ -109,6 +109,13 @@ int mesh_plant(MeshVertex out[MESH_PLANT_VERTS], float x, float y, float z, int 
 int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap,
                 float t);
 
+/* BLK-20: a vine is a ladder-like panel, MESH_LADDER_GAP off each wall in
+ * walls (bits 1 << FACE_*, the sides with a block against them, vine.h),
+ * facing out of it, each the whole of TILE_VINE, both sides drawn. Returns
+ * the vertices made: MESH_LADDER_VERTS for each wall. */
+#define MESH_VINE_VERTS (4 * MESH_LADDER_VERTS)
+int mesh_vine(MeshVertex out[MESH_VINE_VERTS], float x, float y, float z, int walls, float t);
+
 /* A door half (row 5-10, block_is_door()) is a box MESH_DOOR_THICK thick
  * against the side of its cell block_door_face() names, or through the
  * middle (middle true: a held or dropped one): 6 faces in FACE_* order,

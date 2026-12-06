@@ -11,6 +11,7 @@
 #include "chunk_sum.h"
 #include "terrain.h"
 #include "under.h"
+#include "vine.h"
 #include "worldgen.h"
 
 static bool in_pool(const World *w, const Chunk *c)
@@ -255,6 +256,7 @@ bool world_break(World *w, int x, int y, int z)
     if (y <= 0 || b == BLOCK_AIR || block_is_water(b))
         return false;
     world_set(w, x, y, z, BLOCK_AIR);
+    vine_settle(w, x, y, z); /* BLK-20: vines that hung on it */
     for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall (dye-: and its cocoa pods) */
         if (hung & ((1 | 1 << WORLD_HUNG_COCOA) << f))
             world_set(w, x + block_face_dx(f), y, z + block_face_dz(f), BLOCK_AIR);

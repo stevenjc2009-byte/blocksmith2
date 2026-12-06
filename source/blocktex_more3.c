@@ -156,6 +156,23 @@ static uint32_t lily_pad(int x, int y)
     return rgb(46 + d, 130 + d, 48 + d);
 }
 
+/* A vine: ragged strands of leaves hanging down the whole tile, thicker
+ * near the top, a few leaves on each. */
+static uint32_t vine(int x, int y)
+{
+    uint32_t h = hash3((uint32_t)(x / 2), 0, 650);
+    int len = 8 + (int)(h % 9u); /* how far this strand hangs */
+    int d = shade(x, y, 651, 12);
+
+    if (y > len && hash3((uint32_t)x, (uint32_t)y, 652) % 6u != 0)
+        return CLEAR;
+    if (y > len + 2 || hash3((uint32_t)x, (uint32_t)y, 653) % 7u == 0)
+        return CLEAR;
+    if (y < 2 || x % 3 == 0)
+        return rgb(34 + d, 92 + d, 30 + d / 2); /* the stem, dark */
+    return rgb(58 + d, 128 + d, 44 + d / 2);
+}
+
 uint32_t blocktex_more3_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -166,6 +183,7 @@ uint32_t blocktex_more3_texel(int tile, int x, int y)
     case TILE_TALL_GRASS: return tall_grass(x, y);
     case TILE_LARGE_FERN: return large_fern(x, y);
     case TILE_LILY_PAD: return lily_pad(x, y);
+    case TILE_VINE: return vine(x, y);
     default: return rgb(255, 0, 255);
     }
 }

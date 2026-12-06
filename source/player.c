@@ -146,7 +146,7 @@ bool player_on_ladder(const World *w, const Player *p)
     /* The feet's cell or the one above: a ladder hung at head height is
      * reached too, with no jump button to get the feet onto it. */
     for (k = 0; k < 2; k++, y++)
-        if (y >= 0 && y < WORLD_HEIGHT && block_is_ladder(world_get(w, x, y, z)))
+        if (y >= 0 && y < WORLD_HEIGHT && (block_is_ladder(world_get(w, x, y, z)) || world_get(w, x, y, z) == BLOCK_VINE)) /* BLK-20 */
             return true;
     return false;
 }

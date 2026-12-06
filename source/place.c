@@ -13,6 +13,7 @@
 #include "shape.h"
 #include "shape_face.h"
 #include "shape_world.h"
+#include "vine.h"
 
 /* The same touching-is-not-overlapping margin as player.c. */
 #define EPS 1e-4f
@@ -120,6 +121,15 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     }
     if (b <= BLOCK_AIR || b >= BLOCK_COUNT || block_is_water(b))
         return false;
+    if (b == BLOCK_VINE) { /* BLK-20: in air (or a plant's place), against the side of a solid block */
+        if (*y < 0 || *y >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL)
+            return false;
+        here = world_get(w, *x, *y, *z);
+        if ((here != BLOCK_AIR && !soft(here)) || !vine_walled(w, *x, *y, *z))
+            return false;
+        world_set(w, *x, *y, *z, b);
+        return true;
+    }
     if (b == BLOCK_LILY_PAD) { /* BLK-21 */
         if (!pad_spot(w, hit, x, y, z))
             return false;

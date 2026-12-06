@@ -146,17 +146,16 @@ int mesh_plant(MeshVertex out[MESH_PLANT_VERTS], float x, float y, float z, int 
     return MESH_PLANT_VERTS;
 }
 
-int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap,
-                float t)
+static int panel(MeshVertex *out, float x, float y, float z, int f, float gap, float t, int tile)
 {
-    int f = block_ladder_face(block), axis, side, i;
+    int axis, side, i;
     float uv[4], at;
 
     if (f < 0)
         return 0;
     axis = f / 2;                          /* FACE_* pairs: 0 x, 2 z */
     at = (f % 2 == 0) ? gap : 1.0f - gap; /* facing +x: the wall is at x 0 */
-    blocktex_tile_uv(TILE_LADDER, uv);
+    blocktex_tile_uv(tile, uv);
     for (side = 0; side < MESH_LADDER_FACES; side++) {
         int face = side == 0 ? f : (f ^ 1); /* the front, then the back (the other of its pair) */
 
@@ -177,6 +176,21 @@ int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, in
         }
     }
     return MESH_LADDER_VERTS;
+}
+
+int mesh_ladder(MeshVertex out[MESH_LADDER_VERTS], float x, float y, float z, int block, float gap, float t)
+{
+    return panel(out, x, y, z, block_ladder_face(block), gap, t, TILE_LADDER);
+}
+
+int mesh_vine(MeshVertex out[MESH_VINE_VERTS], float x, float y, float z, int walls, float t)
+{
+    static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
+    int i, n = 0;
+    for (i = 0; i < 4; i++)
+        if (walls & (1 << k_sides[i])) /* facing out of the wall: the other of its pair */
+            n += panel(out + n, x, y, z, k_sides[i] ^ 1, MESH_LADDER_GAP, t, TILE_VINE);
+    return n;
 }
 
 /* How far across its tile (0 to 1, left to right seen from outside) and
@@ -356,6 +370,7 @@ int mesh_block(MeshVertex *out, float x, float y, float z, int block)
         return mesh_plant(out, x, y, z, block_face_tile(block, 0), 0.0f);
     if (block_is_ladder(block)) /* row 5-10 */
         return mesh_ladder(out, x, y, z, block, 0.5f, 0.0f);
+    if (block == BLOCK_VINE) return mesh_vine(out, x, y, z, 1 << FACE_NEG_X, 0.0f); /* BLK-20: held */
     if (block_is_door(block)) /* row 5-10 */
         return mesh_door(out, x, y, z, block, true, 0.0f);
     if (block_is_cocoa(block)) /* dye- */

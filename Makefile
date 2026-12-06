@@ -97,7 +97,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/melon.c source/trees_melon.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \
 			source/circ.c source/circuit.c source/circuit_power.c source/circuit_net.c source/blocktex_circ.c \
-			source/under_gen.c source/under_blk.c source/more_blk.c source/recipe_more.c source/mesh_more.c source/blocktex_more.c source/blocktex_more2.c source/blocktex_more3.c source/blocktex_under.c source/under_sky.c source/under_portal.c source/under_link.c \
+			source/under_gen.c source/under_blk.c source/more_blk.c source/recipe_more.c source/mesh_more.c source/vine.c source/blocktex_more.c source/blocktex_more2.c source/blocktex_more3.c source/blocktex_under.c source/under_sky.c source/under_portal.c source/under_link.c \
 			source/build.c source/build_job.c source/buildui.c \
 			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \

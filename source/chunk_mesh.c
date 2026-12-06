@@ -164,6 +164,26 @@ bool chunk_face_visible(const Chunk *c, const Chunk *const nb[NB_COUNT],
                       pad_at(c, nb, x, y, z));
 }
 
+/* BLK-20: the sides of a vine's cell (p its cell in s_pad) with a solid block against them. */
+static int vine_walls_of(const uint8_t *p)
+{
+    static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
+    int i, walls = 0;
+
+    for (i = 0; i < 4; i++)
+        walls |= (p[k_pad_step[k_sides[i]]] != PAD_NONE) << k_sides[i];
+    return walls;
+}
+
+static int vine_panels(const uint8_t *p)
+{
+    int walls = vine_walls_of(p), n = 0;
+
+    for (; walls != 0; walls >>= 1)
+        n += walls & 1;
+    return n;
+}
+
 int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int lo, int hi)
 {
     int x, y, z, f, n = 0;
@@ -185,6 +205,10 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                 }
                 if (block_is_plant(b) || b == BLOCK_COBWEB) {
                     n += MESH_PLANT_FACES;
+                    continue;
+                }
+                if (b == BLOCK_VINE) { /* BLK-20: a panel on each wall */
+                    n += vine_panels(p) * MESH_LADDER_FACES;
                     continue;
                 }
                 if (block_is_ladder(b)) { /* row 5-10 */
@@ -254,6 +278,13 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                         for (f = 0; f < MESH_PLANT_FACES; f++)
                             tint_face(out + n + f * MESH_FACE_VERTS, tint);
                     n += MESH_PLANT_VERTS;
+                    continue;
+                }
+                if (b == BLOCK_VINE) { /* BLK-20: a panel on each wall */
+                    if (n + MESH_VINE_VERTS > max_verts)
+                        return -1;
+                    n += mesh_vine(out + n, ox + (float)x, (float)y, oz + (float)z, vine_walls_of(p),
+                                   chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
                 if (block_is_ladder(b)) { /* a panel on its wall (row 5-10) */
