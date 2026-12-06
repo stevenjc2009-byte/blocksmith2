@@ -129,4 +129,10 @@ void test_more_plants(void)
     CHECK_EQ_INT(BLOCK_LARGE_FERN, BLOCK_TALL_GRASS + 1);
     CHECK_EQ_INT(BLOCK_TULIP, BLOCK_GLOW_CRYSTAL + 1);
     CHECK_EQ_INT(BLOCK_SUNFLOWER, BLOCK_TULIP + 3);
+    CHECK_EQ_INT(block_face_tile(BLOCK_TULIP, 0), TILE_TULIP); /* each draws its own tile */
+    CHECK_EQ_INT(block_face_tile(BLOCK_ALLIUM, 0), TILE_ALLIUM);
+    CHECK_EQ_INT(block_face_tile(BLOCK_CORNFLOWER, 0), TILE_CORNFLOWER);
+    CHECK_EQ_INT(block_face_tile(BLOCK_SUNFLOWER, 0), TILE_SUNFLOWER);
+    CHECK_EQ_INT(block_face_tile(BLOCK_TALL_GRASS, 0), TILE_TALL_GRASS);
+    CHECK_EQ_INT(block_face_tile(BLOCK_LARGE_FERN, 0), TILE_LARGE_FERN);
 }
