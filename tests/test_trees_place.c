@@ -31,7 +31,11 @@ typedef struct {
 static int fdiv(int a, int b) { return structure_floor_div(a, b); }
 
 /* cav- group: ore and lava are the ground's, not a tree's. */
-static int is_cav(int b) { return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB; } /* itm-: a ruin's webs */
+static int is_cav(int b) /* itm-: a ruin's webs; v0.4.0: the cave rocks, moss and glow crystal (gen_more.h) */
+{
+    return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB || (b >= BLOCK_RED_ROCK && b <= BLOCK_DARK_ROCK) ||
+           b == BLOCK_MOSS_BLOCK || b == BLOCK_GLOW_CRYSTAL;
+}
 static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b)); }
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
@@ -132,6 +136,12 @@ static void check_window(uint32_t seed, int cx0, int cz0)
         for (i = 0; i < n; i++)
             tree_shape(&t[i], w.pass, ref_put, &w);
     trees_cocoa(&ref.cv, t, n); /* dye-: the pods, as trees.c does (test_dye_gen.c checks them) */
+    { /* v0.4.0: the vines on jungle trunks and the podzol under spruces, as trees.c does (test_gen_more.c checks them) */
+        TreeCols tc = { seed, NULL, 0, 0, NULL };
+
+        trees_vines(&ref.cv, t, n);
+        trees_podzol(&ref.cv, &tc, t, n);
+    }
     s_trees += n;
     for (i = 0; i < n; i++) { /* a trunk near a chunk's edge: its canopy crosses it */
         int lx = ((t[i].x % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE, lz = ((t[i].z % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
@@ -147,6 +157,8 @@ static void check_window(uint32_t seed, int cx0, int cz0)
 
                 if ((g == BLOCK_PUMPKIN || g == BLOCK_MELON) && r == BLOCK_AIR && at(&got, x, y - 1, z) == BLOCK_GRASS)
                     continue; /* mel-: a patch's fruit on grass, which the slow reference leaves out like the plants */
+                if ((g == BLOCK_MUD && r == BLOCK_SAND) || (g == BLOCK_LILY_PAD && r == BLOCK_AIR && at(&got, x, y - 1, z) == BLOCK_WATER))
+                    continue; /* v0.4.0: a river bank's mud and a swamp's lily pad, which the slow reference leaves out like the plants */
                 if (block_is_plant(g)) { /* a plant stands in air, on the ground, with air over it */
                     int below = at(&got, x, y - 1, z), dead = g == BLOCK_DEAD_BUSH;
 
@@ -168,14 +180,14 @@ static void check_window(uint32_t seed, int cx0, int cz0)
                     bad_plant += r != BLOCK_AIR || at(&got, x, y + 1, z) != BLOCK_AIR;
                     bad_plant += dead ? !(below == BLOCK_SAND || below == BLOCK_RED_SAND ||
                                     (below >= BLOCK_TERRACOTTA && below <= BLOCK_TERRACOTTA_BROWN))
-                                : below != BLOCK_GRASS;
+                                : below != BLOCK_GRASS && below != BLOCK_PODZOL; /* v0.4.0: under the spruces */
                     continue;
                 }
                 diff += g != r; /* the slow reference agrees block for block */
                 /* Only air takes a log or leaf (or the dirt filling a 2 x 2
                  * trunk's lower columns), and only grass becomes dirt. */
                 bad_write += !(g == b || (b == BLOCK_AIR && (is_tree_block(g) || g == BLOCK_DIRT)) ||
-                         ((b == BLOCK_GRASS || b == BLOCK_SNOWY_GRASS) && g == BLOCK_DIRT));
+                         ((b == BLOCK_GRASS || b == BLOCK_SNOWY_GRASS) && g == BLOCK_DIRT) || (b == BLOCK_GRASS && g == BLOCK_PODZOL));
                 changed += g != b;
                 if (is_log(g) && x > x0 && x < x0 + 79 && z > z0 && z < z0 + 79) { /* a trunk is held up: ground or log under it,
                                                                                       * or the acacia's bend beside it (not at the box's edge) */

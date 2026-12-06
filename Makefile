@@ -94,7 +94,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
 			source/mesh_pack.c source/gpu_shade.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/grass_tint.c source/mesh_edits.c source/mesh_job.c source/stream_work.c source/gen_job.c source/gen_state.c source/gen_work.c source/stream_gen.c source/gen_core.c source/world_held.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
-			source/cane.c source/blocktex_itm.c source/trees_cane.c source/melon.c source/trees_melon.c source/caves_webs.c \
+			source/cane.c source/blocktex_itm.c source/trees_cane.c source/trees_more.c source/trees_wet.c source/gen_more.c source/melon.c source/trees_melon.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \
 			source/circ.c source/circuit.c source/circuit_power.c source/circuit_net.c source/blocktex_circ.c \
 			source/under_gen.c source/under_blk.c source/more_blk.c source/recipe_more.c source/mesh_more.c source/vine.c source/blocktex_more.c source/blocktex_more2.c source/blocktex_more3.c source/blocktex_under.c source/under_sky.c source/under_portal.c source/under_link.c \

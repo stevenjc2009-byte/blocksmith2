@@ -20,7 +20,11 @@
  * blocks, and lights of every kind beside and across chunk borders; then
  * edits made after everything was built once (a torch placed and taken,
  * a skylight dug through a roof), and the same World reloaded with the
- * other scene, so nothing kept from before may stand. */
+ * other scene, so nothing kept from before may stand.
+ * blk- (12-06): the three seed 2026 hashes of the meshes (whole, job and
+ * edits) redone on purpose: its new land holds flowers, tall grass, mud,
+ * podzol and cave rocks (test_gen_golden.c). The light hashes and the flat
+ * scene's kept their values. */
 
 static World s_w;
 
@@ -288,12 +292,12 @@ static void edits(uint32_t *h, bool flat)
     }
 }
 
-#define GOLD_REAL_WHOLE 0x090e7042u
-#define GOLD_REAL_JOB 0x03dcd5d5u
+#define GOLD_REAL_WHOLE 0x61e08e22u
+#define GOLD_REAL_JOB 0xfd9aebb5u
 #define GOLD_REAL_TORCH 0xc5b80475u
 #define GOLD_REAL_SKY 0x614ab865u
 #define GOLD_REAL_CELLS 0x286b3738u
-#define GOLD_REAL_EDITS 0x47ac9698u
+#define GOLD_REAL_EDITS 0x22ad3acfu
 #define GOLD_FLAT_WHOLE 0x17bcf3c6u
 #define GOLD_FLAT_JOB 0x10e413cfu
 #define GOLD_FLAT_TORCH 0x4d2c5e63u

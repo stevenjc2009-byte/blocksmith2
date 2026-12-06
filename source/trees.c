@@ -237,8 +237,11 @@ static void apply(const StructCanvas *cv, const TreeCols *s)
         for (i = 0; i < n; i++)
             tree_shape(&t[i], w.pass, write_block, &w);
     trees_cocoa(cv, t, n); /* dye-: on the jungle trunks, before the cane and plants */
+    trees_vines(cv, t, n); /* v0.4.0: BLK-20, after the pods, which have their cells */
+    trees_podzol(cv, s, t, n); /* v0.4.0: BLK-25, so the plants see podzol */
     free(t);
     trees_cane(cv, s); /* itm-: before the plants, which keep off it */
+    trees_wet(cv, s); /* v0.4.0: mud and lily pads, after the cane that wants the bank's sand */
     trees_plants(cv, s);
     trees_melon(cv, s); /* mel-: over the grass the plants left bare */
 }

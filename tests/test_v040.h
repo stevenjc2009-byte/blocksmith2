@@ -21,6 +21,8 @@ void test_more_blk2(void); /* the second batch (BLK-17 on), called by test_more_
 void test_more_plants(void); /* BLK-18 on: the flowers and plants, called by test_more_blk2() */
 void test_more_pads(void); /* BLK-21: the lily pad, called by test_more_blk2() */
 void test_more_vines(void); /* BLK-20: vines, called by test_more_blk2() */
+void test_gen_more(void); /* v0.4.0 world gen, the surface: plants, vines, podzol, mud, pads */
+void test_gen_more2(void); /* ... and underground: cave rocks, moss, glow crystals */
 
 /* test_more_blk.c's helpers, for test_more_blk2.c: what a w by h shape makes
  * (and how many); every cell of a shape the same; a solid cube that wants a
