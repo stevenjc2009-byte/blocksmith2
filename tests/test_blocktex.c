@@ -214,6 +214,7 @@ void test_blocktex(void)
             !blocktex_sky_texel(i % BLOCKTEX_SIZE, i / BLOCKTEX_SIZE, &(uint32_t){ 0 }) && /* the sun and moon (overnight 11-30) */
             tile_of(i) != TILE_ICE && /* ice: see-through like glass */
             tile_of(i) != TILE_FRAMED_GLASS && /* BLK-13: so are its panes */
+            !(tile_of(i) >= TILE_TULIP && tile_of(i) < TILE_MORE_END) && /* BLK-18 on: the v0.4.0 plants, cut out */
             !(tile_of(i) >= TILE_FISHING_ROD && tile_of(i) <= TILE_BOBBER) && /* sto-: its items */
             !(tile_of(i) >= TILE_COAL && tile_of(i) <= TILE_IRON_PICKAXE) && /* cav- group: its items */
             !(tile_of(i) >= TILE_OAK_SAPLING && tile_of(i) <= TILE_ACACIA_SAPLING) && tile_of(i) != TILE_LANTERN && /* blk- */

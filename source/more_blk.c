@@ -16,11 +16,12 @@ typedef struct {
     unsigned char flags;     /* MORF_* */
 } MoreLook;
 
-enum { MORF_CLEAR = 1 }; /* see-through: not opaque */
+enum { MORF_CLEAR = 1, MORF_SOFT = 2 }; /* see-through: not opaque; not solid: a plant (block_is_plant()) or the like */
 
 #define K(b) [(b) - BLOCK_POLISHED_STONE]
 #define ALL(t) t, t, t
 #define TIER(t, s, tier, r, g, b) { ALL(t), s, TOOL_PICKAXE, tier, SFX_STONE, { r, g, b } }
+#define PLANT(t, r, g, b) { ALL(t), 0.0f, TOOL_NONE, 0, SFX_SOFT, { r, g, b }, MORF_SOFT } /* seen from above: its own colour */
 #define ROCK(t, s, r, g, b) { ALL(t), s, TOOL_PICKAXE, 1, SFX_STONE, { r, g, b } }
 
 static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
@@ -48,10 +49,15 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
     K(BLOCK_MUD) = { ALL(TILE_MUD), 0.75f, TOOL_SHOVEL, 0, SFX_SOFT, { 62, 48, 44 } },
     K(BLOCK_MOSS_BLOCK) = { ALL(TILE_MOSS_BLOCK), 0.3f, TOOL_NONE, 0, SFX_SOFT, { 84, 118, 46 } },
     K(BLOCK_GLOW_CRYSTAL) = ROCK(TILE_GLOW_CRYSTAL, 2.25f, 126, 232, 214),
+    K(BLOCK_TULIP) = PLANT(TILE_TULIP, 226, 104, 44),
+    K(BLOCK_ALLIUM) = PLANT(TILE_ALLIUM, 170, 96, 196),
+    K(BLOCK_CORNFLOWER) = PLANT(TILE_CORNFLOWER, 72, 108, 204),
+    K(BLOCK_SUNFLOWER) = PLANT(TILE_SUNFLOWER, 238, 198, 40),
 };
 
 #undef K
 #undef ALL
+#undef PLANT
 #undef ROCK
 #undef TIER
 
@@ -71,7 +77,7 @@ int mor_face_tile(int block, int face)
 
 bool mor_solid(int block)
 {
-    return mor_is(block);
+    return mor_is(block) && (look(block)->flags & MORF_SOFT) == 0;
 }
 
 bool mor_clear(int block)

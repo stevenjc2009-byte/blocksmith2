@@ -194,6 +194,6 @@ uint32_t blocktex_more2_texel(int tile, int x, int y)
     case TILE_MUD: return mud(x, y);
     case TILE_MOSS_BLOCK: return moss_block(x, y);
     case TILE_GLOW_CRYSTAL: return glow_crystal(x, y);
-    default: return rgb(255, 0, 255);
+    default: return blocktex_more3_texel(tile, x, y);
     }
 }

@@ -120,6 +120,10 @@ enum {
     TILE_MUD,
     TILE_MOSS_BLOCK, /* BLK-14 */
     TILE_GLOW_CRYSTAL, /* BLK-24 */
+    TILE_TULIP, /* BLK-18: cut-out plant tiles from here (blocktex_more3.c) */
+    TILE_ALLIUM,
+    TILE_CORNFLOWER,
+    TILE_SUNFLOWER,
     TILE_MORE_END
 };
 

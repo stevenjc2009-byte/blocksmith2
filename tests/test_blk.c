@@ -151,7 +151,7 @@ static void check_recipes(void)
     int i, n, c[CRAFT_CELLS], got[ITEM_END] = { 0 }; /* itm-: outs are items too (wheat) */
 
     /* The group's last, after the upgrades. */
-    CHECK_EQ_INT(recipe_blk_count(), 53 + 6 + recipe_more_count()); /* mel-: the pumpkin seeds; itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
+    CHECK_EQ_INT(recipe_blk_count(), 53 + 6 + recipe_more_count() + 4); /* BLK-18: four flower dyes */ /* mel-: the pumpkin seeds; itm-: 31, then paper, the book, nuggets both ways; dye-: 15 wool
                                                * recipes out, 33 dye recipes in (test_dye.c); circ-: 5 */
     CHECK_EQ_INT(recipe_blk_at(0) == recipe_at(recipe_count() - recipe_blk_count()), 1);
     CHECK_EQ_INT(recipe_blk_at(recipe_blk_count()) == 0 && recipe_blk_at(-1) == 0, 1);

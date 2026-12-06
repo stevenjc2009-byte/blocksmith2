@@ -105,6 +105,7 @@ uint32_t blocktex_under_texel(int tile, int x, int y);
  * (its plants: blocktex_more2.c). blocktex_vnoise() and blocktex_wrap(): blocktex_looks.c. */
 uint32_t blocktex_more_texel(int tile, int x, int y);
 uint32_t blocktex_more2_texel(int tile, int x, int y);
+uint32_t blocktex_more3_texel(int tile, int x, int y); /* the plants */
 int blocktex_vnoise(int x, int y, int cell, int amp, uint32_t seed);
 int blocktex_wrap(int d);
 uint32_t blocktex_dirt_texel(int x, int y); /* blocktex.c: the dirt tile */

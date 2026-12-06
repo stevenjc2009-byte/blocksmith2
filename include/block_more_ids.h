@@ -21,5 +21,9 @@
     BLOCK_MUD,
     BLOCK_MOSS_BLOCK,   /* BLK-14: grows on damp cave stone; with cobblestone, mossy cobblestone */
     BLOCK_GLOW_CRYSTAL, /* BLK-24: a solid crystal that shines as a torch does; found deep in caves */
+    BLOCK_TULIP,        /* BLK-18: four flowers, a dye each (plants: one id range, block_is_plant()) */
+    BLOCK_ALLIUM,
+    BLOCK_CORNFLOWER,
+    BLOCK_SUNFLOWER,
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

@@ -175,7 +175,7 @@ static void check_wool(void)
         for (i = 1; i < DYE_COUNT; i++)
             CHECK_EQ_INT(got[i], 1);
     }
-    CHECK_EQ_INT(recipe_dye_count(), 8 + 9 + 1 + 15);
+    CHECK_EQ_INT(recipe_dye_count(), 8 + 9 + 1 + 15 + 4); /* BLK-18: four flower dyes */
     CHECK_EQ_INT(recipe_count() <= CRAFT_LIST_ALL, 1);
 }
 
