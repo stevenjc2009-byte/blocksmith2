@@ -19,6 +19,7 @@ void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
 void test_more_blk(void); /* the v0.4.0 blocks */
 void test_more_blk2(void); /* the second batch (BLK-17 on), called by test_more_blk() */
 void test_more_plants(void); /* BLK-18 on: the flowers and plants, called by test_more_blk2() */
+void test_more_pads(void); /* BLK-21: the lily pad, called by test_more_blk2() */
 
 /* test_more_blk.c's helpers, for test_more_blk2.c: what a w by h shape makes
  * (and how many); every cell of a shape the same; a solid cube that wants a

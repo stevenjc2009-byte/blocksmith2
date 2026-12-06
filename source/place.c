@@ -78,6 +78,26 @@ static bool soil_ok(int b, int ground)
     return sapling_ground_ok(ground);
 }
 
+/* BLK-21: a lily pad goes on the top of still water (a source with air over
+ * it), aimed at the water or at what lies under it; the cell is *x, *y, *z. */
+static bool pad_spot(const World *w, const RayHit *hit, int *x, int *y, int *z)
+{
+    *x = hit->x;
+    *y = hit->y;
+    *z = hit->z;
+    if (!block_is_water(world_get(w, *x, *y, *z)))
+        place_spot(hit, x, y, z);
+    if (*y < 1 || *y + 1 >= WORLD_HEIGHT || world_chunk(w, block_to_chunk(*x), block_to_chunk(*z)) == NULL ||
+        !block_is_water(world_get(w, *x, *y, *z)))
+        return false;
+    while (*y + 2 < WORLD_HEIGHT && block_is_water(world_get(w, *x, *y + 1, *z)))
+        (*y)++;
+    if (world_get(w, *x, *y, *z) != BLOCK_WATER || world_get(w, *x, *y + 1, *z) != BLOCK_AIR)
+        return false;
+    (*y)++;
+    return true;
+}
+
 bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, int *y, int *z)
 {
     int here;
@@ -100,6 +120,12 @@ bool place_block(World *w, const Player *p, const RayHit *hit, int b, int *x, in
     }
     if (b <= BLOCK_AIR || b >= BLOCK_COUNT || block_is_water(b))
         return false;
+    if (b == BLOCK_LILY_PAD) { /* BLK-21 */
+        if (!pad_spot(w, hit, x, y, z))
+            return false;
+        world_set(w, *x, *y, *z, b);
+        return true;
+    }
     /* Row 5-10: a ladder hangs on the side it was put against, facing out
      * of it; never on a top or a bottom. */
     if (ladder && (b = block_ladder_facing(hit->face)) == BLOCK_AIR)

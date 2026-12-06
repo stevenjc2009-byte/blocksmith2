@@ -126,6 +126,7 @@ enum {
     TILE_SUNFLOWER,
     TILE_TALL_GRASS, /* BLK-19: grey-green, tinted with the biome as the short grass is */
     TILE_LARGE_FERN,
+    TILE_LILY_PAD, /* BLK-21 */
     TILE_MORE_END
 };
 

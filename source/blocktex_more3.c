@@ -137,6 +137,25 @@ static uint32_t large_fern(int x, int y)
     return CLEAR;
 }
 
+/* A lily pad seen from above: a round leaf with a wedge cut out to one side
+ * and a few pale veins out from where the wedge ends. */
+static uint32_t lily_pad(int x, int y)
+{
+    int cx = 2 * x - 15, cy = 2 * y - 15; /* doubled, from the middle (7.5, 7.5) */
+    int d = shade(x, y, 640, 8);
+    int r2 = cx * cx + cy * cy;
+
+    if (r2 > 14 * 14)
+        return CLEAR;
+    if (cx > 0 && cy > -3 && cy < 3 + cx / 3 - 2)
+        return CLEAR; /* the notch, opening to the right */
+    if (r2 > 12 * 12)
+        return rgb(30 + d, 92 + d, 36 + d); /* a darker rim */
+    if (cy == 0 || (cx > 0 && (cy == cx / 2 || cy == -cx / 2)) || (cx < 0 && (cy == -cx / 2 || cy == cx / 2)))
+        return rgb(98 + d, 168 + d, 84 + d); /* veins */
+    return rgb(46 + d, 130 + d, 48 + d);
+}
+
 uint32_t blocktex_more3_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -146,6 +165,7 @@ uint32_t blocktex_more3_texel(int tile, int x, int y)
     case TILE_SUNFLOWER: return sunflower(x, y);
     case TILE_TALL_GRASS: return tall_grass(x, y);
     case TILE_LARGE_FERN: return large_fern(x, y);
+    case TILE_LILY_PAD: return lily_pad(x, y);
     default: return rgb(255, 0, 255);
     }
 }

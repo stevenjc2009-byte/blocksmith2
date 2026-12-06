@@ -27,5 +27,6 @@
     BLOCK_SUNFLOWER,
     BLOCK_TALL_GRASS, /* BLK-19: grass-tinted, taller than the short grass; drops seeds */
     BLOCK_LARGE_FERN,
+    BLOCK_LILY_PAD, /* BLK-21: a flat leaf on still water, stood on; not a plant (its own flat mesh) */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

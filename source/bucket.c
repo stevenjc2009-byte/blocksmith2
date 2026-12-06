@@ -63,6 +63,8 @@ static int take(World *w, Hotbar *hb, Bag *bag, Dropped *d, const GameRules *r, 
     if (full == BLOCK_AIR)
         return BUCKET_NONE;
     world_set(w, hit->x, hit->y, hit->z, BLOCK_AIR);
+    if (world_get(w, hit->x, hit->y + 1, hit->z) == BLOCK_LILY_PAD) /* BLK-21: it rested on that water */
+        world_set(w, hit->x, hit->y + 1, hit->z, BLOCK_AIR);
     if (r->mode == GAMEMODE_CREATIVE) { /* the empty one stays; one full one to hand */
         for (s = 0; s < HOTBAR_SLOTS && !held(hb, full); s++)
             if (hb->block[s] == BLOCK_AIR || hb->count[s] <= 0) {

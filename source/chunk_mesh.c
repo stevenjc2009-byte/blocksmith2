@@ -199,7 +199,7 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                     n += MESH_BED_FACES;
                     continue;
                 }
-                if (block_is_rail(b)) { /* row 6-06 */
+                if (block_is_rail(b) || b == BLOCK_LILY_PAD) { /* row 6-06; BLK-21 */
                     n += MESH_RAIL_FACES;
                     continue;
                 }
@@ -278,7 +278,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                                   chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
-                if (block_is_rail(b)) { /* a flat quad on the floor, or a slope (row 6-06) */
+                if (block_is_rail(b) || b == BLOCK_LILY_PAD) { /* a flat quad on the floor, or a slope (row 6-06; BLK-21) */
                     if (n + MESH_RAIL_VERTS > max_verts)
                         return -1;
                     n += mesh_rail(out + n, ox + (float)x, (float)y, oz + (float)z, b,
