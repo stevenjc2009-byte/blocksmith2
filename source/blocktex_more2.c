@@ -72,6 +72,31 @@ static uint32_t framed_glass(int x, int y)
     return lx + ly == 2 && lx <= 2 ? rgb(236, 246, 248) : CLEAR;
 }
 
+/* A bone block's side: a pale cream with long darker grooves running up it
+ * where bones lie side by side, and a lit edge along each groove. */
+static uint32_t bone_side(int x, int y)
+{
+    int d = grain(x, y, 440, 4) + blocktex_vnoise(x, y, 8, 4, 441), g = (x + 2 * ((y / 8) % 2)) % 5;
+
+    if (g == 4)
+        return rgb(176 + d, 168 + d, 144 + d); /* the groove */
+    if (g == 0)
+        d += 10; /* its lit edge */
+    return rgb(232 + d, 226 + d, 204 + d);
+}
+
+/* Its top: rings round the middle, each a shade off the last, as the cut
+ * ends of the bones lie, over a pale ground. */
+static uint32_t bone_top(int x, int y)
+{
+    int dx = x < 8 ? 7 - x : x - 8, dy = y < 8 ? 7 - y : y - 8, ring = dx > dy ? dx : dy;
+    int d = grain(x, y, 450, 4);
+
+    if (ring == 0)
+        return rgb(130 + d, 118 + d, 92 + d); /* the marrow */
+    return ring % 2 ? rgb(238 + d, 232 + d, 212 + d) : rgb(196 + d, 188 + d, 162 + d);
+}
+
 uint32_t blocktex_more2_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -79,6 +104,8 @@ uint32_t blocktex_more2_texel(int tile, int x, int y)
     case TILE_CANE_BUNDLE_SIDE: return bundle_side(x, y);
     case TILE_CANE_BUNDLE_TOP: return bundle_top(x, y);
     case TILE_FRAMED_GLASS: return framed_glass(x, y);
+    case TILE_BONE_BLOCK_SIDE: return bone_side(x, y);
+    case TILE_BONE_BLOCK_TOP: return bone_top(x, y);
     default: return rgb(255, 0, 255);
     }
 }

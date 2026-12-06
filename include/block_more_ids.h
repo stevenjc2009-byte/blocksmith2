@@ -15,5 +15,6 @@
     BLOCK_COAL_BLOCK, /* BLK-17: nine coal, burns as ten; nine sugar canes dried and tied */
     BLOCK_CANE_BUNDLE,
     BLOCK_FRAMED_GLASS, /* BLK-13: glass in a wooden frame; see-through like glass */
+    BLOCK_BONE_BLOCK,   /* BLK-10: nine bones; rings on top */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

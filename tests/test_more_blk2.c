@@ -71,12 +71,28 @@ static void check_framed_glass(void)
     CHECK_EQ_INT(chunk_face_visible(c, NULL, 10, 40, 8, FACE_POS_X), 1); /* the end of the wall does */
 }
 
+/* BLK-10: nine bones make a bone block, a pale pickaxe block ringed on top. */
+static void check_bone(void)
+{
+    int n;
+
+    CHECK_EQ_INT(BLOCK_BONE_BLOCK, BLOCK_FRAMED_GLASS + 1);
+    mb_cube(BLOCK_BONE_BLOCK, 3.0, TOOL_PICKAXE, 1, SFX_STONE, BLOCK_BONE_BLOCK);
+    CHECK_EQ_INT(tool_harvests(BLOCK_BONE_BLOCK, ITEM_WOOD_PICKAXE), 1);
+    CHECK_EQ_INT(block_face_tile(BLOCK_BONE_BLOCK, FACE_POS_Y), TILE_BONE_BLOCK_TOP);
+    CHECK_EQ_INT(block_face_tile(BLOCK_BONE_BLOCK, FACE_NEG_Y), TILE_BONE_BLOCK_TOP);
+    CHECK_EQ_INT(block_face_tile(BLOCK_BONE_BLOCK, FACE_POS_Z), TILE_BONE_BLOCK_SIDE);
+    mb_nine(ITEM_BONE, BLOCK_BONE_BLOCK);
+    CHECK_EQ_INT(mb_made_all(3, 3, ITEM_STICK, &n), BLOCK_AIR); /* nine of anything else is not one */
+}
+
 void test_more_blk2(void)
 {
     int b, bad = 0;
 
     check_coal_bundle();
     check_framed_glass();
+    check_bone();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
         bad += !block_id_ok(b) || mb_in_picker(b) != 1;
     CHECK_EQ_INT(bad, 0);
