@@ -75,6 +75,8 @@ static void test_table(void)
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_AXE), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_SHOVEL), !tool_needed(b));
         /* cav- group: iron ore wants stone or better, gold and diamond iron */
+        if (mor_is(b)) /* the v0.4.0 blocks: their tiers are checked in test_more_blk.c */
+            continue;
         CHECK_EQ_INT(tool_harvests(b, ITEM_WOOD_PICKAXE), b != BLOCK_IRON_ORE && b != BLOCK_GOLD_ORE && b != BLOCK_DIAMOND_ORE && b != BLOCK_LAPIS_ORE && b != BLOCK_RED_ORE && b != BLOCK_EMERALD_ORE); /* vil-: emerald ore as iron; dye-: lapis as iron; circ-: red ore too */
         CHECK_EQ_INT(tool_harvests(b, ITEM_STONE_PICKAXE), b != BLOCK_GOLD_ORE && b != BLOCK_DIAMOND_ORE && b != BLOCK_EMERALD_ORE);
         CHECK_EQ_INT(tool_harvests(b, ITEM_IRON_PICKAXE), 1);

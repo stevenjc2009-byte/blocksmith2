@@ -223,10 +223,43 @@ static void check_chiseled(void)
     check_pillar_on(FACE_NEG_Z, MOR_ALONG_Z, 2);
 }
 
+/* Nine of `item` make `block`, and it makes them again. */
+static void nine(int item, int block)
+{
+    int n;
+
+    CHECK_EQ_INT(made_all(3, 3, item, &n) == block && n == 1, 1);
+    CHECK_EQ_INT(made_all(1, 1, block, &n) == item && n == 9, 1);
+}
+
+/* BLK-16: the metal and gem blocks: which tier of pickaxe gets each. */
+static void check_metal(void)
+{
+    static const struct {
+        int block, item, tier;
+        double secs;
+    } k[] = {
+        { BLOCK_IRON_BLOCK, ITEM_IRON_INGOT, 2, 7.5 },     { BLOCK_GOLD_BLOCK, ITEM_GOLD_INGOT, 3, 4.5 },
+        { BLOCK_DIAMOND_BLOCK, ITEM_DIAMOND, 3, 7.5 },     { BLOCK_LAPIS_BLOCK, ITEM_LAPIS_LAZULI, 2, 4.5 },
+        { BLOCK_EMERALD_BLOCK, ITEM_EMERALD, 3, 7.5 },
+    };
+    int i;
+
+    for (i = 0; i < (int)(sizeof k / sizeof k[0]); i++) {
+        cube(k[i].block, k[i].secs, TOOL_PICKAXE, 1, SFX_STONE, k[i].block);
+        CHECK_EQ_INT(tool_harvests(k[i].block, ITEM_WOOD_PICKAXE), 0);
+        CHECK_EQ_INT(tool_harvests(k[i].block, ITEM_STONE_PICKAXE), k[i].tier == 2);
+        CHECK_EQ_INT(tool_harvests(k[i].block, ITEM_IRON_PICKAXE), 1);
+        CHECK_EQ_INT(block_face_tile(k[i].block, FACE_NEG_X), TILE_IRON_BLOCK + i);
+        nine(k[i].item, k[i].block);
+    }
+}
+
 void test_more_blk(void)
 {
     check_ids();
     check_looks();
     check_rocks();
     check_chiseled();
+    check_metal();
 }

@@ -10,13 +10,14 @@ typedef struct {
     short side, top, bottom; /* TILE_*: the four sides, the top, the bottom */
     float mine;              /* seconds by hand */
     signed char tool;        /* TOOL_* */
-    signed char needs;       /* drops only to that tool */
+    signed char needs;       /* drops only to that tool, this tier of it (tool.h) or better; 0: to anything */
     signed char sfx;         /* SFX_STONE, SFX_WOOD or SFX_SOFT */
     unsigned char rgb[3];    /* on the map */
 } MoreLook;
 
 #define K(b) [(b) - BLOCK_POLISHED_STONE]
 #define ALL(t) t, t, t
+#define TIER(t, s, tier, r, g, b) { ALL(t), s, TOOL_PICKAXE, tier, SFX_STONE, { r, g, b } }
 #define ROCK(t, s, r, g, b) { ALL(t), s, TOOL_PICKAXE, 1, SFX_STONE, { r, g, b } }
 
 static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
@@ -27,11 +28,17 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
     K(BLOCK_CHISELED_STONE) = ROCK(TILE_CHISELED_STONE, 2.25f, 122, 122, 124),
     K(BLOCK_PILLAR) = { TILE_PILLAR_SIDE, TILE_PILLAR_END, TILE_PILLAR_END, 1.2f, TOOL_PICKAXE, 1, SFX_STONE,
                         { 222, 217, 206 } },
+    K(BLOCK_IRON_BLOCK) = TIER(TILE_IRON_BLOCK, 7.5f, 2, 214, 214, 212),
+    K(BLOCK_GOLD_BLOCK) = TIER(TILE_GOLD_BLOCK, 4.5f, 3, 244, 208, 64),
+    K(BLOCK_DIAMOND_BLOCK) = TIER(TILE_DIAMOND_BLOCK, 7.5f, 3, 104, 216, 214),
+    K(BLOCK_LAPIS_BLOCK) = TIER(TILE_LAPIS_BLOCK, 4.5f, 2, 38, 70, 160),
+    K(BLOCK_EMERALD_BLOCK) = TIER(TILE_EMERALD_BLOCK, 7.5f, 3, 44, 186, 92),
 };
 
 #undef K
 #undef ALL
 #undef ROCK
+#undef TIER
 
 static const MoreLook *look(int block)
 {
@@ -62,9 +69,9 @@ int mor_tool(int block)
     return mor_is(block) ? look(block)->tool : TOOL_NONE;
 }
 
-bool mor_tool_needed(int block)
+int mor_tool_tier(int block)
 {
-    return mor_is(block) && look(block)->needs;
+    return mor_is(block) ? look(block)->needs : 0;
 }
 
 int mor_sfx(int block)

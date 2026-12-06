@@ -78,11 +78,54 @@ static uint32_t pillar_end(int x, int y)
     return rgb(v, v - 4, v - 14);
 }
 
+/* A soft block of gold or iron: `bands` pressed plates one over the other,
+ * each lit along its top and dark along its foot, with a brushed grain. */
+static uint32_t plates(int x, int y, const int c[3], int tall, uint32_t seed)
+{
+    int row = y % tall, d = grain(0, y, seed, 5) + blocktex_vnoise(x, y, 8, 5, seed + 1) + grain(x, y, seed + 2, 2);
+
+    d += row == 0 ? 16 : row == tall - 1 ? -30 : row == tall - 2 ? -10 : 0;
+    if (x == 0 || x == 15) /* where one block meets the next */
+        d -= 14;
+    return rgb(c[0] + d, c[1] + d, c[2] + d);
+}
+
+/* Cut gems set edge to edge: a lit and a dark facet either side of each
+ * square's diagonals, its flat top in the middle. n squares across. */
+static uint32_t gems(int x, int y, const int c[3], int n, uint32_t seed)
+{
+    int side = 16 / n, ux = x % side, uy = y % side, far = side - 1, d = grain(x, y, seed, 3);
+    bool tl = ux + uy < far, tr = ux > uy;
+    int rim = ux < far - ux ? ux : far - ux, rimy = uy < far - uy ? uy : far - uy;
+
+    rim = rim < rimy ? rim : rimy;
+    if (rim >= side / 4)
+        d += 12 + (ux + uy == side / 2 + 1 ? 22 : 0); /* the flat, with a glint */
+    else
+        d += tl ? (tr ? 18 : 6) : (tr ? -14 : -34);
+    if (rim == 0)
+        d -= 10;
+    return rgb(c[0] + d, c[1] + d, c[2] + d);
+}
+
+/* Lapis: deep blue stone with darker and lighter clouds and flecks of gold. */
+static uint32_t lapis(int x, int y)
+{
+    int d = blocktex_vnoise(x, y, 4, 16, 370) + blocktex_vnoise(x, y, 8, 10, 371) + grain(x, y, 372, 7);
+
+    if (hash3((uint32_t)x, (uint32_t)y, 373) % 41u == 0)
+        return rgb(206, 176, 84);
+    return rgb(38 + d / 2, 70 + d, 162 + d);
+}
+
 uint32_t blocktex_more_texel(int tile, int x, int y)
 {
     static const int k_red[3][3] = { { 150, 104, 88 }, { 190, 140, 120 }, { 112, 74, 64 } };
     static const int k_pale[3][3] = { { 188, 188, 184 }, { 218, 218, 214 }, { 140, 140, 142 } };
     static const int k_dark[3][3] = { { 88, 90, 96 }, { 118, 121, 128 }, { 62, 64, 70 } };
+
+    static const int k_iron[3] = { 214, 214, 212 }, k_gold[3] = { 242, 200, 58 };
+    static const int k_diamond[3] = { 96, 208, 206 }, k_emerald[3] = { 40, 178, 88 };
 
     switch (tile) {
     case TILE_POLISHED_STONE: return polished(x, y);
@@ -92,6 +135,11 @@ uint32_t blocktex_more_texel(int tile, int x, int y)
     case TILE_CHISELED_STONE: return chiseled(x, y);
     case TILE_PILLAR_SIDE: return pillar_side(x, y);
     case TILE_PILLAR_END: return pillar_end(x, y);
+    case TILE_IRON_BLOCK: return plates(x, y, k_iron, 4, 360);
+    case TILE_GOLD_BLOCK: return plates(x, y, k_gold, 8, 363);
+    case TILE_DIAMOND_BLOCK: return gems(x, y, k_diamond, 2, 366);
+    case TILE_LAPIS_BLOCK: return lapis(x, y);
+    case TILE_EMERALD_BLOCK: return gems(x, y, k_emerald, 1, 368);
     default: return rgb(255, 0, 255);
     }
 }

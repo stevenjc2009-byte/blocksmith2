@@ -16,13 +16,14 @@ static inline bool mor_is(int block)
 }
 
 /* For a block of the group only: the TILE_* of a face; a solid cube;
- * seconds to break by hand; the TOOL_* that breaks it quicker; whether it
- * drops only to that tool; its sound (SFX_*); its map colour. */
+ * seconds to break by hand; the TOOL_* that breaks it quicker; the tier of
+ * it that it drops only to (0: drops to anything, 2: iron and lapis blocks'
+ * stone, 3: the other metals' iron); its sound (SFX_*); its map colour. */
 int mor_face_tile(int block, int face);
 bool mor_solid(int block);
 float mor_mine_time(int block);
 int mor_tool(int block);
-bool mor_tool_needed(int block);
+int mor_tool_tier(int block);
 int mor_sfx(int block);
 void mor_map_rgb(int block, int rgb[3]);
 

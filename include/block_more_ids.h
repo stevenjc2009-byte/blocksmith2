@@ -7,5 +7,10 @@
     BLOCK_DARK_ROCK,
     BLOCK_CHISELED_STONE, /* BLK-8: stone bricks with a carved square */
     BLOCK_PILLAR,         /* pale; lies along the axis it was put down on (its cell's state, more_blk.h) */
+    BLOCK_IRON_BLOCK, /* BLK-16: nine of each metal or gem, and back */
+    BLOCK_GOLD_BLOCK,
+    BLOCK_DIAMOND_BLOCK,
+    BLOCK_LAPIS_BLOCK,
+    BLOCK_EMERALD_BLOCK,
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

@@ -104,7 +104,10 @@ static void test_ore_recipes(void)
     for (i = 0; i < recipe_count(); i++)
         torches += recipe_at(i)->out == BLOCK_TORCH;
     CHECK_EQ_INT(torches, 2); /* charcoal's and coal's */
-    CHECK_EQ_INT(making(ITEM_GOLD_INGOT) == 0 && making(ITEM_DIAMOND) == 0 && making(BLOCK_LAVA) == 0, 1);
+    /* no recipe makes them from other things; v0.4.0 (BLK-16): a metal block undone is the one way */
+    CHECK_EQ_INT(making(ITEM_GOLD_INGOT) == 0 || (making(ITEM_GOLD_INGOT)->w == 1 && making(ITEM_GOLD_INGOT)->cell[0] == BLOCK_GOLD_BLOCK), 1);
+    CHECK_EQ_INT(making(ITEM_DIAMOND) == 0 || (making(ITEM_DIAMOND)->w == 1 && making(ITEM_DIAMOND)->cell[0] == BLOCK_DIAMOND_BLOCK), 1);
+    CHECK_EQ_INT(making(BLOCK_LAVA) == 0, 1);
 }
 
 /* Each ore its own tile on every face, lava its own; each item its own picture. */

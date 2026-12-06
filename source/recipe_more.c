@@ -10,10 +10,18 @@
 
 #define SM BLOCK_SMOOTH_STONE
 
+/* Nine of an item make a block, and the block the nine again. */
+#define NINE(i, b) { 3, 3, { i, i, i, i, i, i, i, i, i }, b, 1 }, { 1, 1, { b }, i, 9 }
+
 static const Recipe RECIPES_MORE[] = {
     { 2, 2, { SM, SM, SM, SM }, BLOCK_POLISHED_STONE, 4 }, /* BLK-6 */
     { 1, 2, { BLOCK_STONE_SLAB, BLOCK_STONE_SLAB }, BLOCK_CHISELED_STONE, 1 }, /* BLK-8 */
     { 1, 2, { BLOCK_STONE_BRICKS, BLOCK_STONE_BRICKS }, BLOCK_PILLAR, 2 },
+    NINE(ITEM_IRON_INGOT, BLOCK_IRON_BLOCK), /* BLK-16 */
+    NINE(ITEM_GOLD_INGOT, BLOCK_GOLD_BLOCK),
+    NINE(ITEM_DIAMOND, BLOCK_DIAMOND_BLOCK),
+    NINE(ITEM_LAPIS_LAZULI, BLOCK_LAPIS_BLOCK),
+    NINE(ITEM_EMERALD, BLOCK_EMERALD_BLOCK),
 };
 
 #undef SM

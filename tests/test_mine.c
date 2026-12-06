@@ -2,6 +2,7 @@
 #include "blocktex.h"
 #include "item.h"
 #include "mine.h"
+#include "more_blk.h"
 #include "test.h"
 #include "tool.h"
 
@@ -46,7 +47,7 @@ static void test_times(void)
             b == BLOCK_OBSIDIAN || b == BLOCK_COBWEB || b == BLOCK_RIFT || /* itm-: a web by hand, 20 s; und-: the rift never */
             b == BLOCK_RED_DUST || b == BLOCK_RED_TORCH || b == BLOCK_REPEATER) /* circ-: at once, as the torch */
             continue; /* blk- group: obsidian, Minecraft's hardest at 50, takes 75 s */
-        bad += !(t > 0.0f && t <= 5.25f);
+        bad += !(t > 0.0f && t <= (mor_is(b) ? 7.5f : 5.25f)); /* v0.4.0: the iron, diamond and emerald blocks take 7.5 s */
     }
     CHECK_EQ_INT(bad, 0);
 }

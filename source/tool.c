@@ -243,7 +243,7 @@ bool tool_needed(int block)
     if (und_is(block))
         return und_tool_needed(block);
     if (mor_is(block))
-        return mor_tool_needed(block);
+        return mor_tool_tier(block) > 0;
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 
@@ -263,6 +263,8 @@ int tool_tier_needed(int block)
     if (block == BLOCK_IRON_ORE || block == BLOCK_LAPIS_ORE || /* dye-: lapis, stone or better */
         block == BLOCK_RED_ORE) /* circ-: red ore too */
         return 2;
+    if (mor_is(block)) /* the v0.4.0 blocks */
+        return mor_tool_tier(block);
     return tool_needed(block) ? 1 : 0;
 }
 
