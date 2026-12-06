@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "gen_state.h"
 #include "ruins.h"
 #include "terrain.h"
 #include "village.h"
@@ -35,32 +36,24 @@ int structure_canvas_get(const StructCanvas *cv, int x, int y, int z)
 
 /* ---- the spawn, worked out once per seed ---- */
 
-#define SPAWN_MEMO 4
-
-static struct {
-    uint32_t seed;
-    int x, z;
-    bool found, used;
-} s_spawn[SPAWN_MEMO];
-static int s_spawn_next;
-
 bool structure_spawn(uint32_t seed, int *x, int *z)
 {
+    GenState *g = gen_state();
     int i;
 
-    for (i = 0; i < SPAWN_MEMO; i++)
-        if (s_spawn[i].used && s_spawn[i].seed == seed)
+    for (i = 0; i < GEN_SPAWN_MEMO; i++)
+        if (g->spawn[i].used && g->spawn[i].seed == seed)
             break;
-    if (i == SPAWN_MEMO) {
-        i = s_spawn_next;
-        s_spawn_next = (s_spawn_next + 1) % SPAWN_MEMO;
-        s_spawn[i].used = true;
-        s_spawn[i].seed = seed;
-        s_spawn[i].found = terrain_find_spawn(seed, &s_spawn[i].x, &s_spawn[i].z);
+    if (i == GEN_SPAWN_MEMO) {
+        i = g->spawn_next;
+        g->spawn_next = (g->spawn_next + 1) % GEN_SPAWN_MEMO;
+        g->spawn[i].used = true;
+        g->spawn[i].seed = seed;
+        g->spawn[i].found = terrain_find_spawn(seed, &g->spawn[i].x, &g->spawn[i].z);
     }
-    *x = s_spawn[i].x;
-    *z = s_spawn[i].z;
-    return s_spawn[i].found;
+    *x = g->spawn[i].x;
+    *z = g->spawn[i].z;
+    return g->spawn[i].found;
 }
 
 /* ---- applying ---- */

@@ -31,7 +31,7 @@ AccessControlInfo:
   SystemModeExt                 : 124MB
   CpuSpeed                      : 268MHz
   EnableL2Cache                 : false
-  CanAccessCore2                : false
+  CanAccessCore2                : true # core-: a New 3DS's core 2 makes new land (gen_core.h)
   IdealProcessor                : 0
   AffinityMask                  : 1
   Priority                      : 16

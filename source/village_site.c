@@ -1,9 +1,8 @@
 #include "village_site.h"
 
+#include "gen_state.h"
 #include "structure.h"
 #include "terrain.h"
-
-static SiteGrid s_g; /* the grid site_land() and site_height() read */
 
 /* hitch- (12-01): a grid a chunk at a time, so a plan can be made over
  * frames (gen_job.h); site_load() does them all at once. */
@@ -38,27 +37,24 @@ void site_grid_piece(SiteGrid *g, int k)
 
 void site_use(const SiteGrid *g)
 {
-    s_g = *g;
+    gen_state()->site = *g;
 }
 
 void site_load(uint32_t seed, int cx, int cz)
 {
-    int k, n = site_grid_begin(&s_g, seed, cx, cz);
+    SiteGrid *g = &gen_state()->site;
+    int k, n = site_grid_begin(g, seed, cx, cz);
 
     for (k = 0; k < n; k++)
-        site_grid_piece(&s_g, k);
+        site_grid_piece(g, k);
 }
 
 bool site_land(int x, int z)
 {
-    int gx = x - s_g.x0, gz = z - s_g.z0;
-
-    return gx >= 0 && gx < SITE_SIZE && gz >= 0 && gz < SITE_SIZE && s_g.land[gz][gx];
+    return site_land_in(&gen_state()->site, x, z);
 }
 
 int site_height(int x, int z)
 {
-    int gx = x - s_g.x0, gz = z - s_g.z0;
-
-    return gx >= 0 && gx < SITE_SIZE && gz >= 0 && gz < SITE_SIZE ? s_g.height[gz][gx] : -1;
+    return site_height_in(&gen_state()->site, x, z);
 }

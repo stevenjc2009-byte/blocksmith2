@@ -339,6 +339,8 @@ void test_atlas2(void);       /* row 9-02: the block picture twice the size, spa
 void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */
 void test_itm_gen(void);      /* itm- group: generated sugar cane and cobwebs */
 void test_gen_job(void);      /* hitch- group: a new chunk's plans a piece at a time, the same as at once */
+void test_gen_work(void);     /* core- group: land made on another core, handed over, dropped, left */
+void test_stream_gen(void);   /* core- group: the stream with a worker making the land */
 void test_dye(void);          /* dye- group: dye ids, sources, mixes, wool, the new blocks' looks */
 void test_dye_use(void);      /* dye- group: lapis, cocoa and lily drops, planting, saving */
 void test_dye_gen(void);      /* dye- group: lapis depth, cocoa on jungle logs, lily biomes */

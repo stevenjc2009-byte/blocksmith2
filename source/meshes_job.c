@@ -2,11 +2,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "gen_core.h"
 #include "gen_job.h"
 #include "mesh_edits.h"
 #include "meshes.h"
 #include "meshes_job.h"
-#include "stream_work.h"
+#include "stream_gen.h"
 
 /* fps- (12-01): meshes.c's mesh jobs (meshes_job.h). A chunk built whole
  * took 56 ms on an Old 3DS (88 at most), in frames of 33. */
@@ -178,10 +179,25 @@ static bool work_piece(void *ctx)
     return meshes_job_put(&s_job);
 }
 
+/* core-: the worker's chunk into the world. */
+static void work_take(void *ctx, const GenWorkJob *j)
+{
+    meshes_job_free(j->cx, j->cz);
+    gen_work_give(j, ctx);
+}
+
+static void work_kick(void *ctx)
+{
+    (void)ctx;
+    gen_core_kick();
+}
+
 bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int pcx, int pcz,
                      int view, int jobs)
 {
     StreamWorkOps ops = { work_now, work_busy, work_load, work_begin, work_piece, NULL };
+    StreamGenOps gops;
+    GenWork *q;
     StreamBudget b;
     bool ok;
 
@@ -189,8 +205,14 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
     s_whole = jobs != MESHES_FRAME;
     stream_budget_start(&b, svcGetSystemTick(), s_whole ? 0 : FRAME_TICKS,
                         jobs == MESHES_ALL || !s_whole ? 0 : jobs);
-    /* hitch-: whole, a load plans as it goes */
-    ok = stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
+    q = s_whole ? NULL : gen_core();
+    if (q != NULL) { /* core-: a New 3DS's spare core makes the chunks */
+        gops.ops = ops;
+        gops.take = work_take;
+        gops.kick = work_kick;
+        ok = stream_gen(w, meshed, pcx, pcz, view, &b, &gops, q);
+    } else /* hitch-: whole, a load plans as it goes */
+        ok = stream_work_prep(w, meshed, pcx, pcz, view, &b, &ops, s_whole ? NULL : work_prep);
     if (!s_job.on) /* opt-mesh (OPT-17): the scratch list back to the heap after a while idle */
         mesh_job_idle();
     return ok;
