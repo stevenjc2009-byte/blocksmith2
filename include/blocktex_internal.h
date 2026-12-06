@@ -107,6 +107,7 @@ uint32_t blocktex_more_texel(int tile, int x, int y);
 uint32_t blocktex_more2_texel(int tile, int x, int y);
 int blocktex_vnoise(int x, int y, int cell, int amp, uint32_t seed);
 int blocktex_wrap(int d);
+uint32_t blocktex_dirt_texel(int x, int y); /* blocktex.c: the dirt tile */
 
 /* Any tile from TILE_SPARE_FIRST (page 2): its group's drawer, or the slate
  * spare square; source/blocktex_spare.c. A new page-2 group adds its branch there. */

@@ -97,6 +97,59 @@ static uint32_t bone_top(int x, int y)
     return ring % 2 ? rgb(238 + d, 232 + d, 212 + d) : rgb(196 + d, 188 + d, 162 + d);
 }
 
+/* Podzol's top: rust-brown forest floor, dark needle streaks lying every
+ * which way, a few pale flecks of rot. */
+static uint32_t podzol_top(int x, int y)
+{
+    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 460);
+    int d = grain(x, y, 461, 8) + blocktex_vnoise(x, y, 5, 8, 462);
+
+    if ((x * 3 + y) % 7 == 0 && h % 3u != 0)
+        d -= 24; /* a needle, slanting */
+    else if ((x + y * 2) % 11 == 3 && h % 4u == 0)
+        d -= 18;
+    if (h % 17u == 1)
+        return rgb(176 + d / 2, 150 + d / 2, 112 + d / 2); /* a fleck of rot */
+    return rgb(104 + d, 72 + d * 8 / 10, 40 + d / 2);
+}
+
+/* Its side: dirt, under a ragged rim of the same forest floor. */
+static uint32_t podzol_side(int x, int y)
+{
+    int depth = 3 + (int)(hash3((uint32_t)x, 0, 465) % 3u);
+
+    return y < depth ? podzol_top(x, y) : blocktex_dirt_texel(x, y + 7);
+}
+
+/* Coarse dirt: dirt gone grey and gritty, thick with pale gravel chips and
+ * the odd dark pit. */
+static uint32_t coarse_dirt(int x, int y)
+{
+    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 470);
+    int d = grain(x, y, 471, 10);
+
+    if (h % 5u == 0)
+        return rgb(168 + d, 160 + d, 150 + d); /* a chip of gravel */
+    if (h % 5u == 1)
+        return rgb(120 + d, 114 + d, 108 + d);
+    if ((h >> 9) % 11u == 0)
+        d -= 30; /* a pit */
+    return rgb(118 + d, 94 + d * 8 / 10, 70 + d * 6 / 10);
+}
+
+/* Mud: smooth, dark and wet; slick sheens lie in streaks over soft blotches. */
+static uint32_t mud(int x, int y)
+{
+    int v = grain(x, y, 480, 3) + blocktex_vnoise(x, y, 6, 10, 481);
+    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 482);
+
+    if (y % 6 == 2 && (x + y / 6 * 5) % 9 < 4)
+        v += 16; /* a sheen */
+    if (h % 31u == 0)
+        v -= 14;
+    return rgb(66 + v, 50 + v * 9 / 10, 46 + v * 8 / 10);
+}
+
 uint32_t blocktex_more2_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -106,6 +159,10 @@ uint32_t blocktex_more2_texel(int tile, int x, int y)
     case TILE_FRAMED_GLASS: return framed_glass(x, y);
     case TILE_BONE_BLOCK_SIDE: return bone_side(x, y);
     case TILE_BONE_BLOCK_TOP: return bone_top(x, y);
+    case TILE_PODZOL_TOP: return podzol_top(x, y);
+    case TILE_PODZOL_SIDE: return podzol_side(x, y);
+    case TILE_COARSE_DIRT: return coarse_dirt(x, y);
+    case TILE_MUD: return mud(x, y);
     default: return rgb(255, 0, 255);
     }
 }

@@ -8,7 +8,8 @@
 bool sapling_ground_ok(int ground)
 {
     return ground == BLOCK_GRASS || ground == BLOCK_SNOWY_GRASS || ground == BLOCK_DIRT ||
-           ground == BLOCK_FARMLAND;
+           ground == BLOCK_FARMLAND ||
+           ground == BLOCK_PODZOL || ground == BLOCK_COARSE_DIRT; /* BLK-25 */
 }
 
 bool sapling_drops(uint32_t seed, int x, int y, int z, int block)

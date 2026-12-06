@@ -16,5 +16,8 @@
     BLOCK_CANE_BUNDLE,
     BLOCK_FRAMED_GLASS, /* BLK-13: glass in a wooden frame; see-through like glass */
     BLOCK_BONE_BLOCK,   /* BLK-10: nine bones; rings on top */
+    BLOCK_PODZOL,       /* BLK-25: pine-needle soil; coarse dirt (crafted); river mud (slows walking) */
+    BLOCK_COARSE_DIRT,
+    BLOCK_MUD,
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

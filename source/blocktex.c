@@ -38,6 +38,11 @@ static uint32_t dirt_texel(int x, int y)
     return rgb(132 + d, 94 + d * 8 / 10, 64 + d * 6 / 10);
 }
 
+uint32_t blocktex_dirt_texel(int x, int y) /* for the dirt-like blocks (blocktex_more2.c) */
+{
+    return dirt_texel(x, y);
+}
+
 /* Stone: grey, with darker patches a few texels across. */
 static uint32_t stone_texel(int x, int y)
 {

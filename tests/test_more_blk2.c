@@ -3,11 +3,14 @@
 #include "blocktex.h"
 #include "block.h"
 #include "chunk_mesh.h"
+#include "farm.h"
 #include "furnace.h"
 #include "item.h"
 #include "mine.h"
+#include "player.h"
 #include "more_blk.h"
 #include "recipe.h"
+#include "sapling.h"
 #include "sfx.h"
 #include "test.h"
 #include "test_v040.h"
@@ -86,6 +89,67 @@ static void check_bone(void)
     CHECK_EQ_INT(mb_made_all(3, 3, ITEM_STICK, &n), BLOCK_AIR); /* nine of anything else is not one */
 }
 
+/* Walk +x for a second from x 0.5 over a floor of floor_block; how far. */
+static float walked_on(World *w, int floor_block)
+{
+    Player p = { 0.5f, 40.0f, 0.5f, 0.0f, true };
+    int x, z, i;
+
+    test_world_cleared(w);
+    for (x = -2; x < 20; x++)
+        for (z = -2; z < 3; z++)
+            world_set(w, x, 39, z, floor_block);
+    for (i = 0; i < 30; i++)
+        player_step(&p, w, 4.3f, 0.0f, 1.0f / 30.0f);
+    return p.x - 0.5f;
+}
+
+/* BLK-25: podzol, coarse dirt and mud: shovel soils that stay soil. */
+static void check_dirts(void)
+{
+    static World w;
+    static const int k_diag[4] = { BLOCK_DIRT, BLOCK_GRAVEL, BLOCK_GRAVEL, BLOCK_DIRT };
+    static const int k_other[4] = { BLOCK_GRAVEL, BLOCK_DIRT, BLOCK_DIRT, BLOCK_GRAVEL };
+    static const int k_flat[4] = { BLOCK_DIRT, BLOCK_DIRT, BLOCK_GRAVEL, BLOCK_GRAVEL };
+    int n, b, mud, stone;
+
+    CHECK_EQ_INT(BLOCK_PODZOL, BLOCK_BONE_BLOCK + 1);
+    CHECK_EQ_INT(BLOCK_COARSE_DIRT, BLOCK_PODZOL + 1);
+    CHECK_EQ_INT(BLOCK_MUD, BLOCK_COARSE_DIRT + 1);
+    for (b = BLOCK_PODZOL; b <= BLOCK_MUD; b++) {
+        mb_cube(b, 0.75, TOOL_SHOVEL, 0, SFX_SOFT, b);
+        CHECK_EQ_INT(tool_harvests(b, BLOCK_AIR), 1); /* by hand too */
+    }
+    CHECK_EQ_INT(block_face_tile(BLOCK_PODZOL, FACE_POS_Y), TILE_PODZOL_TOP);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PODZOL, FACE_POS_X), TILE_PODZOL_SIDE);
+    CHECK_EQ_INT(block_face_tile(BLOCK_PODZOL, FACE_NEG_Y), TILE_DIRT);
+    CHECK_EQ_INT(block_face_tile(BLOCK_COARSE_DIRT, FACE_NEG_Z), TILE_COARSE_DIRT);
+    CHECK_EQ_INT(block_face_tile(BLOCK_MUD, FACE_POS_Y), TILE_MUD);
+    /* Coarse dirt: two dirt and two gravel, on either diagonal, makes four. */
+    CHECK_EQ_INT(mb_made(2, 2, k_diag, &n) == BLOCK_COARSE_DIRT && n == 4, 1);
+    CHECK_EQ_INT(mb_made(2, 2, k_other, &n) == BLOCK_COARSE_DIRT && n == 4, 1);
+    CHECK_EQ_INT(mb_made(2, 2, k_flat, &n), BLOCK_AIR); /* side by side is not */
+    CHECK_EQ_INT(mb_made_all(1, 1, BLOCK_COARSE_DIRT, &n), BLOCK_AIR); /* podzol and mud have no recipe */
+    /* None of them tills; grass, beside them, does. */
+    test_world_cleared(&w);
+    world_set(&w, 0, 40, 0, BLOCK_GRASS);
+    CHECK_EQ_INT(farm_use(&w, ITEM_WOOD_HOE, 0, 40, 0), FARM_TILLED);
+    for (b = BLOCK_PODZOL; b <= BLOCK_MUD; b++) {
+        world_set(&w, 0, 40, 0, b);
+        CHECK_EQ_INT(farm_use(&w, ITEM_WOOD_HOE, 0, 40, 0), FARM_NONE);
+        CHECK_EQ_INT(world_get(&w, 0, 40, 0), b);
+    }
+    /* Pines and ferns root in podzol and coarse dirt, not in mud. */
+    CHECK_EQ_INT(sapling_ground_ok(BLOCK_PODZOL) && sapling_ground_ok(BLOCK_COARSE_DIRT), 1);
+    CHECK_EQ_INT(sapling_ground_ok(BLOCK_MUD), 0);
+    /* Mud slows a walk to 0.6 of its pace; the floor under it is the only difference. */
+    mud = (int)(walked_on(&w, BLOCK_MUD) * 1000.0f);
+    stone = (int)(walked_on(&w, BLOCK_COARSE_DIRT) * 1000.0f);
+    CHECK_EQ_INT(stone > 4000, 1);
+    CHECK_EQ_INT(mud > 0 && mud < stone, 1);
+    CHECK_NEAR((double)mud / (double)stone, PLAYER_MUD_SCALE, 0.02);
+}
+
 void test_more_blk2(void)
 {
     int b, bad = 0;
@@ -93,6 +157,7 @@ void test_more_blk2(void)
     check_coal_bundle();
     check_framed_glass();
     check_bone();
+    check_dirts();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
         bad += !block_id_ok(b) || mb_in_picker(b) != 1;
     CHECK_EQ_INT(bad, 0);
