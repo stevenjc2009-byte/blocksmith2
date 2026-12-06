@@ -9,7 +9,7 @@
 int test_ref_tree_tinted(int block)
 {
     return (block >= BLOCK_OAK_LEAVES && block <= BLOCK_ACACIA_LEAVES) || block == BLOCK_SHORT_GRASS ||
-           block == BLOCK_FERN;
+           block == BLOCK_FERN || block == BLOCK_TALL_GRASS || block == BLOCK_LARGE_FERN; /* BLK-19 */
 }
 
 void test_ref_tree_tint(MeshVertex *face, int count, int block, int biome)
@@ -21,7 +21,8 @@ void test_ref_tree_tint(MeshVertex *face, int count, int block, int biome)
         rgb[0] = 0.85f; rgb[1] = 0.84f; rgb[2] = 0.77f;
     } else if (block == BLOCK_SPRUCE_LEAVES) {
         rgb[0] = 0.65f; rgb[1] = 0.76f; rgb[2] = 0.88f;
-    } else if (block == BLOCK_SHORT_GRASS || block == BLOCK_FERN) {
+    } else if (block == BLOCK_SHORT_GRASS || block == BLOCK_FERN || block == BLOCK_TALL_GRASS ||
+               block == BLOCK_LARGE_FERN) {
         biome_grass_rgb(biome, rgb);
     } else if (test_ref_tree_tinted(block)) {
         biome_foliage_rgb(biome, rgb);

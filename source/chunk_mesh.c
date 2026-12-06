@@ -150,7 +150,7 @@ static const float *block_tint(int b, int biome)
         return k_spruce_rgb;
     if (b >= BLOCK_OAK_LEAVES && b <= BLOCK_ACACIA_LEAVES)
         return s_foliage[i];
-    if (b == BLOCK_SHORT_GRASS || b == BLOCK_FERN)
+    if (b == BLOCK_SHORT_GRASS || b == BLOCK_FERN || b == BLOCK_TALL_GRASS || b == BLOCK_LARGE_FERN)
         return s_tint[i];
     return NULL;
 }

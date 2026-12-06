@@ -145,6 +145,8 @@ int item_drop_of(int block)
     case BLOCK_ACACIA_LEAVES:
     case BLOCK_SHORT_GRASS:
     case BLOCK_FERN:
+    case BLOCK_TALL_GRASS: /* BLK-19 */
+    case BLOCK_LARGE_FERN:
     case BLOCK_DEAD_BUSH:
     case BLOCK_ICE:
     case BLOCK_GLASS: /* row 5-10: it breaks to nothing, as Minecraft's does */

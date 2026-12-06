@@ -103,6 +103,40 @@ static uint32_t sunflower(int x, int y)
     return CLEAR;
 }
 
+/* Tall grass: blades the whole height of the cell, some bending over at the
+ * top. Pale, to take the biome's grass colour as the short grass does. */
+static uint32_t tall_grass(int x, int y)
+{
+    uint32_t h = hash3((uint32_t)x, 0, 620);
+    int top = 1 + (int)(h % 5u) + (x % 4 == 1 ? 3 : 0);
+    int d = shade(x, y, 621, 10);
+
+    if (x % 5 == 4 && (h >> 8) % 2u)
+        return CLEAR; /* a gap now and then */
+    if (y < top)
+        return CLEAR;
+    return rgb(112 + d + (y - top < 3 ? 22 : 0), 172 + d + (y - top < 3 ? 22 : 0), 76 + d / 2 + (y > 12 ? -16 : 0));
+}
+
+/* A large fern: a long arching stem with pairs of leaflets, wider than the
+ * small fern's and filling the cell. Grass-tinted. */
+static uint32_t large_fern(int x, int y)
+{
+    int d = shade(x, y, 630, 8);
+    int dx = x < 8 ? 7 - x : x - 8; /* 0 beside the stem .. 7 at the edge */
+    int reach = y < 2 ? 0 : y < 10 ? 2 + (y - 2) * 5 / 8 : 7 - (y - 10) / 2;
+
+    if (y >= 14 && (x == 7 || x == 8))
+        return rgb(94 + d, 140 + d, 64); /* the stem's foot */
+    if (y < 2)
+        return (x == 7 || x == 8) && y == 1 ? rgb(130 + d, 188 + d, 90) : CLEAR;
+    if (dx == 0)
+        return rgb(100 + d, 150 + d, 66);
+    if (dx <= reach && ((x + y) % 2 == 0 || dx <= 1))
+        return rgb(116 + d + (y % 3 == 0 ? 14 : 0), 178 + d + (y % 3 == 0 ? 14 : 0), 80 + d / 2);
+    return CLEAR;
+}
+
 uint32_t blocktex_more3_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -110,6 +144,8 @@ uint32_t blocktex_more3_texel(int tile, int x, int y)
     case TILE_ALLIUM: return allium(x, y);
     case TILE_CORNFLOWER: return cornflower(x, y);
     case TILE_SUNFLOWER: return sunflower(x, y);
+    case TILE_TALL_GRASS: return tall_grass(x, y);
+    case TILE_LARGE_FERN: return large_fern(x, y);
     default: return rgb(255, 0, 255);
     }
 }

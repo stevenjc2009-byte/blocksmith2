@@ -27,6 +27,8 @@ int farm_seeds(uint32_t seed, int x, int y, int z, int block)
 {
     if (block == BLOCK_SHORT_GRASS)
         return mix(seed, x, y, z) % FARM_GRASS_SEEDS == 0;
+    if (block == BLOCK_TALL_GRASS || block == BLOCK_LARGE_FERN) /* BLK-19: twice as often */
+        return mix(seed, x, y, z) % (FARM_GRASS_SEEDS / 2) == 0;
     if (block == BLOCK_WHEAT_RIPE)
         return 1 + (int)(mix(seed, x, y, z) % FARM_RIPE_SEEDS_MAX);
     return 0;

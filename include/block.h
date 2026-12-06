@@ -328,7 +328,7 @@ static inline bool block_is_plant(int block)
     return (block >= BLOCK_SHORT_GRASS && block <= BLOCK_DEAD_BUSH) ||
            (block >= BLOCK_WHEAT && block <= BLOCK_WHEAT_RIPE) ||
            (block >= BLOCK_OAK_SAPLING && block <= BLOCK_ACACIA_SAPLING) || block == BLOCK_SUGAR_CANE ||
-           block == BLOCK_LILY_OF_THE_VALLEY || block_is_stem(block) || (block >= BLOCK_TULIP && block <= BLOCK_SUNFLOWER); /* dye-, mel-, BLK-18 */
+           block == BLOCK_LILY_OF_THE_VALLEY || block_is_stem(block) || (block >= BLOCK_TULIP && block <= BLOCK_LARGE_FERN); /* dye-, mel-, BLK-18, -19 */
 }
 
 /* Row 6-03: wheat, at any stage of its growth. */
