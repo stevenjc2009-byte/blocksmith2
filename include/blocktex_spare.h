@@ -108,6 +108,9 @@ enum {
     TILE_DIAMOND_BLOCK,
     TILE_LAPIS_BLOCK,
     TILE_EMERALD_BLOCK,
+    TILE_COAL_BLOCK, /* BLK-17 (blocktex_more2.c from here) */
+    TILE_CANE_BUNDLE_SIDE,
+    TILE_CANE_BUNDLE_TOP,
     TILE_MORE_END
 };
 

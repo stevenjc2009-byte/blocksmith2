@@ -17,5 +17,15 @@ void test_blobshadow(void);
 void test_world_held(void); /* bugs-2: a chunk whose save failed is kept in memory */
 void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
 void test_more_blk(void); /* the v0.4.0 blocks */
+void test_more_blk2(void); /* the second batch (BLK-17 on), called by test_more_blk() */
+
+/* test_more_blk.c's helpers, for test_more_blk2.c: what a w by h shape makes
+ * (and how many); every cell of a shape the same; a solid cube that wants a
+ * tool; nine of an item make a block and it makes them again. */
+int mb_made(int w, int h, const int *cells, int *n);
+int mb_made_all(int w, int h, int cell, int *n);
+int mb_in_picker(int id);
+void mb_cube(int block, double secs, int tool, int needs, int sfx, int drop);
+void mb_nine(int item, int block);
 
 #endif

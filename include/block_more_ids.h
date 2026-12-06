@@ -12,5 +12,7 @@
     BLOCK_DIAMOND_BLOCK,
     BLOCK_LAPIS_BLOCK,
     BLOCK_EMERALD_BLOCK,
+    BLOCK_COAL_BLOCK, /* BLK-17: nine coal, burns as ten; nine sugar canes dried and tied */
+    BLOCK_CANE_BUNDLE,
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

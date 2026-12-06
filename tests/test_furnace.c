@@ -52,11 +52,13 @@ static void test_tables(void)
         }
     }
     CHECK_EQ_INT(logs, 6);
-    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 1 + 1 + 5 + 6 + 1 + 1); /* swd-: the wood sword; blk-: 5 planks, 6 saplings, the bookshelf; cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel (fxi-: not the rod, nor any enchanted tool);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
+    CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 1 + 1 + 5 + 6 + 1 + 1 + 1); /* BLK-17: the coal block; swd-: the wood sword; blk-: 5 planks, 6 saplings, the bookshelf; cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel (fxi-: not the rod, nor any enchanted tool);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
     CHECK_EQ_INT(cooks, 6 + 8 + 2 + 3 + 1); /* dye-: the cactus, green dye */ /* blk-: stone, stone bricks, clay; cav- group: iron and gold ore; sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
     CHECK_EQ_INT(furnace_result(ITEM_RAW_FISH), ITEM_COOKED_FISH); /* sto- */
     CHECK_EQ_INT(furnace_result(ITEM_COOKED_FISH), BLOCK_AIR);
-    CHECK_EQ_INT(furnace_fuel_ms(ITEM_COAL), FURNACE_FUEL_MAX_MS);
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_COAL), 80000); /* as before */
+    CHECK_EQ_INT(furnace_fuel_ms(BLOCK_COAL_BLOCK), 10 * furnace_fuel_ms(ITEM_COAL)); /* BLK-17: ten coal */
+    CHECK_EQ_INT(furnace_fuel_ms(BLOCK_COAL_BLOCK), FURNACE_FUEL_MAX_MS);
     CHECK_EQ_INT(furnace_result(BLOCK_IRON_ORE), ITEM_IRON_INGOT);
     CHECK_EQ_INT(furnace_result(BLOCK_GOLD_ORE), ITEM_GOLD_INGOT);
     CHECK_EQ_INT(furnace_result(ITEM_RAW_CHICKEN), ITEM_COOKED_CHICKEN);
@@ -76,7 +78,7 @@ static void test_tables(void)
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_WOOD_AXE), 10000);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_WOOD_SHOVEL), 10000);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_STICK), 5000);
-    CHECK_EQ_INT(furnace_fuel_ms(ITEM_CHARCOAL), FURNACE_FUEL_MAX_MS);
+    CHECK_EQ_INT(furnace_fuel_ms(ITEM_CHARCOAL), 80000);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_STONE_PICKAXE), 0);
     /* fxi-: the rod and an enchanted wooden tool are not burnt (they are worth keeping). */
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_FISHING_ROD), 0);
@@ -187,7 +189,7 @@ static void test_cooking(void)
     CHECK_EQ_INT(b.burn == 10000 && has(&b, FURNACE_FUEL, BLOCK_AIR, 0), 1);
     fill(&b, BLOCK_COBBLESTONE, 5, ITEM_CHARCOAL, 2, BLOCK_AIR, 0);
     furnace_step(&b, 1);
-    CHECK_EQ_INT(b.burn_max == FURNACE_FUEL_MAX_MS && has(&b, FURNACE_FUEL, ITEM_CHARCOAL, 1), 1);
+    CHECK_EQ_INT(b.burn_max == 80000 && has(&b, FURNACE_FUEL, ITEM_CHARCOAL, 1), 1);
     /* No time, or less: nothing at all. */
     fill(&b, BLOCK_COBBLESTONE, 5, BLOCK_PLANKS, 5, BLOCK_AIR, 0);
     furnace_step(&b, 0);

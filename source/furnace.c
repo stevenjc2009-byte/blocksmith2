@@ -40,6 +40,8 @@ int furnace_fuel_ms(int id)
         return 5000;
     case ITEM_CHARCOAL:
     case ITEM_COAL: /* cav- group: as long as charcoal, as in Minecraft */
+        return 80000;
+    case BLOCK_COAL_BLOCK: /* BLK-17: ten coal */
         return FURNACE_FUEL_MAX_MS;
     default:
         return 0;

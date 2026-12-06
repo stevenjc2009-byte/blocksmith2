@@ -104,6 +104,7 @@ uint32_t blocktex_under_texel(int tile, int x, int y);
 /* The v0.4.0 blocks: TILE_MORE_FIRST .. TILE_MORE_END - 1, source/blocktex_more.c
  * (its plants: blocktex_more2.c). blocktex_vnoise() and blocktex_wrap(): blocktex_looks.c. */
 uint32_t blocktex_more_texel(int tile, int x, int y);
+uint32_t blocktex_more2_texel(int tile, int x, int y);
 int blocktex_vnoise(int x, int y, int cell, int amp, uint32_t seed);
 int blocktex_wrap(int d);
 

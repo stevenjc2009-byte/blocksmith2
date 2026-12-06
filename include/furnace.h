@@ -23,11 +23,11 @@
 #define FURNACE_SLOTS 3
 
 #define FURNACE_COOK_MS 10000     /* one thing cooked */
-#define FURNACE_FUEL_MAX_MS 80000 /* the longest any fuel burns (charcoal) */
+#define FURNACE_FUEL_MAX_MS 800000 /* the longest any fuel burns (BLK-17: a coal block, ten coal) */
 
 /* How long one of id burns, in milliseconds: logs, planks, a crafting table
  * or a chest 15 s, a wooden tool 10 s (burnt whole, whatever its wear), a
- * stick 5 s, charcoal 80 s; 0 for anything that does not burn. */
+ * stick 5 s, charcoal and coal 80 s, a coal block 800 s; 0 for anything that does not burn. */
 int furnace_fuel_ms(int id);
 
 /* What cooking one id makes: stone from cobblestone, charcoal from any

@@ -255,6 +255,13 @@ static void check_metal(void)
     }
 }
 
+/* test_more_blk2.c's way in to the helpers above. */
+int mb_made(int w, int h, const int *cells, int *n) { return made(w, h, cells, n); }
+int mb_made_all(int w, int h, int cell, int *n) { return made_all(w, h, cell, n); }
+int mb_in_picker(int id) { return in_picker(id); }
+void mb_cube(int block, double secs, int tool, int needs, int sfx, int drop) { cube(block, secs, tool, needs, sfx, drop); }
+void mb_nine(int item, int block) { nine(item, block); }
+
 void test_more_blk(void)
 {
     check_ids();
@@ -262,4 +269,5 @@ void test_more_blk(void)
     check_rocks();
     check_chiseled();
     check_metal();
+    test_more_blk2();
 }

@@ -1,0 +1,64 @@
+#include "blocktex_internal.h"
+
+/* The v0.4.0 blocks' second batch of tiles (blocktex_more.c's default
+ * lands here), drawn in code, my own pixel art. */
+
+#define CLEAR 0x00000000u /* a cut-out texel: alpha 0 */
+
+static int grain(int x, int y, uint32_t seed, int amount)
+{
+    return wobble(hash3((uint32_t)x, (uint32_t)y, seed), amount);
+}
+
+/* Coal: near-black lumps with sharp pale glints, set in a loose grid of
+ * facets, a little darker in the cracks between them. */
+static uint32_t coal_block(int x, int y)
+{
+    int v = 34 + grain(x, y, 400, 5) + blocktex_vnoise(x, y, 4, 9, 401);
+    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 402);
+
+    if ((x + (y / 4) * 3) % 8 == 0 || y % 5 == 4)
+        v -= 12; /* a crack */
+    if (h % 23u == 0)
+        v += 46; /* a glint */
+    else if (h % 11u == 1)
+        v += 16;
+    return rgb(v, v, v + 3);
+}
+
+/* A dried bundle's side: stalks upright, two texels wide, each its own
+ * pale straw or olive, tied with a dark cord twice round. */
+static uint32_t bundle_side(int x, int y)
+{
+    uint32_t k = hash3((uint32_t)(x / 2), 0, 410);
+    int d = grain(x, y, 411, 6), r = 196 + (int)(k % 5u) * 4, g = 176 + (int)(k % 7u) * 3;
+
+    if (y == 4 || y == 5 || y == 10 || y == 11)
+        return rgb(98 + d, 70 + d, 40 + d); /* the cord */
+    if (x % 2 == 0)
+        return rgb(r - 22 + d, g - 24 + d, 82 + d); /* a stalk's shade side */
+    return rgb(r + d, g + d, 104 + d);
+}
+
+/* Its ends: the cut stalks, round, each a ring of straw round a hollow. */
+static uint32_t bundle_top(int x, int y)
+{
+    int cx = x % 4, cy = y % 4, d = grain(x, y, 421, 5);
+    bool hole = (cx == 1 || cx == 2) && (cy == 1 || cy == 2);
+
+    if (hole)
+        return rgb(104 + d, 86 + d, 50 + d);
+    if (cx == 0 || cy == 0)
+        return rgb(188 + d, 164 + d, 98 + d);
+    return rgb(226 + d, 204 + d, 128 + d);
+}
+
+uint32_t blocktex_more2_texel(int tile, int x, int y)
+{
+    switch (tile) {
+    case TILE_COAL_BLOCK: return coal_block(x, y);
+    case TILE_CANE_BUNDLE_SIDE: return bundle_side(x, y);
+    case TILE_CANE_BUNDLE_TOP: return bundle_top(x, y);
+    default: return rgb(255, 0, 255);
+    }
+}
