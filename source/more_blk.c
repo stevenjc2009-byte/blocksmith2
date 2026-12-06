@@ -46,6 +46,7 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
                         { 104, 74, 44 } },
     K(BLOCK_COARSE_DIRT) = { ALL(TILE_COARSE_DIRT), 0.75f, TOOL_SHOVEL, 0, SFX_SOFT, { 122, 100, 78 } },
     K(BLOCK_MUD) = { ALL(TILE_MUD), 0.75f, TOOL_SHOVEL, 0, SFX_SOFT, { 62, 48, 44 } },
+    K(BLOCK_MOSS_BLOCK) = { ALL(TILE_MOSS_BLOCK), 0.3f, TOOL_NONE, 0, SFX_SOFT, { 84, 118, 46 } },
 };
 
 #undef K

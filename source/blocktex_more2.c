@@ -150,6 +150,20 @@ static uint32_t mud(int x, int y)
     return rgb(66 + v, 50 + v * 9 / 10, 46 + v * 8 / 10);
 }
 
+/* Moss: a thick green pile, tufts darker in the folds and pale at the tips,
+ * with a few yellow-green sprigs. */
+static uint32_t moss_block(int x, int y)
+{
+    uint32_t h = hash3((uint32_t)x, (uint32_t)y, 490);
+    int v = grain(x, y, 491, 8) + blocktex_vnoise(x, y, 3, 18, 492);
+
+    if (h % 13u == 0)
+        return rgb(150 + v / 2, 176 + v / 2, 72 + v / 3); /* a sprig */
+    if (h % 7u == 1)
+        v -= 22;
+    return rgb(72 + v / 2, 112 + v, 40 + v / 3);
+}
+
 uint32_t blocktex_more2_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -163,6 +177,7 @@ uint32_t blocktex_more2_texel(int tile, int x, int y)
     case TILE_PODZOL_SIDE: return podzol_side(x, y);
     case TILE_COARSE_DIRT: return coarse_dirt(x, y);
     case TILE_MUD: return mud(x, y);
+    case TILE_MOSS_BLOCK: return moss_block(x, y);
     default: return rgb(255, 0, 255);
     }
 }

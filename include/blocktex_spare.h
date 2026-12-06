@@ -118,6 +118,7 @@ enum {
     TILE_PODZOL_SIDE,
     TILE_COARSE_DIRT,
     TILE_MUD,
+    TILE_MOSS_BLOCK, /* BLK-14 */
     TILE_MORE_END
 };
 

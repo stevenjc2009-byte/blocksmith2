@@ -150,6 +150,27 @@ static void check_dirts(void)
     CHECK_NEAR((double)mud / (double)stone, PLAYER_MUD_SCALE, 0.02);
 }
 
+/* BLK-14: moss, a soft block (no block wants a hoe: test_farm.c), and mossy cobblestone made with it. */
+static void check_moss(void)
+{
+    static World w;
+    static const int k_pair[2] = { BLOCK_COBBLESTONE, BLOCK_MOSS_BLOCK };
+    static const int k_back[2] = { BLOCK_MOSS_BLOCK, BLOCK_COBBLESTONE };
+    static const int k_stone[2] = { BLOCK_STONE, BLOCK_MOSS_BLOCK };
+    int n;
+
+    CHECK_EQ_INT(BLOCK_MOSS_BLOCK, BLOCK_MUD + 1);
+    mb_cube(BLOCK_MOSS_BLOCK, 0.3, TOOL_NONE, 0, SFX_SOFT, BLOCK_MOSS_BLOCK);
+    CHECK_EQ_INT(block_face_tile(BLOCK_MOSS_BLOCK, FACE_NEG_Y), TILE_MOSS_BLOCK);
+    CHECK_EQ_INT(mb_made(2, 1, k_pair, &n) == BLOCK_MOSSY_COBBLESTONE && n == 1, 1);
+    CHECK_EQ_INT(mb_made(2, 1, k_back, &n) == BLOCK_MOSSY_COBBLESTONE && n == 1, 1);
+    CHECK_EQ_INT(mb_made(2, 1, k_stone, &n), BLOCK_AIR); /* plain stone does not take it */
+    test_world_cleared(&w);
+    world_set(&w, 0, 40, 0, BLOCK_MOSS_BLOCK);
+    CHECK_EQ_INT(farm_use(&w, ITEM_WOOD_HOE, 0, 40, 0), FARM_NONE); /* a hoe does not till it */
+    CHECK_EQ_INT(world_get(&w, 0, 40, 0), BLOCK_MOSS_BLOCK);
+}
+
 void test_more_blk2(void)
 {
     int b, bad = 0;
@@ -158,6 +179,7 @@ void test_more_blk2(void)
     check_framed_glass();
     check_bone();
     check_dirts();
+    check_moss();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
         bad += !block_id_ok(b) || mb_in_picker(b) != 1;
     CHECK_EQ_INT(bad, 0);

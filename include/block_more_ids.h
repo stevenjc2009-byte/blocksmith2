@@ -19,5 +19,6 @@
     BLOCK_PODZOL,       /* BLK-25: pine-needle soil; coarse dirt (crafted); river mud (slows walking) */
     BLOCK_COARSE_DIRT,
     BLOCK_MUD,
+    BLOCK_MOSS_BLOCK,   /* BLK-14: grows on damp cave stone; with cobblestone, mossy cobblestone */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,
