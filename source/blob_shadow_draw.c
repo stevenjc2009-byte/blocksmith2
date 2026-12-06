@@ -3,15 +3,16 @@
 #include "blob_shadow_draw.h"
 #include "blocktex.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 
 /* LIGHT-12 (blob_shadow_draw.h). */
 
 static MeshVertex *s_v; /* (BLOB_SHADOWS_MAX + 1) squares, linear memory, made on first use */
+static FrameMem s_v_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 
 static MeshVertex *buffer(void)
 {
-    if (!s_v)
-        s_v = linearAlloc((BLOB_SHADOWS_MAX + 1) * BLOB_SHADOW_VERTS * sizeof *s_v);
+    s_v = gpu_frame_mem(&s_v_mem, (BLOB_SHADOWS_MAX + 1) * BLOB_SHADOW_VERTS * sizeof *s_v);
     return s_v;
 }
 
@@ -56,7 +57,6 @@ void blob_shadow_player_draw(const World *w, const Player *p, const Mat4 *mvp)
 
 void blob_shadow_draw_exit(void)
 {
-    if (s_v)
-        linearFree(s_v);
+    gpu_frame_mem_free(&s_v_mem);
     s_v = NULL;
 }

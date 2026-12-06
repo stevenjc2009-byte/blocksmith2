@@ -20,6 +20,23 @@ void fps_init(FpsCounter *c, uint64_t now)
     c->worst = 0;
     memset(&c->now, 0, sizeof c->now);
     memset(&c->stats, 0, sizeof c->stats);
+    c->cpu = c->gpu = 0;
+    c->works = 0;
+}
+
+void fps_work(FpsCounter *c, uint64_t cpu, uint64_t gpu)
+{
+    c->cpu += cpu;
+    c->gpu += gpu;
+    c->works++;
+}
+
+/* sum over n frames, in ms a frame, rounded. */
+static int mean_ms(uint64_t sum, int n)
+{
+    uint64_t d = (uint64_t)n * FPS_TICKS_PER_SEC;
+
+    return n > 0 ? (int)((sum * 1000 + d / 2) / d) : 0;
 }
 
 void fps_sample(FpsCounter *c, int chunks, int meshes, int free_mb)
@@ -40,6 +57,10 @@ void fps_frame(FpsCounter *c, uint64_t now)
     if (span < FPS_TICKS_PER_SEC)
         return;
     c->stats = c->now;
+    c->stats.cpu_ms = mean_ms(c->cpu, c->works); /* OPT-3 */
+    c->stats.gpu_ms = mean_ms(c->gpu, c->works);
+    c->cpu = c->gpu = 0;
+    c->works = 0;
     c->stats.worst_ms = (int)((c->worst * 1000 + FPS_TICKS_PER_SEC / 2) / FPS_TICKS_PER_SEC);
     if (c->stats.worst_ms < 1)
         c->stats.worst_ms = 1; /* a finished count is never all zero */
@@ -95,8 +116,9 @@ void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN])
         out[0] = '\0';
         return;
     }
-    snprintf(out, FPS_STATS_LEN, "%dC %dM %dMB %dMS", cut(st->chunks, 999), cut(st->meshes, 999),
-             cut(st->free_mb, 99), cut(st->worst_ms, 999));
+    snprintf(out, FPS_STATS_LEN, "%dC %dM %dMB %dMS C%d G%d", cut(st->chunks, 999),
+             cut(st->meshes, 999), cut(st->free_mb, 99), cut(st->worst_ms, 999), cut(st->cpu_ms, 999),
+             cut(st->gpu_ms, 999));
 }
 
 void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st)

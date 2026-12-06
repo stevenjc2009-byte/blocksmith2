@@ -110,6 +110,7 @@ static void settings_fill(SaveSettings *s, int view, int last)
     s->look = SAVE_LOOK_MAX;
     s->fps = false;
     s->invert = true;
+    s->overlap = false; /* OPT-3 */
     {
         KeyMap m;
 
@@ -184,7 +185,8 @@ static void test_settings_pack(void)
     CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MIN - 1), 0);
     CHECK_EQ_INT(settings_with(&in, 15, SAVE_LOOK_MAX + 1), 0);
     CHECK_EQ_INT(settings_with(&in, 16, 3), 1);
-    CHECK_EQ_INT(settings_with(&in, 16, 4), 0);
+    CHECK_EQ_INT(settings_with(&in, 16, 7), 1); /* OPT-3: 4 is OVERLAP */
+    CHECK_EQ_INT(settings_with(&in, 16, 8), 0);
     /* Row 7-03: each button byte (17 ..) a button, no two the same. */
     CHECK_EQ_INT(settings_with(&in, 17 + KEYMAP_SNEAK, KEYMAP_DRIGHT), 1);
     CHECK_EQ_INT(settings_with(&in, 17 + KEYMAP_SNEAK, KEYMAP_BUTTONS), 0);

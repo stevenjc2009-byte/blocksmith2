@@ -5,6 +5,7 @@
 #include "build.h"
 #include "build_view.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "mesh.h"
 #include "meshes.h"
@@ -23,6 +24,7 @@ static int s_edit[BUILD_BATCH][3];
 static int s_wait[BUILD_VIEW_QUEUE][3]; /* chunks to rebuild: cx, cz, a y in it */
 static int s_waiting;
 static MeshVertex *s_verts;
+static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 
 /* Queue chunk (cx, cz) for a rebuild, once. */
 static void queue(int cx, int cz, int y)
@@ -138,8 +140,7 @@ void build_view_draw(const SurviveParts *sp, const Mat4 *mvp)
 
     if (sp->rules->mode != GAMEMODE_CREATIVE || (!bd->has_a && !bd->has_b))
         return;
-    if (!s_verts)
-        s_verts = linearAlloc(VERTS_MAX * sizeof *s_verts);
+    s_verts = gpu_frame_mem(&s_verts_mem, VERTS_MAX * sizeof *s_verts);
     if (!s_verts)
         return;
     if (bd->has_a)
@@ -154,7 +155,6 @@ void build_view_draw(const SurviveParts *sp, const Mat4 *mvp)
 
 void build_view_exit(void)
 {
-    if (s_verts)
-        linearFree(s_verts);
+    gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
 }

@@ -4,6 +4,7 @@
 
 #include "blocktex.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "gpu_shade.h"
 #include "gpu_state.h"
 #include "mesh_pack.h"
@@ -11,16 +12,14 @@
 #include "vshader_shbin.h"
 #include "water_anim.h"
 
-/* 128 KB command buffer: a draw takes 94 words, and at view 5 (row 4-01)
- * 121 chunks can each have a mesh and a water mesh, 23 000 words with the
- * sky and the hand; libctru drops what does not fit. */
-#define CMD_WORDS 0x8000
+/* 128 KB command buffers (gpu_pipe.c, GPU_PIPE_CMD_WORDS): a draw takes
+ * 94 words, and at view 5 (row 4-01) 121 chunks can each have a mesh and a
+ * water mesh, 23 000 words with the sky and the hand; libctru drops what
+ * does not fit. */
 
 /* The clear colour until gpu_set_clear(), 0xRRGGBBAA: the same sky blue as
  * row 1-01. */
 #define CLEAR_RGBA 0x6EAAF0FF
-/* Depth clear: 0 is as far away as the depth buffer goes. */
-#define CLEAR_DEPTH 0
 
 static DVLB_s *s_dvlb;
 static shaderProgram_s s_prog;
@@ -39,13 +38,13 @@ static u16 *s_quads; /* linear memory: mesh_pack_indices() for the most a draw t
 static u32 s_clear = CLEAR_RGBA; /* gpu_set_clear() */
 static u32 *s_color_buf; /* VRAM bank A, RGBA8, GPU_TOP_W x GPU_TOP_H */
 static u32 *s_depth_buf; /* VRAM bank B, depth 24 + stencil 8 */
-static u32 *s_cmd_buf;   /* linear memory */
 static u32 *s_tex;       /* linear memory, tiled RGBA8 block textures */
 
 void gpu_upload_atlas(const uint32_t *flat)
 {
     if (!s_tex)
         return;
+    gpu_sync(); /* OPT-3: the frame in flight may read the old one */
     tex_swizzle(flat, s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     water_anim_reset(); /* overnight 11-30: water: picture 0 again */
     GSPGPU_FlushDataCache(s_tex, BLOCKTEX_TEXELS * sizeof *s_tex);
@@ -58,10 +57,9 @@ bool gpu_init(void)
 
     s_color_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_A);
     s_depth_buf = vramAllocAt(fb_bytes, VRAM_ALLOC_B);
-    s_cmd_buf = linearAlloc(CMD_WORDS * 4);
     s_tex = linearAlloc(BLOCKTEX_TEXELS * 4);
     s_quads = linearAlloc(MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
-    if (!s_color_buf || !s_depth_buf || !s_cmd_buf || !s_tex || !s_quads)
+    if (!s_color_buf || !s_depth_buf || !gpu_pipe_init(s_color_buf, s_depth_buf) || !s_tex || !s_quads)
         return false;
     mesh_pack_indices(s_quads, MESH_PACK_DRAW_FACES);
     GSPGPU_FlushDataCache(s_quads, MESH_PACK_DRAW_FACES * MESH_QUAD_INDICES * sizeof *s_quads);
@@ -99,7 +97,7 @@ static void send_shade(const ShadeUni *u)
 
 void gpu_frame_begin(void)
 {
-    GPUCMD_SetBuffer(s_cmd_buf, CMD_WORDS, 0);
+    GPUCMD_SetBuffer(gpu_pipe_begin(), GPU_PIPE_CMD_WORDS, 0); /* OPT-3: one of two with OVERLAP */
     gpu_state_framebuffer(s_color_buf, s_depth_buf);
     gpu_state_viewport();
     shaderProgramUse(&s_prog);
@@ -228,10 +226,14 @@ void gpu_set_fog_under(float ex, float ey, float ez, float start, float end)
 
 void gpu_water_animate(uint64_t ms)
 {
+    if (s_tex && !gpu_pipe_water_later(ms)) /* OPT-3: not while the GPU may read it */
+        gpu_water_write(ms);
+}
+
+void gpu_water_write(uint64_t ms)
+{
     int wrote, k, half;
 
-    if (!s_tex)
-        return;
     wrote = water_anim_update(s_tex, ms);
     /* Only the runs written go out of the CPU's cache; the frame's
      * gpu_state_texture() clears the GPU's texture cache. */
@@ -249,36 +251,29 @@ void gpu_set_fog_color(uint32_t rgba)
     gpu_state_fog_color(0xFF000000u | (b << 16) | (g << 8) | r);
 }
 
-void gpu_frame_end(void)
+static void frame_end(bool now)
 {
-    u32 *fb = (u32 *)gfxGetFramebuffer(GFX_TOP, GFX_LEFT, NULL, NULL);
     u32 *list;
     u32 words;
 
     gpu_state_flush();
     GPUCMD_Split(&list, &words);
+    gpu_pipe_end(list, words, s_clear, now); /* OPT-3: off, or now: fill, draw, wait, copy as before */
+}
 
-    /* Clear colour, then depth: one fill at a time on the first filler.
-     * Filling both at once and waiting on PSC1 hung in Azahar (row 1-03). */
-    GX_MemoryFill(s_color_buf, s_clear, s_color_buf + GPU_TOP_W * GPU_TOP_H,
-                  GX_FILL_TRIGGER | GX_FILL_32BIT_DEPTH, NULL, 0, NULL, 0);
-    gspWaitForPSC0();
-    GX_MemoryFill(s_depth_buf, CLEAR_DEPTH, s_depth_buf + GPU_TOP_W * GPU_TOP_H,
-                  GX_FILL_TRIGGER | GX_FILL_32BIT_DEPTH, NULL, 0, NULL, 0);
-    gspWaitForPSC0();
+void gpu_frame_end(void)
+{
+    frame_end(false);
+}
 
-    GX_ProcessCommandList(list, words * 4, GX_CMDLIST_FLUSH);
-    gspWaitForP3D();
-
-    GX_DisplayTransfer(s_color_buf, GX_BUFFER_DIM(GPU_TOP_W, GPU_TOP_H),
-                       fb, GX_BUFFER_DIM(GPU_TOP_W, GPU_TOP_H),
-                       GX_TRANSFER_IN_FORMAT(GX_TRANSFER_FMT_RGBA8) |
-                       GX_TRANSFER_OUT_FORMAT(GX_TRANSFER_FMT_RGB8));
-    gspWaitForPPF();
+void gpu_frame_end_now(void)
+{
+    frame_end(true);
 }
 
 void gpu_exit(void)
 {
+    gpu_pipe_exit(); /* OPT-3: the command lists, and what waited for the GPU, first */
     if (s_prog_ready)
         shaderProgramFree(&s_prog);
     if (s_dvlb)
@@ -288,13 +283,11 @@ void gpu_exit(void)
     if (s_quads)
         linearFree(s_quads);
     s_quads = NULL;
-    if (s_cmd_buf)
-        linearFree(s_cmd_buf);
     if (s_depth_buf)
         vramFree(s_depth_buf);
     if (s_color_buf)
         vramFree(s_color_buf);
     s_prog_ready = false;
     s_dvlb = NULL;
-    s_tex = s_cmd_buf = s_depth_buf = s_color_buf = NULL;
+    s_tex = s_depth_buf = s_color_buf = NULL;
 }

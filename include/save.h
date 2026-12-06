@@ -116,6 +116,7 @@ typedef struct {
     int look;          /* look speed, SAVE_LOOK_MIN .. SAVE_LOOK_MAX */
     bool fps, invert;  /* the frame counter shown; up and down looking swapped */
     bool speed;        /* NEW 3DS SPEED (row 7-13, n3ds.h) */
+    bool overlap;      /* OPT-3: OVERLAP (gpu.h) */
     uint8_t keys[SAVE_KEY_ACTIONS]; /* each action's button (row 7-03, keymap.h) */
     int camera;        /* row 7-08: the camera view, 0 .. SAVE_CAMERA_MODES - 1 */
     char pack[SAVE_PACK_MAX + 1];   /* the texture pack in use, "" for the game's own (row 7-12) */
@@ -203,7 +204,8 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info);
 
 /* settings.dat: mark, version 7, view (byte 8), last world (9), music
  * (13), sounds (14), look speed (15), a byte of flags (16; 1: show fps, 2:
- * invert look), the first SAVE_KEY_ACTIONS_V4 actions' buttons (17 .. 24),
+ * invert look, 4: OVERLAP, OPT-3; no new version: a version 7 file without
+ * it reads as OVERLAP off), the first SAVE_KEY_ACTIONS_V4 actions' buttons (17 .. 24),
  * the camera view (25, row 7-08), NEW 3DS SPEED (26: 0 or 1, row 7-13),
  * the last two actions' buttons (27, 28: PREVIOUS SLOT and NEXT SLOT, row
  * 7-13), the texture pack's name (29 .. 44, SAVE_PACK_MAX bytes, the rest
@@ -227,7 +229,8 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE]);
  * SAVE_SETTINGS_SIZE_V1 for one from before row 7-02, whose volumes are
  * also full, look speed SAVE_LOOK_DEFAULT, fps shown, not inverted. False
  * if the size, mark, version or CRC is wrong, or a value is out of range
- * (the world number past SAVE_WORLDS_MAX, a flag past 3, the speed past 1,
+ * (the world number past SAVE_WORLDS_MAX, a flag past 7, or past 3 before
+ * version 7, the speed past 1,
  * a button past the last or two actions on one, a camera view past the
  * last, a pack name texpack_name_valid() turns down or anything after its
  * end, a look outfit_valid() turns down). */

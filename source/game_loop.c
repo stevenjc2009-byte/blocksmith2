@@ -6,6 +6,7 @@
 #include "chunk.h"
 #include "controls.h"
 #include "frame.h"
+#include "gpu_pipe.h"
 #include "game.h"
 #include "game_net.h"
 #include "hand.h"
@@ -78,6 +79,7 @@ GameEnd game_loop(Game *g)
         u32 hits = 0; /* row 9-15: the keys down in play, for the server */
         u64 now;
 
+        gpu_overlap(g->settings.overlap); /* OPT-3: comes in between frames */
         hidScanInput();
         stale &= keys_held(); /* a key let go is no longer left out */
         if (hidKeysDown() & KEY_START)

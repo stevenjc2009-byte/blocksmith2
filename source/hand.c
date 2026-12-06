@@ -6,6 +6,7 @@
 #include "cane.h"
 #include "circuit.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "door.h"
 #include "held.h"
@@ -23,11 +24,13 @@ static Particles s_bits;
 static Held s_held;
 static bool s_started;
 /* The bits' and the held block's vertices, in linear memory for the GPU.
- * Written each frame before their draw: the last frame's gpu_frame_end()
- * has waited for the GPU, so it is no longer reading them. Made on first
+ * Written each frame before their draw, into the set no frame the GPU may
+ * still draw reads (OPT-3, gpu_pipe.h). Made on first
  * use; with no memory for them nothing is drawn but breaking still works. */
 static PackedVertex *s_bit_verts; /* OPT-12: PARTICLES_MAX faces, both spots */
+static FrameMem s_bit_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 static MeshVertex *s_held_verts; /* HELD_VERTS_MAX */
+static FrameMem s_held_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 /* The held block's torch light, and what it was worked out for. */
 static float s_lit;
 static int s_lit_at[3];
@@ -182,8 +185,7 @@ void hand_draw_bits(const Camera *cam, const Mat4 *mvp)
     int i, n = 0;
 
     start();
-    if (!s_bit_verts)
-        s_bit_verts = linearAlloc(PARTICLES_MAX * MESH_QUAD_VERTS * sizeof *s_bit_verts);
+    s_bit_verts = gpu_frame_mem(&s_bit_verts_mem, PARTICLES_MAX * MESH_QUAD_VERTS * sizeof *s_bit_verts);
     if (!s_bit_verts)
         return;
     for (i = 0; i < PACK_SPOTS; i++) {
@@ -206,8 +208,7 @@ void hand_draw_held(const World *w, const Camera *cam, const Mat4 *proj, int hel
     int n;
 
     start();
-    if (!s_held_verts)
-        s_held_verts = linearAlloc(HELD_VERTS_MAX * sizeof *s_held_verts);
+    s_held_verts = gpu_frame_mem(&s_held_verts_mem, HELD_VERTS_MAX * sizeof *s_held_verts);
     if (s_held_verts) {
         held_want(&s_held, held);
         held = held_shown(&s_held); /* a slot change swaps it at the bottom */
@@ -240,10 +241,8 @@ float hand_swing(void)
 
 void hand_exit(void)
 {
-    if (s_bit_verts)
-        linearFree(s_bit_verts);
-    if (s_held_verts)
-        linearFree(s_held_verts);
+    gpu_frame_mem_free(&s_bit_verts_mem);
+    gpu_frame_mem_free(&s_held_verts_mem);
     s_bit_verts = NULL;
     s_held_verts = NULL;
 }

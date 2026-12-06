@@ -25,26 +25,26 @@ static void test_row(void)
 {
     Settings s;
 
-    CHECK_EQ_INT(SETTINGS_ROWS, 11); /* NEW 3DS SPEED (7-13), TEXTURES (7-12), CHARACTER (7-09) */
+    CHECK_EQ_INT(SETTINGS_ROWS, 12); /* NEW 3DS SPEED (7-13), TEXTURES (7-12), CHARACTER (7-09), OVERLAP (OPT-3) */
     CHECK_EQ_INT(SETTINGS_STATS, SETTINGS_CONTROLS + 1); /* after CONTROLS */
     CHECK_EQ_INT(SETTINGS_TEXTURES, SETTINGS_STATS + 1); /* row 7-12, after STATS */
     CHECK_EQ_INT(SETTINGS_OUTFIT, SETTINGS_TEXTURES + 1); /* row 7-09, last */
-    CHECK_EQ_INT(SETTINGS_ROW_H, 17);
-    /* STATS takes y 162 .. 178, TEXTURES 179 .. 195, CHARACTER 196 .. 212;
+    CHECK_EQ_INT(SETTINGS_ROW_H, 15); /* OPT-3: 15, as the controls page's, for the twelfth row */
+    /* STATS takes y 161 .. 175, TEXTURES 176 .. 190, CHARACTER 191 .. 205;
      * the hint starts at 218, clear of them. */
-    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 162);
-    CHECK_EQ_INT(settings_row_at(161), SETTINGS_CONTROLS);
-    CHECK_EQ_INT(settings_row_at(162), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(178), SETTINGS_STATS);
-    CHECK_EQ_INT(settings_row_at(179), SETTINGS_TEXTURES);
-    CHECK_EQ_INT(settings_row_at(195), SETTINGS_TEXTURES);
-    CHECK_EQ_INT(settings_row_at(196), SETTINGS_OUTFIT);
-    CHECK_EQ_INT(settings_row_at(212), SETTINGS_OUTFIT);
-    CHECK_EQ_INT(settings_row_at(213), -1);
+    CHECK_EQ_INT(ROW_TOP(SETTINGS_STATS), 161);
+    CHECK_EQ_INT(settings_row_at(160), SETTINGS_CONTROLS);
+    CHECK_EQ_INT(settings_row_at(161), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(175), SETTINGS_STATS);
+    CHECK_EQ_INT(settings_row_at(176), SETTINGS_TEXTURES);
+    CHECK_EQ_INT(settings_row_at(190), SETTINGS_TEXTURES);
+    CHECK_EQ_INT(settings_row_at(191), SETTINGS_OUTFIT);
+    CHECK_EQ_INT(settings_row_at(205), SETTINGS_OUTFIT);
+    CHECK_EQ_INT(settings_row_at(206), -1);
     CHECK_EQ_INT(settings_row_at(SETTINGS_HINT_Y), -1);
     CHECK_EQ_INT(ROW_TOP(SETTINGS_ROWS) + 4 <= SETTINGS_HINT_Y, 1);
-    CHECK_EQ_INT(settings_row_at(42), SETTINGS_VIEW);
-    CHECK_EQ_INT(settings_row_at(43), SETTINGS_MUSIC);
+    CHECK_EQ_INT(settings_row_at(40), SETTINGS_VIEW);
+    CHECK_EQ_INT(settings_row_at(41), SETTINGS_MUSIC);
     /* Its value is OPEN, like CONTROLS; it has nothing to step. */
     settings_init(&s);
     {

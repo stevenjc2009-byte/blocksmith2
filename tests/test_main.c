@@ -142,6 +142,8 @@ int main(void)
     test_sky_enclosed();
     test_vauto();
     test_fps_stats();
+    test_framepipe();
+    test_overlap_set();
     test_mapstore();
     test_mapfar();
     test_mapcolor();

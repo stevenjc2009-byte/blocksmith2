@@ -2,6 +2,7 @@
 
 #include "game_net.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "lidsave.h"
 #include "sign_mesh.h"
 #include "survive_sign.h"
@@ -9,6 +10,7 @@
 /* Signs in the game (row 7-10, survive_sign.h). */
 
 static MeshVertex *s_verts; /* SIGN_MESH_VERTS, linear memory, made on first use */
+static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 
 void survive_sign_edit(const SurviveParts *sp, int x, int y, int z)
 {
@@ -46,8 +48,7 @@ void survive_sign_draw(const SurviveParts *sp, const Mat4 *mvp)
 {
     int n;
 
-    if (!s_verts)
-        s_verts = linearAlloc(SIGN_MESH_VERTS * sizeof *s_verts);
+    s_verts = gpu_frame_mem(&s_verts_mem, SIGN_MESH_VERTS * sizeof *s_verts);
     if (!s_verts)
         return; /* no memory: the signs stand, their words are not drawn */
     n = sign_mesh_build(&sp->world->signs, sp->world, sp->cam->x, sp->cam->y, sp->cam->z, s_verts);
@@ -59,7 +60,6 @@ void survive_sign_draw(const SurviveParts *sp, const Mat4 *mvp)
 
 void survive_sign_exit(void)
 {
-    if (s_verts)
-        linearFree(s_verts);
+    gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
 }

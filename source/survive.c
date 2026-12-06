@@ -15,6 +15,7 @@
 #include "farm.h"
 #include "furnace.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "lava.h"
 #include "light.h"
@@ -54,7 +55,9 @@ static bool (*s_net_use)(const SurviveParts *sp, int animal); /* mp-: L on an an
  * on first use (as hand.c's bits): with no memory nothing is drawn, but
  * mining and picking up still work. */
 static PackedVertex *s_verts;     /* DROPPED_FACES_MAX faces */
+static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 static MeshVertex *s_crack_verts; /* MESH_BLOCK_VERTS */
+static FrameMem s_crack_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 /* The torch light of the block being dug, and the block it is for. */
 static float s_crack_t;
 static int s_crack_at[3];
@@ -333,8 +336,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     survive_fish_draw(sp, mvp);  /* sto- */
     creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
     blob_shadows_draw(&s_creatures, sp->world, sp->cam, mvp); /* LIGHT-12 */
-    if (!s_verts)
-        s_verts = linearAlloc(DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
+    s_verts = gpu_frame_mem(&s_verts_mem, DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
     for (i = n = 0; s_verts && i < PACK_SPOTS; i++) {
         PackedVertex *v = s_verts + n * MESH_QUAD_VERTS;
         PackSpot s;
@@ -349,8 +351,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
         GSPGPU_FlushDataCache(s_verts, n * MESH_QUAD_VERTS * sizeof *s_verts);
     if (mine_stage(&s_sw->mine) < 0)
         return;
-    if (!s_crack_verts)
-        s_crack_verts = linearAlloc(MESH_BLOCK_VERTS * sizeof *s_crack_verts);
+    s_crack_verts = gpu_frame_mem(&s_crack_verts_mem, MESH_BLOCK_VERTS * sizeof *s_crack_verts);
     n = s_crack_verts ? mine_crack_build(&s_sw->mine, crack_light(sp->world), s_crack_verts) : 0;
     if (n > 0) {
         GSPGPU_FlushDataCache(s_crack_verts, n * sizeof *s_crack_verts);
@@ -366,11 +367,9 @@ void survive_exit(void)
     survive_sign_exit();
     build_view_exit();
     survive_fish_exit();
-    if (s_verts)
-        linearFree(s_verts);
+    gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
-    if (s_crack_verts)
-        linearFree(s_crack_verts);
+    gpu_frame_mem_free(&s_crack_verts_mem);
     s_crack_verts = NULL;
     creature_draw_exit();
 }

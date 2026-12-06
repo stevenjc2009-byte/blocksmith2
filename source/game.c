@@ -9,6 +9,7 @@
 #include "game_net.h"
 #include "gen_core.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "meshes.h"
 #include "netsock.h"
@@ -220,6 +221,7 @@ GameEnd game_play(Game *g)
     }
 
     end = game_loop(g);
+    gpu_overlap_stop(); /* OPT-3: the title and the other screens draw as before */
 
     if (g->net) { /* only the settings kept; the server keeps the world */
         game_net_leave(); /* a goodbye, unless the server already ended it */

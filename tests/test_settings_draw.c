@@ -139,13 +139,16 @@ static void test_draw_list(void)
                      r < SETTINGS_CONTROLS);
         if (r < SETTINGS_CONTROLS) {
             /* The left arrow points left (its tall end on the right), the right one right. */
-            int lx = SETTINGS_LESS_X + SETTINGS_ARROW_W / 2 - 3;
-            int mx = SETTINGS_MORE_X + SETTINGS_ARROW_W / 2 + 3;
+            int lx = SETTINGS_LESS_X + SETTINGS_ARROW_W / 2 - 2; /* the tip: HALF / 2 left of the middle */
+            int mx = SETTINGS_MORE_X + SETTINGS_ARROW_W / 2 + 2;
 
-            CHECK_EQ_INT(is_rgb(at(s_pic, lx + 6, box_y - 6), 255, 255, 255), 1);
-            CHECK_EQ_INT(is_rgb(at(s_pic, lx, box_y - 6), 84, 84, 84), 1);
-            CHECK_EQ_INT(is_rgb(at(s_pic, mx - 6, box_y + 6), 255, 255, 255), 1);
-            CHECK_EQ_INT(is_rgb(at(s_pic, mx, box_y + 6), 84, 84, 84), 1);
+            /* OPT-3: 5 rows each way (11 tall), in the box of a 15-high row */
+            CHECK_EQ_INT(is_rgb(at(s_pic, lx + 5, box_y - 5), 255, 255, 255), 1);
+            CHECK_EQ_INT(is_rgb(at(s_pic, lx, box_y - 5), 84, 84, 84), 1);
+            CHECK_EQ_INT(is_rgb(at(s_pic, mx - 5, box_y + 5), 255, 255, 255), 1);
+            CHECK_EQ_INT(is_rgb(at(s_pic, mx, box_y + 5), 84, 84, 84), 1);
+            CHECK_EQ_INT(is_rgb(at(s_pic, lx + 6, y0 + 1), 255, 255, 255), 0); /* not past the box */
+            CHECK_EQ_INT(is_rgb(at(s_pic, mx - 6, y1 - 2), 255, 255, 255), 0);
         }
     }
 }

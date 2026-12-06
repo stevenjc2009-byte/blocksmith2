@@ -24,11 +24,13 @@ bool fps_pace_done(uint64_t last, uint64_t now);
 
 /* PERF-1: what the counter box also shows (SHOW FPS): chunks drawn, meshes
  * held, linear memory free (MB, what the meshes are made in) and the longest
- * frame, in ms. They change only when a count finishes (once a second, as
+ * frame, in ms; OPT-3: and the CPU's and the GPU's own ms a frame, the mean
+ * over the count (fps_work()). They change only when a count finishes (once a second, as
  * the number does), so the bottom screen is not redrawn for them every
  * frame (bottom_dirty.h). All zero until the first count has finished. */
 typedef struct {
     int chunks, meshes, free_mb, worst_ms;
+    int cpu_ms, gpu_ms; /* OPT-3: 0 when none was told */
 } FpsStats;
 
 typedef struct {
@@ -39,6 +41,8 @@ typedef struct {
     uint64_t worst; /* the longest frame in this count, ticks */
     FpsStats now;   /* the latest fps_sample() */
     FpsStats stats; /* now, and worst, as the last count finished */
+    uint64_t cpu, gpu; /* OPT-3: fps_work()'s, summed over this count */
+    int works;         /* and how many */
 } FpsCounter;
 
 void fps_init(FpsCounter *c, uint64_t now);
@@ -52,9 +56,14 @@ void fps_frame(FpsCounter *c, uint64_t now);
  * the one shown). Values are kept as given. */
 void fps_sample(FpsCounter *c, int chunks, int meshes, int free_mb);
 
-/* The stats line: "42C 49M 12MB 33MS" (each number cut to 999, 999, 99,
- * 999); empty until the first count has finished (stats.worst_ms 0). */
-#define FPS_STATS_LEN 24
+/* OPT-3: one frame's CPU time (the frame's span less its waits for the GPU)
+ * and GPU time (filling, drawing and copying), in ticks. */
+void fps_work(FpsCounter *c, uint64_t cpu, uint64_t gpu);
+
+/* The stats line: "42C 49M 12MB 33MS C25 G18" (each number cut to 999, 999,
+ * 99, 999, 999, 999; OPT-3: C the CPU's ms, G the GPU's); empty until the
+ * first count has finished (stats.worst_ms 0). */
+#define FPS_STATS_LEN 32
 void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN]);
 
 /* The counter's words: "30 FPS"; " 7 FPS" under ten; "99 FPS" for 99 and

@@ -23,6 +23,7 @@ void settings_init(Settings *s)
     s->look = SETTINGS_LOOK_DEFAULT;
     s->invert = false;
     s->speed = true; /* row 7-13 */
+    s->overlap = false; /* OPT-3: as before it */
     s->new3ds = false;
     s->bigmem = false;
     s->view_max = STREAM_VIEW_MAX;
@@ -96,6 +97,8 @@ bool settings_step(Settings *s, int by)
         return flip(&s->invert, by);
     case SETTINGS_SPEED: /* row 7-13: an old 3DS has no such speed */
         return s->new3ds && flip(&s->speed, by);
+    case SETTINGS_OVERLAP: /* OPT-3 */
+        return flip(&s->overlap, by);
     default:
         return false;
     }
@@ -130,7 +133,8 @@ bool settings_press(Settings *s)
         s->waiting = false;
         return false;
     }
-    if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT || s->row == SETTINGS_SPEED)
+    if (s->row == SETTINGS_FPS || s->row == SETTINGS_INVERT || s->row == SETTINGS_SPEED ||
+        s->row == SETTINGS_OVERLAP)
         return settings_step(s, 1);
     return false;
 }
@@ -246,6 +250,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->look = s->look;
     kept->invert = s->invert;
     kept->speed = s->speed;
+    kept->overlap = s->overlap; /* OPT-3 */
     memcpy(kept->keys, s->keys.button, sizeof kept->keys);
     kept->camera = s->camera; /* row 7-08 */
     memcpy(kept->pack, s->pack, sizeof kept->pack);
@@ -261,6 +266,7 @@ void settings_take(Settings *s, const SaveSettings *kept)
     s->look = kept->look;
     s->invert = kept->invert;
     s->speed = kept->speed;
+    s->overlap = kept->overlap; /* OPT-3 */
     if (keymap_valid(kept->keys))
         memcpy(s->keys.button, kept->keys, sizeof kept->keys);
     if (kept->camera >= 0 && kept->camera < SAVE_CAMERA_MODES) /* row 7-08 */
@@ -304,6 +310,9 @@ void settings_value_text(const Settings *s, int r, char *text)
         break;
     case SETTINGS_SPEED:
         strcpy(text, !s->new3ds ? "--" /* the font has no slash; fits between the boxes */ : s->speed ? "ON" : "OFF");
+        break;
+    case SETTINGS_OVERLAP: /* OPT-3 */
+        strcpy(text, s->overlap ? "ON" : "OFF");
         break;
     default:
         strcpy(text, "OPEN");

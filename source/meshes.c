@@ -3,6 +3,7 @@
 
 #include "chunk_mesh.h"
 #include "gen_core.h"
+#include "gpu_pipe.h"
 #include "light.h"
 #include "light_sky.h"
 #include "mesh.h"
@@ -47,7 +48,7 @@ static void free_verts(void *vp, int *n)
     void **v = vp;
 
     if (*v) {
-        linearFree(*v);
+        gpu_free_later(*v); /* OPT-3: once no frame the GPU may draw reads it */
         *v = NULL;
     }
     *n = 0;
@@ -98,6 +99,7 @@ static bool pool_holds(void *ctx, int i, int j, int *cx, int *cz)
 static void pool_evict(void *ctx, int i, int j)
 {
     (void)ctx;
+    gpu_sync(); /* OPT-3: freed at once, even when the room is only in pieces */
     free_mesh(i, j); /* rebuilt by meshes_stream() when its turn comes */
 }
 
@@ -105,6 +107,8 @@ static const MeshPoolOps s_pool = { NULL, pool_alloc, pool_space, pool_holds, po
 
 static void *room(size_t bytes, int cx, int cz)
 {
+    if (linearSpaceFree() < bytes + MESH_POOL_RESERVE)
+        gpu_sync(); /* OPT-3: what the GPU no longer reads, freed first */
     return mesh_pool_alloc(&s_pool, bytes, s_pcx, s_pcz, cx, cz);
 }
 
@@ -128,6 +132,7 @@ void *meshes_job_room(size_t bytes, int cx, int cz)
 
     if (p || !(s_mesh[j][i] || s_water[j][i]))
         return p;
+    gpu_sync(); /* OPT-3: freed at once */
     free_verts(&s_mesh[j][i], &s_verts[j][i]);
     free_verts(&s_water[j][i], &s_water_verts[j][i]);
     s_packed[j][i] = false;
@@ -157,9 +162,9 @@ void meshes_job_free(int cx, int cz)
 }
 
 /* A job's meshes, its blocks' and its water's, in place of the slot's old
- * ones. Only between frames: gpu_frame_end() has waited for the GPU, so the
- * old meshes are no longer being read. False only if built wrong (oom-: no
- * room leaves it undrawn). */
+ * ones, which go through gpu_free_later() (OPT-3: freed once no frame the
+ * GPU may draw reads them). False only if built wrong (oom-: no room
+ * leaves it undrawn). */
 bool meshes_job_put(const MeshJob *jb)
 {
     int i = world_slot(jb->cx), j = world_slot(jb->cz);

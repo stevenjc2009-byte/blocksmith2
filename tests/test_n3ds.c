@@ -252,7 +252,7 @@ static void test_settings_old(void)
     CHECK_EQ_INT(SETTINGS_LABEL_X + font_text_width("NEW 3DS SPEED", 2) < SETTINGS_LESS_X, 1);
     /* The rows either side still work, and the list still goes past it. */
     settings_move(&s, 1);
-    CHECK_EQ_INT(s.row, SETTINGS_CONTROLS);
+    CHECK_EQ_INT(s.row, SETTINGS_OVERLAP);
     settings_move(&s, -2);
     CHECK_EQ_INT(s.row, SETTINGS_INVERT);
     CHECK_EQ_INT(settings_step(&s, 1) && s.invert, 1);

@@ -4,6 +4,7 @@
 #include "block.h"
 #include "figure.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "held.h"
 #include "heldpose.h"
 #include "item.h"
@@ -23,6 +24,7 @@ static RemotePlayers s_rps;
 /* Linear memory for the GPU, made on first use; with none, nobody is
  * drawn and the game goes on. */
 static MeshVertex *s_body, *s_tags;
+static FrameMem s_body_mem, s_tags_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 static MeshVertex s_block[HELD_VERTS_MAX]; /* a held thing before it goes in the hand */
 
 RemotePlayers *remote_players(void)
@@ -100,8 +102,7 @@ void remote_draw(const SurviveParts *sp, const Mat4 *mvp, float dt)
     test_walker(sp, dt);
 #endif
     remotes_step(&s_rps, dt);
-    if (!s_body)
-        s_body = linearAlloc(BODY_VERTS * sizeof *s_body);
+    s_body = gpu_frame_mem(&s_body_mem, BODY_VERTS * sizeof *s_body);
     if (!s_body)
         return;
     for (k = 0; k < REMOTE_MAX; k++) {
@@ -135,8 +136,7 @@ void remote_draw_tags(const Camera *eye, const Mat4 *mvp)
 {
     int k, n = 0;
 
-    if (!s_tags)
-        s_tags = linearAlloc(TAG_VERTS * sizeof *s_tags);
+    s_tags = gpu_frame_mem(&s_tags_mem, TAG_VERTS * sizeof *s_tags);
     if (!s_tags)
         return;
     for (k = 0; k < REMOTE_MAX; k++)
@@ -153,9 +153,7 @@ void remote_draw_tags(const Camera *eye, const Mat4 *mvp)
 
 void remote_draw_exit(void)
 {
-    if (s_body)
-        linearFree(s_body);
-    if (s_tags)
-        linearFree(s_tags);
+    gpu_frame_mem_free(&s_body_mem);
+    gpu_frame_mem_free(&s_tags_mem);
     s_body = s_tags = NULL;
 }
