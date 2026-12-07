@@ -193,7 +193,7 @@ bool srv_cmd(Server *s, SrvConn *c, const char *line)
     op = srv_is_op(s, c->hello.id);
     srv_log(s, "%s: !%s %s", c->name, cmd, arg);
     if (!strcmp(cmd, "HELP")) {
-        reply(c, "!WHO !TIME !SPAWN !HOME !SETHOME");
+        reply(c, "!WHO !TIME !SPAWN !HOME !SETHOME !CLAIM !UNCLAIM !LAND !TRUST NAME !UNTRUST NAME");
         if (op)
             reply(c, "ADMIN: !DAY !NIGHT !RAIN !CLEAR !PVP ON, OFF !KICK NAME !TP NAME");
     } else if (!strcmp(cmd, "WHO"))
@@ -208,7 +208,8 @@ bool srv_cmd(Server *s, SrvConn *c, const char *line)
                     (float)s->spawn_z + 0.5f);
     } else if (!strcmp(cmd, "SETHOME") || !strcmp(cmd, "HOME"))
         home(s, c, cmd[0] == 'S');
-    else if (admin_word(cmd)) {
+    else if (srv_claim_cmd(s, c, cmd, arg)) { /* MP-5 (srv_claim.c) */
+    } else if (admin_word(cmd)) {
         if (!op)
             reply(c, "ONLY AN ADMIN CAN");
         else

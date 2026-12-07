@@ -20,7 +20,14 @@
  *   !NIGHT !RAIN !CLEAR !PVP ON|OFF !KICK NAME !TP NAME. Admins are
  *   made on the server's own console only ("O NAME", srv_dash.c), by the
  *   id their 3DS says hello with (never sent to other players), kept in
- *   ops.txt; homes in homes.txt (srv_ops.c), written with the world. */
+ *   ops.txt; homes in homes.txt (srv_ops.c), written with the world.
+ *  MP-5 land (srv_claim.c): !CLAIM takes the chunk (16 by 16, all its
+ *   height) the player stands in, in that world, SRV_CLAIMS_EACH at most
+ *   (an admin: any); !UNCLAIM gives it back (its owner or an admin);
+ *   !LAND says whose; !TRUST NAME, !UNTRUST NAME: who else may build on
+ *   all the player's claims. On another's claim, unless trusted or an
+ *   admin, a cell edit is put back, a chest or furnace stays shut and a
+ *   sign keeps its words. Kept in claims.txt, written with the world. */
 
 #define SRV_PVP_EVERY 0.4f    /* seconds between one player's hits on players */
 #define SRV_PVP_KILL_SECS 8.0 /* a death this soon after a player's hit is theirs */
@@ -28,11 +35,28 @@
 #define SRV_OPS_MAX 16   /* MP-2: admins kept */
 #define SRV_HOMES_MAX 64 /* and homes */
 
+#define SRV_CLAIMS_MAX 128 /* MP-5: chunks claimed on the server */
+#define SRV_CLAIMS_EACH 4  /* by one player (an admin: no limit) */
+#define SRV_TRUST_MAX 64   /* owner and guest pairs */
+#define SRV_CLAIM_TOLD 3.0 /* seconds between one player's "THIS LAND IS X'S" */
+
 typedef struct {
     uint8_t id[NET_ID_BYTES]; /* whose */
     uint8_t dim;              /* UNDER_OVER or UNDER_BELOW */
     float x, y, z;            /* feet */
 } SrvHome;
+
+typedef struct {
+    uint8_t owner[NET_ID_BYTES];
+    char name[NET_NAME_MAX + 1]; /* the owner's, for "THIS LAND IS X'S" */
+    uint8_t dim;                 /* UNDER_OVER or UNDER_BELOW */
+    int32_t cx, cz;              /* the chunk */
+} SrvClaim;
+
+typedef struct {
+    uint8_t owner[NET_ID_BYTES], guest[NET_ID_BYTES]; /* guest may build on all owner's claims */
+    char name[NET_NAME_MAX + 1];                      /* the guest's */
+} SrvTrust;
 
 typedef struct {
     bool pvp; /* MP-1: players may hurt each other now */
@@ -42,6 +66,11 @@ typedef struct {
     SrvHome homes[SRV_HOMES_MAX];
     int homes_n;
     bool homes_dirty; /* homes.txt is behind */
+    SrvClaim claims[SRV_CLAIMS_MAX]; /* MP-5 */
+    int claims_n;
+    SrvTrust trust[SRV_TRUST_MAX];
+    int trust_n;
+    bool claims_dirty; /* claims.txt is behind */
 } SrvExtra;
 
 typedef struct {
@@ -50,6 +79,7 @@ typedef struct {
     double pvp_by_at;  /* and when */
     bool was_dead;     /* dead at the last step (its death told once) */
     bool in_bed;       /* MP-3: in bed at the last step (told once) */
+    double claim_told; /* MP-5: when it was last told whose land it may not touch */
 } SrvConnEx;
 
 struct Server;
@@ -86,5 +116,14 @@ void srv_teleport(struct Server *s, struct SrvConn *c);
 void srv_times(struct Server *s);
 void srv_hex(const uint8_t id[NET_ID_BYTES], char out[2 * NET_ID_BYTES + 1]);
 bool srv_unhex(const char *s, uint8_t id[NET_ID_BYTES]);
+/* srv_claim.c (MP-5): the claim on cell column (x, z) of world dim, or
+ * NULL; may c change (x, z) now (if not, told whose it is, now and then);
+ * the claim commands (false: cmd is none of them); claims.txt read (none
+ * or junk lines: passed over) and written if behind. */
+const SrvClaim *srv_claim_at(const struct Server *s, int dim, int x, int z);
+bool srv_claim_may(struct Server *s, struct SrvConn *c, int x, int z);
+bool srv_claim_cmd(struct Server *s, struct SrvConn *c, const char *cmd, const char *arg);
+void srv_claims_read(struct Server *s);
+bool srv_claims_save(struct Server *s);
 
 #endif

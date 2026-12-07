@@ -1,6 +1,8 @@
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "block.h"
 #include "bsbot.h"
 
 /* The v0.4.0 picks' bot modes (bsbot.h), for tools/mp-bots.sh. */
@@ -86,4 +88,40 @@ int bsbot_sleep(uint8_t id)
     bsbot_close(&b[0]);
     bsbot_close(&b[1]);
     return !strcmp(told, "SLPA IS IN BED (1 OF 2)") && !strcmp(b[0].last_chat, "THE NIGHT WAS SLEPT AWAY") ? 0 : 1;
+}
+
+/* MP-5: CLMA claims the chunk it stands in; CLMB, beside it, digs the
+ * ground under CLMA and is told whose land it is. */
+int bsbot_claim(uint8_t id)
+{
+    static BsBot b[2];
+    char claimed[NET_CHAT_MAX + 1];
+    float x, y, z;
+
+    if (!bsbot_open(&b[0], id, "CLMA") || !bsbot_open(&b[1], (uint8_t)(id + 1), "CLMB"))
+        return 4;
+    if (!bsbot_join_all(b, 2, 5.0))
+        return 1;
+    x = net_unfix(b[0].nc.welcome.pos.x);
+    y = net_unfix(b[0].nc.welcome.pos.y);
+    z = net_unfix(b[0].nc.welcome.pos.z);
+    bsbot_move(&b[0], x, y, z, 0.0f);
+    bsbot_move(&b[1], x + 1.5f, y, z, 0.0f);
+    bsbot_run(b, 2, 1.0);
+    netclient_chat(&b[0].nc, "!CLAIM");
+    bsbot_run(b, 2, 1.0);
+    snprintf(claimed, sizeof claimed, "%s", b[0].last_chat);
+    b[0].edit_at[0] = (int)floorf(x); /* CLMA sees the dig if the server took it */
+    b[0].edit_at[1] = (int)floorf(y) - 1;
+    b[0].edit_at[2] = (int)floorf(z);
+    b[0].edit_hits = 0;
+    netclient_edit(&b[1].nc, b[0].edit_at[0], b[0].edit_at[1], b[0].edit_at[2], BLOCK_AIR, 0);
+    bsbot_run(b, 2, 1.0);
+    printf("bsbot: CLMA !CLAIM -> %s; CLMB digs there -> %s, %s\n", claimed, b[1].last_chat,
+           b[0].edit_hits ? "dug" : "not dug");
+    bsbot_close(&b[0]);
+    bsbot_close(&b[1]);
+    return !strncmp(claimed, "CLAIMED X", 9) && !strcmp(b[1].last_chat, "THIS LAND IS CLMA'S") && !b[0].edit_hits
+               ? 0
+               : 1;
 }

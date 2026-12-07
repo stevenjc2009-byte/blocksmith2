@@ -61,5 +61,7 @@ int bsbot_cmd(uint8_t id, bool op);
  * exit 0 if SLPB was told SLPA is in bed and then all the night slept
  * (the server's sleep = 100). */
 int bsbot_sleep(uint8_t id);
+/* MP-5: two bots: one claims its chunk, the other is refused there. */
+int bsbot_claim(uint8_t id);
 
 #endif

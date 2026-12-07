@@ -94,6 +94,10 @@ A player types a chat line starting with `/` (sent as `!`) or `!`. The answer go
 | `!TIME` | anyone | The day and the time of day. |
 | `!SPAWN` | anyone | Back to the world's spawn (not from the underworld). |
 | `!SETHOME`, `!HOME` | anyone | Keep where they stand as their home; go back there (same world only). Kept in `homes.txt`. |
+| `!CLAIM` | anyone | Claim the chunk they stand in (16 by 16 blocks, all its height, in that world). 4 claims each; admins have no limit. |
+| `!UNCLAIM` | owner or admin | Give back the claimed chunk they stand in. |
+| `!LAND` | anyone | Whose the chunk they stand in is, and whether they may build there. |
+| `!TRUST NAME`, `!UNTRUST NAME` | anyone | Let a player who is on build on all their claims; stop that (by name, on or not). |
 | `!DAY`, `!NIGHT` | admin | The morning or the night, forward (never back). Everyone is told who did it. |
 | `!RAIN`, `!CLEAR` | admin | Rain or clear weather, for at least 10 minutes. |
 | `!PVP ON`, `!PVP OFF` | admin | Fighting between players on or off until the server restarts (`server.cfg` sets it at start). |
@@ -101,6 +105,8 @@ A player types a chat line starting with `/` (sent as `!`) or `!`. The answer go
 | `!TP NAME` | admin | Go to a player in the same world. |
 
 `!SPAWN`, `!HOME` and `!TP` refuse while the player is dead, riding, or crossing between worlds. Admins are made only from the console (`O`), never in chat, and there are no passwords.
+
+On a claimed chunk only its owner, players they trust and admins may break or place blocks, open chests and furnaces, or write on signs. Anyone else's edit is put back and they are told `THIS LAND IS ALICE'S` (at most every 3 seconds). Claims and trust go by the 3DS's id, so a renamed player keeps them. Explosions, fire and flowing water still reach claimed land. Claims are kept in `claims.txt`.
 
 The same lines work from a shell on the box: `bs2server --admin "k 3"`.
 The admin socket listens only on 127.0.0.1, on port+1.
@@ -222,6 +228,7 @@ number on the end, so `ALICE` becomes `ALICE2`.
 | Block edits, by region | `regions/` |
 | Seed, time, weather, chests, signs, creatures, and each player's position and bag by id | `world.dat` |
 | Bans | `bans.txt` |
+| Claimed chunks and who is trusted on them | `claims.txt` |
 
 ## Client API (for the 3DS side)
 
