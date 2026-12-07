@@ -57,6 +57,8 @@ int item_tile(int id)
         return tool_more_tile(id);
     if (id == ITEM_FLINT_STEEL) /* PLAY-3: a tool of no kind, as the rod */
         return TILE_FLINT_STEEL;
+    if (id == ITEM_SHEARS) /* ITM-1 */
+        return TILE_SHEARS;
     if (id == ITEM_FISHING_ROD) /* sto-: a tool of no kind, not in the tools' order */
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */

@@ -120,8 +120,8 @@ static void check_draw(void)
             continue; /* LIGHT-12: drawn in code */
         if (t >= TILE_ARMOR_FIRST && t < TILE_BOW_END)
             continue; /* PLAY-1, PLAY-2: drawn in code */
-        if (t >= TILE_FIRE_FIRST && t < TILE_CROP_END)
-            continue; /* PLAY-3, PLAY-7: drawn in code */
+        if (t >= TILE_FIRE_FIRST && t < TILE_KIT_END)
+            continue; /* PLAY-3, PLAY-7, ITM-1: drawn in code */
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)
             continue; /* circ-: drawn in code */
         if (t >= TILE_RIFT && t <= TILE_EMBERGLOW) /* und-: drawn in code */

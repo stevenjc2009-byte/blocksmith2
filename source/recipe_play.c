@@ -33,6 +33,8 @@ static const Recipe RECIPES_PLAY[] = {
     { 2, 1, { ITEM_IRON_INGOT, ITEM_FLINT }, ITEM_FLINT_STEEL, TOOL_FLINT_STEEL_USES },
     /* PLAY-7: a bone ground to bone meal */
     { 1, 1, { ITEM_BONE }, ITEM_BONE_MEAL, BONE_MEAL_PER_BONE },
+    /* ITM-1: shears: two iron ingots corner to corner (either way: a shape matches turned too) */
+    { 2, 2, { ITEM_IRON_INGOT, A, A, ITEM_IRON_INGOT }, ITEM_SHEARS, TOOL_SHEARS_USES },
 };
 
 #undef ARMOR

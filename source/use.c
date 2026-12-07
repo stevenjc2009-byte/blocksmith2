@@ -15,6 +15,7 @@
 #include "monster.h"
 #include "sapling.h"
 #include "shape.h"
+#include "shears.h"
 #include "silk.h"
 #include "stats.h"
 #include "tool.h"
@@ -43,8 +44,8 @@ static int seeds(Dropped *d, uint32_t seed, int x, int y, int z, int block)
 static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block, int drop,
                  int n, int above, int tool)
 {
-    int made = 0;
-    bool silk = silk_works(block, tool) && drop == item_drop_of(block); /* not a double slab's two slabs */
+    int made = 0, cut = shears_drop(block, tool); /* ITM-1: shears take it whole */
+    bool silk = (silk_works(block, tool) || cut != BLOCK_AIR) && drop == item_drop_of(block); /* not a double slab's two slabs */
 
     if (block != BLOCK_AIR)
         stats_bump(STATS_BROKEN, 1); /* row 7-06: in either mode */
@@ -56,13 +57,13 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
     if (!silk && item_flint_drops(seed, x, y, z, block)) /* PLAY-2: gravel breaks to flint now and then */
         drop = ITEM_FLINT;
     if (tool_harvests(block, tool))
-        made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
+        made += pop(d, x, y, z, cut != BLOCK_AIR ? cut : silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
     if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     if (!silk && sapling_drops(seed, x, y, z, block)) /* blk- */
         made += pop(d, x, y, z, blk_sapling_of(block), 1);
     made += pop(d, x, y + 1, z, item_drop_of(above), crop_drop_count(seed, x, y + 1, z, above)); /* PLAY-7 */
-    made += seeds(d, seed, x, y, z, block);
+    made += silk ? 0 : seeds(d, seed, x, y, z, block);
     made += seeds(d, seed, x, y + 1, z, above);
     if (block == BLOCK_MELON && tool_harvests(block, tool)) /* mel-: seeds with the slices */
         made += pop(d, x, y, z, ITEM_MELON_SEEDS, melon_seed_count(seed, x, y, z));
@@ -119,7 +120,8 @@ void use_wore(Hotbar *hb, const GameRules *r, int block)
     int id = hotbar_block(hb), n = tool_kind(id) == TOOL_SWORD ? TOOL_SWORD_BLOCK_WEAR : 1; /* swd- */
 
     /* sto-: a fishing rod (no kind) wears only by fishing; Unbreaking may spare a use (swd-: each one) */
-    if (r->mode == GAMEMODE_SURVIVAL && tool_is(id) && tool_kind(id) != TOOL_NONE && mine_time(block) > 0.0f)
+    if (r->mode == GAMEMODE_SURVIVAL && tool_is(id) && (tool_kind(id) != TOOL_NONE || shears_drop(block, id) != BLOCK_AIR) && /* ITM-1 */
+        mine_time(block) > 0.0f)
         for (; n > 0 && hotbar_block(hb) == id; n--)
             if (ench_wears(id))
                 hotbar_take(hb);

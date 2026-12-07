@@ -174,6 +174,7 @@ enum {
     ITEM_POTATO,        /* PLAY-7: planted the same; food raw, better baked */
     ITEM_BAKED_POTATO,  /* PLAY-7: a potato from the furnace */
     ITEM_BONE_MEAL,     /* PLAY-7: a bone makes three; L on a crop ripens it, on a sapling grows its tree */
+    ITEM_SHEARS,        /* ITM-1 (shears.h): two iron ingots corner to corner; a tool of no kind */
     ITEM_END
 };
 

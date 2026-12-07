@@ -215,6 +215,7 @@ int main(void)
     test_spare_groups();
     test_crops();
     test_breed();
+    test_shears();
     test_ao();
     test_sky();
     test_light();
