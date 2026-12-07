@@ -23,6 +23,10 @@ void test_more_pads(void); /* BLK-21: the lily pad, called by test_more_blk2() *
 void test_more_vines(void); /* BLK-20: vines, called by test_more_blk2() */
 void test_gen_more(void); /* v0.4.0 world gen, the surface: plants, vines, podzol, mud, pads */
 void test_gen_more2(void); /* ... and underground: cave rocks, moss, glow crystals */
+void test_save_v031(void); /* OPT-14: a v0.3.1 world still loads */
+void test_save_cost(void); /* OPT-14: files, file ops, bytes and ms per save */
+void test_save_region(void); /* OPT-14: region files (test_save_region.c, test_save_region2.c) */
+void test_save_pend(void); /* OPT-14b: changed chunks put away held, written at the next save (test_save_pend.c) */
 
 /* test_more_blk.c's helpers, for test_more_blk2.c: what a w by h shape makes
  * (and how many); every cell of a shape the same; a solid cube that wants a

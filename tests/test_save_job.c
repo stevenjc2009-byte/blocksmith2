@@ -230,7 +230,7 @@ static void test_job_matches_save(void)
     CHECK_EQ_INT(world_chunk_changed(&s_w, 0, 0), 1);
     CHECK_EQ_INT(world_chunk_changed(&s_w, 2, 1), 0);
     snprintf(db, sizeof db, "%s", s_sw.dir);
-    CHECK_EQ_INT(same_files(da, db), 6); /* 3 chunks, boxes.dat, creatures.dat and world.dat */
+    CHECK_EQ_INT(same_files(da, db), 4); /* OPT-14: r0z0.reg (its 3 chunks), boxes.dat, creatures.dat, world.dat */
     {
         static Creatures got;
 

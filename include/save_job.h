@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "creature.h"
 #include "ride.h"
@@ -24,15 +25,17 @@
  * (save_map_job_add(), row 7-04), then stats.dat (save_stats_job_add(),
  * row 7-06), signs.dat (save_signs_job_add(), row 7-10) and
  * achievements.dat (save_achieve_job_add(), row 7-07). */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 11) /* + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07), under.dat (und-), armor.dat (PLAY-1) */
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 11) /* + held chunks (OPT-14b) + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07), under.dat (und-), armor.dat (PLAY-1) */
 
 typedef struct {
     char path[SAVE_PATH_MAX];
     unsigned char *data; /* malloc()ed, n bytes */
     size_t n;
-    bool chunk;          /* a chunk file, for chunk (cx, cz) */
+    bool chunk;          /* a chunk file, for chunk (cx, cz), to go in region file path (OPT-14) */
     int cx, cz;
+    uint32_t legacy;     /* OPT-14: v0.3.1 chunk files to fold in (save_region_claim()) */
     bool written;        /* save_job_run() wrote it */
+    struct SaveWorld *pend; /* OPT-14b: taken from pend's held chunks: held again if not written */
 } SaveJobFile;
 
 typedef struct {
@@ -60,6 +63,10 @@ void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides
 /* Write the job's files, in order. True if every one was written and
  * nothing failed at take. */
 bool save_job_run(SaveJob *j);
+
+/* OPT-14: write each file of j not written yet, the chunks of one region
+ * file together in one write of it; returns how many were written now. */
+int save_job_write_rest(SaveJob *j);
 
 /* After save_job_run(): mark each chunk whose file was not written changed
  * again, if it is still loaded, then free the job. Returns what

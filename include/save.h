@@ -9,6 +9,7 @@
 #include "chunk.h"
 #include "gamemode.h"
 #include "hotbar.h"
+#include "save_pend.h"
 #include "weather.h"
 #include "world.h"
 #include "worldname.h"
@@ -25,7 +26,10 @@
  *                              the bag, health and food, and how
  *                              many each slot holds
  *   worlds/<n>/name.dat        world n's name, if it was given one
- *   worlds/<n>/x<cx>z<cz>.chk  chunk (cx, cz) of world n, as it was changed
+ *   worlds/<n>/r<rx>z<rz>.reg  the changed chunks of world n's region
+ *                              (rx, rz), 4 by 4 chunks (OPT-14, save_region.h)
+ *   worlds/<n>/x<cx>z<cz>.chk  chunk (cx, cz) as v0.3.1 kept it, read until
+ *                              its region file is next written, then gone
  *   backups/<n>/               world n's backup (row 2-07): its world.dat,
  *                              name.dat and chunk files as they were
  * Only chunks that were changed get a file: every other chunk is made again
@@ -138,6 +142,10 @@ typedef struct SaveWorld {
     char dir[SAVE_PATH_MAX]; /* the world's folder */
     int id;                  /* its number */
     SaveChunkSet saved;      /* chunks with a file */
+    /* OPT-14: chunks with a v0.3.1 file of their own not yet put in their
+     * region file (save_region.h), and the regions that may have a file. */
+    SaveChunkSet legacy, regions;
+    SavePendTable pend; /* OPT-14b: changed chunks put away, not yet written (save_pend.h) */
     WorldStore store;
     /* und- (row 9-21): while the player is in the underworld (under.h), its
      * own folder (worlds/<id>/under), which holds its chunks, boxes.dat,
@@ -266,6 +274,8 @@ void save_set_init(SaveChunkSet *s);
 /* Add (cx, cz); false only if out of memory (the set is as it was). */
 bool save_set_add(SaveChunkSet *s, int cx, int cz);
 bool save_set_has(const SaveChunkSet *s, int cx, int cz);
+/* OPT-14: (cx, cz) out of s, if it is in it. */
+void save_set_remove(SaveChunkSet *s, int cx, int cz);
 void save_set_free(SaveChunkSet *s);
 
 /* --- Files --- */

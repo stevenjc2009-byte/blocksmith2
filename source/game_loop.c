@@ -180,8 +180,9 @@ GameEnd game_loop(Game *g)
                 break; /* out of memory for a mesh */
             if (!meshes_water_changed(&g->world, g->circ.changed, circuit_update(&g->circ, &g->world, dt)))
                 break; /* circ-: as the water's */
-            if (save_due(osGetTime(), saved_at)) {
-                wanted = true;
+            if (save_due(osGetTime(), saved_at) ||
+                (g->saving && save_pend_due(save_here(&g->save)) && osGetTime() - saved_at >= 10000)) {
+                wanted = true; /* OPT-14b: or the chunks put away since past their cap: an early autosave */
                 saved_at = osGetTime();
             }
             if (savebg_poll(&g->world, &ok)) /* a save written on the second thread */

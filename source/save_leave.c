@@ -16,14 +16,8 @@ bool save_leave_end(SaveJob *j)
 {
     int i;
 
-    for (i = 0; i < j->n; i++) {
-        SaveJobFile *f = &j->file[i];
-
-        if (!f->written && f->data != NULL && save_write_file(f->path, f->data, f->n)) {
-            f->written = true;
-            j->failed--;
-        }
-        f->chunk = false; /* its slot is another world's now */
-    }
+    j->failed -= save_job_write_rest(j); /* OPT-14: chunks by region file */
+    for (i = 0; i < j->n; i++)
+        j->file[i].chunk = false; /* its slot is another world's now */
     return save_job_end(j, NULL);
 }

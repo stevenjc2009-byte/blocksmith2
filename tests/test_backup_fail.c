@@ -43,14 +43,14 @@ static void write_world(int k)
     CHECK_EQ_INT(save_chunk_write(&s_sw, &s_c, 0, 0), 1);
     save_world_close(&s_sw);
     s_len[k][0] = file_read(W1 "/world.dat", s_ref[k][0], SAVE_CHUNK_FILE_MAX);
-    s_len[k][1] = file_read(W1 "/x0z0.chk", s_ref[k][1], SAVE_CHUNK_FILE_MAX);
+    s_len[k][1] = file_read(W1 "/r0z0.reg", s_ref[k][1], SAVE_CHUNK_FILE_MAX);
     CHECK(s_len[k][0] > 0 && s_len[k][1] > 0);
 }
 
 /* Is dir (a folder path) whole in state k: both files as reference k? */
 static int is_state(const char *dir, int k)
 {
-    static const char *const file[2] = {"/world.dat", "/x0z0.chk"};
+    static const char *const file[2] = {"/world.dat", "/r0z0.reg"};
     char p[128];
     int i;
 

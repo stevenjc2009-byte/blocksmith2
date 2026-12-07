@@ -1,5 +1,7 @@
 #include "save.h"
 #include "save_io.h"
+#include "save_pend.h"
+#include "save_region.h"
 
 #include <dirent.h>
 #include <stdio.h>
@@ -67,15 +69,19 @@ bool save_write_file(const char *path, const void *data, size_t n)
 
     if (len <= 0 || len >= (int)sizeof tmp || save_op_fail())
         return false;
+    g_save_cost.opens++;
     f = fopen(tmp, "wb");
     if (f == NULL)
         return false;
     ok = fwrite(data, 1, n, f) == n;
     ok = fclose(f) == 0 && ok;
+    g_save_cost.wrote += (long long)n;
     if (!ok) {
         remove(tmp);
         return false;
     }
+    g_save_cost.removes++;
+    g_save_cost.renames++;
     remove(path);
     return rename(tmp, path) == 0;
 }
@@ -87,9 +93,11 @@ static long read_one(const char *path, uint8_t *buf, size_t cap)
     FILE *f = fopen(path, "rb");
     size_t n;
 
+    g_save_cost.opens++;
     if (f == NULL)
         return -1;
     n = fread(buf, 1, cap, f);
+    g_save_cost.read += (long long)n;
     if (n == cap && fgetc(f) != EOF)
         n = cap + 1; /* too big */
     fclose(f);
@@ -180,9 +188,10 @@ static bool store_load(void *ctx, Chunk *c, int cx, int cz)
     return save_chunk_read(ctx, c, cx, cz);
 }
 
+/* OPT-14b: held, not written: the next save writes it (save_pend.h). */
 static bool store_save(void *ctx, const Chunk *c, int cx, int cz)
 {
-    return save_chunk_write(ctx, c, cx, cz);
+    return save_pend_put(ctx, s_file, save_chunk_pack(c, cx, cz, s_file), cx, cz);
 }
 
 bool save_world_open(SaveWorld *sw, const char *root, int id, bool make)
@@ -191,6 +200,9 @@ bool save_world_open(SaveWorld *sw, const char *root, int id, bool make)
 
     if (id < 1 || id > SAVE_WORLDS_MAX || !save_world_dir(dir, root, id)) {
         save_set_init(&sw->saved);
+        save_set_init(&sw->legacy);
+        save_set_init(&sw->regions);
+        save_pend_init(&sw->pend);
         sw->chunks = NULL;
         return false;
     }
@@ -202,8 +214,12 @@ bool save_world_open_dir(SaveWorld *sw, const char *dir, int id, bool make)
     DIR *d;
     struct dirent *e;
     bool ok = true;
+    int i;
 
     save_set_init(&sw->saved);
+    save_set_init(&sw->legacy);
+    save_set_init(&sw->regions);
+    save_pend_init(&sw->pend);
     sw->id = id;
     sw->chunks = NULL;
     sw->store.load = store_load;
@@ -214,16 +230,28 @@ bool save_world_open_dir(SaveWorld *sw, const char *dir, int id, bool make)
     memmove(sw->dir, dir, strlen(dir) + 1);
     if (make && !save_make_dirs(sw->dir))
         return false;
+    g_save_cost.dirs++;
     d = opendir(sw->dir);
     if (d == NULL)
         return false;
     while (ok && (e = readdir(d)) != NULL) {
         int cx, cz;
+        bool tmp;
 
-        if (save_chunk_name_parse(e->d_name, &cx, &cz))
-            ok = save_set_add(&sw->saved, cx, cz);
+        if (save_chunk_name_parse(e->d_name, &cx, &cz)) /* v0.3.1 (OPT-14) */
+            ok = save_set_add(&sw->saved, cx, cz) && save_set_add(&sw->legacy, cx, cz);
+        else if (save_region_name_parse(e->d_name, &cx, &cz, &tmp))
+            ok = save_set_add(&sw->regions, cx, cz);
     }
     closedir(d);
+    for (i = 0; ok && i < sw->regions.cap; i++)
+        if (sw->regions.used[i]) {
+            char path[SAVE_PATH_MAX], name[32];
+            int rx = sw->regions.xz[2 * i], rz = sw->regions.xz[2 * i + 1];
+
+            save_region_name(name, rx, rz);
+            ok = save_join(path, sw->dir, name) && save_region_scan(path, rx, rz, &sw->saved);
+        }
     if (!ok)
         save_world_close(sw);
     return ok;
@@ -234,7 +262,11 @@ void save_world_close(SaveWorld *sw)
     if (sw->chunks != NULL && sw->chunks != sw)
         save_world_close(sw->chunks);
     sw->chunks = NULL;
+    save_pend_flush(sw); /* OPT-14b: what is still held (the game saves first) */
+    save_pend_free(&sw->pend);
     save_set_free(&sw->saved);
+    save_set_free(&sw->legacy);
+    save_set_free(&sw->regions);
 }
 
 bool save_world_read(const SaveWorld *sw, SaveInfo *info)
@@ -277,7 +309,15 @@ bool save_chunk_read(const SaveWorld *sw, Chunk *c, int cx, int cz)
     char path[SAVE_PATH_MAX];
     ChunkWant want;
 
-    if (!save_set_has(&sw->saved, cx, cz) || !chunk_path(path, sw, cx, cz))
+    if (!save_set_has(&sw->saved, cx, cz))
+        return false;
+    if (save_pend_read(sw, c, cx, cz)) /* OPT-14b: put away since the last save */
+        return true;
+    if (save_set_has(&sw->regions, save_region_of(cx), save_region_of(cz)) &&
+        save_region_path(path, sw->dir, cx, cz) && save_region_read(path, cx, cz, s_file, c))
+        return true;
+    /* Not in its region file: a v0.3.1 file of its own (OPT-14), if any. */
+    if (!chunk_path(path, sw, cx, cz))
         return false;
     want.cx = cx;
     want.cz = cz;
@@ -288,11 +328,21 @@ bool save_chunk_read(const SaveWorld *sw, Chunk *c, int cx, int cz)
 bool save_chunk_write(SaveWorld *sw, const Chunk *c, int cx, int cz)
 {
     char path[SAVE_PATH_MAX];
-    size_t size = save_chunk_pack(c, cx, cz, s_file);
+    SaveRegionNew nw;
+    uint32_t legacy;
 
+    nw.cx = cx;
+    nw.cz = cz;
+    nw.data = s_file;
+    nw.n = save_chunk_pack(c, cx, cz, s_file);
     /* Noted before writing: a write cut short can still leave a good .tmp. */
-    return chunk_path(path, sw, cx, cz) && save_set_add(&sw->saved, cx, cz) &&
-           save_write_file(path, s_file, size);
+    if (!save_region_path(path, sw->dir, cx, cz) || !save_region_claim(sw, cx, cz, &legacy))
+        return false;
+    legacy |= save_pend_legacy(sw, cx, cz);
+    if (!save_region_write(path, save_region_of(cx), save_region_of(cz), &nw, 1, legacy))
+        return false;
+    save_pend_drop(sw, cx, cz); /* OPT-14b: an older one held must not be written over it */
+    return true;
 }
 
 static bool settings_ok(const uint8_t *buf, long n, void *arg)

@@ -80,14 +80,23 @@ static void write_info(uint32_t seed)
     save_world_close(&s_sw);
 }
 
-/* World 1's chunk (cx, cz) with block b at its foot. */
+/* World 1's chunk (cx, cz) with block b at its foot, in a chunk file of
+ * its own as v0.3.1 wrote it (OPT-14: the game now writes region files,
+ * test_save_region2.c; backups of old worlds still copy these). */
 static void write_chunk(int cx, int cz, uint8_t b)
 {
+    static uint8_t pack[SAVE_CHUNK_FILE_MAX];
+    char name[32], path[SAVE_PATH_MAX];
+    size_t n;
+
     memset(&s_c, 0, sizeof s_c);
     s_c.blocks[0][0][0] = b;
     CHECK_EQ_INT(save_world_open(&s_sw, ROOT, 1, true), 1);
-    CHECK_EQ_INT(save_chunk_write(&s_sw, &s_c, cx, cz), 1);
     save_world_close(&s_sw);
+    n = save_chunk_pack(&s_c, cx, cz, pack);
+    save_chunk_name(name, cx, cz);
+    snprintf(path, sizeof path, W1 "/%s", name);
+    CHECK_EQ_INT(file_write(path, pack, n), 1);
 }
 
 /* World 1's seed as it reads, or 0. */

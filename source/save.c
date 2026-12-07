@@ -12,6 +12,7 @@
 #include "texpack.h"
 #include "sky.h"
 #include "save_internal.h"
+#include "save_region.h"
 #include "save_shape.h"
 #include "stream.h"
 
@@ -262,6 +263,27 @@ bool save_chunk_name_parse(const char *name, int *cx, int *cz)
         return false;
     *cx = x;
     *cz = z;
+    return true;
+}
+
+/* OPT-14: region files (save_region.h), named as chunk files are. */
+void save_region_name(char *out, int rx, int rz)
+{
+    sprintf(out, "r%dz%d.reg", rx, rz);
+}
+
+bool save_region_name_parse(const char *name, int *rx, int *rz, bool *tmp)
+{
+    const char *p = name;
+    int x, z;
+
+    if (*p++ != 'r' || !parse_int(&p, &x) || *p++ != 'z' || !parse_int(&p, &z))
+        return false;
+    if (strcmp(p, ".reg") != 0 && strcmp(p, ".reg.tmp") != 0)
+        return false;
+    *rx = x;
+    *rz = z;
+    *tmp = p[4] != '\0';
     return true;
 }
 

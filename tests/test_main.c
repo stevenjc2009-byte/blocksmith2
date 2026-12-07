@@ -228,6 +228,10 @@ int main(void)
     test_weather_drops();
     test_weather_save();
     test_save_job();
+    test_save_v031();
+    test_save_cost();
+    test_save_region();
+    test_save_pend();
     test_save_job_store();
     test_water();
     test_water_ref();

@@ -9,6 +9,7 @@
 #include "save_io.h"
 #include "save_job.h"
 #include "save_leave.h"
+#include "save_region.h"
 #include "save_signs.h"
 #include "stream.h"
 #include "test.h"
@@ -198,7 +199,7 @@ static void same_as_sync(void)
     go(pos, &t1, &t2);
     CHECK_EQ_INT(s_pending, 1); /* the crossing itself never waited for it */
     model_wait();
-    CHECK_EQ_INT(same_files(da, db) >= EDITS, 1);
+    CHECK_EQ_INT(same_files(da, db) >= 4, 1); /* OPT-14: the edits' 4 region files, and more */
     CHECK_EQ_INT(s_job.n, 0);
     save_world_close(&s_sw);
 }
@@ -270,7 +271,7 @@ static void leave_retry(void)
     snprintf(s_job.file[b].path, sizeof s_job.file[b].path, "%s", never);
     s_job.file[b].cx = 1; /* a chunk the arrival below loads too, and does not change */
     s_job.file[b].cz = 1;
-    want = (long)s_job.file[a].n;
+    want = (long)s_job.file[a].n + SAVE_REGION_HEAD; /* OPT-14: a region file of it alone */
     go(pos, &t1, &t2);
     save_job_run(&s_job);
     CHECK_EQ_INT(s_job.file[a].written || s_job.file[b].written, 0);
