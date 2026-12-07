@@ -102,6 +102,7 @@ GameEnd game_loop(Game *g)
         }
         g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
         mech_weather(&g->weather, dt);
+        mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
         run = false;
         hand_step(&g->world, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */

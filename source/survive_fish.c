@@ -7,6 +7,7 @@
 #include "hand.h"
 #include "item.h"
 #include "light.h"
+#include "mech.h"
 #include "sfx.h"
 #include "sound.h"
 #include "survive_fish.h"
@@ -71,6 +72,7 @@ void survive_fish_step(const SurviveParts *sp, float dt)
         fish_reel(&s_sw->fish, &n); /* put away: nothing caught */
         return;
     }
+    s_sw->fish.scale = fish_bite_scale(mech_live()->rain, *sp->daytime); /* MECH-16 */
     ev = fish_step(&s_sw->fish, sp->world, sp->player->x, sp->player->y, sp->player->z, dt);
     if (ev == FISH_EV_SPLASH || ev == FISH_EV_BITE) {
         sound_play(SFX_SPLASH, ev == FISH_EV_BITE ? 1.0f : 0.5f);

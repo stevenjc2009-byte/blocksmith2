@@ -28,6 +28,13 @@
 #define FISH_SIZE 0.25f      /* the bobber's picture, each way */
 #define FISH_DIP 0.18f       /* how far it sinks in a bite */
 #define FISH_LINE_W 0.02f    /* the line's width */
+/* MECH-16: the wait to a bite is multiplied by fish_bite_scale(): rain, and
+ * an hour of sunrise or sunset (the time of day within FISH_EDGE of 0 or
+ * 0.5, sky.h), bring it down; night (0.55 up to 0.95) lengthens it. */
+#define FISH_SCALE_RAIN 0.6f
+#define FISH_SCALE_EDGE 0.7f
+#define FISH_SCALE_NIGHT 1.3f
+#define FISH_EDGE 0.05f
 #define FISH_VERTS_MAX (2 * MESH_FACE_VERTS) /* the bobber, then the line */
 
 enum { FISH_NONE, FISH_FLYING, FISH_WAITING, FISH_BITE, FISH_LANDED };
@@ -38,11 +45,16 @@ typedef struct {
     float x, y, z;     /* the bobber's middle, on the water's top while waiting */
     float vx, vy, vz;  /* while flying */
     float wait;        /* seconds to the bite, or left of it */
+    float scale;       /* MECH-16: waits to a bite are this times as long (1 from fish_init()) */
     uint32_t rng;
 } Fish;
 
 /* Nothing cast; seed starts its random numbers. */
 void fish_init(Fish *f, uint32_t seed);
+
+/* MECH-16: how much longer (or shorter) than usual a fish takes to bite, in
+ * rain (`raining`) or not, at time of day t (sky.h). Set Fish.scale to it. */
+float fish_bite_scale(bool raining, float t);
 
 /* Cast from the eye (ex, ey, ez) along the unit vector fwd. */
 void fish_cast(Fish *f, float ex, float ey, float ez, const float fwd[3]);

@@ -41,6 +41,7 @@ typedef struct {
     float loud;    /* MECH-7: seconds of mining noise left */
     bool running;  /* MECH-7: sprinting now */
     bool sneaking; /* MECH-7: sneaking now */
+    bool rain;     /* MECH-16: it is raining (game_loop.c says so each frame) */
 } Mech;
 
 /* Nothing running. */
@@ -95,5 +96,8 @@ void mech_frame(Mech *m, Survival *s, const GameRules *r, float vy, bool on_grou
 void mech_noise(Mech *m, bool running, bool sneaking);
 void mech_mined(Mech *m);
 float mech_chase_scale(const Mech *m);
+
+/* MECH-16: it is raining (or not): fishing reads it (fish_bite_scale()). */
+void mech_rain(Mech *m, bool raining);
 
 #endif

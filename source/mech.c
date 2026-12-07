@@ -20,6 +20,7 @@ void mech_init(Mech *m)
     m->loud = 0.0f;
     m->running = false;
     m->sneaking = false;
+    m->rain = false;
 }
 
 Mech *mech_live(void)
@@ -45,6 +46,11 @@ void mech_noise(Mech *m, bool running, bool sneaking)
 void mech_mined(Mech *m)
 {
     m->loud = MECH_LOUD_S;
+}
+
+void mech_rain(Mech *m, bool raining)
+{
+    m->rain = raining;
 }
 
 float mech_chase_scale(const Mech *m)
