@@ -16,6 +16,7 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .folder = NULL,
         .gen = NULL,
         .day = true,
+        .weather = true,
         .fog = SKY_FOG_START,
         .sky_light = true,
         .gate_lo = -1,

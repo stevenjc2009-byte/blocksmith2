@@ -40,6 +40,7 @@ typedef struct {
     float fog;          /* the fog starts this share of the way out */
     bool sky_light;     /* the sky lights cells from above; false: every cell LIGHT_SKY (a haze) */
     bool specks;        /* the air's drifting specks everywhere, not only in caves (hand_air()) */
+    bool weather;       /* DIM-9: the weather reaches it (rain, storms, their darker sky, wet farmland); false: dry */
     /* A new rift's floor (under_link.c): the first floor from gate_lo up
      * to gate_hi; gate_lo < 0: the first from the top of the world down.
      * None: gate_else. */

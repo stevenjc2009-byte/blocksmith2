@@ -14,8 +14,10 @@ void under_sky(int dim, float t, float strength, UnderSky *out)
     out->fog = d->fog;
     if (d->day) {
         sky_look(t, l);
-        weather_sky(l, strength);
-        out->sky = out->clouds = out->rain = true;
+        if (d->weather)
+            weather_sky(l, strength);
+        out->sky = out->clouds = true;
+        out->rain = d->weather; /* DIM-9 */
         return;
     }
     /* The same whatever the time and the weather. */

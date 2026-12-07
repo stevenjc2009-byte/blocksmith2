@@ -5,6 +5,7 @@
 #include "chunk.h"
 #include "cocoa.h"
 #include "crops.h"
+#include "dim.h"
 #include "item.h"
 #include "light.h"
 #include "melon.h"
@@ -94,8 +95,8 @@ bool farm_wet(const World *w, bool rain, int x, int y, int z)
 {
     int dx, dz, dy;
 
-    if (rain)
-        return true;
+    if (rain && dim_info(w->dim)->weather)
+        return true; /* DIM-9: not where the weather never reaches */
     for (dy = 0; dy <= 1; dy++)
         for (dz = -FARM_WET_RANGE; dz <= FARM_WET_RANGE; dz++)
             for (dx = -FARM_WET_RANGE; dx <= FARM_WET_RANGE; dx++)

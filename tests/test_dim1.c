@@ -139,4 +139,5 @@ void test_dim1(void)
     test_dim_gates();
     test_dim_banner();
     test_dim_spawn();
+    test_dim_weather();
 }

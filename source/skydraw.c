@@ -46,7 +46,7 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
 
     under_sky(world->dim, t, weather->strength, &plan);
     look = plan.look;
-    if (dim_info(world->dim)->day && lightning_level(lightning_live()) > 0.0f) {
+    if (dim_info(world->dim)->weather && lightning_level(lightning_live()) > 0.0f) {
         float flash = lightning_level(lightning_live()); /* LIGHT-5: lightning lights all */
 
         look.clear = lightning_lift_rgba(look.clear, flash);
