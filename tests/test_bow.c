@@ -319,7 +319,8 @@ static void bow_t_hit(void)
 static void bow_t_build(void)
 {
     static MeshVertex v[ARROW_VERTS_MAX];
-    static const float east[3] = { 1.0f, 0.0f, 0.0f }, toward[3] = { 0.0f, 0.0f, 1.0f };
+    static const float east[3] = { 1.0f, 0.0f, 0.0f }, toward[3] = { 0.0f, 0.0f, 1.0f },
+                       away[3] = { 0.0f, 0.0f, -1.0f };
     Camera cam = { 0.0f, 0.0f, 10.0f, 0.0f, 0.0f }; /* looking down -z */
     Arrows a;
     float uv[4];
@@ -330,6 +331,7 @@ static void bow_t_build(void)
     arrow_fire(&a, 0.0f, 0.0f, -3.0f, east);
     a.cool = 0.0f;
     arrow_fire(&a, 0.0f, 0.0f, -3.0f, east);
+    a.a[0].age = a.a[1].age = ARROW_HAND_S; /* well clear of the hand */
     n = arrows_build(&a, &cam, 0.7f, v);
     CHECK_EQ_INT(n, 2 * MESH_FACE_VERTS);
     blocktex_tile_uv(TILE_ARROW_FLIGHT, uv);
@@ -343,7 +345,22 @@ static void bow_t_build(void)
     }
     arrows_init(&a); /* straight at the camera: no width to draw, nothing drawn */
     arrow_fire(&a, 0.0f, 0.0f, 0.0f, toward);
+    a.a[0].age = ARROW_HAND_S;
     CHECK_EQ_INT(arrows_build(&a, &cam, 1.0f, v), 0);
+    /* Just shot straight away from the eye: seen coming up from the hand,
+     * the tail right of and below the tip, both right of and below its way. */
+    arrows_init(&a);
+    arrow_fire(&a, 0.0f, 0.0f, 10.0f, away);
+    CHECK_EQ_INT(arrows_build(&a, &cam, 1.0f, v), MESH_FACE_VERTS);
+    {
+        float tail_x = (v[0].x + v[1].x) * 0.5f, tail_y = (v[0].y + v[1].y) * 0.5f;
+        float tip_x = (v[2].x + v[5].x) * 0.5f, tip_y = (v[2].y + v[5].y) * 0.5f;
+
+        CHECK_NEAR(tail_x, a.a[0].x + ARROW_HAND_RIGHT, 1e-4);
+        CHECK_NEAR(tail_y, a.a[0].y - ARROW_HAND_DOWN, 1e-4);
+        CHECK_NEAR(tip_x, a.a[0].x + ARROW_HAND_RIGHT * ARROW_HAND_TIP, 1e-4);
+        CHECK_NEAR(tip_y, a.a[0].y - ARROW_HAND_DOWN * ARROW_HAND_TIP, 1e-4);
+    }
 }
 
 static void bow_t_world(void)

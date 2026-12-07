@@ -198,12 +198,27 @@ int arrows_build(const Arrows *a, const Camera *cam, float t, MeshVertex out[ARR
     for (i = 0; i < ARROW_MAX; i++) {
         const Arrow *r = &a->a[i];
         float sp = sqrtf(r->vx * r->vx + r->vy * r->vy + r->vz * r->vz), u[3], s[3], p[3], q[3], l;
+        float at[3], off[3], near, rl;
+        int k;
 
         if (!r->live || sp < 1e-4f)
             continue;
         u[0] = r->vx / sp;
         u[1] = r->vy / sp;
         u[2] = r->vz / sp;
+        near = r->age < ARROW_HAND_S ? 1.0f - r->age / ARROW_HAND_S : 0.0f; /* still by the hand */
+        rl = sqrtf(fw[0] * fw[0] + fw[2] * fw[2]);
+        off[0] = rl > 1e-4f ? -fw[2] / rl * ARROW_HAND_RIGHT * near : 0.0f;
+        off[1] = -ARROW_HAND_DOWN * near;
+        off[2] = rl > 1e-4f ? fw[0] / rl * ARROW_HAND_RIGHT * near : 0.0f;
+        at[0] = r->x;
+        at[1] = r->y;
+        at[2] = r->z;
+        for (k = 0; k < 3; k++) {
+            p[k] = at[k] - u[k] * ARROW_SIZE * 0.5f + off[k];
+            q[k] = at[k] + u[k] * ARROW_SIZE * 0.5f + off[k] * ARROW_HAND_TIP;
+            u[k] = q[k] - p[k]; /* the way as drawn */
+        }
         s[0] = fw[1] * u[2] - fw[2] * u[1]; /* across: fw x its way, so the picture faces the camera */
         s[1] = fw[2] * u[0] - fw[0] * u[2];
         s[2] = fw[0] * u[1] - fw[1] * u[0];
@@ -213,12 +228,6 @@ int arrows_build(const Arrows *a, const Camera *cam, float t, MeshVertex out[ARR
         s[0] /= l;
         s[1] /= l;
         s[2] /= l;
-        p[0] = r->x - u[0] * ARROW_SIZE * 0.5f;
-        p[1] = r->y - u[1] * ARROW_SIZE * 0.5f;
-        p[2] = r->z - u[2] * ARROW_SIZE * 0.5f;
-        q[0] = r->x + u[0] * ARROW_SIZE * 0.5f;
-        q[1] = r->y + u[1] * ARROW_SIZE * 0.5f;
-        q[2] = r->z + u[2] * ARROW_SIZE * 0.5f;
         for (v = 0; v < MESH_FACE_VERTS; v++)
             corner(&out[n + v], p, q, s, ARROW_SIZE, k_order[v], r->snow ? uv_snow : uv, t);
         n += MESH_FACE_VERTS;

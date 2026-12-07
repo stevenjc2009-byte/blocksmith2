@@ -33,6 +33,14 @@
 #define ARROW_HALF 12        /* the damage, in half points */
 #define ARROW_STEP 0.2f      /* blocks between two looks for a block in the way */
 #define ARROW_SIZE 0.45f     /* the picture, each way, in flight */
+/* Shot along the crosshair, an arrow is seen end on: nothing to see. So for
+ * its first ARROW_HAND_S seconds it is drawn coming from the hand, the tail
+ * ARROW_HAND_RIGHT and ARROW_HAND_DOWN blocks off its way and the tip less,
+ * both closing in. The picture only: it flies and hits along the crosshair. */
+#define ARROW_HAND_S 0.35f
+#define ARROW_HAND_RIGHT 0.45f
+#define ARROW_HAND_DOWN 0.3f
+#define ARROW_HAND_TIP 0.35f /* the tip's share of the tail's */
 #define ARROW_VERTS_MAX (ARROW_MAX * MESH_FACE_VERTS)
 
 typedef struct {
