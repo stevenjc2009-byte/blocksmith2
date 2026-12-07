@@ -112,11 +112,11 @@ static void check_vines(void)
     for (ki = 0; ki < 3; ki++)
         for (salt = 0; salt < 120; salt++) {
             Tree t = { kinds[ki], 15, 8, 60, { 60, 60, 60, 60 }, (uint32_t)salt * 2654435761u, 0 };
-            int vines = 0, x, z;
+            int vines = 0, x, z, top = salt & 1 ? 63 : 72, side;
 
             memset(cells, 0, sizeof cells);
-            for (y = 61; y <= 72; y++)
-                structure_canvas_set(&cv, 15, y, 8, BLOCK_JUNGLE_LOG);
+            for (y = 61; y <= 72; y++) /* odd salts: a short trunk, leaves over it */
+                structure_canvas_set(&cv, 15, y, 8, y <= top ? BLOCK_JUNGLE_LOG : BLOCK_JUNGLE_LEAVES);
             structure_canvas_set(&cv, 14, 62, 8, BLOCK_STONE); /* a solid cell beside the trunk: kept */
             trees_vines(&cv, &t, 1);
             for (y = 0; y < WORLD_HEIGHT; y++)
@@ -130,6 +130,13 @@ static void check_vines(void)
                             bad += x == 14 && y == 62;
                         }
             bad += structure_canvas_get(&cv, 14, 62, 8) != BLOCK_STONE;
+            for (side = 0; side < 3; side++) { /* a strip is 3 to 6 long, or not there (the stone side is cut short) */
+                int sx = side == 0 ? 16 : 15, sz = side == 0 ? 8 : side == 1 ? 7 : 9, n = 0;
+
+                for (y = 61; y <= 72; y++)
+                    n += structure_canvas_get(&cv, sx, y, sz) == BLOCK_VINE;
+                bad += n != 0 && n < 3;
+            }
             if (kinds[ki] == TREE_JUNGLE)
                 found += vines > 0;
             else
@@ -196,9 +203,9 @@ static void check_wet(void)
 {
     static Chunk c;
     static TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE];
-    int variant, k, x, z, mud[4] = { 0, 0, 0, 0 }, pads[4] = { 0, 0, 0, 0 }, bad = 0;
+    int variant, k, x, z, mud[5] = { 0, 0, 0, 0, 0 }, pads[5] = { 0, 0, 0, 0, 0 }, bad = 0, y;
 
-    for (variant = 0; variant < 4; variant++) /* a swamp river, a plain river, a beach by a swamp, a swamp river with a pier */
+    for (variant = 0; variant < 5; variant++) /* a swamp river, a plain river, a beach by a swamp, a river with a pier, a dry river bed */
         for (k = 0; k < 40; k++) {
             StructCanvas cv = { &c.blocks[0][0][0], k * CHUNK_SIZE, FAR_Z, CHUNK_SIZE, CHUNK_SIZE };
             TreeCols s = { 2026u, &col[0][0], k * CHUNK_SIZE, FAR_Z, NULL };
@@ -208,6 +215,12 @@ static void check_wet(void)
                 c.blocks[TERRAIN_SEA][z][1] = BLOCK_PLANKS;
                 c.blocks[TERRAIN_SEA + 1][z][2] = BLOCK_PLANKS;
             }
+            for (z = 0; variant == 4 && z < CHUNK_SIZE; z++) /* no water: sand banks at the sea's level with nothing wet by them */
+                for (x = 0; x < 4; x++) {
+                    col[z][x].height = TERRAIN_SEA;
+                    for (y = 55; y <= TERRAIN_SEA + 1; y++)
+                        c.blocks[y][z][x] = (uint8_t)(y < TERRAIN_SEA ? BLOCK_STONE : y == TERRAIN_SEA ? BLOCK_SAND : BLOCK_AIR);
+                }
             trees_wet(&cv, &s);
             for (z = 0; z < CHUNK_SIZE; z++)
                 for (x = 0; x < CHUNK_SIZE; x++) {
@@ -218,6 +231,7 @@ static void check_wet(void)
                     bad += on == BLOCK_MUD && x != 4;                                /* only on the bank */
                     bad += above == BLOCK_LILY_PAD && (x > 3 || on != BLOCK_WATER);  /* only on the river's water */
                     bad += x == 4 && above != BLOCK_AIR;                             /* nothing on the bank's top */
+                    bad += variant == 4 && on == BLOCK_MUD && x >= 1 && x <= 14 && z >= 1 && z <= 14; /* dry: no mud */
                     bad += variant == 3 && x == 2 && above != BLOCK_PLANKS;          /* a pad never takes a built cell */
                 }
         }
