@@ -14,6 +14,7 @@
 #include "mech_rules.h"
 #include "meshes.h"
 #include "netsock.h"
+#include "save_prefs.h"
 #include "savebg.h"
 #include "sky.h"
 #include "start.h"
@@ -52,6 +53,8 @@ bool game_save(Game *g, bool bg)
 void game_show_saved(Game *g, bool ok)
 {
     g->msg = ok ? SAVEUI_SAVED : SAVEUI_FAILED;
+    if (!ok) /* FEAT-1: prefs.dat may not have got there */
+        save_prefs_forget();
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 

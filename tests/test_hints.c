@@ -63,6 +63,9 @@ static void test_one_at_a_time(void)
     hints_step(&h, &seen, &f, 0.03f);
     CHECK_EQ_INT(h.showing, HINT_BAG);
     CHECK_EQ_INT(seen, 1 << HINT_BAG); /* night waits */
+    hints_step(&h, &seen, &f, 0.1f);
+    CHECK_EQ_INT(h.showing, HINT_BAG); /* still the bag's turn */
+    CHECK_EQ_INT(seen, 1 << HINT_BAG);
     for (i = 0; i < (int)(HINTS_SHOW_S / 0.1f) + 2; i++)
         hints_step(&h, &seen, &f, 0.1f);
     CHECK_EQ_INT(h.showing, HINT_NIGHT); /* then night's turn */
@@ -274,6 +277,9 @@ static void test_prefs_job(void)
     CHECK_EQ_INT(prefs, 1);
     CHECK_EQ_INT(job_files(&s, &prefs), 1); /* on its way already */
     CHECK_EQ_INT(prefs, 0);
+    save_prefs_forget(); /* that save failed: tried again */
+    CHECK_EQ_INT(job_files(&s, &prefs), 2);
+    CHECK_EQ_INT(prefs, 1);
     s.hints = 0;
     save_prefs_mark(&s); /* the next tests start out of the box */
 }

@@ -41,5 +41,8 @@ bool save_prefs_write(const char *root, const SaveSettings *s);
  * track; save_prefs_mark() says s's are on their way to the card. */
 bool save_prefs_changed(const SaveSettings *s);
 void save_prefs_mark(const SaveSettings *s);
+/* A save failed: what is on the card is not known, so the next save writes
+ * prefs.dat unless they are as out of the box. */
+void save_prefs_forget(void);
 
 #endif

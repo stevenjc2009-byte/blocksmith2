@@ -51,6 +51,11 @@ void save_prefs_mark(const SaveSettings *s)
     s_card_known = true;
 }
 
+void save_prefs_forget(void)
+{
+    s_card_known = false;
+}
+
 static bool prefs_ok(const uint8_t *buf, long n, void *arg)
 {
     SaveSettings probe = *(SaveSettings *)arg;
