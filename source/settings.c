@@ -44,6 +44,7 @@ void settings_init(Settings *s)
     outfit_default(s->outfit);
     s->outfit_changed = false;
     photo_init(&s->photo); /* row 7-11 */
+    s->hints = 0; /* FEAT-1: every hint still to come */
 }
 
 int settings_row_at(int y)
@@ -268,6 +269,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     kept->camera = s->camera; /* row 7-08 */
     memcpy(kept->pack, s->pack, sizeof kept->pack);
     memcpy(kept->outfit, s->outfit, sizeof kept->outfit); /* row 7-09 */
+    kept->hints = s->hints; /* FEAT-1 */
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -289,6 +291,7 @@ void settings_take(Settings *s, const SaveSettings *kept)
         memcpy(s->pack, kept->pack, sizeof s->pack); /* row 7-12 */
     if (outfit_valid(kept->outfit)) /* row 7-09 */
         memcpy(s->outfit, kept->outfit, sizeof s->outfit);
+    s->hints = kept->hints; /* FEAT-1 */
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

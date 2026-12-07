@@ -9,7 +9,9 @@
 #include "gpu_pipe.h"
 #include "game.h"
 #include "game_net.h"
+#include "bed.h" /* FEAT-1: bed_night() */
 #include "hand.h"
+#include "hints.h" /* FEAT-1 */
 #include "hopper.h"
 #include "sfx.h"
 #include "sound.h"
@@ -101,6 +103,7 @@ GameEnd game_loop(Game *g)
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
     vauto_init(&g->vauto); /* IMP-1: a new game starts from the player's own view */
+    hints_init(hints_live()); /* FEAT-1: a bed the world already has is not news */
     bottom_dirty_init(&bottom);
     hidScanInput();
     stale = keys_held();
@@ -256,6 +259,11 @@ GameEnd game_loop(Game *g)
         maptab_height(&g->map, player->y);
         maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
         waypoints_live()->dim = (uint8_t)g->world.dim; /* UI-1: this world's waypoints drawn */
+        { /* FEAT-1: a first-time hint, kept with the settings at the next save */
+            HintsFrame hf = { g->rules.mode == GAMEMODE_SURVIVAL, g->bag.open, g->craft.open, g->survival.bed,
+                              g->world.dim == UNDER_OVER && bed_night(g->daytime) };
+            hints_step(hints_live(), &g->settings.hints, &hf, dt);
+        }
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */

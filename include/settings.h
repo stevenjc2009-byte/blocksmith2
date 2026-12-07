@@ -197,6 +197,7 @@ typedef struct {
     uint8_t outfit[OUTFIT_PARTS];  /* the look chosen (outfit.h); kept */
     bool outfit_changed;           /* not yet painted (settings_outfit_apply()) */
     Photo photo; /* row 7-11: photo mode (photo.h) */
+    uint8_t hints; /* FEAT-1: the first-time hints seen (hints.h); kept */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both

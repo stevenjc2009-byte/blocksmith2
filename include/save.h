@@ -127,6 +127,7 @@ typedef struct {
     int camera;        /* row 7-08: the camera view, 0 .. SAVE_CAMERA_MODES - 1 */
     char pack[SAVE_PACK_MAX + 1];   /* the texture pack in use, "" for the game's own (row 7-12) */
     uint8_t outfit[SAVE_OUTFIT_PARTS]; /* row 7-09: the player's look (outfit.h) */
+    uint8_t hints;     /* FEAT-1: the first-time hints seen (hints.h); in prefs.dat (save_prefs.h) */
 } SaveSettings;
 
 /* A set of chunk positions: which chunks of a world have a file. */

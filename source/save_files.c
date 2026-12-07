@@ -1,6 +1,7 @@
 #include "save.h"
 #include "save_io.h"
 #include "save_pend.h"
+#include "save_prefs.h"
 #include "save_region.h"
 
 #include <dirent.h>
@@ -355,8 +356,11 @@ bool save_settings_read(const char *root, SaveSettings *s)
     char path[SAVE_PATH_MAX];
     uint8_t buf[SAVE_SETTINGS_SIZE];
 
-    return save_join(path, root, "settings.dat") &&
-           save_read_file(path, buf, sizeof buf, settings_ok, s) >= 0;
+    bool ok = save_join(path, root, "settings.dat") &&
+              save_read_file(path, buf, sizeof buf, settings_ok, s) >= 0;
+
+    save_prefs_read(root, s); /* v0.4.0: what came after settings.dat v7 */
+    return ok;
 }
 
 bool save_settings_write(const char *root, const SaveSettings *s)
@@ -365,5 +369,6 @@ bool save_settings_write(const char *root, const SaveSettings *s)
     uint8_t buf[SAVE_SETTINGS_SIZE];
 
     save_settings_pack(s, buf);
-    return save_join(path, root, "settings.dat") && save_write_file(path, buf, sizeof buf);
+    return save_join(path, root, "settings.dat") && save_write_file(path, buf, sizeof buf) &&
+           (!save_prefs_changed(s) || save_prefs_write(root, s)); /* v0.4.0 */
 }
