@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 
+#include "achieve.h"
 #include "block.h"
 #include "enchant.h"
 #include "font.h"
@@ -52,8 +53,10 @@ bool enchant_ui_touch(Chest *c, Boxes *bs, Survival *s, int x, int y)
         return false;
     c->held = CHEST_NONE;
     n = ench_offers(b->block[0], c->x, c->y, c->z, s->xp_level, o);
-    if (k < n && xp_spend(s, o[k].cost))
+    if (k < n && xp_spend(s, o[k].cost)) {
         b->block[0] = ench_apply(b->block[0], o[k].kind, o[k].level); /* its uses stay */
+        achieve_earn(achieve_live(), ACHIEVE_ENCHANT); /* MECH-26 */
+    }
     return true;
 }
 

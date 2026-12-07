@@ -14,6 +14,8 @@ void maptab_init(MapTab *m)
     m->reach = 0.0f;
     m->last_x = m->last_z = m->hover_x = m->hover_z = 0;
     m->qn = 0;
+    m->mark = false;
+    m->mark_x = m->mark_z = 0;
 }
 
 void maptab_start(MapTab *m, World *w)
@@ -33,6 +35,13 @@ void maptab_follow(MapTab *m, float x, float z, float yaw)
     m->x = x;
     m->z = z;
     m->yaw = yaw;
+}
+
+void maptab_mark(MapTab *m, bool on, int x, int z)
+{
+    m->mark = on;
+    m->mark_x = x;
+    m->mark_z = z;
 }
 
 void maptab_height(MapTab *m, float y)

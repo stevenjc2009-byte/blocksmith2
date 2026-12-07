@@ -252,7 +252,7 @@ static void test_bucket_save(void)
     in.bag[26] = ITEM_LAVA_BUCKET;
     in.bag_count[26] = 1;
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 11); /* world.dat's version unchanged */
+    CHECK_EQ_INT(buf[4], 12); /* world.dat's version unchanged */
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.hotbar[0] == ITEM_BUCKET && out.hotbar_count[0] == 16, 1);
     CHECK_EQ_INT(out.hotbar[1] == ITEM_WATER_BUCKET && out.hotbar_count[1] == 1, 1);

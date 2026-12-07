@@ -11,6 +11,7 @@
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "hand.h"
+#include "mech_rules.h"
 #include "meshes.h"
 #include "netsock.h"
 #include "savebg.h"
@@ -163,8 +164,10 @@ GameEnd game_play(Game *g)
     g->bp.fps_stats = &g->fps.stats;
     g->bp.daytime = &g->daytime; /* ITM-3 */
     g->bp.chat = g->net ? game_net_chat() : NULL;      /* mp-: what the server says */
-    if (g->net)
+    if (g->net) {
         net_rules(&seed, &rules);
+        mech_rules_reset(); /* MECH-1: a server plays by its own */
+    }
     else
         cont = open_world(g, start, world, &seed, &rules, &info);
     g->rules = rules;

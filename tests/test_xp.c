@@ -122,15 +122,15 @@ static void saving(void)
     SaveInfo in, out;
     uint8_t buf[SAVE_INFO_SIZE], old[SAVE_INFO_SIZE_V10];
 
-    CHECK_EQ_INT(SAVE_INFO_SIZE, SAVE_INFO_SIZE_V10 + 4);
+    CHECK_EQ_INT(SAVE_INFO_SIZE, SAVE_INFO_SIZE_V10 + 4 + 2);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(get32(buf + 4), 11);
+    CHECK_EQ_INT(get32(buf + 4), 12); /* MECH-1/27 */
     CHECK_EQ_INT(buf[XP_AT] | buf[XP_AT + 1] << 8, 300);
     CHECK_EQ_INT(buf[XP_AT + 2] | buf[XP_AT + 3] << 8, 600);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 11);
+    CHECK_EQ_INT(out.version, 12);
     CHECK_EQ_INT(out.xp_level == 300 && out.xp_points == 600, 1);
 
     /* Version 10: no experience, reads as none. */

@@ -20,7 +20,17 @@ static uint32_t next(Fish *f)
 
 static float wait_time(Fish *f)
 {
-    return FISH_WAIT_MIN + (FISH_WAIT_MAX - FISH_WAIT_MIN) * (float)(next(f) % 10001u) / 10000.0f;
+    return (FISH_WAIT_MIN + (FISH_WAIT_MAX - FISH_WAIT_MIN) * (float)(next(f) % 10001u) / 10000.0f) *
+           f->scale;
+}
+
+float fish_bite_scale(bool raining, float t)
+{
+    float k = raining ? FISH_SCALE_RAIN : 1.0f;
+
+    if (t < FISH_EDGE || t > 1.0f - FISH_EDGE || fabsf(t - 0.5f) < FISH_EDGE)
+        return k * FISH_SCALE_EDGE;
+    return t > 0.55f && t < 0.95f ? k * FISH_SCALE_NIGHT : k;
 }
 
 void fish_init(Fish *f, uint32_t seed)
@@ -29,6 +39,7 @@ void fish_init(Fish *f, uint32_t seed)
     f->x = f->y = f->z = 0.0f;
     f->vx = f->vy = f->vz = 0.0f;
     f->wait = 0.0f;
+    f->scale = 1.0f;
     f->rng = seed;
 }
 

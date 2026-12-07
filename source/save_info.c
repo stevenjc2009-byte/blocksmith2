@@ -5,6 +5,7 @@
 
 #include "block.h"
 #include "item.h"
+#include "mech_rules.h"
 #include "save_internal.h"
 #include "sky.h"
 #include "survival.h"
@@ -14,15 +15,17 @@
  * looks, the hotbar, the time of day, the weather, the game mode and death
  * rule, the bag, health and food, the stack counts. Moved out of save.c whole (400-line rule, row 5-01). */
 
-#define INFO_VERSION 11u /* world.dat, experience (sto-); 10 slot ids in 16 bits (overnight 11-30: ids) */
+#define INFO_VERSION 12u /* world.dat, difficulty and rules (MECH-1/27); 11 experience (sto-); 10 slot ids in 16 bits (overnight 11-30: ids) */
 #define BAG_AT (48 + HOTBAR_SLOTS) /* the bag's first byte */
 #define LIFE_AT (BAG_AT + BAG_SLOTS) /* health, food, the hunger clock */
 #define COUNT_AT (LIFE_AT + 6) /* the hotbar's counts, then the bag's */
 #define BED_AT (COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS) /* the bed's flag, then x, y, z */
 #define HIGH_AT (BED_AT + 13) /* version 10: the high bytes of the hotbar's ids, then the bag's */
 #define XP_AT (HIGH_AT + HOTBAR_SLOTS + BAG_SLOTS) /* version 11: the level, then the points, 16 bits each */
+#define MECH_AT (XP_AT + 4) /* version 12: the difficulty, then the rules switched off */
 
-_Static_assert(XP_AT + 4 + 4 == SAVE_INFO_SIZE, "save.h's size");
+_Static_assert(MECH_AT + 2 + 4 == SAVE_INFO_SIZE, "save.h's size");
+_Static_assert(XP_AT + 4 + 4 == SAVE_INFO_SIZE_V11, "version 11 ends where the difficulty starts");
 _Static_assert(XP_AT + 4 == SAVE_INFO_SIZE_V10, "version 10 ends where the experience starts");
 _Static_assert(HIGH_AT + 4 == SAVE_INFO_SIZE_V9, "version 9 ends where the high bytes start");
 
@@ -101,6 +104,8 @@ void save_info_pack(const SaveInfo *info, uint8_t out[SAVE_INFO_SIZE])
     out[XP_AT + 1] = (uint8_t)(info->xp_level >> 8);
     out[XP_AT + 2] = (uint8_t)info->xp_points;
     out[XP_AT + 3] = (uint8_t)(info->xp_points >> 8);
+    out[MECH_AT] = info->diff < MECH_DIFF_COUNT ? info->diff : (uint8_t)MECH_NORMAL; /* MECH-1/27: a file it writes reads back */
+    out[MECH_AT + 1] = info->rules_off & MECH_RULES_ALL;
     seal_as(out, SAVE_INFO_SIZE, "BS2W", INFO_VERSION);
 }
 
@@ -110,6 +115,7 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
     int k;
 
     if (!(n == SAVE_INFO_SIZE && sealed_as(in, n, "BS2W", INFO_VERSION)) &&
+        !(n == SAVE_INFO_SIZE_V11 && sealed_as(in, n, "BS2W", 11u)) &&
         !(n == SAVE_INFO_SIZE_V10 && sealed_as(in, n, "BS2W", 10u)) &&
         !(n == SAVE_INFO_SIZE_V9 && sealed_as(in, n, "BS2W", 9u)) &&
         !(n == SAVE_INFO_SIZE_V8 && sealed_as(in, n, "BS2W", 8u)) &&
@@ -203,10 +209,18 @@ bool save_info_unpack(const uint8_t *in, size_t n, SaveInfo *info)
             return false;
     }
     t.xp_level = t.xp_points = 0; /* saved before sto-: none */
-    if (n >= SAVE_INFO_SIZE) {
+    if (n >= SAVE_INFO_SIZE_V11) {
         t.xp_level = (uint16_t)(in[XP_AT] | in[XP_AT + 1] << 8);
         t.xp_points = (uint16_t)(in[XP_AT + 2] | in[XP_AT + 3] << 8);
         if (!xp_ok(t.xp_level, t.xp_points))
+            return false;
+    }
+    t.diff = MECH_NORMAL; /* saved before MECH-1: NORMAL, every rule on */
+    t.rules_off = 0;
+    if (n >= SAVE_INFO_SIZE) {
+        t.diff = in[MECH_AT];
+        t.rules_off = in[MECH_AT + 1];
+        if (t.diff >= MECH_DIFF_COUNT || t.rules_off > MECH_RULES_ALL)
             return false;
     }
     *info = t;

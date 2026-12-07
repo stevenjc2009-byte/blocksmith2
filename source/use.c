@@ -8,6 +8,7 @@
 #include "farm.h"
 #include "item.h"
 #include "item_more.h"
+#include "mech.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -168,12 +169,14 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 
     if (food <= 0)
         return false;
+    food = mech_food(mech_live(), id, food); /* MECH-13: the same again fills less, a mix more */
     ate = r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food);
     if (r->mode == GAMEMODE_SURVIVAL && heal > 0 && !survival_dead(s) && s->health < SURVIVAL_MAX) {
         s->health = s->health + heal < SURVIVAL_MAX ? s->health + heal : SURVIVAL_MAX; /* ITM-7: even at a full food bar */
         ate = true;
     }
     if (ate) {
+        mech_ate(mech_live(), id); /* MECH-13, MECH-14 */
         hotbar_take(hb);
         left = item_more_eaten(id);
         if (left != BLOCK_AIR && hb->count[hb->chosen] <= 0) { /* ITM-6: the pail stays */
@@ -223,10 +226,12 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
 
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
 {
-    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)), dx, dz);
+    int bonus = mech_live()->falling ? MECH_FALL_BONUS : 0; /* MECH-4: a hit from a fall does more */
+    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)) + bonus, dx, dz);
 
     if (got == CREATURE_HIT_NONE)
         return got;
+    mech_exert(mech_live(), MECH_FIGHT_S); /* MECH-2 */
     if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && tool_kind(hotbar_block(hb)) != TOOL_NONE && /* fxi-: a rod hits as a hand */
         ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
@@ -319,6 +324,7 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
     if (r->death == DEATH_NORMAL)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
+    mech_respawned(mech_live()); /* MECH-30 */
     if (r->death == DEATH_NORMAL)
         s->xp_level = s->xp_points = 0; /* sto-: and the experience */
 }

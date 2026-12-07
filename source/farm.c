@@ -5,8 +5,11 @@
 #include "chunk.h"
 #include "cocoa.h"
 #include "item.h"
+#include "light.h"
 #include "melon.h"
+#include "monster.h"
 #include "sapling.h"
+#include "stats.h"
 #include "tool.h"
 
 /* A hash of the world's seed and a place, its bits well mixed. */
@@ -79,6 +82,11 @@ void farm_clock_init(FarmClock *f, uint32_t seed)
         f->rng = 1; /* xorshift's one stuck state */
     f->carry = 0.0f;
     f->rain = false;
+}
+
+bool farm_lit(const World *w, int x, int y, int z)
+{
+    return monster_open_sky(w, x, y, z) || light_world_level(w, x, y, z) >= FARM_LIGHT_TORCH;
 }
 
 bool farm_wet(const World *w, bool rain, int x, int y, int z)
@@ -166,8 +174,9 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
                 at[1] = i / FARM_LAYER;
                 at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
-                if (!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) && next(&f->rng) % FARM_DRY_ODDS != 0)
-                    continue; /* dry: slower */
+                if ((!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) || !farm_lit(w, at[0], at[1], at[2])) &&
+                    next(&f->rng) % FARM_DRY_ODDS != 0)
+                    continue; /* dry or dark: slower (MECH-15) */
                 if (melon_grow(w, at[0], at[1], at[2], next(&f->rng), at))
                     return true;
                 continue;
@@ -177,9 +186,12 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
                 at[1] = i / FARM_LAYER;
                 at[2] = cz * CHUNK_SIZE + i / CHUNK_SIZE % CHUNK_SIZE;
-                if (!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) && next(&f->rng) % FARM_DRY_ODDS != 0)
-                    continue; /* dry: slower */
+                if ((!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) || !farm_lit(w, at[0], at[1], at[2])) &&
+                    next(&f->rng) % FARM_DRY_ODDS != 0)
+                    continue; /* dry or dark: slower (MECH-15) */
                 world_set(w, at[0], at[1], at[2], b[i] + 1);
+                if (b[i] + 1 == BLOCK_WHEAT_RIPE)
+                    stats_bump(STATS_CROPS, 1); /* MECH-24 */
                 return true;
             }
         }

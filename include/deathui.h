@@ -20,6 +20,7 @@
 #define DEATHUI_NOTE_Y 90
 #define DEATHUI_BUTTON_W 140
 #define DEATHUI_BUTTON_H 36
+#define DEATHUI_COORDS_Y 110 /* MECH-10: where they died, between the note and the button */
 #define DEATHUI_BUTTON_X ((320 - DEATHUI_BUTTON_W) / 2) /* 90 */
 #define DEATHUI_BUTTON_Y 130
 
@@ -28,5 +29,9 @@ bool deathui_hit(DeathRule d, int x, int y);
 
 /* Draw the whole screen for death rule d. */
 void deathui_draw_bgr8(unsigned char *buf, int w, int h, DeathRule d);
+
+/* MECH-10: write the block they died in, "X 12  Y 63  Z -40", over the screen
+ * deathui_draw_bgr8() drew. */
+void deathui_coords_bgr8(unsigned char *buf, int w, int h, int x, int y, int z);
 
 #endif

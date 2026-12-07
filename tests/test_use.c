@@ -5,6 +5,7 @@
 #include "dropped.h"
 #include "hotbar.h"
 #include "item.h"
+#include "mech.h"
 #include "test.h"
 #include "use.h"
 
@@ -96,6 +97,7 @@ static void test_food(void)
     Hotbar hb;
     Survival s;
 
+    mech_init(mech_live()); /* MECH-13: nothing eaten yet */
     hotbar_init(&hb);
     survival_init(&s, 64.0f);
     /* A block, or nothing: not food, L places. */
@@ -116,7 +118,7 @@ static void test_food(void)
     /* The last: the slot empty. */
     CHECK_EQ_INT(use_food(&hb, &s, &k_survival), 1);
     CHECK_EQ_INT(hb.block[7] == BLOCK_AIR && hb.count[7] == 0, 1);
-    CHECK_EQ_INT(s.food, 19);
+    CHECK_EQ_INT(s.food, 18); /* MECH-13: the same food again in a row: 4 less 1 */
     /* Only the chosen slot's. */
     s.food = 15;
     hb.block[2] = ITEM_APPLE;

@@ -54,6 +54,7 @@ int survival_hurt(Survival *s, const GameRules *r, int halves)
     if (halves > s->health)
         halves = s->health;
     s->health -= halves;
+    stats_bump(STATS_DAMAGE, (uint32_t)halves); /* MECH-24 */
     if (s->health == 0)
         stats_bump(STATS_DEATHS, 1); /* row 7-06 */
     return halves;
@@ -100,6 +101,8 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
     } else if (y > s->top) {
         s->top = y;
     }
+    if (hurt > 0)
+        stats_bump(STATS_DAMAGE, (uint32_t)(hurt < s->health ? hurt : s->health)); /* MECH-24 */
     s->health = s->health > hurt ? s->health - hurt : 0;
     if (s->health == 0) {
         stats_bump(STATS_DEATHS, 1); /* row 7-06: alive till this fall */
@@ -111,8 +114,10 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
         s->tick -= SURVIVAL_TICK_S;
         if (s->food >= SURVIVAL_HEAL_FOOD && s->health < SURVIVAL_MAX)
             s->health++;
-        else if (s->food == 0 && s->health > 1)
+        else if (s->food == 0 && s->health > 1) {
             s->health--;
+            stats_bump(STATS_DAMAGE, 1); /* MECH-24: starving */
+        }
     }
     return hurt;
 }

@@ -12,6 +12,7 @@
 #include "hud.h"
 #include "item_clock.h"
 #include "maptouch.h"
+#include "mech.h"
 #include "trade_ui.h"
 
 bool bottom_dead(const BottomParts *bp)
@@ -142,6 +143,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         settings_draw_bgr8(buf, w, h, bp->settings);
     } else if (bottom_dead(bp)) {
         deathui_draw_bgr8(buf, w, h, bp->rules->death);
+        if (mech_live()->has_death) /* MECH-10 */
+            deathui_coords_bgr8(buf, w, h, mech_live()->death_x, mech_live()->death_y, mech_live()->death_z);
     } else if (bp->settings->photo.on) { /* row 7-11: its how-to and boxes */
         photo_draw_bgr8(buf, w, h, &bp->settings->photo, &bp->settings->keys);
     } else {

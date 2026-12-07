@@ -1,6 +1,7 @@
 #include "playsave.h"
 
 #include "block.h"
+#include "mech_rules.h"
 
 /* How many slot s holds once loaded: none when empty (water cannot be
  * held, so a saved water slot loads empty), one in a creative world
@@ -52,6 +53,8 @@ void playsave_gather(const PlayParts *pp, uint32_t seed, SaveInfo *info)
     info->bed_z = pp->survival->bed ? pp->survival->bed_z : 0;
     info->xp_level = (uint16_t)pp->survival->xp_level; /* sto- */
     info->xp_points = (uint16_t)pp->survival->xp_points;
+    info->diff = (uint8_t)mech_diff(); /* MECH-1/27 */
+    info->rules_off = (uint8_t)mech_rules_off();
     info->version = 0; /* not packed */
 }
 
@@ -89,4 +92,6 @@ void playsave_restore(const PlayParts *pp, const SaveInfo *info)
     pp->survival->bed_z = info->bed_z;
     pp->survival->xp_level = info->xp_level; /* sto- */
     pp->survival->xp_points = info->xp_points;
+    mech_set_diff((MechDiff)info->diff); /* MECH-1/27 */
+    mech_set_rules_off(info->rules_off);
 }

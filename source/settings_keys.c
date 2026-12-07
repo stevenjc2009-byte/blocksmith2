@@ -38,7 +38,7 @@ bool settings_key(Settings *s, uint32_t down)
         if (down & KEYMAP_BIT_B)
             s->stats_page = false;
         else if (down & KEYMAP_BIT_R) /* row 7-07: the achievements, and back */
-            s->goals = !s->goals;
+            settings_turn(s);
         return false;
     }
     if (!s->controls)

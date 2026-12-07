@@ -29,10 +29,10 @@ static void centred(unsigned char *buf, int w, int h, int x, int y, const char *
     font_draw_bgr8(buf, w, h, x - font_text_width(text, BIG) / 2, y, text, BIG, r, g, b);
 }
 
-/* Goal g's row: bright if earned, dim if not. */
-static void row(unsigned char *buf, int w, int h, const Achieve *a, int g)
+/* Goal g's row (the slot'th on its page): bright if earned, dim if not. */
+static void row(unsigned char *buf, int w, int h, const Achieve *a, int g, int slot)
 {
-    int y0 = ACHIEVE_PAGE_Y0 + g * ACHIEVE_PAGE_H, ty = y0 + 1;
+    int y0 = ACHIEVE_PAGE_Y0 + slot * ACHIEVE_PAGE_H, ty = y0 + 1;
 
     if (achieve_has(a, g)) {
         rect(buf, w, h, ACHIEVE_MARK_X, ty + 1, ACHIEVE_MARK, ACHIEVE_MARK, SETTINGS_GOLD_R,
@@ -48,7 +48,7 @@ static void row(unsigned char *buf, int w, int h, const Achieve *a, int g)
     }
 }
 
-void achieve_page_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a)
+void achieve_page_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a, bool more)
 {
     char title[TITLE_TEXT] = "ACHIEVEMENTS", count[ACHIEVE_TEXT];
     int g;
@@ -61,15 +61,15 @@ void achieve_page_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a)
         strcat(title, " ");
         strcat(title, count);
         centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, title, 255, 255, 255);
-        for (g = 0; g < ACHIEVE_COUNT; g++)
-            row(buf, w, h, a, g);
+        for (g = more ? ACHIEVE_PER_PAGE : 0; g < ACHIEVE_COUNT && g < (more ? 2 : 1) * ACHIEVE_PER_PAGE; g++)
+            row(buf, w, h, a, g, g - (more ? ACHIEVE_PER_PAGE : 0));
         if (!a->on)
             font_draw_bgr8(buf, w, h, w / 2 - font_text_width("CREATIVE WORLDS EARN NONE", 1) / 2,
                            ACHIEVE_NOTE_Y, "CREATIVE WORLDS EARN NONE", 1, HINT_GREY, HINT_GREY,
                            HINT_GREY);
     }
-    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "R STATS  B BACK", HINT_GREY, HINT_GREY,
-            HINT_GREY);
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, more ? "R STATS  B BACK" : "R MORE  B BACK", HINT_GREY,
+            HINT_GREY, HINT_GREY);
 }
 
 void achieve_banner_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a)

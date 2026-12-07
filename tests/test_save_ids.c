@@ -124,7 +124,7 @@ static void test_v10(void)
     in.bag[7] = ITEM_END - 1;
     in.bag_count[7] = 1;
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 11); /* sto-: version 11 keeps them as 10 did */
+    CHECK_EQ_INT(buf[4], 12); /* sto-: version 11 keeps them as 10 did */
     CHECK_EQ_INT(buf[32] == (ITEM_STICK & 0xFF) && buf[HIGH_AT] == ITEM_STICK >> 8, 1);
     CHECK_EQ_INT(buf[34] == big && buf[HIGH_AT + 2] == 0, 1);
     CHECK_EQ_INT(buf[BAG_AT + 7] == ((ITEM_END - 1) & 0xFF) && buf[HIGH_AT + HOTBAR_SLOTS + 7] == (ITEM_END - 1) >> 8, 1);
@@ -133,7 +133,7 @@ static void test_v10(void)
     CHECK_EQ_INT(hi, 4 + ((ITEM_END - 1) >> 8)); /* the stick, shovel, apple, pickaxe and the last item */
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 11);
+    CHECK_EQ_INT(out.version, 12);
     CHECK_EQ_INT(same_slots(&in, &out), 1);
     CHECK_EQ_INT(out.hotbar[2] == big && out.bag[7] == ITEM_END - 1, 1);
 

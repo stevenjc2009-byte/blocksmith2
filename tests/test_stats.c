@@ -163,10 +163,13 @@ static void test_names(void)
     static const char *const want[STATS_COUNT] = {
         "TIME PLAYED",   "WALKED",     "RODE",           "BLOCKS BROKEN",   "BLOCKS PLACED",
         "ITEMS CRAFTED", "FOOD EATEN", "ANIMALS KILLED", "MONSTERS KILLED", "DEATHS",
+        "DEEPEST DEPTH", "HIGHEST POINT", "JUMPS", "DAMAGE TAKEN", "FISH CAUGHT",
+        "CROPS GROWN",   "TRADES MADE", "ITEMS COOKED",
     };
     int i;
 
-    CHECK_EQ_INT(STATS_COUNT, 10);
+    CHECK_EQ_INT(STATS_COUNT, 18); /* MECH-24: eight more, after the old ten */
+    CHECK_EQ_INT(STATS_DEATHS, 9);
     for (i = 0; i < STATS_COUNT; i++)
         CHECK_EQ_INT(text_is(stats_name(i), want[i]), 1);
     CHECK_EQ_INT(text_is(stats_name(-1), ""), 1);

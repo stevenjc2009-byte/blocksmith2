@@ -29,6 +29,12 @@ static const ScreenRect k_boxes[NBOX] = {
     { NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H, NEWWORLD_PLAY },
 };
 
+/* MECH-1/27: two more boxes, survival only (the sweep below counts them in). */
+static const ScreenRect k_mech[2] = {
+    { NEWWORLD_DIFF_X, NEWWORLD_MECH_Y, NEWWORLD_DIFF_W, NEWWORLD_MECH_H, NEWWORLD_DIFF },
+    { NEWWORLD_RULES_X, NEWWORLD_MECH_Y, NEWWORLD_RULES_W, NEWWORLD_MECH_H, NEWWORLD_RULES },
+};
+
 static int in_box(const ScreenRect *k, int x, int y)
 {
     return x >= k->x && x < k->x + k->w && y >= k->y && y < k->y + k->h;
@@ -40,6 +46,16 @@ static void test_buttons_at(void)
 
     for (m = 0; m < GAMEMODE_COUNT; m++) {
         int inside_ok = 0, inside_n = 0, none_n = 0, none_ok = 0, area = 0;
+
+        for (i = 0; i < 2; i++) { /* MECH-1/27: each corner presses it in survival, nothing in creative */
+            const ScreenRect *k = &k_mech[i];
+            NewWorldButton want = m == GAMEMODE_SURVIVAL ? k->b : NEWWORLD_NONE;
+
+            area += want != NEWWORLD_NONE ? k->w * k->h : 0;
+            CHECK_EQ_INT(newworld_button_at(k->x, k->y, false, (GameMode)m), want);
+            CHECK_EQ_INT(newworld_button_at(k->x + k->w - 1, k->y + k->h - 1, false, (GameMode)m), want);
+            CHECK_EQ_INT(newworld_button_at(k->x + k->w, k->y, false, (GameMode)m), NEWWORLD_NONE); /* a step past the right edge */
+        }
 
         for (i = 0; i < NBOX; i++) {
             const ScreenRect *k = &k_boxes[i];
@@ -68,6 +84,9 @@ static void test_buttons_at(void)
                 for (i = 0; i < NBOX; i++)
                     if (in_box(&k_boxes[i], x, y) && !(i == DEATH_BOX && m == GAMEMODE_CREATIVE))
                         want = k_boxes[i].b;
+                for (i = 0; i < 2; i++)
+                    if (m == GAMEMODE_SURVIVAL && in_box(&k_mech[i], x, y))
+                        want = k_mech[i].b;
                 if (want == NEWWORLD_NONE) {
                     none_n++;
                     none_ok += newworld_button_at(x, y, false, (GameMode)m) == NEWWORLD_NONE;

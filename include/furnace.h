@@ -22,13 +22,21 @@
 #define FURNACE_OUT 2  /* the slot of what came out: only taken from */
 #define FURNACE_SLOTS 3
 
-#define FURNACE_COOK_MS 10000     /* one thing cooked */
+#define FURNACE_COOK_MS 10000     /* one thing cooked: stone, glass, charcoal... */
+#define FURNACE_COOK_FOOD_MS 6000 /* MECH-12: raw meat and fish cook quicker */
+#define FURNACE_COOK_ORE_MS 14000 /* MECH-12: iron and gold ore slower */
+#define FURNACE_COOK_MAX_MS FURNACE_COOK_ORE_MS /* the longest any one takes */
 #define FURNACE_FUEL_MAX_MS 800000 /* the longest any fuel burns (BLK-17: a coal block, ten coal) */
 
 /* How long one of id burns, in milliseconds: logs, planks, a crafting table
  * or a chest 15 s, a wooden tool 10 s (burnt whole, whatever its wear), a
  * stick 5 s, charcoal and coal 80 s, a coal block 800 s; 0 for anything that does not burn. */
 int furnace_fuel_ms(int id);
+
+/* MECH-12: how long cooking one of id takes, in milliseconds: raw meat and
+ * fish FURNACE_COOK_FOOD_MS, iron and gold ore FURNACE_COOK_ORE_MS, anything
+ * else (and an empty slot) FURNACE_COOK_MS. */
+int furnace_cook_ms(int id);
 
 /* What cooking one id makes: stone from cobblestone, charcoal from any
  * log, glass from sand, cooked pork from raw pork (row 6-01e),

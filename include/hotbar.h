@@ -104,5 +104,13 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
 #define HOTBAR_GLINT_G 90
 #define HOTBAR_GLINT_B 255
 void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count);
+/* MECH-3: a tool with HOTBAR_FLASH_USES or fewer uses left blinks its wear bar
+ * white, HOTBAR_FLASH_FRAMES frames on, as many off. The beat is the number of
+ * hotbar_draw_bgr8 calls; hotbar_flash_set sets it (tests), hotbar_flash_on
+ * says whether the white half is showing. */
+#define HOTBAR_FLASH_USES 3
+#define HOTBAR_FLASH_FRAMES 8
+void hotbar_flash_set(int tick);
+bool hotbar_flash_on(void);
 
 #endif

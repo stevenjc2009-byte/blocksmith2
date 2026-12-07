@@ -197,9 +197,21 @@ static void pips(unsigned char *buf, int w, int h, int x0, int y0, int level)
             }
 }
 
+static int s_flash_tick; /* frames drawn; MECH-3 blinks the wear bar off it */
+
+void hotbar_flash_set(int tick)
+{
+    s_flash_tick = tick;
+}
+
+bool hotbar_flash_on(void)
+{
+    return (s_flash_tick / HOTBAR_FLASH_FRAMES) % 2 == 1;
+}
+
 void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int id, int count)
 {
-    int uses = tool_uses(id), len, x, y, r, g;
+    int uses = tool_uses(id), len, x, y, r, g, b = 0;
 
     if (uses <= 0) {
         hotbar_count_draw_bgr8(buf, w, h, x0, y0, count);
@@ -222,12 +234,14 @@ void hotbar_stack_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
     /* green (count = uses) to yellow (half) to red (none left) */
     r = count * 2 >= uses ? 255 * 2 * (uses - count) / uses : 255;
     g = count * 2 >= uses ? 255 : 255 * 2 * count / uses;
+    if (count <= HOTBAR_FLASH_USES && hotbar_flash_on()) /* MECH-3: nearly broken, blink white */
+        r = g = b = 255;
     for (y = 0; y < 4; y++)
         for (x = 0; x < HOTBAR_WEAR_W; x++) {
             bool lit = y < 2 && x < len;
 
             fb_put_bgr8(buf, w, h, x0 + 4 + x, y0 + 27 + y, (unsigned char)(lit ? r : 0),
-                        (unsigned char)(lit ? g : 0), 0);
+                        (unsigned char)(lit ? g : 0), (unsigned char)(lit ? b : 0));
         }
 }
 
@@ -241,6 +255,7 @@ void hotbar_draw_bgr8(unsigned char *buf, int w, int h, const Hotbar *hb, const 
         hotbar_stack_draw_bgr8(buf, w, h, HOTBAR_X0 + i * HOTBAR_PITCH, HOTBAR_Y0, hb->block[i],
                                hb->count[i]);
     }
+    s_flash_tick++;
     /* Last, so it lies over the neighbours' frames. */
     ring(buf, w, h, HOTBAR_X0 + hb->chosen * HOTBAR_PITCH - 1, HOTBAR_Y0 - 1, HOTBAR_PITCH + 2, 2,
          255);

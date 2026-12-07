@@ -8,6 +8,7 @@
 #include "dropped.h"
 #include "farm.h"
 #include "gamemode.h"
+#include "mech_rules.h"
 #include "monster.h"
 #include "net_frame.h"
 #include "net_list.h"
@@ -92,6 +93,7 @@ typedef struct {
     char motd[NET_MOTD_MAX + 1];
     char dir[200];   /* the world's folder */
     bool proxy_protocol; /* connections from 127.x start with a PROXY header (playit.gg tunnel) */
+    uint8_t diff, rules_off; /* MECH-1/27: server.cfg difficulty and the rules switched off (mech_rules.h) */
 } SrvConfig;
 
 /* What one player has been sent of another player, creature or drop. */

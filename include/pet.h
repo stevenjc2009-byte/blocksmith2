@@ -60,6 +60,7 @@
 #define PET_WOLF_DAMAGE 4
 #define PET_STRIKE_EVERY 0.8f
 #define PET_BITE_REACH 0.4f      /* blocks past the two bodies' touching */
+#define PET_CAT_SCARE 6.0f       /* MECH-29: a monster this near a tamed cat runs from it, no hit */
 #define PET_OWNERS 16            /* owner numbers 0 .. 15 */
 
 enum { PET_USE_NONE, PET_USE_FAILED, PET_USE_TAMED, PET_USE_SAT, PET_USE_STOOD };
@@ -87,6 +88,11 @@ int pet_use(Creature *c, int held, int owner);
  * creatures_think()). Clears cs->owner_foe. */
 void pets_step(Creatures *cs, const World *w, int owner, float px, float py, float pz, bool on_ground,
                float dt);
+
+/* MECH-29: is a tamed cat (sitting or not) within PET_CAT_SCARE blocks across
+ * the ground of (x, z)? If so *ax, *az is the way from the nearest one to
+ * (x, z), the way to run. */
+bool pet_cat_scares(const Creatures *cs, float x, float z, float *ax, float *az);
 
 /* How many wild (not tamed) pets there are. */
 int pets_wild(const Creatures *cs);

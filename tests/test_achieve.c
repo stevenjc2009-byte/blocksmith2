@@ -51,8 +51,8 @@ static void test_earn(void)
     CHECK_EQ_INT(achieve_earn(&s_a, -1) + achieve_earn(&s_a, ACHIEVE_COUNT), 0);
     CHECK_EQ_INT(achieve_has(&s_a, ACHIEVE_COUNT) + achieve_has(&s_a, -1), 0);
     CHECK_EQ_INT(achieve_count(&s_a), 2);
-    CHECK_EQ_INT(ACHIEVE_COUNT, 18);
-    CHECK_EQ_INT((int)ACHIEVE_ALL, (1 << 18) - 1);
+    CHECK_EQ_INT(ACHIEVE_COUNT, 24);
+    CHECK_EQ_INT((int)ACHIEVE_ALL, (1 << 24) - 1);
 }
 
 static void test_blocks_and_crafts(void)
@@ -264,14 +264,14 @@ static void test_words(void)
     CHECK_EQ_INT(bad, 0);
     fresh();
     achieve_count_text(&s_a, text);
-    CHECK_EQ_INT(strcmp(text, "0 OF 18"), 0);
+    CHECK_EQ_INT(strcmp(text, "0 OF 24"), 0);
     for (g = 0; g < 7; g++)
         achieve_earn(&s_a, g * 2);
     achieve_count_text(&s_a, text);
-    CHECK_EQ_INT(strcmp(text, "7 OF 18"), 0);
+    CHECK_EQ_INT(strcmp(text, "7 OF 24"), 0);
     s_a.earned = ACHIEVE_ALL;
     achieve_count_text(&s_a, text);
-    CHECK_EQ_INT(strcmp(text, "18 OF 18"), 0);
+    CHECK_EQ_INT(strcmp(text, "24 OF 24"), 0);
 }
 
 void test_achieve(void)

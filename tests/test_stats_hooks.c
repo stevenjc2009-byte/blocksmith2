@@ -30,14 +30,19 @@ static uint32_t live(int which)
 }
 
 /* Everything else still 0 besides which? */
-static int only(int which)
+static int only2(int which, int also)
 {
     int i;
 
     for (i = 0; i < STATS_COUNT; i++)
-        if (i != which && live(i) != 0)
+        if (i != which && i != also && live(i) != 0)
             return 0;
     return 1;
+}
+
+static int only(int which)
+{
+    return only2(which, which);
 }
 
 static void test_broke_placed(void)
@@ -176,7 +181,7 @@ static void test_deaths(void)
     survival_step(&s, &k_survival, 64.0f, true, false, 10000.0f);
     CHECK_EQ_INT(s.health, 1);
     CHECK_EQ_INT((int)live(STATS_DEATHS), 2);
-    CHECK_EQ_INT(only(STATS_DEATHS), 1);
+    CHECK_EQ_INT(only2(STATS_DEATHS, STATS_DAMAGE), 1); /* hits also count as damage taken */
 }
 
 static void empty(Hotbar *hb, Bag *bag)

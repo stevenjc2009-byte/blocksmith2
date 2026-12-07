@@ -3,6 +3,7 @@
 #include "creature_squid.h"
 #include "furnace.h"
 #include "knock.h"
+#include "mech.h"
 #include "sky.h"
 #include "survival.h"
 #include "survive_pet.h"
@@ -38,9 +39,9 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
                       sp->player->z, look.light, dt);
         /* Row 6-02c: they chase the player and hit; a hit bumps them up,
          * and away from the monster (as on a server). */
-        hurt = survival_hurt(sp->survival, sp->rules, /* PLAY-1: armor takes some of a hit off */
-                             armor_hit(monsters_hunt(cs, sp->rules, !survival_dead(sp->survival),
-                                           sp->player->x, sp->player->y, sp->player->z, dt)));
+        hurt = mech_hit(mech_live(), sp->survival, sp->rules, /* PLAY-1: armor takes some of a hit off */
+                        armor_hit(monsters_hunt(cs, sp->rules, !survival_dead(sp->survival),
+                                      sp->player->x, sp->player->y, sp->player->z, dt)));
 
         if (hurt > 0 && sp->player->on_ground)
             sp->player->vy = MONSTER_KNOCK_UP;

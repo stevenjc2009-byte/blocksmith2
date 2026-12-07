@@ -70,6 +70,8 @@ typedef struct {
     int hover_x, hover_z;
     int qn;          /* edits waiting for the game to make them: qx[i], qz[i] */
     int qx[MAP_EDIT_MAX], qz[MAP_EDIT_MAX];
+    bool mark;       /* MECH-10: a death marker at column (mark_x, mark_z) (maptab_mark()) */
+    int mark_x, mark_z;
 } MapTab;
 
 /* Shut, nothing seen. */
@@ -88,6 +90,13 @@ void maptab_follow(MapTab *m, float x, float z, float yaw);
 
 /* The player's feet are at height y (row 7-05, compass.h). */
 void maptab_height(MapTab *m, float y);
+
+/* MECH-10: mark column (x, z) with a red X, or none (on false). In view it is
+ * at the column, its middle white (MAP_MARK_RGB); off the view it sticks to
+ * the nearest edge in orange (MAP_MARK_FAR_RGB) so it points the way. */
+#define MAP_MARK_RGB 0xFF2828
+#define MAP_MARK_FAR_RGB 0xFF9020
+void maptab_mark(MapTab *m, bool on, int x, int z);
 
 /* The colour of world column (x, z) as the map shows it, into rgb[3]: its
  * top block's colour with the relief shade, or near-black if never seen. */

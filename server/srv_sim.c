@@ -312,8 +312,8 @@ void srv_sim_step(Server *s, float dt)
     SkyLook look;
     int i;
 
-    s->daytime = sky_advance(s->daytime, dt);
-    weather_step(&s->weather, dt);
+    s->daytime = sky_advance(s->daytime, mech_time(dt)); /* MECH-27 */
+    mech_weather(&s->weather, dt);
     if (srv_players(s) == 0)
         return;
     sky_look(s->daytime, &look);

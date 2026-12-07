@@ -8,6 +8,7 @@
 #include "item_more.h"
 #include "recipe.h"
 #include "shape.h"
+#include "stats.h"
 #include "tool.h"
 
 /* A furnace's fire and cooking (furnace.h). */
@@ -82,6 +83,16 @@ int furnace_result(int id)
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 
+int furnace_cook_ms(int id)
+{
+    if (id == ITEM_RAW_PORK || id == ITEM_RAW_BEEF || id == ITEM_RAW_MUTTON || id == ITEM_RAW_CHICKEN ||
+        id == ITEM_RAW_FISH || item_more_cook(id) != BLOCK_AIR)
+        return FURNACE_COOK_FOOD_MS;
+    if (id == BLOCK_IRON_ORE || id == BLOCK_GOLD_ORE)
+        return FURNACE_COOK_ORE_MS;
+    return FURNACE_COOK_MS;
+}
+
 bool furnace_slot_ok(int slot, int was, int was_n, int id, int n)
 {
     switch (slot) {
@@ -130,6 +141,7 @@ static void cook_one(Box *b)
         b->count[FURNACE_OUT]++;
     }
     achieve_earn(achieve_live(), ACHIEVE_COOK); /* row 7-07 */
+    stats_bump(STATS_COOKED, 1); /* MECH-24 */
 }
 
 static void step(Box *b, int ms)
@@ -143,9 +155,13 @@ static void step(Box *b, int ms)
         take_one(b, FURNACE_FUEL);
     }
     if (b->burn > 0 && cook) {
+        int need = furnace_cook_ms(b->block[FURNACE_IN]); /* MECH-12 */
+
         b->cook += ms;
-        if (b->cook >= FURNACE_COOK_MS) {
-            b->cook -= FURNACE_COOK_MS; /* what went over counts: as quick at any frame rate */
+        if (b->cook >= need) {
+            b->cook -= need; /* what went over counts: as quick at any frame rate */
+            if (b->cook >= need)
+                b->cook = 0; /* a slow thing's time swapped for a quick one: no two at once */
             cook_one(b);
         }
     } else if (b->burn > 0) {

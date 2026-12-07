@@ -5,6 +5,7 @@
 #include "gamemode.h"
 #include "hotbar.h"
 #include "item.h"
+#include "mech.h"
 #include "item_more.h"
 #include "survival.h"
 #include "test.h"
@@ -19,6 +20,7 @@ static const GameRules k_creative = { GAMEMODE_CREATIVE, DEATH_NORMAL };
 /* Slot 0 of hb holds n of id, chosen; s has the given health and food. */
 static void setup(Hotbar *hb, Survival *s, int id, int n, int health, int food)
 {
+    mech_init(mech_live()); /* MECH-13: what was eaten last is not this case's */
     hotbar_init(hb);
     survival_init(s, 64.0f);
     hb->chosen = 0;

@@ -12,6 +12,8 @@
 #include "hand.h"
 #include "joinscreen.h"
 #include "look.h"
+#include "mech.h"
+#include "mech_rules.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "savebg.h"
@@ -60,6 +62,7 @@ GameEnd game_loop(Game *g)
     uint32_t stale;
     bool ok, wanted = false; /* wanted: SAVE or the autosave, to start */
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
+    bool run = false;   /* sprinting this frame (MECH-7) */
     int grown[3];       /* farm_grow()'s crop */
     int view;           /* IMP-1: the setting less the steps taken down by itself */
     BottomDirty bottom; /* OPT-7 */
@@ -99,8 +102,10 @@ GameEnd game_loop(Game *g)
             dt = 0.1f;
             bottom_dirty_force(&bottom); /* OPT-7: after a pause the screen may be another's */
         }
-        g->daytime = sky_advance(g->daytime, photo_time(&g->settings.photo, dt)); /* frozen? */
-        weather_step(&g->weather, dt);
+        g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
+        mech_weather(&g->weather, dt);
+        mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
+        run = false;
         hand_step(&g->world, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
         } else if (g->settings.open) {
@@ -118,7 +123,7 @@ GameEnd game_loop(Game *g)
             view_switch(&g->settings); /* row 7-08: first person, behind, in front */
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
-                read_sprint(sp->survival, sp->rules, !sneak && !player_in_water(&g->world, player, NULL), dt, &vx, &vz); /* PLAY-5 */
+                run = read_sprint(sp->survival, sp->rules, !sneak && !player_in_water(&g->world, player, NULL), dt, &vx, &vz); /* PLAY-5 */
                 game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
                 survive_knock(&vx, &vz, dt); /* and offline, the same push */
                 player_step(player, &g->world, vx, vz, dt);
@@ -127,8 +132,11 @@ GameEnd game_loop(Game *g)
         cam->x = player->x;
         cam->y = player->y + sneak_eye(sneak && !survive_riding());
         cam->z = player->z;
-        if (!g->net)
+        mech_noise(mech_live(), run, sneak && !survive_riding()); /* MECH-7 */
+        if (!g->net) {
             stats_frame(dt, player->x, player->z, survive_riding()); /* row 7-06 (stats.h) */
+            stats_altitude(player->y); /* MECH-24 */
+        }
         view = vauto_view(&g->vauto, g->settings.view, STREAM_VIEW_MIN);
         /* New chunks and meshes round where the player now is, 7 ms a frame (fps-). */
         if (!meshes_stream(&g->world, block_to_chunk((int)floorf(player->x)),
@@ -207,6 +215,7 @@ GameEnd game_loop(Game *g)
 
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
+        maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */

@@ -37,6 +37,10 @@ enum { TRADE_DONE, TRADE_SHORT, TRADE_FULL };
 /* Job's offers (VILL_*); *n how many (0 for no job). */
 const TradeOffer *trade_offers(int job, int *n);
 
+/* MECH-19: wheat is paid for as well by melon slices or pumpkins, and raw chicken by raw
+ * pork, beef or mutton: trade_can() and trade_make() count and take what pays for an
+ * offer's cost, the cost itself first, one for one (the panel still draws the cost). */
+
 /* How many of id the hotbar and bag hold, between them. */
 int trade_have(const Hotbar *hb, const Bag *bag, int id);
 

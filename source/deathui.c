@@ -1,6 +1,7 @@
 #include "deathui.h"
 
 #include "bag.h"
+#include "compass.h"
 #include "font.h"
 #include "framebuffer.h"
 #include "saveui.h"
@@ -15,6 +16,14 @@ bool deathui_hit(DeathRule d, int x, int y)
 {
     return d != DEATH_ONE_CHANCE && x >= DEATHUI_BUTTON_X && x < DEATHUI_BUTTON_X + DEATHUI_BUTTON_W &&
            y >= DEATHUI_BUTTON_Y && y < DEATHUI_BUTTON_Y + DEATHUI_BUTTON_H;
+}
+
+void deathui_coords_bgr8(unsigned char *buf, int w, int h, int x, int y, int z)
+{
+    char text[COMPASS_TEXT_LEN];
+
+    compass_text((float)x, (float)y, (float)z, text);
+    centred(buf, w, h, DEATHUI_COORDS_Y, text, 2);
 }
 
 void deathui_draw_bgr8(unsigned char *buf, int w, int h, DeathRule d)

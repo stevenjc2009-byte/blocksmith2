@@ -94,6 +94,7 @@ void srv_config_default(SrvConfig *cfg)
     gamerules_new(&cfg->rules);
     cfg->max_players = 8;
     cfg->view = 6;
+    cfg->diff = MECH_NORMAL;
     snprintf(cfg->motd, sizeof cfg->motd, "WELCOME");
     snprintf(cfg->dir, sizeof cfg->dir, "world");
 }
@@ -126,6 +127,10 @@ bool srv_config_read(SrvConfig *cfg, const char *path)
         else if (!strcmp(key, "death"))
             cfg->rules.death = !strcmp(value, "keep") ? DEATH_KEEP_ITEMS
                                : !strcmp(value, "one") ? DEATH_ONE_CHANCE : DEATH_NORMAL;
+        else if (!strcmp(key, "difficulty"))
+            cfg->diff = (uint8_t)mech_diff_parse(value);
+        else if (!strcmp(key, "monsters") || !strcmp(key, "weather") || !strcmp(key, "daycycle"))
+            cfg->rules_off = (uint8_t)mech_rule_cfg(cfg->rules_off, key, value);
         else if (!strcmp(key, "max_players"))
             cfg->max_players = clamp(atoi(value), 1, NET_SLOTS);
         else if (!strcmp(key, "view"))

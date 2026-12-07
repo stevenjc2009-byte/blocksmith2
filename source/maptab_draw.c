@@ -127,6 +127,31 @@ static void draw_view(const MapTab *m, int x0, int z0)
         }
 }
 
+/* MECH-10: the death marker, an X five pixels wide. */
+static void draw_mark(unsigned char *buf, int w, int h, const MapTab *m, int x0, int z0)
+{
+    int cu = m->mark_x - x0, cv = m->mark_z - z0;
+    bool in = cu >= 0 && cu < MAP_COLS && cv >= 0 && cv < MAP_ROWS;
+    int cx = MAP_VIEW_X + cu * MAP_PX, cy = MAP_VIEW_Y + cv * MAP_PX;
+    int rgb = in ? MAP_MARK_RGB : MAP_MARK_FAR_RGB;
+    int u;
+
+    if (cx < MAP_VIEW_X + 2)
+        cx = MAP_VIEW_X + 2;
+    if (cx > MAP_VIEW_X + VIEW_W - 3)
+        cx = MAP_VIEW_X + VIEW_W - 3;
+    if (cy < MAP_VIEW_Y + 2)
+        cy = MAP_VIEW_Y + 2;
+    if (cy > MAP_VIEW_Y + VIEW_H - 3)
+        cy = MAP_VIEW_Y + VIEW_H - 3;
+    for (u = -2; u <= 2; u++) {
+        fb_put_bgr8(buf, w, h, cx + u, cy + u, rgb >> 16, (rgb >> 8) & 255, rgb & 255);
+        fb_put_bgr8(buf, w, h, cx + u, cy - u, rgb >> 16, (rgb >> 8) & 255, rgb & 255);
+    }
+    if (in)
+        fb_put_bgr8(buf, w, h, cx, cy, 255, 255, 255);
+}
+
 void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
 {
     int x0 = (int)floorf(m->x) - MAP_COLS / 2, z0 = (int)floorf(m->z) - MAP_ROWS / 2;
@@ -153,5 +178,7 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
         for (u = -2; u <= 2; u++)
             if (maptab_arrow_pixel(u, v, m->yaw))
                 fb_put_bgr8(buf, w, h, MAP_ARROW_X + u, MAP_ARROW_Y + v, 255, 255, 255);
+    if (m->mark)
+        draw_mark(buf, w, h, m, x0, z0);
     maptouch_draw_bgr8(buf, w, h, m);
 }
