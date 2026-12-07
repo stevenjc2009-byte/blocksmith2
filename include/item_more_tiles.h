@@ -11,6 +11,9 @@ enum {
     TILE_EGG,                         /* ITM-10 */
     TILE_GOLDEN_APPLE,                /* ITM-7 */
     TILE_COOKIE,                      /* ITM-9 */
+    TILE_RAW_SALMON,                  /* ITM-12 */
+    TILE_COOKED_SALMON,
+    TILE_PUFFERFISH,
     TILE_IM_END
 };
 _Static_assert(TILE_IM_END <= TILE_SPARE_FIRST + 120, "the item picks' tiles run into the circ- group's");

@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "enchant.h"
 #include "item.h"
+#include "item_more.h"
 #include "tool.h"
 #include "water.h"
 
@@ -141,7 +142,7 @@ int fish_catch(int roll, uint32_t pick, int *count)
 
     *count = 1;
     if (roll < 85)
-        return ITEM_RAW_FISH;
+        return item_more_fish(pick); /* ITM-12: raw fish, salmon or a puffer */
     if (roll < 90)
         return ITEM_STICK;
     if (roll < 95)

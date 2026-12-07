@@ -1,5 +1,7 @@
 #include "block.h"
 #include "blocktex.h"
+#include "fish.h"
+#include "furnace.h"
 #include "gamemode.h"
 #include "hotbar.h"
 #include "item.h"
@@ -9,7 +11,7 @@
 #include "test_item_more.h"
 #include "use.h"
 
-/* The v0.4.0 item picks, the foods: ITM-7 golden apple, ITM-9 cookie. */
+/* The v0.4.0 item picks, the foods: ITM-7 golden apple, ITM-9 cookie, ITM-12 fish. */
 
 static const GameRules k_survival = { GAMEMODE_SURVIVAL, DEATH_NORMAL };
 static const GameRules k_creative = { GAMEMODE_CREATIVE, DEATH_NORMAL };
@@ -136,8 +138,71 @@ static void cookie(void)
     CHECK_EQ_INT(s.health == 10 && hb.count[0] == 2, 1);
 }
 
+/* ITM-12: more fish kinds, raw salmon and a puffer, cooked salmon. */
+static int count_rgb(int tile, int rl, int rh, int gl, int gh, int bl, int bh)
+{
+    int k, n = 0;
+
+    for (k = 0; k < 256; k++) {
+        int c[3];
+
+        im_texel(tile, k % 16, k / 16, c);
+        n += c[0] >= rl && c[0] <= rh && c[1] >= gl && c[1] <= gh && c[2] >= bl && c[2] <= bh;
+    }
+    return n;
+}
+
+static void fish_kinds(void)
+{
+    Fish f;
+    int k, kind[3] = { 0 }, count, id, got[3] = { 0 }, ok = 1;
+
+    CHECK_EQ_INT(ITEM_RAW_SALMON, 626);
+    CHECK_EQ_INT(ITEM_COOKED_SALMON, 627);
+    CHECK_EQ_INT(ITEM_PUFFERFISH, 628);
+    CHECK_EQ_INT(item_tile(ITEM_RAW_SALMON), TILE_RAW_SALMON);
+    CHECK_EQ_INT(item_tile(ITEM_COOKED_SALMON), TILE_COOKED_SALMON);
+    CHECK_EQ_INT(item_tile(ITEM_PUFFERFISH), TILE_PUFFERFISH);
+    CHECK_EQ_INT(im_tile_solid(TILE_RAW_SALMON) > 50 && im_tile_solid(TILE_COOKED_SALMON) > 50 && im_tile_solid(TILE_PUFFERFISH) > 70, 1);
+    CHECK_EQ_INT(count_rgb(TILE_RAW_SALMON, 220, 255, 100, 150, 80, 130) > 15, 1); /* pink-orange */
+    CHECK_EQ_INT(count_rgb(TILE_COOKED_SALMON, 160, 215, 100, 160, 40, 100) > 15, 1); /* cooked brown */
+    CHECK_EQ_INT(count_rgb(TILE_COOKED_SALMON, 220, 255, 100, 150, 80, 130), 0); /* not the raw one's pink */
+    CHECK_EQ_INT(count_rgb(TILE_PUFFERFISH, 180, 230, 190, 240, 40, 110) > 20, 1); /* yellow-green */
+    CHECK_EQ_INT(item_food(ITEM_RAW_SALMON), 2);
+    CHECK_EQ_INT(item_food(ITEM_COOKED_SALMON), 6);
+    CHECK_EQ_INT(item_food(ITEM_PUFFERFISH), 1);
+    CHECK_EQ_INT(im_listed(ITEM_RAW_SALMON) + im_listed(ITEM_COOKED_SALMON) + im_listed(ITEM_PUFFERFISH), 3);
+    /* The furnace cooks the salmon, not the puffer, nor the cooked one; raw fish as before. */
+    CHECK_EQ_INT(furnace_result(ITEM_RAW_SALMON), ITEM_COOKED_SALMON);
+    CHECK_EQ_INT(furnace_result(ITEM_COOKED_SALMON), BLOCK_AIR);
+    CHECK_EQ_INT(furnace_result(ITEM_PUFFERFISH), BLOCK_AIR);
+    CHECK_EQ_INT(furnace_result(ITEM_RAW_FISH), ITEM_COOKED_FISH);
+    /* What a roll under 85 brings: every kind, in about 14 : 4 : 2; not a fish at 85 or more. */
+    for (k = 0; k < 2000; k++) {
+        id = item_more_fish((uint32_t)k * 2654435761u >> 7);
+        kind[id == ITEM_RAW_SALMON ? 1 : id == ITEM_PUFFERFISH ? 2 : 0] += item_more_is_fish(id);
+    }
+    CHECK_EQ_INT(kind[0] > 1300 && kind[0] < 1500, 1); /* 70 % */
+    CHECK_EQ_INT(kind[1] > 300 && kind[1] < 500, 1);   /* 20 % */
+    CHECK_EQ_INT(kind[2] > 130 && kind[2] < 270, 1);   /* 10 % */
+    for (k = 0; k < 100; k++) {
+        id = fish_catch(k, (uint32_t)k * 7u, &count);
+        ok &= item_more_is_fish(id) == (k < 85);
+        ok &= count >= 1;
+    }
+    CHECK_EQ_INT(ok, 1);
+    fish_init(&f, 99u);
+    for (k = 0; k < 2000; k++) { /* real bites bring all three */
+        f.state = FISH_BITE;
+        id = fish_reel(&f, &count);
+        got[id == ITEM_RAW_SALMON ? 1 : id == ITEM_PUFFERFISH ? 2 : 0] += item_more_is_fish(id);
+    }
+    CHECK_EQ_INT(got[0] > 900 && got[1] > 250 && got[2] > 100, 1);
+}
+
 void test_item_more3(void)
 {
+    fish_kinds();
     golden_apple();
     cookie();
 }

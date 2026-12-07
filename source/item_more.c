@@ -16,6 +16,9 @@ int item_more_tile(int id)
     case ITEM_EGG:         return TILE_EGG;         /* ITM-10 */
     case ITEM_GOLDEN_APPLE: return TILE_GOLDEN_APPLE; /* ITM-7 */
     case ITEM_COOKIE:       return TILE_COOKIE;       /* ITM-9 */
+    case ITEM_RAW_SALMON:    return TILE_RAW_SALMON;    /* ITM-12 */
+    case ITEM_COOKED_SALMON: return TILE_COOKED_SALMON;
+    case ITEM_PUFFERFISH:    return TILE_PUFFERFISH;
     default:               return -1;
     }
 }
@@ -25,6 +28,9 @@ int item_more_food(int id)
     switch (id) {
     case ITEM_GOLDEN_APPLE: return ITEM_GOLDEN_APPLE_FOOD; /* ITM-7 */
     case ITEM_COOKIE:       return ITEM_COOKIE_FOOD;       /* ITM-9 */
+    case ITEM_RAW_SALMON:    return ITEM_RAW_SALMON_FOOD;    /* ITM-12 */
+    case ITEM_COOKED_SALMON: return ITEM_COOKED_SALMON_FOOD;
+    case ITEM_PUFFERFISH:    return ITEM_PUFFERFISH_FOOD;
     default:                return 0;
     }
 }
@@ -42,4 +48,21 @@ int item_more_drop(int kind, uint32_t roll, int *count)
         return ITEM_EGG;
     }
     return BLOCK_AIR;
+}
+
+int item_more_fish(uint32_t pick)
+{
+    uint32_t k = pick % 20u;
+
+    return k < 14u ? ITEM_RAW_FISH : k < 18u ? ITEM_RAW_SALMON : ITEM_PUFFERFISH; /* ITM-12 */
+}
+
+bool item_more_is_fish(int id)
+{
+    return id == ITEM_RAW_FISH || id == ITEM_RAW_SALMON || id == ITEM_PUFFERFISH;
+}
+
+int item_more_cook(int id)
+{
+    return id == ITEM_RAW_SALMON ? ITEM_COOKED_SALMON : BLOCK_AIR; /* ITM-12 */
 }

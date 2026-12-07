@@ -29,8 +29,22 @@ const Recipe *recipe_item_at(int i);
 #define ITEM_GOLDEN_APPLE_FOOD 4
 #define ITEM_GOLDEN_APPLE_HEAL 8
 #define ITEM_COOKIE_FOOD 2 /* ITM-9: a cookie */
+#define ITEM_RAW_SALMON_FOOD 2    /* ITM-12 */
+#define ITEM_COOKED_SALMON_FOOD 6
+#define ITEM_PUFFERFISH_FOOD 1
 int item_more_food(int id);
 int item_more_heal(int id);
+
+/* ITM-12: what the rod brings up when it is a fish (fish.c, roll under 85),
+ * from pick: raw fish 14 times in 20, a salmon 4, a puffer 2. */
+int item_more_fish(uint32_t pick);
+
+/* Is id a raw catch of the rod (raw fish, salmon, puffer)? */
+bool item_more_is_fish(int id);
+
+/* What the furnace makes of id (a raw salmon: a cooked one); BLOCK_AIR if it is not
+ * one of the picks' to cook. */
+int item_more_cook(int id);
 
 /* What a killed animal of kind drops besides its meat and creature_extra():
  * the item (BLOCK_AIR for nothing) and how many in *count, from the

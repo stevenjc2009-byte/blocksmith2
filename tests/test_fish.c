@@ -4,6 +4,7 @@
 #include "enchant.h"
 #include "fish.h"
 #include "item.h"
+#include "item_more.h"
 #include "test.h"
 #include "tool.h"
 #include "water.h"
@@ -150,7 +151,7 @@ static void catches(void)
 
     for (roll = 0; roll < 100; roll++) {
         id = fish_catch(roll, (uint32_t)roll * 7u, &count);
-        if (id == ITEM_RAW_FISH)
+        if (item_more_is_fish(id)) /* ITM-12: raw fish, salmon, puffer */
             fish++, ok &= count == 1;
         else if (id == ITEM_STICK || id == ITEM_STRING)
             junk++, ok &= count == 1;
@@ -168,7 +169,7 @@ static void catches(void)
     fish_init(&f, 2026u);
     for (k = 0; k < 400; k++) {
         f.state = FISH_BITE;
-        fish += fish_reel(&f, &count) == ITEM_RAW_FISH;
+        fish += item_more_is_fish(fish_reel(&f, &count));
     }
     CHECK_EQ_INT(fish > 300 && fish < 375, 1);
 }

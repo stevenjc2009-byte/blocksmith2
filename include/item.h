@@ -150,6 +150,9 @@ enum {
     ITEM_EGG,         /* ITM-10: so does it */
     ITEM_GOLDEN_APPLE, /* ITM-7: an apple and eight gold nuggets; heals a lot */
     ITEM_COOKIE,       /* ITM-9: wheat, cocoa beans, wheat */
+    ITEM_RAW_SALMON,   /* ITM-12: the rod catches it too; the furnace cooks it */
+    ITEM_COOKED_SALMON,
+    ITEM_PUFFERFISH,   /* ITM-12: the small puffer fish: raw only */
     ITEM_END
 };
 
