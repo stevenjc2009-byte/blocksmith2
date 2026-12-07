@@ -7,6 +7,7 @@
 #include "save_stats.h"
 #include "save_vehicles.h"
 #include "save_io.h"
+#include "save_region.h"
 #include "under_link.h"
 
 #include <dirent.h>
@@ -103,16 +104,17 @@ static bool copy_file(const char *from, const char *to, const char *name)
     return ok;
 }
 
-/* Copy from's name.dat and chunk files to to (world.dat is the caller's,
+/* Copy from's name.dat, chunk and region files to to (world.dat is the caller's,
  * last). One there only as <name>.tmp (a save cut short) is copied from
  * that; other files are left. False if any could not be written. */
 static bool copy_files(const char *from, const char *to)
 {
-    char name[SAVE_PATH_MAX], plain[SAVE_PATH_MAX];
+    char name[SAVE_PATH_MAX], plain[SAVE_PATH_MAX], dst[SAVE_PATH_MAX];
     DIR *d = opendir(from);
     struct dirent *e;
     bool ok = true;
     int cx, cz;
+    bool tmp;
 
     if (d == NULL)
         return false;
@@ -137,6 +139,9 @@ static bool copy_files(const char *from, const char *to)
             strcmp(name, "stats.dat") == 0 || strcmp(name, "achievements.dat") == 0 ||
             strcmp(name, "under.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
+        else if (save_region_name_parse(name, &cx, &cz, &tmp) && /* OPT-14 */
+                 save_join(plain, from, name) && save_join(dst, to, name))
+            ok = save_region_copy(plain, dst, cx, cz) && ok;
     }
     closedir(d);
     return ok;

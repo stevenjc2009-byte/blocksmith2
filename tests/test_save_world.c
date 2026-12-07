@@ -233,7 +233,7 @@ static void test_world_files(void)
     world_unload(&s_w, 1, 0); /* unchanged: no file */
     CHECK_EQ_INT(s_w.lost, 0);
     CHECK_EQ_INT(s_sw.saved.count, 1);
-    CHECK_EQ_INT(file_exists(ROOT "/worlds/1/x0z0.chk"), 1);
+    CHECK_EQ_INT(file_exists(ROOT "/worlds/1/r0z0.reg"), 1); /* OPT-14 */
     CHECK_EQ_INT(file_exists(ROOT "/worlds/1/x1z0.chk"), 0);
     world_load(&s_w, 0, 0);
     CHECK_EQ_INT(world_get(&s_w, x, y, z), BLOCK_AIR);

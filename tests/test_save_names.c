@@ -351,7 +351,7 @@ static void test_delete(void)
     CHECK_EQ_INT(ids_are(ids, n, left, 4), 1);
     /* The others are as they were. */
     CHECK_EQ_INT(save_world_exists(ROOT, 3), 1);
-    CHECK_EQ_INT(file_exists(ROOT "/worlds/3/x0z0.chk"), 1);
+    CHECK_EQ_INT(file_exists(ROOT "/worlds/3/r0z0.reg"), 1); /* OPT-14 */
     /* Its number is free again for a new world. */
     CHECK_EQ_INT(save_free_id(ROOT), 2);
     /* A world of many chunk files. */

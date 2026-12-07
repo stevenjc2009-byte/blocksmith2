@@ -16,6 +16,7 @@
 
 #include "block.h"
 #include "save.h"
+#include "save_region.h"
 #include "stream.h"
 #include "terrain.h"
 #include "test.h"
@@ -138,11 +139,10 @@ static int info_equal(const SaveInfo *a, const SaveInfo *b)
            a->daytime == b->daytime;
 }
 
-static void chunk_path(char *out, int id, int cx, int cz)
+static void chunk_path(char *out, int id, int cx, int cz) /* OPT-14: its region file */
 {
     char name[32];
-
-    save_chunk_name(name, cx, cz);
+    save_region_name(name, save_region_of(cx), save_region_of(cz));
     snprintf(out, SAVE_PATH_MAX, ROOT "/worlds/%d/%s", id, name);
 }
 
@@ -276,10 +276,10 @@ static void test_files(void)
     CHECK_EQ_INT(file_write(path, s_filebuf, (size_t)n), 1);
     CHECK_EQ_INT(save_chunk_read(&s_sw, &s_b, 3, -2), 1); /* (put back) */
     chunk_path(tmp, 1, 7, 7);
-    CHECK_EQ_INT(file_write(tmp, s_filebuf, (size_t)n), 1); /* (3, -2)'s file as (7, 7)'s */
+    CHECK_EQ_INT(file_write(tmp, s_filebuf, (size_t)n), 1); /* (3, -2)'s region as (7, 7)'s */
     save_world_close(&s_sw);
     CHECK_EQ_INT(save_world_open(&s_sw, ROOT, 1, false), 1);
-    CHECK_EQ_INT(save_set_has(&s_sw.saved, 7, 7), 1);
+    CHECK_EQ_INT(save_set_has(&s_sw.saved, 7, 7), 0); /* its head names another region */
     CHECK_EQ_INT(save_chunk_read(&s_sw, &s_b, 7, 7), 0);
     /* A byte too many: no. */
     s_filebuf[n] = 0;
@@ -288,7 +288,7 @@ static void test_files(void)
     /* A good file the folder scan never saw (made behind the save's back)
      * is not looked for until the world is opened again. */
     n = (long)save_chunk_pack(&s_a, 8, 8, s_filebuf);
-    chunk_path(tmp, 1, 8, 8);
+    snprintf(tmp, sizeof tmp, ROOT "/worlds/1/x8z8.chk"); /* as v0.3.1 kept it */
     CHECK_EQ_INT(file_write(tmp, s_filebuf, (size_t)n), 1);
     CHECK_EQ_INT(save_chunk_read(&s_sw, &s_b, 8, 8), 0);
     save_world_close(&s_sw);

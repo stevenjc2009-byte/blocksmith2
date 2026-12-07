@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #include "creature.h"
 #include "ride.h"
@@ -30,8 +31,9 @@ typedef struct {
     char path[SAVE_PATH_MAX];
     unsigned char *data; /* malloc()ed, n bytes */
     size_t n;
-    bool chunk;          /* a chunk file, for chunk (cx, cz) */
+    bool chunk;          /* a chunk file, for chunk (cx, cz), to go in region file path (OPT-14) */
     int cx, cz;
+    uint32_t legacy;     /* OPT-14: v0.3.1 chunk files to fold in (save_region_claim()) */
     bool written;        /* save_job_run() wrote it */
 } SaveJobFile;
 
@@ -60,6 +62,10 @@ void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides
 /* Write the job's files, in order. True if every one was written and
  * nothing failed at take. */
 bool save_job_run(SaveJob *j);
+
+/* OPT-14: write each file of j not written yet, the chunks of one region
+ * file together in one write of it; returns how many were written now. */
+int save_job_write_rest(SaveJob *j);
 
 /* After save_job_run(): mark each chunk whose file was not written changed
  * again, if it is still loaded, then free the job. Returns what

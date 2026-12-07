@@ -87,6 +87,28 @@ bool save_set_has(const SaveChunkSet *s, int cx, int cz)
     return s->cap > 0 && s->used[find(s, cx, cz)];
 }
 
+void save_set_remove(SaveChunkSet *s, int cx, int cz)
+{
+    int i, k, home;
+
+    if (!save_set_has(s, cx, cz))
+        return;
+    i = find(s, cx, cz);
+    s->used[i] = 0;
+    s->count--;
+    /* Pull back each pair after it that could not be found past the gap. */
+    for (k = (i + 1) & (s->cap - 1); s->used[k]; k = (k + 1) & (s->cap - 1)) {
+        home = (int)(hash_xz(s->xz[2 * k], s->xz[2 * k + 1]) & (uint32_t)(s->cap - 1));
+        if (i <= k ? (home > i && home <= k) : (home > i || home <= k))
+            continue;
+        s->used[i] = 1;
+        s->xz[2 * i] = s->xz[2 * k];
+        s->xz[2 * i + 1] = s->xz[2 * k + 1];
+        s->used[k] = 0;
+        i = k;
+    }
+}
+
 void save_set_free(SaveChunkSet *s)
 {
     free(s->xz);
