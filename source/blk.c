@@ -143,10 +143,10 @@ void blk_map_rgb(int block, int rgb[3])
 
 const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end)
 {
-    /* Six memchr()s (circ-: lit lamps; und-: the rift the sixth), each only up to the one before's find: on the PC
+    /* Seven memchr()s (circ-: lit lamps; und-: the rift the sixth), each only up to the one before's find: on the PC
      * build 3x faster than one word-at-a-time scan for all of them (blk-,
      * measured 11-30 with three; the cav- group's lava is the fourth). */
-    const uint8_t *t = memchr(p, BLOCK_TORCH, (size_t)(end - p)), *v, *j, *l, *m, *r;
+    const uint8_t *t = memchr(p, BLOCK_TORCH, (size_t)(end - p)), *v, *j, *l, *m, *r, *g;
 
     if (t != NULL)
         end = t;
@@ -163,11 +163,14 @@ const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end)
     if (m != NULL)
         end = m;
     r = memchr(p, BLOCK_RIFT, (size_t)(end - p)); /* und-: a rift */
-    return r != NULL ? r : m != NULL ? m : l != NULL ? l : j != NULL ? j : v != NULL ? v : t;
+    if (r != NULL)
+        end = r;
+    g = memchr(p, BLOCK_GLOW_CRYSTAL, (size_t)(end - p)); /* BLK-24 */
+    return g != NULL ? g : r != NULL ? r : m != NULL ? m : l != NULL ? l : j != NULL ? j : v != NULL ? v : t;
 }
 
 static const uint8_t k_lights[BLK_LIGHT_KINDS] = { BLOCK_TORCH, BLOCK_LAVA, BLOCK_JACK_O_LANTERN, BLOCK_LANTERN,
-                                                   BLOCK_LAMP_LIT, BLOCK_RIFT }; /* circ-, und- */
+                                                   BLOCK_LAMP_LIT, BLOCK_RIFT, BLOCK_GLOW_CRYSTAL }; /* circ-, und-, BLK-24 */
 
 /* Kind k's first find from p, or s->end. */
 static const uint8_t *light_from(const BlkLightScan *s, int k, const uint8_t *p)

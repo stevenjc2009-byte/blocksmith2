@@ -13,11 +13,15 @@ typedef struct {
     signed char needs;       /* drops only to that tool, this tier of it (tool.h) or better; 0: to anything */
     signed char sfx;         /* SFX_STONE, SFX_WOOD or SFX_SOFT */
     unsigned char rgb[3];    /* on the map */
+    unsigned char flags;     /* MORF_* */
 } MoreLook;
+
+enum { MORF_CLEAR = 1, MORF_SOFT = 2 }; /* see-through: not opaque; not solid: a plant (block_is_plant()) or the like */
 
 #define K(b) [(b) - BLOCK_POLISHED_STONE]
 #define ALL(t) t, t, t
 #define TIER(t, s, tier, r, g, b) { ALL(t), s, TOOL_PICKAXE, tier, SFX_STONE, { r, g, b } }
+#define PLANT(t, r, g, b) { ALL(t), 0.0f, TOOL_NONE, 0, SFX_SOFT, { r, g, b }, MORF_SOFT } /* seen from above: its own colour */
 #define ROCK(t, s, r, g, b) { ALL(t), s, TOOL_PICKAXE, 1, SFX_STONE, { r, g, b } }
 
 static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
@@ -33,10 +37,31 @@ static const MoreLook k_look[BLOCK_MORE_END - BLOCK_POLISHED_STONE] = {
     K(BLOCK_DIAMOND_BLOCK) = TIER(TILE_DIAMOND_BLOCK, 7.5f, 3, 104, 216, 214),
     K(BLOCK_LAPIS_BLOCK) = TIER(TILE_LAPIS_BLOCK, 4.5f, 2, 38, 70, 160),
     K(BLOCK_EMERALD_BLOCK) = TIER(TILE_EMERALD_BLOCK, 7.5f, 3, 44, 186, 92),
+    K(BLOCK_COAL_BLOCK) = ROCK(TILE_COAL_BLOCK, 7.5f, 30, 30, 34),
+    K(BLOCK_CANE_BUNDLE) = { TILE_CANE_BUNDLE_SIDE, TILE_CANE_BUNDLE_TOP, TILE_CANE_BUNDLE_TOP, 0.75f, TOOL_NONE, 0,
+                             SFX_SOFT, { 214, 190, 112 } },
+    K(BLOCK_FRAMED_GLASS) = { ALL(TILE_FRAMED_GLASS), 0.45f, TOOL_NONE, 0, SFX_STONE, { 170, 150, 104 }, MORF_CLEAR },
+    K(BLOCK_BONE_BLOCK) = { TILE_BONE_BLOCK_SIDE, TILE_BONE_BLOCK_TOP, TILE_BONE_BLOCK_TOP, 3.0f, TOOL_PICKAXE, 1,
+                            SFX_STONE, { 226, 220, 198 } },
+    K(BLOCK_PODZOL) = { TILE_PODZOL_SIDE, TILE_PODZOL_TOP, TILE_DIRT, 0.75f, TOOL_SHOVEL, 0, SFX_SOFT,
+                        { 104, 74, 44 } },
+    K(BLOCK_COARSE_DIRT) = { ALL(TILE_COARSE_DIRT), 0.75f, TOOL_SHOVEL, 0, SFX_SOFT, { 122, 100, 78 } },
+    K(BLOCK_MUD) = { ALL(TILE_MUD), 0.75f, TOOL_SHOVEL, 0, SFX_SOFT, { 62, 48, 44 } },
+    K(BLOCK_MOSS_BLOCK) = { ALL(TILE_MOSS_BLOCK), 0.3f, TOOL_NONE, 0, SFX_SOFT, { 84, 118, 46 } },
+    K(BLOCK_GLOW_CRYSTAL) = ROCK(TILE_GLOW_CRYSTAL, 2.25f, 126, 232, 214),
+    K(BLOCK_TULIP) = PLANT(TILE_TULIP, 226, 104, 44),
+    K(BLOCK_ALLIUM) = PLANT(TILE_ALLIUM, 170, 96, 196),
+    K(BLOCK_CORNFLOWER) = PLANT(TILE_CORNFLOWER, 72, 108, 204),
+    K(BLOCK_SUNFLOWER) = PLANT(TILE_SUNFLOWER, 238, 198, 40),
+    K(BLOCK_TALL_GRASS) = PLANT(TILE_TALL_GRASS, 84, 150, 48),
+    K(BLOCK_LARGE_FERN) = PLANT(TILE_LARGE_FERN, 60, 118, 50),
+    K(BLOCK_LILY_PAD) = { ALL(TILE_LILY_PAD), 0.0f, TOOL_NONE, 0, SFX_SOFT, { 40, 112, 44 }, MORF_SOFT | MORF_CLEAR },
+    K(BLOCK_VINE) = { ALL(TILE_VINE), 0.3f, TOOL_NONE, 0, SFX_SOFT, { 52, 104, 38 }, MORF_SOFT | MORF_CLEAR },
 };
 
 #undef K
 #undef ALL
+#undef PLANT
 #undef ROCK
 #undef TIER
 
@@ -56,7 +81,12 @@ int mor_face_tile(int block, int face)
 
 bool mor_solid(int block)
 {
-    return mor_is(block);
+    return mor_is(block) && (look(block)->flags & MORF_SOFT) == 0;
+}
+
+bool mor_clear(int block)
+{
+    return mor_is(block) && (look(block)->flags & MORF_CLEAR) != 0;
 }
 
 float mor_mine_time(int block)

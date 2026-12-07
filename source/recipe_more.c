@@ -22,6 +22,15 @@ static const Recipe RECIPES_MORE[] = {
     NINE(ITEM_DIAMOND, BLOCK_DIAMOND_BLOCK),
     NINE(ITEM_LAPIS_LAZULI, BLOCK_LAPIS_BLOCK),
     NINE(ITEM_EMERALD, BLOCK_EMERALD_BLOCK),
+    NINE(ITEM_COAL, BLOCK_COAL_BLOCK), /* BLK-17 */
+    NINE(BLOCK_SUGAR_CANE, BLOCK_CANE_BUNDLE),
+    NINE(ITEM_BONE, BLOCK_BONE_BLOCK), /* BLK-10 */
+    /* BLK-25: two dirt and two gravel on the diagonal, four of the coarse kind */
+    { 2, 2, { BLOCK_DIRT, BLOCK_GRAVEL, BLOCK_GRAVEL, BLOCK_DIRT }, BLOCK_COARSE_DIRT, 4 },
+    /* BLK-14: moss beside cobblestone, mossy cobblestone (either way round) */
+    { 2, 1, { BLOCK_COBBLESTONE, BLOCK_MOSS_BLOCK }, BLOCK_MOSSY_COBBLESTONE, 1 },
+    /* BLK-13: four glass, sticks round the corners */
+    { 3, 3, { ITEM_STICK, BLOCK_GLASS, ITEM_STICK, BLOCK_GLASS, BLOCK_AIR, BLOCK_GLASS, ITEM_STICK, BLOCK_GLASS, ITEM_STICK }, BLOCK_FRAMED_GLASS, 1 },
 };
 
 #undef SM

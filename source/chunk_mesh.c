@@ -150,7 +150,7 @@ static const float *block_tint(int b, int biome)
         return k_spruce_rgb;
     if (b >= BLOCK_OAK_LEAVES && b <= BLOCK_ACACIA_LEAVES)
         return s_foliage[i];
-    if (b == BLOCK_SHORT_GRASS || b == BLOCK_FERN)
+    if (b == BLOCK_SHORT_GRASS || b == BLOCK_FERN || b == BLOCK_TALL_GRASS || b == BLOCK_LARGE_FERN)
         return s_tint[i];
     return NULL;
 }
@@ -162,6 +162,26 @@ bool chunk_face_visible(const Chunk *c, const Chunk *const nb[NB_COUNT],
         return false;
     return !pad_hides(pad_at(c, nb, x + k_step[face][0], y + k_step[face][1], z + k_step[face][2]),
                       pad_at(c, nb, x, y, z));
+}
+
+/* BLK-20: the sides of a vine's cell (p its cell in s_pad) with a solid block against them. */
+static int vine_walls_of(const uint8_t *p)
+{
+    static const int k_sides[4] = { FACE_POS_X, FACE_NEG_X, FACE_POS_Z, FACE_NEG_Z };
+    int i, walls = 0;
+
+    for (i = 0; i < 4; i++)
+        walls |= (p[k_pad_step[k_sides[i]]] != PAD_NONE) << k_sides[i];
+    return walls;
+}
+
+static int vine_panels(const uint8_t *p)
+{
+    int walls = vine_walls_of(p), n = 0;
+
+    for (; walls != 0; walls >>= 1)
+        n += walls & 1;
+    return n;
 }
 
 int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int lo, int hi)
@@ -187,6 +207,10 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                     n += MESH_PLANT_FACES;
                     continue;
                 }
+                if (b == BLOCK_VINE) { /* BLK-20: a panel on each wall */
+                    n += vine_panels(p) * MESH_LADDER_FACES;
+                    continue;
+                }
                 if (block_is_ladder(b)) { /* row 5-10 */
                     n += MESH_LADDER_FACES;
                     continue;
@@ -199,7 +223,7 @@ int chunk_mesh_count_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], int l
                     n += MESH_BED_FACES;
                     continue;
                 }
-                if (block_is_rail(b)) { /* row 6-06 */
+                if (block_is_rail(b) || b == BLOCK_LILY_PAD) { /* row 6-06; BLK-21 */
                     n += MESH_RAIL_FACES;
                     continue;
                 }
@@ -256,6 +280,13 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     n += MESH_PLANT_VERTS;
                     continue;
                 }
+                if (b == BLOCK_VINE) { /* BLK-20: a panel on each wall */
+                    if (n + MESH_VINE_VERTS > max_verts)
+                        return -1;
+                    n += mesh_vine(out + n, ox + (float)x, (float)y, oz + (float)z, vine_walls_of(p),
+                                   chunk_mesh_cell_t(x, y, z, lit, shaded));
+                    continue;
+                }
                 if (block_is_ladder(b)) { /* a panel on its wall (row 5-10) */
                     if (n + MESH_LADDER_VERTS > max_verts)
                         return -1;
@@ -278,7 +309,7 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                                   chunk_mesh_cell_t(x, y, z, lit, shaded));
                     continue;
                 }
-                if (block_is_rail(b)) { /* a flat quad on the floor, or a slope (row 6-06) */
+                if (block_is_rail(b) || b == BLOCK_LILY_PAD) { /* a flat quad on the floor, or a slope (row 6-06; BLK-21) */
                     if (n + MESH_RAIL_VERTS > max_verts)
                         return -1;
                     n += mesh_rail(out + n, ox + (float)x, (float)y, oz + (float)z, b,

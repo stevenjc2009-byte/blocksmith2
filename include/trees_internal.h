@@ -40,4 +40,13 @@ void trees_cane(const StructCanvas *cv, const TreeCols *s);
  * logs and leaves, before the cane and the plants (trees_cocoa.c). */
 void trees_cocoa(const StructCanvas *cv, const Tree *t, int n);
 
+/* v0.4.0: vines on jungle trunks and podzol under spruces (trees_more.c),
+ * after the trees (and the cocoa), before the cane and the plants. */
+void trees_vines(const StructCanvas *cv, const Tree *t, int n);
+void trees_podzol(const StructCanvas *cv, const TreeCols *s, const Tree *t, int n);
+
+/* v0.4.0: mud on river banks and lily pads on swamp rivers (trees_wet.c),
+ * after the cane, before the plants. */
+void trees_wet(const StructCanvas *cv, const TreeCols *s);
+
 #endif

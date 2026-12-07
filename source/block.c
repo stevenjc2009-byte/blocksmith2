@@ -251,7 +251,8 @@ bool block_solid(int block)
 
 bool block_opaque(int block)
 {
-    return block_solid(block) && block != BLOCK_GLASS && block != BLOCK_ICE && shape_kind(block) == SHAPE_NONE;
+    return block_solid(block) && block != BLOCK_GLASS && block != BLOCK_ICE && !mor_clear(block) &&
+           shape_kind(block) == SHAPE_NONE;
 }
 
 int block_turned(int block, float yaw)

@@ -40,7 +40,7 @@ const uint8_t *blk_find_light(const uint8_t *p, const uint8_t *end);
  * 12-01: blk_find_light() looked through the rest for torches at every
  * lava cell). Start with blk_light_scan_start(), then call
  * blk_light_scan_next() until it gives NULL. */
-#define BLK_LIGHT_KINDS 6 /* torch, lava, jack o'lantern, lantern, lit lamp (circ-), rift (und-) */
+#define BLK_LIGHT_KINDS 7 /* torch, lava, jack o'lantern, lantern, lit lamp (circ-), rift (und-), glow crystal (BLK-24) */
 
 typedef struct {
     const uint8_t *next[BLK_LIGHT_KINDS]; /* each kind's next find at or past the last, or end */

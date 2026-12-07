@@ -108,6 +108,26 @@ enum {
     TILE_DIAMOND_BLOCK,
     TILE_LAPIS_BLOCK,
     TILE_EMERALD_BLOCK,
+    TILE_COAL_BLOCK, /* BLK-17 (blocktex_more2.c from here) */
+    TILE_CANE_BUNDLE_SIDE,
+    TILE_CANE_BUNDLE_TOP,
+    TILE_FRAMED_GLASS, /* BLK-13 */
+    TILE_BONE_BLOCK_SIDE, /* BLK-10 */
+    TILE_BONE_BLOCK_TOP,
+    TILE_PODZOL_TOP, /* BLK-25 */
+    TILE_PODZOL_SIDE,
+    TILE_COARSE_DIRT,
+    TILE_MUD,
+    TILE_MOSS_BLOCK, /* BLK-14 */
+    TILE_GLOW_CRYSTAL, /* BLK-24 */
+    TILE_TULIP, /* BLK-18: cut-out plant tiles from here (blocktex_more3.c) */
+    TILE_ALLIUM,
+    TILE_CORNFLOWER,
+    TILE_SUNFLOWER,
+    TILE_TALL_GRASS, /* BLK-19: grey-green, tinted with the biome as the short grass is */
+    TILE_LARGE_FERN,
+    TILE_LILY_PAD, /* BLK-21 */
+    TILE_VINE, /* BLK-20 */
     TILE_MORE_END
 };
 

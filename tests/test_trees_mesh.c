@@ -33,7 +33,8 @@ static void test_solidity(void)
         int is_plant = b >= BLOCK_SHORT_GRASS && b <= BLOCK_DEAD_BUSH; /* not row 5-09's */
 
         bad += block_is_plant(b) != (is_plant || block_is_crop(b) || block_is_sapling(b) || /* row 6-03: wheat too; blk-: saplings */
-                                     b == BLOCK_SUGAR_CANE || b == BLOCK_LILY_OF_THE_VALLEY); /* itm-; dye- */
+                                     b == BLOCK_SUGAR_CANE || b == BLOCK_LILY_OF_THE_VALLEY || /* itm-; dye- */
+                                     (b >= BLOCK_TULIP && b <= BLOCK_LARGE_FERN)); /* BLK-18, -19 */
         if (is_new_solid) {
             bad += !block_solid(b);
             solid_new++;

@@ -20,7 +20,13 @@
  * vil- (12-02): area 2 (the mountain one) redone for emerald ore; the other
  * three areas, with no deep mountain stone, kept their sums.
  * mel- (12-02): area 2 redone for the pumpkin patches (trees_melon.c);
- * merged with vil- the two changes give a third sum. */
+ * merged with vil- the two changes give a third sum.
+ * blk- (12-06, v0.4.0 more blocks): all ten sums redone, on purpose, for what
+ * the new blocks added to new land: flowers (tulip, allium, cornflower,
+ * sunflower), tall grass and large ferns among the plants (trees_plants.c),
+ * podzol under spruces and vines on jungle trunks (trees_more.c), mud on
+ * river banks and lily pads on swamp rivers (trees_wet.c), and under the
+ * ground patches of the three cave rocks, moss and glow crystals (gen_more.c). */
 
 #define GOLD_W 4 /* chunks per area side */
 
@@ -54,11 +60,11 @@ static uint32_t gold_sum(const Gold *g)
 }
 
 static const Gold k_gold[] = {
-    { 2026u, -2, -2, 0xd0f5e2b3u },   { 2026u, 17, -9, 0xcf4bcf7bu },
-    { 1u, -2, -2, 0x12e80ed9u },      { 1u, -40, 33, 0x84130f90u },
-    { 77u, 5, -3, 0xf5109226u },      { 77u, 250, -300, 0x8e20551eu },
-    { 12345u, -2, -2, 0x531dd569u },  { 12345u, 60, 61, 0xe333e6cfu },
-    { 999u, -9, 14, 0xca8c6a82u },    { 31337u, -1000, 700, 0x040b608cu },
+    { 2026u, -2, -2, 0x9bb2379eu },   { 2026u, 17, -9, 0xb7f9b5abu },
+    { 1u, -2, -2, 0xb1cb6bfcu },      { 1u, -40, 33, 0x884078f8u },
+    { 77u, 5, -3, 0xa16e69f8u },      { 77u, 250, -300, 0xf93a62cfu },
+    { 12345u, -2, -2, 0x9c24c395u },  { 12345u, 60, 61, 0xf10d0aa8u },
+    { 999u, -9, 14, 0xe458520fu },    { 31337u, -1000, 700, 0x03c88669u },
 };
 
 #ifndef FXP_GOLD_PRINT

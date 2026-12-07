@@ -50,6 +50,8 @@
  * than PLAYER_LADDER_SLIDE, Minecraft's 0.15 a tick. A ladder breaks a
  * fall as water does (survive.c). */
 #define PLAYER_CLIMB_SPEED 2.35f
+/* BLK-25: standing on mud, walking is this much of its pace on land. */
+#define PLAYER_MUD_SCALE 0.6f
 #define PLAYER_LADDER_SLIDE 3.0f
 
 typedef struct {

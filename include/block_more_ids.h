@@ -12,5 +12,22 @@
     BLOCK_DIAMOND_BLOCK,
     BLOCK_LAPIS_BLOCK,
     BLOCK_EMERALD_BLOCK,
+    BLOCK_COAL_BLOCK, /* BLK-17: nine coal, burns as ten; nine sugar canes dried and tied */
+    BLOCK_CANE_BUNDLE,
+    BLOCK_FRAMED_GLASS, /* BLK-13: glass in a wooden frame; see-through like glass */
+    BLOCK_BONE_BLOCK,   /* BLK-10: nine bones; rings on top */
+    BLOCK_PODZOL,       /* BLK-25: pine-needle soil; coarse dirt (crafted); river mud (slows walking) */
+    BLOCK_COARSE_DIRT,
+    BLOCK_MUD,
+    BLOCK_MOSS_BLOCK,   /* BLK-14: grows on damp cave stone; with cobblestone, mossy cobblestone */
+    BLOCK_GLOW_CRYSTAL, /* BLK-24: a solid crystal that shines as a torch does; found deep in caves */
+    BLOCK_TULIP,        /* BLK-18: four flowers, a dye each (plants: one id range, block_is_plant()) */
+    BLOCK_ALLIUM,
+    BLOCK_CORNFLOWER,
+    BLOCK_SUNFLOWER,
+    BLOCK_TALL_GRASS, /* BLK-19: grass-tinted, taller than the short grass; drops seeds */
+    BLOCK_LARGE_FERN,
+    BLOCK_LILY_PAD, /* BLK-21: a flat leaf on still water, stood on; not a plant (its own flat mesh) */
+    BLOCK_VINE, /* BLK-20: hangs on the side of a solid block; climbed like a ladder (vine.h) */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

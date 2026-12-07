@@ -146,7 +146,7 @@ bool player_on_ladder(const World *w, const Player *p)
     /* The feet's cell or the one above: a ladder hung at head height is
      * reached too, with no jump button to get the feet onto it. */
     for (k = 0; k < 2; k++, y++)
-        if (y >= 0 && y < WORLD_HEIGHT && block_is_ladder(world_get(w, x, y, z)))
+        if (y >= 0 && y < WORLD_HEIGHT && (block_is_ladder(world_get(w, x, y, z)) || world_get(w, x, y, z) == BLOCK_VINE)) /* BLK-20 */
             return true;
     return false;
 }
@@ -170,6 +170,15 @@ static void swim_speed(Player *p, float surface, float dt)
     if (k > 1.0f)
         k = 1.0f;
     p->vy += (want - p->vy) * k;
+}
+
+/* Is the body standing on mud: the block just under its feet, with the ground there? */
+static bool on_mud(const World *w, const Player *p)
+{
+    int x = down(p->x), y = down(p->y - 0.05f), z = down(p->z);
+
+    return p->on_ground && y >= 0 && y < WORLD_HEIGHT && world_chunk(w, block_to_chunk(x), block_to_chunk(z)) != NULL &&
+           world_get(w, x, y, z) == BLOCK_MUD;
 }
 
 static float bigger(float a, float b)
@@ -205,6 +214,10 @@ void player_step(Player *p, const World *w, float vx, float vz, float dt)
         }
     } else {
         p->vy -= PLAYER_GRAVITY * dt;
+    }
+    if (!wet && on_mud(w, p)) { /* BLK-25: a slog */
+        dx *= PLAYER_MUD_SCALE;
+        dz *= PLAYER_MUD_SCALE;
     }
     if (p->vy < -PLAYER_FALL_MAX)
         p->vy = -PLAYER_FALL_MAX;

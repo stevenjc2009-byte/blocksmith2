@@ -41,6 +41,13 @@ static int cell_boxes(const World *w, int b, int i, int j, int k, ShapeBox out[S
     float at[3] = { (float)i, (float)j, (float)k };
     int a;
 
+    if (b == BLOCK_LILY_PAD) { /* BLK-21: a leaf to stand on, a sixteenth thick, on the cell's floor */
+        for (a = 0; a < 3; a++) {
+            out[0].lo[a] = at[a];
+            out[0].hi[a] = at[a] + (a == 1 ? 1.0f / 16.0f : 1.0f);
+        }
+        return 1;
+    }
     if (shape_kind(b) == SHAPE_NONE) {
         if (!player_solid(w, i, j, k))
             return 0;

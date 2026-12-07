@@ -140,6 +140,6 @@ uint32_t blocktex_more_texel(int tile, int x, int y)
     case TILE_DIAMOND_BLOCK: return gems(x, y, k_diamond, 2, 366);
     case TILE_LAPIS_BLOCK: return lapis(x, y);
     case TILE_EMERALD_BLOCK: return gems(x, y, k_emerald, 1, 368);
-    default: return rgb(255, 0, 255);
+    default: return blocktex_more2_texel(tile, x, y); /* BLK-17 on */
     }
 }

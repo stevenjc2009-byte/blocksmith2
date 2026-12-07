@@ -11,6 +11,7 @@
 #include "light.h"
 #include "mesh.h"
 #include "mine.h"
+#include "more_blk.h"
 #include "picker.h"
 #include "shape.h"
 #include "test.h"
@@ -44,7 +45,7 @@ static void glass_block(void)
     CHECK_EQ_INT(block_solid(BLOCK_GLASS), 1);
     CHECK_EQ_INT(block_opaque(BLOCK_GLASS), 0);
     for (b = -2; b < BLOCK_COUNT + 3; b++) /* every other block: opaque exactly when solid */
-        if (b != BLOCK_GLASS && b != BLOCK_ICE) /* ice: see-through too */
+        if (b != BLOCK_GLASS && b != BLOCK_ICE && !mor_clear(b)) /* ice, BLK-13's framed glass: see-through too */
             odd += block_opaque(b) != (block_solid(b) && shape_kind(b) == SHAPE_NONE); /* shp-: shaped never */
     CHECK_EQ_INT(odd, 0);
     CHECK_EQ_INT(block_opaque(BLOCK_STONE) + block_opaque(BLOCK_FURNACE_NORTH), 2);
