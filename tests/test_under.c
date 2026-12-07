@@ -34,9 +34,9 @@ static void ground(void)
                         if ((y <= UNDER_FLOOR_TOP || y >= UNDER_CEIL_BOTTOM) && b != BLOCK_CINDERROCK)
                             shut = 0;
                         if (b != BLOCK_AIR && b != BLOCK_LAVA && b != BLOCK_CINDERROCK &&
-                            b != BLOCK_ASHSAND && b != BLOCK_EMBERGLOW)
+                            b != BLOCK_ASHSAND && b != BLOCK_EMBERGLOW && b != BLOCK_OBSIDIAN && !block_is_chest(b))
                             odd++;
-                        if ((b == BLOCK_LAVA && y > UNDER_LAVA_Y) || (b == BLOCK_AIR && y <= UNDER_LAVA_Y))
+                        if (b == BLOCK_AIR && y <= UNDER_LAVA_Y) /* WORLD-4: lava over it only in a lake (test_loot.c) */
                             lava_air++;
                         lava += b == BLOCK_LAVA;
                         ash += b == BLOCK_ASHSAND;
@@ -49,7 +49,7 @@ static void ground(void)
         }
     CHECK_EQ_INT(shut, 1);     /* a closed ceiling and floor: no sky anywhere */
     CHECK_EQ_INT(odd, 0);
-    CHECK_EQ_INT(lava_air, 0); /* lava only up to the sea's top, never air under it */
+    CHECK_EQ_INT(lava_air, 0); /* never air under the sea's top */
     CHECK_EQ_INT(lava > 25L * 256L, 1);
     CHECK_EQ_INT(open * 100 > all * 10 && open * 100 < all * 80, 1); /* caverns, not a void */
     CHECK_EQ_INT(ash > 0 && ember > 0, 1);

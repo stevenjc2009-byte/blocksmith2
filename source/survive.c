@@ -19,6 +19,7 @@
 #include "hand.h"
 #include "lava.h"
 #include "light.h"
+#include "loot.h"
 #include "meshes.h"
 #include "mine.h"
 #include "monster.h"
@@ -201,8 +202,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             return true;
         }
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
-            use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
-                           sp->rules, at, hit.x, hit.y, hit.z)) {
+            loot_open_chest(sp->world, sp->chest, sp->craft, sp->hotbar, sp->bag, sp->rules, at, hit.x, hit.y,
+                            hit.z)) { /* WORLD-4: a made chest is filled as it first opens */
             chest_join(sp->chest, &sp->world->boxes, sp->world); /* sto-: a double chest */
             return true;
         }
