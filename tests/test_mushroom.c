@@ -94,6 +94,9 @@ static void mushroom_t_shapes(void)
     }
     CHECK_EQ_INT(bad, 0);
     CHECK_EQ_INT(heights, (1 << 4) | (1 << 5) | (1 << 6)); /* each height comes */
+    CHECK_EQ_INT(TREES_MUSHROOM_STEM, BLOCK_TERRACOTTA_WHITE); /* the blocks they are made of, and drop */
+    CHECK_EQ_INT(TREES_MUSHROOM_RED_CAP, BLOCK_WOOL_RED);
+    CHECK_EQ_INT(TREES_MUSHROOM_BROWN_CAP, BLOCK_WOOL_BROWN);
 }
 
 /* Over a stretch of seeds' land: giant mushrooms of both kinds in the dark
