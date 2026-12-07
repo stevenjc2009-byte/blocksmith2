@@ -34,6 +34,8 @@
     BLOCK_POTATOES,
     BLOCK_POTATOES_RIPE = BLOCK_POTATOES + 2,
     BLOCK_ANVIL, /* PLAY-9 (anvil.h): mends and joins tools; its screen is anvil_ui.h's */
+    /* Keep the brewing stand last: the merge with opt/build2 puts that
+     * branch's blocks (245..253) before it, so it becomes 254. */
     BLOCK_BREWING_STAND, /* PLAY-8 (potion.h): brews potions; its screen is brew_ui.h's */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

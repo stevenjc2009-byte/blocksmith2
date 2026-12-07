@@ -69,7 +69,9 @@ static void check_block(void)
     const Recipe *r = recipe_match(grid);
     int c[3], t, solid;
 
-    CHECK_EQ_INT(BLOCK_BREWING_STAND == BLOCK_ANVIL + 1 && BLOCK_BREWING_STAND < BLOCK_COUNT, 1); /* no saved id moves */
+    /* The last block id, so it stays at the top: after opt/build2's 245..253
+     * when the two merge (254), and no saved id before it moves. */
+    CHECK_EQ_INT(BLOCK_BREWING_STAND == BLOCK_MORE_LAST && BLOCK_BREWING_STAND > BLOCK_ANVIL, 1);
     CHECK_EQ_INT(ITEM_POTION_HEAL == ITEM_SWORD_ENCH3_END && ITEM_POTION_NIGHT < ITEM_END, 1);  /* nor any item's */
     CHECK_EQ_INT(r != NULL && r->out == BLOCK_BREWING_STAND && r->n == 1, 1);
     CHECK_EQ_INT(block_holds(BLOCK_BREWING_STAND) && block_solid(BLOCK_BREWING_STAND), 1);
