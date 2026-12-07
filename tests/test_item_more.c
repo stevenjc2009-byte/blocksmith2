@@ -154,5 +154,6 @@ void test_item_more(void)
     test_item_more4();
     test_item_more5();
     test_item_more6();
+    test_item_more7();
     gold_nugget();
 }

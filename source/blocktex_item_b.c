@@ -42,6 +42,24 @@ static const ItemArt k_art[N] = {
         "....ooggggoo....",
         "......oooo......",
         "................" } },
+    [TILE_ZOOM_LENS - TILE_IM_FIRST] = { /* ITM-14: a brass spyglass, its glass at the top right */
+      "o2a1a0age8c040Gc89820Sa07a14d6a4a0cl6cc4e8Le0f8ff",
+      { "................",
+        "..........o.....",
+        ".........ogo....",
+        "........ogLlo...",
+        ".......oggGllo..",
+        "......oggGGGlSo.",
+        ".....odgGGGSSo..",
+        ".....ogdGGSSo...",
+        "....oggGdSSo....",
+        "...oggGGSdo.....",
+        "..odgGGSoo......",
+        "..oddGSo........",
+        ".ogGddo.........",
+        "ogGSoo..........",
+        "oGSo............",
+        ".oo............." } },
 };
 
 const ItemArt *item_art_b(int tile)

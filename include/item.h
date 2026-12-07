@@ -159,6 +159,7 @@ enum {
     ITEM_IRON_AXE, ITEM_GOLD_AXE, ITEM_DIAMOND_AXE,
     ITEM_IRON_SHOVEL, ITEM_GOLD_SHOVEL, ITEM_DIAMOND_SHOVEL,
     ITEM_IRON_HOE, ITEM_GOLD_HOE, ITEM_DIAMOND_HOE,
+    ITEM_ZOOM_LENS,    /* ITM-14: a spyglass: held, the world is seen three times nearer (item_zoom.h) */
     ITEM_END
 };
 

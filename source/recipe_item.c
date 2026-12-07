@@ -22,6 +22,7 @@ static const Recipe RECIPES_ITEM[] = {
     { 3, 1, { ITEM_WHEAT, ITEM_COCOA_BEANS, ITEM_WHEAT }, ITEM_COOKIE, 8 }, /* ITM-9: pumpkin pie is not built, there is no sugar */
     { 3, 3, { GN, GN, GN, GN, GN, GN, GN, GN, GN }, ITEM_GOLD_INGOT, 1 },
     { 3, 3, { BLOCK_AIR, ITEM_GOLD_INGOT, BLOCK_AIR, ITEM_GOLD_INGOT, ITEM_IRON_INGOT, ITEM_GOLD_INGOT, BLOCK_AIR, ITEM_GOLD_INGOT, BLOCK_AIR }, ITEM_CLOCK, 1 }, /* ITM-3: gold round iron (no redstone here) */
+    { 1, 3, { GO, BLOCK_GLASS, GO }, ITEM_ZOOM_LENS, 1 }, /* ITM-14: a glass block between two gold ingots */
     /* ITM-13: the axes, shovels and hoes, laid as the stone ones are (recipe.c) with an ingot or a gem; a tool's count is its uses */
     { 2, 3, { FE, FE, FE, ST, NO, ST }, ITEM_IRON_AXE, TOOL_IRON_USES },
     { 2, 3, { GO, GO, GO, ST, NO, ST }, ITEM_GOLD_AXE, TOOL_GOLD_USES },

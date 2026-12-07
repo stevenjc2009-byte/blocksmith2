@@ -20,6 +20,7 @@ enum {
     TILE_GOLD_AXE, TILE_DIAMOND_AXE,
     TILE_IRON_SHOVEL, TILE_GOLD_SHOVEL, TILE_DIAMOND_SHOVEL,
     TILE_IRON_HOE, TILE_GOLD_HOE, TILE_DIAMOND_HOE,
+    TILE_ZOOM_LENS,                   /* ITM-14 */
     TILE_IM_END
 };
 _Static_assert(TILE_IM_END <= TILE_SPARE_FIRST + 120, "the item picks' tiles run into the circ- group's");
