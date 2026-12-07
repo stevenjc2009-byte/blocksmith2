@@ -8,6 +8,7 @@
 #include "hand.h"
 #include "item.h"
 #include "knock.h"
+#include "mech.h"
 #include "meshes.h"
 #include "monster.h"
 #include "netbox.h"
@@ -25,7 +26,6 @@
 
 /* Row 9-15: the game on a server (game_net.h). Fixed memory only: nothing
  * here is malloc()ed a frame. */
-
 #define PI 3.14159265f
 #define RESPAWN_SECS 0.5f    /* NET_F_RESPAWN is sent this long, so a state message carries it */
 #define RAIN_FOREVER 1.0e9f  /* the weather's own turning: never, the server's word goes */
@@ -192,7 +192,7 @@ static void on_event(void *ctx, const NetEvent *ev)
             netclient_drop(&s_np.nc, ev->item.id, ev->item.count - got, p->x, p->y + 0.5f, p->z);
         break;
     case NETC_EV_HURT:
-        if (!survival_dead(sp->survival) && survival_hurt(sp->survival, sp->rules, armor_hit(ev->hurt.damage)) > 0) {
+        if (!survival_dead(sp->survival) && mech_hit(mech_live(), sp->survival, sp->rules, armor_hit(ev->hurt.damage)) > 0) {
             if (p->on_ground) /* as survive_life.c: a bump up from the ground */
                 p->vy = MONSTER_KNOCK_UP;
             knock_hit(&s_knock, ev->hurt.kx, ev->hurt.kz); /* mp-: and away from it */

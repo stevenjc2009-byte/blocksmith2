@@ -8,6 +8,7 @@
 #include "farm.h"
 #include "item.h"
 #include "item_more.h"
+#include "mech.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -319,6 +320,7 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
     if (r->death == DEATH_NORMAL)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
+    mech_respawned(mech_live()); /* MECH-30 */
     if (r->death == DEATH_NORMAL)
         s->xp_level = s->xp_points = 0; /* sto-: and the experience */
 }
