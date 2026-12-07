@@ -25,13 +25,13 @@ static int p_top(const World *w, int x, int z)
     return 0;
 }
 
-/* Set the block as hand.c does, rebuild round it; true if a part rebuild ran. */
+/* Set the block as hand.c does (meshes_rebuild_cell()); true if a part rebuild ran. */
 static bool p_edit(World *w, int x, int y, int z, int block)
 {
     int was = meshes_part_count();
 
     world_set(w, x, y, z, block);
-    CHECK_EQ_INT(meshes_rebuild_around(w, x, y, z), 1);
+    CHECK_EQ_INT(meshes_rebuild_cell(w, x, y, z), 1);
     return meshes_part_count() > was;
 }
 
@@ -78,6 +78,13 @@ static void p_whole_cases(World *w, int top, int roof)
     CHECK_EQ_INT(p_edit(w, 16, roof, 8, BLOCK_STONE), 1);
     CHECK_EQ_INT(p_edit(w, 8, 11, 8, BLOCK_STONE), 0);
     p_check("an edit to a chunk waiting since an edit beside it");
+    /* Many blocks changed, told by one meshes_rebuild_around() (a build
+     * job's chunk, the server setting a chunk's edits again): whole. */
+    world_set(w, 4, 20, 4, BLOCK_GLASS);
+    world_set(w, 4, roof - 2, 4, BLOCK_GLASS); /* over the rows round y 64 */
+    CHECK_EQ_INT(roof - 2 >= WORLD_HEIGHT / 2 + 16, 1); /* the cell rows of y 64 end at 80 */
+    CHECK_EQ_INT(meshes_rebuild_around(w, 8, WORLD_HEIGHT / 2, 8), 1);
+    p_check("many blocks, one meshes_rebuild_around()");
 }
 
 void test_mesh_part(void)

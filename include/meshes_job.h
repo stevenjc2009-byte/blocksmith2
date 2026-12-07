@@ -30,6 +30,10 @@ bool meshes_job_now(const World *w, int cx, int cz);
  * stream's job on it, or waiting since an earlier edit. */
 bool meshes_job_part(const World *w, int cx, int cz, const int rows[2]);
 
+/* meshes_rebuild_around()'s chunks to rebuild now: meshes_job_now(), or
+ * meshes_job_part() when called from meshes_rebuild_cell(). */
+bool meshes_job_edited(const World *w, int cx, int cz);
+
 /* Slot [j][i]'s meshes were freed: a job on it is dropped. */
 void meshes_job_freed(int i, int j);
 

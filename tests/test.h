@@ -338,6 +338,7 @@ void test_mesh_sky_edit(void); /* msky- group: sky light of an edit reaches the 
 void test_mesh_edit(void);     /* medit- group: edits while a mesh job is part done */
 void test_mesh_bands(void);    /* OPT-4 group: band splicing and the run of bands in view */
 void test_mesh_part(void);     /* OPT-4 group: an edit rebuilds only the bands it can change */
+void test_mesh_draw(void);     /* OPT-4 group: a chunk drawn as the run of bands seen */
 void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */
 void test_atlas2(void);       /* row 9-02: the block picture twice the size, spare tiles, old packs */
 void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */

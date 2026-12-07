@@ -38,6 +38,14 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);
  * torch is told by w->torch_edits moving on since the last call. */
 bool meshes_rebuild_around(const World *w, int x, int y, int z);
 
+/* OPT-4 (12-06): the same when only block (x, y, z) changed (with what
+ * falls or hangs from it, a door's other half: rows within torch light's
+ * reach of it): of each chunk rebuilt at once only the 16-high bands the
+ * change can reach (mesh_bands.h). hand.c's edits; a change of many
+ * blocks (a build job's chunk, a chunk's edits set again by the server)
+ * keeps meshes_rebuild_around(). In meshes_job.c. */
+bool meshes_rebuild_cell(const World *w, int x, int y, int z);
+
 /* After farm_grow() changed (x, y, z): wheat as meshes_rebuild_around();
  * a tree grown from a sapling (sapling.h) rebuilds every built mesh it can
  * touch, and marks stale those within torch light's reach of it. False only

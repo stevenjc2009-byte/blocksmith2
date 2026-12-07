@@ -26,6 +26,8 @@ static bool s_whole; /* each mesh whole: meshes_stream() with jobs */
  * frame by meshes_job_waiting() (mesh_edits.h). */
 static MeshEdits s_edits;
 static MeshEdits s_before; /* OPT-4: s_edits before the last meshes_job_edit() */
+static bool s_cell;        /* OPT-4: in meshes_rebuild_cell(), its rows in s_rows */
+static int s_rows[2];
 
 static void *job_room(void *ctx, size_t bytes, int cx, int cz)
 {
@@ -318,4 +320,21 @@ bool meshes_job_part(const World *w, int cx, int cz, const int rows[2])
     jb.verts = all * MESH_QUAD_VERTS;
     s_parts++;
     return meshes_job_put(&jb);
+}
+
+bool meshes_job_edited(const World *w, int cx, int cz)
+{
+    return s_cell ? meshes_job_part(w, cx, cz, s_rows) : meshes_job_now(w, cx, cz);
+}
+
+/* In meshes.h: meshes_rebuild_around(), the edit's chunks a part each. */
+bool meshes_rebuild_cell(const World *w, int x, int y, int z)
+{
+    bool ok;
+
+    mesh_bands_rows(w, x, y, z, s_rows);
+    s_cell = true;
+    ok = meshes_rebuild_around(w, x, y, z);
+    s_cell = false;
+    return ok;
 }

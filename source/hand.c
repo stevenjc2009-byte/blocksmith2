@@ -72,7 +72,7 @@ bool hand_broke_after(World *w, const HandBroke *br)
                             pod ? block_cocoa_facing(f) : block_ladder_facing(f), t);
     }
     s_lit_age = HAND_LIGHT_REFRESH;
-    return meshes_rebuild_around(w, x, y, z);
+    return meshes_rebuild_cell(w, x, y, z); /* OPT-4 */
 }
 
 bool hand_break(World *w, const Camera *cam, HandBroke *broke)
@@ -118,7 +118,7 @@ bool hand_placed_after(World *w, int x, int y, int z)
 {
     start();
     s_lit_age = HAND_LIGHT_REFRESH;
-    return meshes_rebuild_around(w, x, y, z);
+    return meshes_rebuild_cell(w, x, y, z); /* OPT-4 */
 }
 
 bool hand_place(World *w, const Camera *cam, const Player *player, int b, bool *placed, int at[3])
@@ -145,14 +145,14 @@ bool hand_door(World *w, const Player *player, int x, int y, int z)
     if (!door_toggle(w, player, x, y, z) && !shape_toggle(w, player, x, y, z) && /* shp-: a trapdoor, a gate */
         !circuit_use(w, x, y, z)) /* circ-: a lever, a button, a repeater */
         return true;
-    return meshes_rebuild_around(w, x, y, z);
+    return meshes_rebuild_cell(w, x, y, z); /* OPT-4 */
 }
 
 bool hand_farm(const World *w, int x, int y, int z)
 {
     start();
     held_swing(&s_held);
-    return meshes_rebuild_around(w, x, y, z);
+    return meshes_rebuild_cell(w, x, y, z); /* OPT-4 */
 }
 
 void hand_step(const World *w, float dt)

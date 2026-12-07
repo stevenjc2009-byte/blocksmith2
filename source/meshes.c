@@ -252,16 +252,15 @@ static void stale_mask(const World *w, int x, int z, uint32_t mask,
 bool meshes_rebuild_around(const World *w, int x, int y, int z)
 {
     int touched[WORLD_TOUCHED_MAX][2], now[WORLD_TOUCHED_MAX][2], box[4];
-    int n, m, k, rows[2];
+    int n, m, k;
     bool torch = w->torch_edits != s_torch_edits;
 
     s_torch_edits = w->torch_edits;
     n = world_touched_chunks(w, x, z, touched);
     m = meshes_job_edit(touched, n, now); /* opt-mesh: its own now, the rest a frame each */
-    mesh_bands_rows(w, x, y, z, rows);   /* OPT-4: only the bands it can change */
     for (k = 0; k < m; k++)
         if (s_meshed[world_slot(now[k][1])][world_slot(now[k][0])] &&
-            !meshes_job_part(w, now[k][0], now[k][1], rows))
+            !meshes_job_edited(w, now[k][0], now[k][1])) /* OPT-4: whole, or a part */
             return false;
     stale_mask(w, x, z, light_touched_mask(w, x, y, z, torch), touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */

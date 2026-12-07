@@ -272,6 +272,7 @@ int main(void)
     test_mesh_sky_edit();
     test_mesh_bands();
     test_mesh_part();
+    test_mesh_draw();
     test_itm();
     test_atlas2();
     test_cane();

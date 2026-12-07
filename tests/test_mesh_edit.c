@@ -15,7 +15,7 @@
  * (tests/3ds.h stands in for libctru): a block broken or placed, on a
  * chunk's border, or a torch put in or taken out, while that chunk's mesh
  * job is part done. The way hand.c does it: world_set(), then
- * meshes_rebuild_around(). The job goes on a piece a frame (meshes_stream()
+ * meshes_rebuild_cell() (OPT-4: was meshes_rebuild_around()). The job goes on a piece a frame (meshes_stream()
  * with MESHES_FRAME) until every chunk in view is meshed again; every mesh
  * must then be exactly what a fresh whole build of the edited world gives. */
 
@@ -26,10 +26,18 @@ void gpu_draw(const MeshVertex *v, int n, const Mat4 *m)
     (void)m;
 }
 
+/* OPT-4: what meshes_draw() drew, for test_mesh_draw.c (test_mesh_edit.h). */
+int mesh_edit_draws;
+const void *mesh_edit_draw_at[MESH_EDIT_DRAWS];
+int mesh_edit_draw_faces[MESH_EDIT_DRAWS];
+
 void gpu_draw_packed(const void *v, int f, float ox, float oz, const Mat4 *m)
 {
-    (void)v;
-    (void)f;
+    if (mesh_edit_draws < MESH_EDIT_DRAWS) {
+        mesh_edit_draw_at[mesh_edit_draws] = v;
+        mesh_edit_draw_faces[mesh_edit_draws] = f;
+    }
+    mesh_edit_draws++;
     (void)ox;
     (void)oz;
     (void)m;
@@ -203,7 +211,7 @@ static void edit_one(int kind)
             world_set(&s_ew, x, y, z, BLOCK_AIR);
         break;
     }
-    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+    CHECK_EQ_INT(meshes_rebuild_cell(&s_ew, x, y, z), 1);
 }
 
 static void e_edit(int kind)
@@ -292,7 +300,7 @@ static void e_sky_edit(int x, int y, int z, int block, const char *what)
     int i0 = world_slot(0), j0 = world_slot(0);
 
     world_set(&s_ew, x, y, z, block);
-    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+    CHECK_EQ_INT(meshes_rebuild_cell(&s_ew, x, y, z), 1);
     printf("msky: %s\n", what);
     CHECK_EQ_INT(s_meshed[j0][i0], 0); /* the next chunk is stale at once */
     CHECK_EQ_INT(e_settle() >= 0, 1);
