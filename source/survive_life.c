@@ -1,5 +1,7 @@
 #include "armor.h"
+#include "boss.h"
 #include "breed.h"
+#include "mech_rules.h"
 #include "creature.h"
 #include "creature_squid.h"
 #include "furnace.h"
@@ -48,6 +50,8 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
             sp->player->vy = MONSTER_KNOCK_UP;
         knock_strike(&s_knock, hurt, cs->owner_foe, cs, sp->player->x, sp->player->z);
         knock_dead(&s_knock, survival_dead(sp->survival));
+        boss_step(boss_live(), cs, sp->world, sp->rules, mech_monsters_on(), sp->player->x, /* PLAY-10 */
+                  sp->player->y, sp->player->z, dt);
     }
     survive_pet_step(sp, dt); /* pets-: keep wild ones near, tamed ones follow */
     survive_vill_step(sp, dt); /* vil-: villagers in the villages, home at night */

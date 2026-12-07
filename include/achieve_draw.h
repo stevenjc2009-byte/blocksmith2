@@ -23,7 +23,7 @@
 
 #define ACHIEVE_PAGE_Y0 28 /* row i's top is Y0 + i * H; its words 1 lower */
 #define ACHIEVE_PAGE_H 10
-#define ACHIEVE_PER_PAGE 12
+#define ACHIEVE_PER_PAGE 13 /* PLAY-10: 13, so two pages hold 25 */
 #define ACHIEVE_MARK_X 6   /* a MARK x MARK square */
 #define ACHIEVE_MARK 5
 #define ACHIEVE_NAME_X 14

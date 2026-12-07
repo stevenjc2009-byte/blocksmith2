@@ -223,6 +223,7 @@ int main(void)
     test_ench_play();
     test_anvil();
     test_brew();
+    test_boss();
     test_ao();
     test_sky();
     test_light();

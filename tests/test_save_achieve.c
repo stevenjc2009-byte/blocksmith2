@@ -49,7 +49,7 @@ static void test_pack(void)
     CHECK_EQ_INT((int)get32(s_buf + 8), ACHIEVE_COUNT);
     CHECK_EQ_INT(get32(s_buf + 12) == k_some, 1);
     CHECK_EQ_INT(s_buf[12], 1); /* goal 0 the lowest bit, low byte first */
-    CHECK_EQ_INT(s_buf[14], 1 << (ACHIEVE_COUNT - 1 - 16));
+    CHECK_EQ_INT(s_buf[12 + (ACHIEVE_COUNT - 1) / 8], 1 << ((ACHIEVE_COUNT - 1) % 8)); /* the last goal's bit */
     CHECK_EQ_INT(sealed_as(s_buf, SAVE_ACHIEVE_SIZE, "BS2G", 1), 1);
     CHECK_EQ_INT(save_achieve_ok(s_buf, SAVE_ACHIEVE_SIZE), 1);
     /* Back: the earned ones only; banners waiting are not kept. */

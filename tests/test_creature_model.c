@@ -162,7 +162,7 @@ static void test_looks(void)
     s_pix = s_depth = s_tex = s_col = s_fog = s_place = 0.0;
     s_run = s_seen = 0;
     for (e = 0; e < 3; e++)
-        for (kind = 0; kind < CREATURE_KINDS; kind++)
+        for (kind = 0; kind < CREATURE_BRUTE; kind++) /* PLAY-10: the brute is drawn bigger (test_boss.c) */
             for (k = 0; k < 24; k++) {
                 scene(&s, eyes[e][0], eyes[e][1], eyes[e][2], 0.6f, k % 5 == 4, lights[(k + e) % 3]);
                 c = animal(kind, &s, k % 3 ? (k % 3) * 2.7f : 24.0f, (float)k * 0.77f - 7.0f);

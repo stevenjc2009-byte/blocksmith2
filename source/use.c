@@ -2,6 +2,7 @@
 
 #include "achieve.h"
 #include "blk.h"
+#include "boss.h"
 #include "breed.h"
 #include "crops.h"
 #include "block.h"
@@ -219,6 +220,7 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
     if (got != CREATURE_HIT_KILLED) /* row 7-06, in either mode */
         return;
     stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
+    boss_killed(d, c, r); /* PLAY-10: the brute's heart and its achievement */
     if (r->mode == GAMEMODE_SURVIVAL && !breed_baby(c)) { /* PLAY-6: a baby drops nothing */
         int extra = breed_extra_count(c, c->rng); /* itm-: wool (PLAY-6: its colour), leather */
         int egg, egg_id;

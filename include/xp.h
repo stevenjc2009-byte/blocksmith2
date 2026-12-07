@@ -15,6 +15,7 @@
 
 #define XP_LEVEL_MAX 999
 #define XP_KILL_MONSTER 5 /* a ghoul or crawler */
+#define XP_KILL_BOSS 50   /* PLAY-10: the underworld's brute */
 #define XP_KILL_ANIMAL 2  /* a pig, cow, sheep or chicken */
 #define XP_SMELT 1        /* each thing taken out of a furnace */
 #define XP_FISH 2         /* each catch */

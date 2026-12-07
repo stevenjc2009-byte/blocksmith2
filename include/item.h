@@ -182,6 +182,7 @@ enum {
     ITEM_POTION_HEAL = ITEM_SWORD_ENCH3_END, /* PLAY-8 (potion.h): brewed at a brewing stand, drunk with L */
     ITEM_POTION_SPEED,
     ITEM_POTION_NIGHT,
+    ITEM_DARK_HEART, /* PLAY-10 (boss.h): the underworld brute's rare drop */
     ITEM_END
 };
 

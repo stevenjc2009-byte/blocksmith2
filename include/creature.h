@@ -57,6 +57,7 @@ enum {
     CREATURE_SQUID, /* sq-: after the monsters, so no saved kind moves (creature_squid.h) */
     CREATURE_WOLF, CREATURE_CAT, /* pets- (row 9-18): tamed with a bone / raw fish, follow and sit (pet.h) */
     CREATURE_VILLAGER, /* vil- (row 9-19): lives in a village, trades (vill.h); after the cat, so no saved kind moves */
+    CREATURE_BRUTE, /* PLAY-10 (boss.h): the underworld's boss, a monster; last, so no saved kind moves */
     CREATURE_KINDS
 };
 
@@ -68,7 +69,7 @@ enum {
 #define CREATURE_ANIMALS CREATURE_GHOUL
 
 /* sq-: is kind an animal (a land one, or the squid): saved, never a monster? */
-#define creature_animal(kind)     (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || ((kind) >= CREATURE_SQUID && (kind) < CREATURE_KINDS))
+#define creature_animal(kind)     (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || ((kind) >= CREATURE_SQUID && (kind) < CREATURE_BRUTE))
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8

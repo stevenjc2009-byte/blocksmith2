@@ -1,3 +1,6 @@
+#include <stdbool.h>
+#include <stdlib.h>
+
 #include "blocktex_internal.h"
 
 /* PLAY-8: the brewing stand's faces and the potions' icons
@@ -77,6 +80,29 @@ static uint32_t top(int tile, int x, int y)
     return stone(tile, x, y);
 }
 
+/* PLAY-10: the dark heart, a shape of two round tops and a point, in
+ * doubled steps from the tile's middle. */
+static bool heart_in(int x, int y)
+{
+    int dx = 2 * x - 15, dy = 2 * y;
+
+    return (dx + 5) * (dx + 5) + (dy - 10) * (dy - 10) <= 7 * 7 ||
+           (dx - 5) * (dx - 5) + (dy - 10) * (dy - 10) <= 7 * 7 ||
+           (dy >= 10 && dy <= 28 && abs(dx) * 17 <= (28 - dy) * 12);
+}
+
+static uint32_t heart(int x, int y)
+{
+    int dx = 2 * x - 15, dy = 2 * y;
+
+    if (!heart_in(x, y))
+        return (heart_in(x - 1, y) || heart_in(x + 1, y) || heart_in(x, y - 1) || heart_in(x, y + 1))
+                   ? rgb(26, 8, 18) : CLEAR; /* a dark edge round it */
+    if ((dx + 6) * (dx + 6) + (dy - 8) * (dy - 8) <= 3 * 3)
+        return rgb(236, 120, 136); /* where the light catches it */
+    return dy > 20 ? rgb(84, 10, 30) : rgb(138, 18, 46);
+}
+
 uint32_t blocktex_brew_texel(int tile, int x, int y)
 {
     if (tile < TILE_BREW_FIRST || tile >= TILE_BREW_END || x < 0 || x > 15 || y < 0 || y > 15)
@@ -85,6 +111,7 @@ uint32_t blocktex_brew_texel(int tile, int x, int y)
     case TILE_BREW_TOP:    return top(tile, x, y);
     case TILE_BREW_SIDE:   return side(tile, x, y);
     case TILE_BREW_BOTTOM: return stone(tile, x, y);
+    case TILE_DARK_HEART:  return heart(x, y);
     default:               return potion(tile, x, y);
     }
 }

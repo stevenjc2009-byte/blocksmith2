@@ -5,6 +5,7 @@
 #include "test_mech.h"
 
 #include "achieve.h"
+#include "achieve_draw.h"
 #include "bag.h"
 #include "block.h"
 #include "chunk.h"
@@ -273,7 +274,7 @@ static void test_goals(void)
     achieve_step(&a, &st, &fr, 0.1f);
     CHECK_EQ_INT(achieve_has(&a, ACHIEVE_DAYS), 1);
     /* The six new goals have names, hows and a place in the mask. */
-    CHECK_EQ_INT(ACHIEVE_COUNT - ACHIEVE_COUNT_V1, 6);
+    CHECK_EQ_INT(ACHIEVE_COUNT_V2 - ACHIEVE_COUNT_V1, 6);
     CHECK_EQ_INT(ACHIEVE_ENCHANT, ACHIEVE_COUNT_V1);
     CHECK_EQ_INT(achieve_name(ACHIEVE_DAYS)[0] != '\0' && achieve_how(ACHIEVE_DAYS)[0] != '\0', 1);
 }
@@ -371,7 +372,7 @@ static void test_turn(void)
     s.goals = true;
     settings_press(&s); /* opened again: the first stats */
     CHECK_EQ_INT(s.stats_page && !s.more && !s.goals, 1);
-    CHECK_EQ_INT(SETTINGS_STATS_PER_PAGE * 2 >= STATS_COUNT && ACHIEVE_COUNT <= 2 * 12, 1);
+    CHECK_EQ_INT(SETTINGS_STATS_PER_PAGE * 2 >= STATS_COUNT && ACHIEVE_COUNT <= 2 * ACHIEVE_PER_PAGE, 1); /* PLAY-10: 13 a page */
 }
 
 void test_mech_stats(void)

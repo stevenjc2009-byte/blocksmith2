@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "boss.h"
 #include "light.h"
 #include "mech.h"
 #include "monster.h"
@@ -179,7 +180,9 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
             give_up(c);
             continue;
         }
-        c->speed = c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_SPEED : MONSTER_CRAWLER_SPEED;
+        c->speed = c->kind == CREATURE_BRUTE   ? BOSS_SPEED /* PLAY-10 */
+                   : c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_SPEED
+                                               : MONSTER_CRAWLER_SPEED;
         if (pet_cat_scares(cs, c->x, c->z, &ax, &az)) { /* MECH-29: a cat's near: off, no hit */
             c->aim = atan2f(az, ax);
             c->walking = true;
@@ -193,7 +196,9 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
         if (c->walking || c->y >= py + PLAYER_HEIGHT || py >= c->y + creature_height(c->kind) ||
             c->strike > 0.0f)
             continue;
-        dealt += mech_scale_hit(c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT : MONSTER_CRAWLER_HIT); /* MECH-1 */
+        dealt += mech_scale_hit(c->kind == CREATURE_BRUTE   ? BOSS_HIT /* PLAY-10 */
+                                : c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT
+                                                            : MONSTER_CRAWLER_HIT); /* MECH-1 */
         cs->owner_foe = (int16_t)(k + 1); /* pets-: the owner's wolves go for it */
         c->strike = MONSTER_HIT_EVERY;
     }

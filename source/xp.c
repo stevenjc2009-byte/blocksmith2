@@ -56,6 +56,8 @@ int xp_for_block(int block)
 
 int xp_for_kill(int kind)
 {
+    if (kind == CREATURE_BRUTE)
+        return XP_KILL_BOSS; /* PLAY-10 */
     return monster_is(kind) ? XP_KILL_MONSTER : XP_KILL_ANIMAL;
 }
 
