@@ -67,15 +67,19 @@ bool save_write_file(const char *path, const void *data, size_t n)
 
     if (len <= 0 || len >= (int)sizeof tmp || save_op_fail())
         return false;
+    g_save_cost.opens++;
     f = fopen(tmp, "wb");
     if (f == NULL)
         return false;
     ok = fwrite(data, 1, n, f) == n;
     ok = fclose(f) == 0 && ok;
+    g_save_cost.wrote += (long long)n;
     if (!ok) {
         remove(tmp);
         return false;
     }
+    g_save_cost.removes++;
+    g_save_cost.renames++;
     remove(path);
     return rename(tmp, path) == 0;
 }
@@ -87,9 +91,11 @@ static long read_one(const char *path, uint8_t *buf, size_t cap)
     FILE *f = fopen(path, "rb");
     size_t n;
 
+    g_save_cost.opens++;
     if (f == NULL)
         return -1;
     n = fread(buf, 1, cap, f);
+    g_save_cost.read += (long long)n;
     if (n == cap && fgetc(f) != EOF)
         n = cap + 1; /* too big */
     fclose(f);
@@ -214,6 +220,7 @@ bool save_world_open_dir(SaveWorld *sw, const char *dir, int id, bool make)
     memmove(sw->dir, dir, strlen(dir) + 1);
     if (make && !save_make_dirs(sw->dir))
         return false;
+    g_save_cost.dirs++;
     d = opendir(sw->dir);
     if (d == NULL)
         return false;

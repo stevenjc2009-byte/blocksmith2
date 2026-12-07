@@ -58,6 +58,15 @@ void save_fail_reset(void);
 bool save_op_fail(void);
 bool save_stopped(void);
 
+/* OPT-14: what the save code asked of the card, counted (a test sets it to
+ * zero, saves, and reads it): files opened (or tried), removed, renamed,
+ * folders listed, and the bytes written and read. */
+typedef struct {
+    long opens, removes, renames, dirs;
+    long long wrote, read;
+} SaveCost;
+extern SaveCost g_save_cost;
+
 /* Write n bytes to path by way of path.tmp. */
 bool save_write_file(const char *path, const void *data, size_t n);
 

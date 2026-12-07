@@ -12,6 +12,7 @@ int g_save_fail_after = -1;
 bool g_save_fail_dead = false;
 bool g_save_fail_once = false;
 static int s_ops;
+SaveCost g_save_cost;
 
 void save_fail_reset(void)
 {
