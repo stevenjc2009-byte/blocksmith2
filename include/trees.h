@@ -14,7 +14,8 @@
  *
  * What grows where follows Minecraft 1.17, by the biome of the trunk's
  * column: plains rare oaks; forest oak and birch; birch forest birch; dark
- * forest dark oak (2 x 2 trunk, wide canopy) and some oak; taiga and snowy
+ * forest dark oak (2 x 2 trunk, wide canopy), some oak and giant mushrooms
+ * (WORLD-1: about one tree in six, red and brown alike); taiga and snowy
  * taiga spruce; snowy plains very rare spruce; jungle tall jungle trees (some
  * 2 x 2) and bushes; savanna rare acacia; swamp sparse oak; desert cactus.
  * Nothing on beaches, rivers, the sea or its ice, nor on bare mountain
@@ -46,6 +47,14 @@
 #define TREES_MIN_DIST 3  /* no two trees closer than this (square distance) */
 #define TREES_REACH 6     /* a tree's blocks lie at most this far from its column on x and z */
 
+/* WORLD-1: a giant mushroom's blocks. No block id is left for mushroom
+ * blocks, so its stem is white terracotta and its cap wool: mined, they
+ * drop those. Small mushrooms (a plant each) and mushroom stew are not in
+ * the game for the same reason. */
+#define TREES_MUSHROOM_STEM BLOCK_TERRACOTTA_WHITE
+#define TREES_MUSHROOM_RED_CAP BLOCK_WOOL_RED
+#define TREES_MUSHROOM_BROWN_CAP BLOCK_WOOL_BROWN
+
 typedef enum {
     TREE_NONE,
     TREE_OAK,
@@ -57,6 +66,8 @@ typedef enum {
     TREE_JUNGLE_BUSH, /* one log and a ball of oak leaves */
     TREE_ACACIA,
     TREE_CACTUS,
+    TREE_MUSHROOM_RED,   /* WORLD-1: a giant mushroom, domed red cap (TREES_MUSHROOM_*) */
+    TREE_MUSHROOM_BROWN, /* WORLD-1: a giant mushroom, flat brown cap */
     TREE_KIND_COUNT
 } TreeKind;
 

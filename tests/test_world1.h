@@ -8,6 +8,7 @@ void test_loot(void); /* WORLD-4: test_loot.c */
 void test_snow(void); /* WORLD-3: test_snow.c */
 void test_wild(void); /* WORLD-5: test_wild.c */
 void test_dungeon(void); /* WORLD-2: test_dungeon.c */
+void test_mushroom(void); /* WORLD-1: test_mushroom.c */
 
 /* WORLD-2: test_world.c's meshes are checked against a reference that
  * draws whole blocks and plants only, so the shaped blocks a mineshaft or a

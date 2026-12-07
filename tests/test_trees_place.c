@@ -37,7 +37,8 @@ static int is_cav(int b) /* itm-: a ruin's webs; v0.4.0: the cave rocks, moss an
     return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB || (b >= BLOCK_RED_ROCK && b <= BLOCK_DARK_ROCK) ||
            b == BLOCK_MOSS_BLOCK || b == BLOCK_GLOW_CRYSTAL;
 }
-static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b)); } /* WORLD-3: a layer is no tree */
+static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b)) || /* WORLD-3: a layer is no tree */
+                                         b == TREES_MUSHROOM_STEM || b == TREES_MUSHROOM_RED_CAP || b == TREES_MUSHROOM_BROWN_CAP; } /* WORLD-1 */
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
 /* A box of nx x nz chunks from chunk (cx0, cz0): bare terrain, or what

@@ -69,7 +69,8 @@ static int pick_kind(int biome, unsigned r)
     switch (biome) {
     case BIOME_FOREST:       return r < 150 ? TREE_OAK : TREE_BIRCH;
     case BIOME_BIRCH_FOREST: return TREE_BIRCH;
-    case BIOME_DARK_FOREST:  return r < 190 ? TREE_DARK_OAK : TREE_OAK;
+    case BIOME_DARK_FOREST:  /* WORLD-1: giant mushrooms among the dark oaks */
+        return r < 160 ? TREE_DARK_OAK : r < 216 ? TREE_OAK : r & 1 ? TREE_MUSHROOM_RED : TREE_MUSHROOM_BROWN;
     case BIOME_TAIGA:
     case BIOME_SNOWY_TAIGA:
     case BIOME_SNOWY_PLAINS: return TREE_SPRUCE;

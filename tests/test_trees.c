@@ -32,6 +32,8 @@ static int allowed(int kind, int biome, int terrain_kind)
     case TREE_SPRUCE:
         return biome == BIOME_TAIGA || biome == BIOME_SNOWY_TAIGA || biome == BIOME_SNOWY_PLAINS;
     case TREE_DARK_OAK:
+    case TREE_MUSHROOM_RED: /* WORLD-1 */
+    case TREE_MUSHROOM_BROWN:
         return biome == BIOME_DARK_FOREST;
     case TREE_JUNGLE:
     case TREE_JUNGLE_GIANT:

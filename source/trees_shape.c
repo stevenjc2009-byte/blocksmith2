@@ -143,6 +143,30 @@ static void jungle_bush(const Emit *e, const Tree *t, int pass)
     leaf_layer(e, t->x, t->z, t->x, t->z, t->y + 3, 0, CORNERS_ALL, t->salt + 2, BLOCK_OAK_LEAVES);
 }
 
+/* WORLD-1: a giant mushroom on a stem 4 to 6 tall (trees.h has its
+ * blocks). The red's cap: a 5 x 5 roof without corners over its rim, which
+ * hangs three cells down round the stem's top, open under it. The brown's: a
+ * flat 7 x 7 without corners on top. */
+static void mushroom(const Emit *e, const Tree *t, int pass, bool red)
+{
+    int ty = t->y + 4 + (int)(t->salt % 3), x, y, z;
+
+    if (pass == 1) {
+        logs(e, t->x, t->z, t->x, t->z, t->y + 1, ty, TREES_MUSHROOM_STEM);
+        return;
+    }
+    if (!red) {
+        leaf_layer(e, t->x, t->z, t->x, t->z, ty + 1, 3, CORNERS_NONE, t->salt, TREES_MUSHROOM_BROWN_CAP);
+        return;
+    }
+    leaf_layer(e, t->x, t->z, t->x, t->z, ty + 1, 2, CORNERS_NONE, t->salt, TREES_MUSHROOM_RED_CAP);
+    for (y = ty - 2; y <= ty; y++)
+        for (z = -2; z <= 2; z++)
+            for (x = -2; x <= 2; x++)
+                if ((abs(x) == 2) != (abs(z) == 2)) /* the rim's sides, not its corners */
+                    e->put(e->ctx, t->x + x, y, t->z + z, TREES_MUSHROOM_RED_CAP);
+}
+
 /* The way the acacia's trunk leans: one step on x or z. */
 void tree_acacia_lean(const Tree *t, int *dx, int *dz)
 {
@@ -220,6 +244,10 @@ void tree_shape(const Tree *t, int pass, TreeSink put, void *ctx)
         break;
     case TREE_ACACIA:
         acacia(&e, t, pass);
+        break;
+    case TREE_MUSHROOM_RED:
+    case TREE_MUSHROOM_BROWN:
+        mushroom(&e, t, pass, t->kind == TREE_MUSHROOM_RED);
         break;
     case TREE_CACTUS:
         if (pass == 1)

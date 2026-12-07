@@ -351,6 +351,7 @@ int main(void)
     test_snow(); /* WORLD-3 */
     test_wild(); /* WORLD-5 */
     test_dungeon(); /* WORLD-2 */
+    test_mushroom(); /* WORLD-1 */
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {
