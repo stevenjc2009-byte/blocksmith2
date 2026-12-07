@@ -9,6 +9,8 @@
 #include "block.h"
 #include "chunk_state.h"
 #include "chunk_sum.h"
+#include "piston.h"
+#include "shape_world.h"
 #include "terrain.h"
 #include "under.h"
 #include "vine.h"
@@ -251,11 +253,12 @@ int world_hung(const World *w, int x, int y, int z)
 
 bool world_break(World *w, int x, int y, int z)
 {
-    int b = world_get(w, x, y, z), hung = world_hung(w, x, y, z), f;
+    int b = world_get(w, x, y, z), hung = world_hung(w, x, y, z), f, s = world_shape_state(w, x, y, z);
 
     if (y <= 0 || b == BLOCK_AIR || block_is_water(b))
         return false;
     world_set(w, x, y, z, BLOCK_AIR);
+    piston_broke(w, x, y, z, b, s); /* BUILD-5 */
     vine_settle(w, x, y, z); /* BLK-20: vines that hung on it */
     for (f = 0; f < FACE_COUNT; f++) /* row 5-10: its ladders fall (dye-: and its cocoa pods) */
         if (hung & ((1 | 1 << WORLD_HUNG_COCOA) << f))

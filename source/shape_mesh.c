@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "circ.h"
 #include "chunk_state.h"
+#include "piston.h"
 #include "shape_face.h"
 
 /* shp-: the shaped blocks' triangles (shape_mesh.h). */
@@ -46,8 +47,8 @@ static bool on_side(const ShapeBox *b, int f)
 }
 
 /* Write or count the faces of n boxes. */
-static int faces(MeshVertex *out, float x, float y, float z, int block, const ShapeBox *b, int n, int hide,
-                 float t, float tint)
+static int faces(MeshVertex *out, float x, float y, float z, int block, int state, const ShapeBox *b, int n,
+                 int hide, float t, float tint)
 {
     int k, f, i, j, m = 0;
 
@@ -61,7 +62,7 @@ static int faces(MeshVertex *out, float x, float y, float z, int block, const Sh
                 m += MESH_FACE_VERTS;
                 continue;
             }
-            blocktex_tile_uv(block_face_tile(block, f), uv);
+            blocktex_tile_uv(piston_is_head(block) ? piston_tile(block, state, f) : block_face_tile(block, f), uv);
             shade = mesh_face_shade(f) * tint; /* circ- */
             for (i = 0; i < MESH_FACE_VERTS; i++) {
                 const signed char *p = mesh_face_corner(f, k_order[i]);
@@ -121,7 +122,7 @@ int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int 
         links = shape_links(block, state, around);
     }
     n = shape_parts(block, state, links, b);
-    return faces(out, ox + (float)x, (float)y, oz + (float)z, block, b, n, hide, t, circ_tint(block, state));
+    return faces(out, ox + (float)x, (float)y, oz + (float)z, block, state, b, n, hide, t, circ_tint(block, state));
 }
 
 int shape_mesh_item(MeshVertex *out, float x, float y, float z, int block)
@@ -129,7 +130,7 @@ int shape_mesh_item(MeshVertex *out, float x, float y, float z, int block)
     ShapeBox b[SHAPE_ITEM_BOXES];
     int n = shape_item(block, b);
 
-    return faces(out, x, y, z, block, b, n, 0, 0.0f, 1.0f);
+    return faces(out, x, y, z, block, 0, b, n, 0, 0.0f, 1.0f);
 }
 
 int shape_mesh_hide(const uint8_t *p, const int step[FACE_COUNT], int opaque)

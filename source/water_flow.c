@@ -190,6 +190,7 @@ static void put(WaterFlow *f, World *w, int x, int y, int z, int b)
         c->torch = old == BLOCK_TORCH || old == BLOCK_LANTERN || /* blk- */
                    block_is_lava(old) || block_opaque(b); /* fxi-: lava's light, a new solid */
         c->plant = block_is_plant(old) || block_is_ladder(old) || block_is_rail(old); /* all in the solid mesh */
+        c->sky = block_opaque(b);
     }
     world_set(w, x, y, z, b);
 }

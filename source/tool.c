@@ -2,6 +2,7 @@
 
 #include "blk.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "under_blk.h"
 #include "block.h"
 #include "circ.h"
@@ -174,6 +175,8 @@ int tool_wants(int block)
         return und_tool(block);
     if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
         return mor_tool(block);
+    if (bld_is(block)) /* BUILD-5 and on: their table (build_blk.c) */
+        return bld_tool(block);
     switch (block) {
     case BLOCK_STONE:
     case BLOCK_COBBLESTONE:
@@ -254,6 +257,8 @@ bool tool_needed(int block)
         return und_tool_needed(block);
     if (mor_is(block))
         return mor_tool_tier(block) > 0;
+    if (bld_is(block))
+        return bld_tool_tier(block) > 0;
     return tool_wants(block) == TOOL_PICKAXE && block != BLOCK_ICE && !block_is_rail(block);
 }
 
@@ -275,6 +280,8 @@ int tool_tier_needed(int block)
         return 2;
     if (mor_is(block)) /* the v0.4.0 blocks */
         return mor_tool_tier(block);
+    if (bld_is(block)) /* BUILD-5 and on */
+        return bld_tool_tier(block);
     return tool_needed(block) ? 1 : 0;
 }
 

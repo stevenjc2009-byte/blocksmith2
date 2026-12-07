@@ -270,8 +270,9 @@ enum {
     BLOCK_PUMPKIN_STEM,
     BLOCK_MELON_STEM = BLOCK_PUMPKIN_STEM + 4,
     BLOCK_STEM_LAST = BLOCK_MELON_STEM + 3,
-#include "block_more_ids.h" /* the v0.4.0 blocks, the last ids */
-    BLOCK_COUNT = BLOCK_MORE_END
+#include "block_more_ids.h" /* the v0.4.0 blocks */
+#include "block_build_ids.h" /* BUILD-4, -5, -6: pistons and the rest, the last ids */
+    BLOCK_COUNT = BLOCK_BUILD_END
 };
 
 /* The blk- group's first and last ids (blk.h). */

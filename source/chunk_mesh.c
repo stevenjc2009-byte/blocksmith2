@@ -11,6 +11,7 @@
 #include "light_sky.h"
 #include "mesh_more.h"
 #include "more_blk.h"
+#include "piston.h"
 #include "shape_mesh.h"
 #include "water.h"
 
@@ -26,6 +27,15 @@ static const signed char k_nb_at[3][3] = {
     { NB_NEG_X, -1, NB_POS_X },
     { NB_NEG_X_POS_Z, NB_POS_Z, NB_POS_X_POS_Z },
 };
+
+/* The tile face f of block b at local (x, y, z) shows: by its state for a
+ * pillar (BLK-8) or a piston (BUILD-5). */
+static int cell_tile(const Chunk *c, int b, int x, int y, int z, int f)
+{
+    if (b == BLOCK_PILLAR)
+        return mor_pillar_tile(chunk_state(c, x, y, z), f);
+    return piston_is_base(b) ? piston_tile(b, chunk_state(c, x, y, z), f) : block_face_tile(b, f);
+}
 
 static int pad_class(int block)
 {
@@ -335,11 +345,12 @@ int chunk_mesh_build_rows(const Chunk *c, const Chunk *const nb[NB_COUNT], float
                     if (n + MESH_FACE_VERTS > max_verts)
                         return -1;
                     chunk_mesh_face_ao(o, x, y, z, f, lit, shaded, ao, t);
-                    mesh_face_lit(out + n, ox + (float)x, (float)y, oz + (float)z, f,
-                                  b == BLOCK_PILLAR ? mor_pillar_tile(chunk_state(c, x, y, z), f)
-                                                    : block_face_tile(b, f), ao, t);
+                    mesh_face_lit(out + n, ox + (float)x, (float)y, oz + (float)z, f, cell_tile(c, b, x, y, z, f), ao, t);
                     if (b == BLOCK_PILLAR && mor_pillar_turned(chunk_state(c, x, y, z), f)) /* BLK-8 */
                         mesh_turn_uv(out + n, TILE_PILLAR_SIDE);
+                    else if (piston_is_base(b)) /* BUILD-5: its sides' tops the way its front looks */
+                        piston_spin_uv(out + n, MESH_FACE_VERTS, cell_tile(c, b, x, y, z, f), chunk_state(c, x, y, z),
+                                       f, ox + (float)x, (float)y, oz + (float)z);
                     if (b == BLOCK_GRASS && f == FACE_POS_Y) /* the biome's tint (row 4-02) */
                         grass_tint_face(out + n, ox + (float)x, oz + (float)z, x, z);
                     else if (b >= BLOCK_OAK_LEAVES && b <= BLOCK_ACACIA_LEAVES) /* leaves: every face (row 4-03) */

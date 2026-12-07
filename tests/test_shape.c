@@ -54,12 +54,14 @@ static void shape_ids(void)
     }
     for (b = -3; b < 300; b++) {
         shaped += shape_kind(b) != SHAPE_NONE;
-        if ((b < BLOCK_OAK_STAIRS || b > BLOCK_GLASS_PANE) && !block_is_circ_part(b))
+        if (b == BLOCK_PISTON_HEAD || b == BLOCK_STICKY_HEAD) /* BUILD-5: drawn and mined as its piston */
+            CHECK_EQ_INT(shape_kind(b) == SHAPE_HEAD && shape_base(b) == block_unturned(b), 1);
+        else if ((b < BLOCK_OAK_STAIRS || b > BLOCK_GLASS_PANE) && !block_is_circ_part(b))
             CHECK_EQ_INT(shape_kind(b) == SHAPE_NONE && shape_base(b) == b, 1);
         else if (block_is_circ_part(b)) /* circ-: its own boxes, cut from nothing */
             CHECK_EQ_INT(shape_kind(b) == SHAPE_CIRC && shape_base(b) == b, 1);
     }
-    CHECK_EQ_INT(shaped, 12 + 5);
+    CHECK_EQ_INT(shaped, 12 + 5 + 2);
     CHECK_EQ_INT(shape_opens(BLOCK_OAK_TRAPDOOR) + shape_opens(BLOCK_OAK_FENCE_GATE), 2);
     CHECK_EQ_INT(shape_opens(BLOCK_OAK_FENCE) + shape_opens(BLOCK_OAK_SLAB) + shape_opens(BLOCK_DOOR), 0);
     /* The material table: each stairs and slab once, cut from its base. */

@@ -316,7 +316,7 @@ enum { REDO_NONE, REDO_WATER, REDO_ALL };
 bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
 {
     static uint8_t redo[WORLD_SLOTS][WORLD_SLOTS];
-    int touched[WORLD_TOUCHED_MAX][2];
+    int touched[WORLD_TOUCHED_MAX][2], box[4];
     int k, t, m, i, j, cx, cz;
 
     if (n == 0)
@@ -347,6 +347,11 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n)
                 if (world_chunk(w, cx, cz) && redo[world_slot(cz)][world_slot(cx)] != REDO_ALL)
                     s_meshed[world_slot(cz)][world_slot(cx)] = false; /* stale: kept, drawn */
             }
+        if (ch[k].sky && light_sky_touched_box(w, ch[k].x, ch[k].y, ch[k].z, box)) /* BUILD-5: a moved block's sky light */
+            for (cz = box[1]; cz <= box[3]; cz++)
+                for (cx = box[0]; cx <= box[2]; cx++)
+                    if (world_chunk(w, cx, cz) && redo[world_slot(cz)][world_slot(cx)] != REDO_ALL)
+                        s_meshed[world_slot(cz)][world_slot(cx)] = false;
     }
     s_torch_edits = w->torch_edits;
     for (j = 0; j < WORLD_SLOTS; j++)

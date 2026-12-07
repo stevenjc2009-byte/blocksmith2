@@ -2,6 +2,7 @@
 
 #include "blk.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "under_blk.h"
 #include "block.h"
 #include "blocktex.h"
@@ -32,6 +33,8 @@ float mine_time(int block)
         return und_mine_time(block);
     if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
         return mor_mine_time(block);
+    if (bld_is(block)) /* BUILD-5 and on: their table (build_blk.c) */
+        return bld_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword is quick (swd-: mine_time_with()) */
         return 20.0f;

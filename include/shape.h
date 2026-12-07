@@ -25,6 +25,7 @@ enum {
     SHAPE_GATE,
     SHAPE_PANE,
     SHAPE_CIRC, /* circ-: a circuit part, its boxes from circ.c; walked through */
+    SHAPE_HEAD, /* BUILD-5: a piston's head, its boxes from piston.c */
     SHAPE_KINDS
 };
 

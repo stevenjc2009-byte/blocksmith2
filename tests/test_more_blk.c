@@ -62,12 +62,12 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_STEM_LAST, 209);
     CHECK_EQ_INT(BLOCK_POLISHED_STONE, 210);
     CHECK_EQ_INT(BLOCK_DARK_ROCK, 213);
-    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_MORE_LAST + 1);
-    CHECK_EQ_INT(BLOCK_COUNT <= 240, 1); /* 16 ids stay free */
-    CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_COUNT), 0);
+    CHECK_EQ_INT(BLOCK_MORE_LAST, 237);
+    CHECK_EQ_INT(BLOCK_COUNT, BLOCK_BUILD_END); /* BUILD-4, -5, -6: their ids after these */
+    CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_MORE_LAST + 1), 0);
     CHECK_EQ_INT(mor_is(BLOCK_POLISHED_STONE) && mor_is(BLOCK_MORE_LAST), 1);
-    CHECK_EQ_INT(block_id_ok(BLOCK_MORE_LAST) && !block_id_ok(BLOCK_MORE_LAST + 1), 1); /* the net's check */
-    CHECK_EQ_INT(NET_VERSION, 6); /* an older game does not know these ids */
+    CHECK_EQ_INT(block_id_ok(BLOCK_COUNT - 1) && !block_id_ok(BLOCK_COUNT), 1); /* the net's check */
+    CHECK_EQ_INT(NET_VERSION, 7); /* an older game does not know the build picks' ids */
 }
 
 /* Each block has tiles of its own that are drawn, a colour on the map that

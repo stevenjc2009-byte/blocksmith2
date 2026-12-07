@@ -82,11 +82,12 @@ typedef struct {
  * lava hardened (fxi-) (its
  * light changes as when one is broken), plant a plant (row 4-03) or a
  * ladder (row 5-10; it was in the chunk's solid mesh, so that is built
- * again too). */
+ * again too); sky that a solid block came or went, so the sky light
+ * round it changes (BUILD-5: a piston's move; fire's, the lava's). */
 typedef struct {
     int32_t x, z;
     int16_t y;
-    bool torch, plant;
+    bool torch, plant, sky;
 } WaterFlowChange;
 
 typedef struct {

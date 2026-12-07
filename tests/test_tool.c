@@ -8,6 +8,7 @@
 #include "hotbar.h"
 #include "item.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "save.h"
 #include "test.h"
 #include "tool.h"
@@ -63,11 +64,11 @@ static void test_table(void)
         int w = tool_wants(b);
 
         CHECK_EQ_INT(w >= TOOL_NONE && w <= TOOL_SHOVEL, 1);
-        if (!mor_is(b)) { /* the v0.4.0 blocks: counted in test_more_blk.c */
+        if (!mor_is(b) && !bld_is(b)) { /* the v0.4.0 blocks: counted in test_more_blk.c (BUILD-5 and on: test_piston.c) */
             wants[w]++;
             needed += tool_needed(b);
         }
-        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && b != BLOCK_ICE && b != BLOCK_PACKED_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too; blk-: packed ice as ice */
+        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && !bld_is(b) && b != BLOCK_ICE && b != BLOCK_PACKED_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too; blk-: packed ice as ice */
         /* Only a pickaxe, of either kind, gets what needs one. */
         CHECK_EQ_INT(tool_harvests(b, HAND), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_STICK), !tool_needed(b));

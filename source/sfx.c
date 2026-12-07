@@ -4,6 +4,7 @@
 
 #include "blk.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "under_blk.h"
 #include "block.h"
 #include "circ.h"
@@ -55,6 +56,8 @@ int sfx_material(int block)
         return und_sfx(block);
     if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
         return mor_sfx(block);
+    if (bld_is(block)) /* BUILD-5 and on: their table (build_blk.c) */
+        return bld_sfx(block);
     if (block == BLOCK_PLANKS || block == BLOCK_LOG || block == BLOCK_BIRCH_LOG ||
         block == BLOCK_SPRUCE_LOG || block == BLOCK_JUNGLE_LOG || block == BLOCK_ACACIA_LOG ||
         block == BLOCK_DARK_OAK_LOG || block == BLOCK_CRAFTING_TABLE || block_is_chest(block) ||

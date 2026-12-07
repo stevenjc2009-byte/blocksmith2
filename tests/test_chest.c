@@ -99,7 +99,9 @@ static void test_ids(void)
                                         : block_is_rail(b) ? BLOCK_RAIL /* row 6-06 */
                                         : block_is_cocoa(b) ? BLOCK_COCOA /* dye- */
                                         : block_is_sign(b) ? BLOCK_SIGN /* row 7-10 */
-                                        : b == BLOCK_LAMP_LIT ? BLOCK_LAMP : b); /* circ- */
+                                        : b == BLOCK_LAMP_LIT ? BLOCK_LAMP /* circ- */
+                                        : b == BLOCK_PISTON_HEAD ? BLOCK_PISTON /* BUILD-5: a head is its piston */
+                                        : b == BLOCK_STICKY_HEAD ? BLOCK_STICKY_PISTON : b);
         if (!chest && !furnace && !block_is_door(b) && !block_is_bed(b) && !block_is_sign(b))
             others += block_turned(b, 1.0f) != b;
     }
