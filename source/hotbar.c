@@ -175,8 +175,14 @@ void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, in
     text[2] = 0;
     x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, 1);
     y = y0 + HOTBAR_PITCH - 3 - FONT_H;
-    font_draw_bgr8(buf, w, h, x + 1, y + 1, count >= 10 ? text : text + 1, 1, 0, 0, 0);
-    font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, 1, 255, 255, 255);
+    /* a dark edge all round, so the white digits read on snow and white wool */
+    static const int edge[5][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}};
+    const char *shown = count >= 10 ? text : text + 1;
+    int i;
+
+    for (i = 0; i < 5; i++)
+        font_draw_bgr8(buf, w, h, x + edge[i][0], y + edge[i][1], shown, 1, 0, 0, 0);
+    font_draw_bgr8(buf, w, h, x, y, shown, 1, 255, 255, 255);
 }
 
 /* Row 6-07: an upgraded tool's level, pips along the slot's top left,

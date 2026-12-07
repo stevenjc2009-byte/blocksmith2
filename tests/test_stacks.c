@@ -98,6 +98,16 @@ static void test_count_draw(void)
     CHECK_EQ_INT(whites(x0, y0, P, P / 2) + whites(x0, y0, P / 3, P), 0);
     CHECK_EQ_INT(in > n, 1); /* the shadow */
     CHECK_EQ_INT(is_white(x0 + P - 2, y0 + P - 2), 0); /* clear of the frame */
+    {
+        int x, y, bare = 0; /* white digits must read on a white block (snow): dark on all four sides */
+
+        for (y = y0 + 1; y < y0 + P - 1; y++)
+            for (x = x0 + 1; x < x0 + P - 1; x++)
+                if (is_white(x, y))
+                    bare += (px(x - 1, y)[0] == 77) + (px(x + 1, y)[0] == 77) + (px(x, y - 1)[0] == 77) +
+                            (px(x, y + 1)[0] == 77);
+        CHECK_EQ_INT(bare, 0);
+    }
     /* One digit is narrower than two. */
     memset(s_buf, 77, sizeof s_buf);
     hotbar_count_draw_bgr8(s_buf, BW, BH, x0, y0, 7);

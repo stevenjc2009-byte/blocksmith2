@@ -84,8 +84,8 @@ void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int
                            const uint32_t *atlas);
 
 /* A stack's count over the slot at (x0, y0), as hotbar_slot_draw_bgr8()
- * draws it (row 5-05): white digits at scale 1 with a dark shadow, in the
- * slot's bottom right. Nothing for a count of 1 or less. */
+ * draws it (row 5-05): white digits at scale 1 with a dark edge all round
+ * and a shadow, in the slot's bottom right. Nothing for a count of 1 or less. */
 void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count);
 
 /* What a slot at (x0, y0) holding count of id shows over its picture (row

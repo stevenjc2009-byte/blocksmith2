@@ -332,7 +332,7 @@ bool shape_icon_texel(int block, int x, int y)
     case SHAPE_SLAB:
         return y >= 8;
     case SHAPE_LAYER: /* WORLD-3: a thin layer along the bottom */
-        return y >= 12;
+        return y >= 10;
     case SHAPE_FENCE:
         return (x >= 2 && x <= 5) || (x >= 10 && x <= 13) || rail;
     case SHAPE_GATE:

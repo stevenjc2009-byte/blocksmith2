@@ -205,8 +205,8 @@ static void test_item_faces_camera(void)
 #define BH 240
 static unsigned char s_got[BW * BH * 3], s_want[BW * BH * 3], s_blank[BW * BH * 3];
 
-/* A count as hotbar.h says it draws it: white digits, scale 1, a dark
- * shadow one pixel down and right, ending 3 pixels in from the slot's
+/* A count as hotbar.h says it draws it: white digits, scale 1, dark one
+ * pixel to each side, up, down, and down and right, ending 3 pixels in from the slot's
  * right, a font's height up from 3 pixels over its bottom. */
 static void test_count_both_digits(void)
 {
@@ -223,6 +223,10 @@ static void test_count_both_digits(void)
         memset(s_got, 77, sizeof s_got);
         memset(s_want, 77, sizeof s_want);
         hotbar_count_draw_bgr8(s_got, BW, BH, x0, y0, k_count[i]);
+        font_draw_bgr8(s_want, BW, BH, x - 1, y, k_text[i], 1, 0, 0, 0);
+        font_draw_bgr8(s_want, BW, BH, x + 1, y, k_text[i], 1, 0, 0, 0);
+        font_draw_bgr8(s_want, BW, BH, x, y - 1, k_text[i], 1, 0, 0, 0);
+        font_draw_bgr8(s_want, BW, BH, x, y + 1, k_text[i], 1, 0, 0, 0);
         font_draw_bgr8(s_want, BW, BH, x + 1, y + 1, k_text[i], 1, 0, 0, 0);
         font_draw_bgr8(s_want, BW, BH, x, y, k_text[i], 1, 255, 255, 255);
         CHECK_EQ_INT(memcmp(s_got, s_want, sizeof s_got), 0);

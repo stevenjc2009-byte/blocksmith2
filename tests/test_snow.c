@@ -91,7 +91,8 @@ static void snow_t_block(void)
     CHECK_EQ_INT(n, 1);
     CHECK_NEAR(b[0].hi[1], 2 / 16.0, 1e-6);
     CHECK_EQ_INT(shape_icon_texel(LAYER, 5, 15), 1);
-    CHECK_EQ_INT(shape_icon_texel(LAYER, 5, 2), 0);
+    CHECK_EQ_INT(shape_icon_texel(LAYER, 5, 10), 1); /* tall enough to show above the count */
+    CHECK_EQ_INT(shape_icon_texel(LAYER, 5, 9), 0);  /* and still lower than a slab */
     CHECK_EQ_INT(shape_place_state(LAYER, 1.0f, FACE_POS_Y, 0.0f), 0);
 }
 
