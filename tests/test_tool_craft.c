@@ -248,6 +248,8 @@ static void test_wear_bar(void)
 {
     int x0 = HOTBAR_X0 + 2 * P, y0 = HOTBAR_Y0, x;
 
+    hotbar_flash_set(0); /* the flash (MECH-3) is off for the colours below */
+
     /* New: nothing drawn. */
     memset(s_pic, 0x55, sizeof s_pic);
     memcpy(s_ref, s_pic, sizeof s_pic);
