@@ -51,6 +51,7 @@ static void check_flower(int b, int dye)
     CHECK_EQ_INT(block_solid(b), 0);
     CHECK_EQ_INT(block_opaque(b), 0);
     CHECK_NEAR(mine_time(b), 0.0, 1e-6);
+    CHECK_EQ_INT(mor_sfx(b), SFX_SOFT);
     CHECK_EQ_INT(item_drop_of(b), b);
     CHECK_EQ_INT(mb_in_picker(b), 1);
     CHECK_EQ_INT(block_id_ok(b), 1);
@@ -104,6 +105,7 @@ static void check_tall(int b)
     CHECK_EQ_INT(block_is_plant(b), 1);
     CHECK_EQ_INT(block_solid(b) || block_opaque(b), 0);
     CHECK_NEAR(mine_time(b), 0.0, 1e-6);
+    CHECK_EQ_INT(mor_sfx(b), SFX_SOFT);
     CHECK_EQ_INT(item_drop_of(b), BLOCK_AIR);
     CHECK_EQ_INT(mb_in_picker(b), 1);
     CHECK_EQ_INT(block_id_ok(b), 1);
