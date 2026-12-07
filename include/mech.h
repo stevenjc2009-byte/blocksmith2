@@ -42,6 +42,8 @@ typedef struct {
     bool running;  /* MECH-7: sprinting now */
     bool sneaking; /* MECH-7: sneaking now */
     bool rain;     /* MECH-16: it is raining (game_loop.c says so each frame) */
+    bool has_death, was_dead; /* MECH-10: a death is on record; the last frame was dead */
+    int death_x, death_y, death_z; /* MECH-10: the block the player last died in */
 } Mech;
 
 /* Nothing running. */
@@ -99,5 +101,10 @@ float mech_chase_scale(const Mech *m);
 
 /* MECH-16: it is raining (or not): fishing reads it (fish_bite_scale()). */
 void mech_rain(Mech *m, bool raining);
+
+/* MECH-10: each frame, dead or not, with the feet at (x, y, z): the first frame
+ * of a death writes down the block they were in (the map marks it, the death
+ * screen says it); it stays after respawning, till the next death. */
+void mech_death_watch(Mech *m, bool dead, float x, float y, float z);
 
 #endif

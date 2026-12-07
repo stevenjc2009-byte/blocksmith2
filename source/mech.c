@@ -1,3 +1,5 @@
+#include <math.h>
+
 #include "mech.h"
 
 #include "mech_rules.h"
@@ -21,6 +23,8 @@ void mech_init(Mech *m)
     m->running = false;
     m->sneaking = false;
     m->rain = false;
+    m->has_death = m->was_dead = false;
+    m->death_x = m->death_y = m->death_z = 0;
 }
 
 Mech *mech_live(void)
@@ -51,6 +55,17 @@ void mech_mined(Mech *m)
 void mech_rain(Mech *m, bool raining)
 {
     m->rain = raining;
+}
+
+void mech_death_watch(Mech *m, bool dead, float x, float y, float z)
+{
+    if (dead && !m->was_dead) {
+        m->has_death = true;
+        m->death_x = (int)floorf(x);
+        m->death_y = (int)floorf(y);
+        m->death_z = (int)floorf(z);
+    }
+    m->was_dead = dead;
 }
 
 float mech_chase_scale(const Mech *m)
