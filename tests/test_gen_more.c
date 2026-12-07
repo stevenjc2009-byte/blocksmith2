@@ -196,14 +196,18 @@ static void check_wet(void)
 {
     static Chunk c;
     static TerrainColumn col[CHUNK_SIZE][CHUNK_SIZE];
-    int variant, k, x, z, mud[3] = { 0, 0, 0 }, pads[3] = { 0, 0, 0 }, bad = 0;
+    int variant, k, x, z, mud[4] = { 0, 0, 0, 0 }, pads[4] = { 0, 0, 0, 0 }, bad = 0;
 
-    for (variant = 0; variant < 3; variant++) /* a swamp river, a plain river, a beach by a swamp */
+    for (variant = 0; variant < 4; variant++) /* a swamp river, a plain river, a beach by a swamp, a swamp river with a pier */
         for (k = 0; k < 40; k++) {
             StructCanvas cv = { &c.blocks[0][0][0], k * CHUNK_SIZE, FAR_Z, CHUNK_SIZE, CHUNK_SIZE };
             TreeCols s = { 2026u, &col[0][0], k * CHUNK_SIZE, FAR_Z, NULL };
 
             river(&c, col, variant == 2 ? TERRAIN_BEACH : TERRAIN_RIVER, variant == 1 ? BIOME_RIVER : BIOME_SWAMP);
+            for (z = 0; variant == 3 && z < CHUNK_SIZE; z++) { /* a plank over the water, a post over the water */
+                c.blocks[TERRAIN_SEA][z][1] = BLOCK_PLANKS;
+                c.blocks[TERRAIN_SEA + 1][z][2] = BLOCK_PLANKS;
+            }
             trees_wet(&cv, &s);
             for (z = 0; z < CHUNK_SIZE; z++)
                 for (x = 0; x < CHUNK_SIZE; x++) {
@@ -214,6 +218,7 @@ static void check_wet(void)
                     bad += on == BLOCK_MUD && x != 4;                                /* only on the bank */
                     bad += above == BLOCK_LILY_PAD && (x > 3 || on != BLOCK_WATER);  /* only on the river's water */
                     bad += x == 4 && above != BLOCK_AIR;                             /* nothing on the bank's top */
+                    bad += variant == 3 && x == 2 && above != BLOCK_PLANKS;          /* a pad never takes a built cell */
                 }
         }
     CHECK_EQ_INT(bad, 0);
@@ -221,6 +226,7 @@ static void check_wet(void)
     CHECK_EQ_INT(mud[1] > 50, 1); /* a plain river: mud, but its pads need a swamp */
     CHECK_EQ_INT(pads[1], 0);
     CHECK_EQ_INT(mud[2], 0); /* a beach is not a river bank */
+    CHECK_EQ_INT(pads[3] > 50, 1); /* the pier leaves the rest of the swamp river its pads */
 }
 
 void test_gen_more(void)
