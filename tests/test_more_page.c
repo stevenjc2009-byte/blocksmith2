@@ -11,7 +11,7 @@
 #include "test.h"
 
 /* v0.4.0's MORE SETTINGS page (settings_more.c) and what its rows do:
- * FEAT-2 LARGE TEXT. */
+ * FEAT-2 LARGE TEXT, FEAT-11 FIELD OF VIEW. */
 
 #define BW 320
 #define BH 240
@@ -174,6 +174,77 @@ static void test_more_draw(void)
                            SETTINGS_GOLD_G, SETTINGS_GOLD_B), 0); /* one row chosen */
 }
 
+/* FEAT-11 FIELD OF VIEW: 60 out of the box, 5 a step, up to 90 on a New
+ * 3DS and 70 on an Old one (a wider kept choice is used as 70 there). */
+static void test_fov(void)
+{
+    Settings *s = &s_set;
+    char text[8];
+
+    settings_init(s);
+    CHECK_EQ_INT(s->fov, 60);
+    CHECK_EQ_INT(settings_fov_used(s), 60);
+    CHECK_NEAR(settings_fov_rad(s), 1.04720f, 0.0001f); /* pi/3, as before */
+    s->new3ds = true;
+    settings_more_open(s);
+    settings_key(s, KEYMAP_BIT_DDOWN);
+    CHECK_EQ_INT(s->more_row, SETTINGS_MORE_FOV);
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DLEFT), 0); /* 60 is the least */
+    CHECK_EQ_INT(s->fov, 60);
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DRIGHT), 1);
+    CHECK_EQ_INT(s->fov, 65);
+    settings_more_value_text(s, SETTINGS_MORE_FOV, text);
+    CHECK_EQ_INT(strcmp(text, "65"), 0);
+    for (int i = 0; i < 10; i++)
+        settings_key(s, KEYMAP_BIT_A);
+    CHECK_EQ_INT(s->fov, 90); /* stops at 90 */
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DRIGHT), 0);
+    CHECK_NEAR(settings_fov_rad(s), 1.57080f, 0.0001f);
+    s->new3ds = false; /* kept from a New 3DS, loaded on an Old one */
+    CHECK_EQ_INT(settings_fov_used(s), 70);
+    settings_more_value_text(s, SETTINGS_MORE_FOV, text);
+    CHECK_EQ_INT(strcmp(text, "70"), 0);
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DLEFT), 1);
+    CHECK_EQ_INT(s->fov, 65); /* a step down from what is used */
+    settings_key(s, KEYMAP_BIT_DRIGHT);
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DRIGHT), 0); /* 70 is the most here */
+    CHECK_EQ_INT(s->fov, 70);
+}
+
+/* FEAT-11 kept in prefs.dat byte 10; out of range (0 too) reads as 60. */
+static void test_fov_kept(void)
+{
+    SaveSettings kept, back;
+    uint8_t buf[SAVE_PREFS_SIZE];
+
+    settings_init(&s_set);
+    s_set.fov = 85;
+    memset(&kept, 0, sizeof kept);
+    settings_keep(&s_set, &kept);
+    CHECK_EQ_INT(kept.fov, 85);
+    save_prefs_pack(&kept, buf);
+    CHECK_EQ_INT(buf[10], 85);
+    memset(&back, 0, sizeof back);
+    CHECK_EQ_INT(save_prefs_unpack(buf, sizeof buf, &back), 1);
+    CHECK_EQ_INT(back.fov, 85);
+    settings_init(&s_set);
+    settings_take(&s_set, &back);
+    CHECK_EQ_INT(s_set.fov, 85);
+    buf[10] = 0;
+    seal_as(buf, SAVE_PREFS_SIZE, "BS2P", SAVE_PREFS_VERSION);
+    CHECK_EQ_INT(save_prefs_unpack(buf, sizeof buf, &back), 1);
+    CHECK_EQ_INT(back.fov, 60);
+    buf[10] = 95;
+    seal_as(buf, SAVE_PREFS_SIZE, "BS2P", SAVE_PREFS_VERSION);
+    CHECK_EQ_INT(save_prefs_unpack(buf, sizeof buf, &back), 1);
+    CHECK_EQ_INT(back.fov, 60);
+    back.fov = 200; /* a bad kept value leaves the setting as it was */
+    settings_take(&s_set, &back);
+    CHECK_EQ_INT(s_set.fov, 85);
+    save_prefs_default(&back);
+    CHECK_EQ_INT(back.fov, 60);
+}
+
 void test_more_page(void)
 {
     test_font_hud();
@@ -182,4 +253,6 @@ void test_more_page(void)
     test_more_page_keys();
     test_more_kept();
     test_more_draw();
+    test_fov();
+    test_fov_kept();
 }

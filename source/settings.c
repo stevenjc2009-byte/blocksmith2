@@ -48,6 +48,7 @@ void settings_init(Settings *s)
     s->more_page = false; /* v0.4.0 */
     s->more_row = 0;
     s->big_text = false; /* FEAT-2 */
+    s->fov = SETTINGS_FOV_DEFAULT; /* FEAT-11 */
 }
 
 int settings_row_at(int y)
@@ -281,6 +282,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     memcpy(kept->outfit, s->outfit, sizeof kept->outfit); /* row 7-09 */
     kept->hints = s->hints; /* FEAT-1 */
     kept->big_text = s->big_text; /* FEAT-2 */
+    kept->fov = (uint8_t)s->fov; /* FEAT-11 */
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -304,6 +306,8 @@ void settings_take(Settings *s, const SaveSettings *kept)
         memcpy(s->outfit, kept->outfit, sizeof s->outfit);
     s->hints = kept->hints; /* FEAT-1 */
     s->big_text = kept->big_text == 1; /* FEAT-2 */
+    if (kept->fov >= SETTINGS_FOV_MIN && kept->fov <= SETTINGS_FOV_MAX) /* FEAT-11 */
+        s->fov = kept->fov;
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

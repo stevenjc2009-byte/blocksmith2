@@ -201,6 +201,7 @@ typedef struct {
     bool more_page; /* v0.4.0: the MORE SETTINGS page is up over the list */
     int more_row;   /* its chosen row, 0 .. SETTINGS_MORE_ROWS - 1 */
     bool big_text;  /* FEAT-2: LARGE TEXT (font_hud()); kept */
+    int fov;        /* FEAT-11: FIELD OF VIEW, SETTINGS_FOV_MIN .. _MAX degrees; kept */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
@@ -348,8 +349,20 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
  * prefs.dat (save_prefs.h). */
 enum {
     SETTINGS_MORE_TEXT, /* FEAT-2: LARGE TEXT */
+    SETTINGS_MORE_FOV,  /* FEAT-11: FIELD OF VIEW */
     SETTINGS_MORE_ROWS
 };
+/* FEAT-11: the view's height in degrees, SETTINGS_FOV_STEP a step. A wider
+ * view shows (and draws) more chunks, so an Old 3DS goes no wider than
+ * SETTINGS_FOV_OLD_MAX: a wider choice kept from a New 3DS is used as that. */
+#define SETTINGS_FOV_MIN 60
+#define SETTINGS_FOV_MAX 90
+#define SETTINGS_FOV_OLD_MAX 70
+#define SETTINGS_FOV_STEP 5
+#define SETTINGS_FOV_DEFAULT 60 /* as before FEAT-11 */
+/* The FIELD OF VIEW this 3DS uses, in degrees and as the fovy radians mat4_persp_tilt() takes. */
+int settings_fov_used(const Settings *s);
+float settings_fov_rad(const Settings *s);
 #define SETTINGS_MORE_TAB_X 40
 #define SETTINGS_MORE_TAB_Y 4
 #define SETTINGS_MORE_TAB_W 60

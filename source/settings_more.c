@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#define PI_F 3.14159265f
+
 /* v0.4.0's MORE SETTINGS page (settings.h): its rows, keys and touches;
  * settings_draw.c draws it. */
 
@@ -20,11 +22,18 @@ void settings_more_open(Settings *s)
 /* The chosen row's value a step down (by -1) or up (1); true if it changed. */
 static bool step(Settings *s, int by)
 {
-    (void)by; /* an ON/OFF row flips either way */
+    int was;
+
     switch (s->more_row) {
-    case SETTINGS_MORE_TEXT: /* FEAT-2: ON or OFF */
+    case SETTINGS_MORE_TEXT: /* FEAT-2: ON or OFF, either way */
         s->big_text = !s->big_text;
         return true;
+    case SETTINGS_MORE_FOV: /* FEAT-11: from what is used, within what can be */
+        was = s->fov;
+        s->fov = settings_fov_used(s) + by * SETTINGS_FOV_STEP;
+        s->fov = s->fov < SETTINGS_FOV_MIN ? SETTINGS_FOV_MIN : s->fov;
+        s->fov = settings_fov_used(s);
+        return s->fov != was;
     default:
         return false;
     }
@@ -67,8 +76,25 @@ void settings_more_value_text(const Settings *s, int r, char *text)
     case SETTINGS_MORE_TEXT:
         strcpy(text, s->big_text ? "ON" : "OFF");
         break;
+    case SETTINGS_MORE_FOV: /* two digits: no printf (settings.c's number()) */
+        text[0] = (char)('0' + settings_fov_used(s) / 10);
+        text[1] = (char)('0' + settings_fov_used(s) % 10);
+        text[2] = '\0';
+        break;
     default:
         strcpy(text, "");
         break;
     }
+}
+
+int settings_fov_used(const Settings *s)
+{
+    int hi = s->new3ds ? SETTINGS_FOV_MAX : SETTINGS_FOV_OLD_MAX;
+
+    return s->fov < SETTINGS_FOV_MIN ? SETTINGS_FOV_MIN : s->fov > hi ? hi : s->fov;
+}
+
+float settings_fov_rad(const Settings *s)
+{
+    return (float)settings_fov_used(s) * PI_F / 180.0f;
 }

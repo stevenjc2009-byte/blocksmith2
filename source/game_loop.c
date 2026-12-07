@@ -266,6 +266,7 @@ GameEnd game_loop(Game *g)
         }
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
+        mat4_persp_tilt(&g->proj, settings_fov_rad(&g->settings), 400.0f / 240.0f, 0.1f, 160.0f); /* FEAT-11: as chosen now */
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */
         if (g->settings.fps) /* PERF-1: only when it is shown */
             fps_sample(&g->fps, meshes_drawn(), meshes_held(), (int)(linearSpaceFree() >> 20));

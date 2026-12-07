@@ -221,7 +221,7 @@ GameEnd game_play(Game *g)
         use_new_world(&g->hotbar, &g->bag, &g->rules); /* survival: empty-handed */
         game_save(g, false); /* so the new world can be carried on at once */
     }
-    mat4_persp_tilt(&g->proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
+    mat4_persp_tilt(&g->proj, settings_fov_rad(&g->settings), 400.0f / 240.0f, 0.1f, 160.0f); /* FEAT-11 */
     if (!g->net) {
         lidsave_init(&g->lid, save_live, g);
         lidsave_hook_start(&g->lid);

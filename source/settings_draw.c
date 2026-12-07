@@ -192,7 +192,7 @@ static void pack_page(unsigned char *buf, int w, int h, const Settings *s)
 }
 
 /* v0.4.0: the MORE SETTINGS page, each row as the list's. */
-static const char *const MORE_NAMES[SETTINGS_MORE_ROWS] = { "LARGE TEXT" };
+static const char *const MORE_NAMES[SETTINGS_MORE_ROWS] = { "LARGE TEXT", "FIELD OF VIEW" };
 
 static void more_page(unsigned char *buf, int w, int h, const Settings *s)
 {
