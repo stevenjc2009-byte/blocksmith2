@@ -121,18 +121,19 @@ void fps_stats_text(const FpsStats *st, char out[FPS_STATS_LEN])
              cut(st->gpu_ms, 999));
 }
 
-void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st)
+void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st, bool armor_row, bool bubble_row)
 {
     char text[FPS_STATS_LEN];
-    int bw, bh, x, y;
+    int bw, bh, x, y, left;
 
     fps_stats_text(st, text);
-    if (!text[0])
+    if (!text[0] || (armor_row && bubble_row))
         return;
     bw = font_text_width(text, FPS_SCALE) + 2 * FPS_STATS_PAD;
     bh = FPS_STATS_H;
+    left = armor_row ? w - FPS_BOX_X - bw : FPS_BOX_X;
     for (x = 0; x < bw; x++)
         for (y = 0; y < bh; y++)
-            fb_put_bgr8(buf, w, h, FPS_BOX_X + x, FPS_STATS_Y + y, FPS_BOX_GREY, FPS_BOX_GREY, FPS_BOX_GREY);
-    font_draw_bgr8(buf, w, h, FPS_BOX_X + FPS_STATS_PAD, FPS_STATS_Y + FPS_STATS_PAD, text, FPS_SCALE, 255, 255, 255);
+            fb_put_bgr8(buf, w, h, left + x, FPS_STATS_Y + y, FPS_BOX_GREY, FPS_BOX_GREY, FPS_BOX_GREY);
+    font_draw_bgr8(buf, w, h, left + FPS_STATS_PAD, FPS_STATS_Y + FPS_STATS_PAD, text, FPS_SCALE, 255, 255, 255);
 }

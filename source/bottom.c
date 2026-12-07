@@ -17,6 +17,18 @@
 #include "mech.h"
 #include "trade_ui.h"
 
+/* What is drawn in the row over the hearts and food, which the FPS counter's
+ * stats line shares. */
+static bool armor_row(const BottomParts *bp)
+{
+    return bp->rules->mode == GAMEMODE_SURVIVAL && armor_total(armor_live()) > 0;
+}
+
+static bool bubble_row(const BottomParts *bp)
+{
+    return bp->rules->mode == GAMEMODE_SURVIVAL && bp->survival->air < SURVIVAL_AIR_S;
+}
+
 bool bottom_dead(const BottomParts *bp)
 {
     return bp->rules->mode == GAMEMODE_SURVIVAL && survival_dead(bp->survival);
@@ -189,6 +201,6 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
     if (bp->settings->fps) { /* row 7-02: SHOW FPS */
         fps_draw_bgr8(buf, w, h, fps_shown);
         if (bp->fps_stats != NULL && !bp->settings->open && !bp->settings->photo.on && !bottom_dead(bp))
-            fps_stats_draw_bgr8(buf, w, h, bp->fps_stats);
+            fps_stats_draw_bgr8(buf, w, h, bp->fps_stats, armor_row(bp), bubble_row(bp));
     }
 }

@@ -83,10 +83,12 @@ void fps_draw_bgr8(unsigned char *buf, int w, int h, int shown);
 
 /* The stats line (fps_stats_text) in the same kind of box, in the free rows
  * between the buttons (y 6 .. 33) and the hearts (y 46 on), so it covers
- * neither. Draws nothing while the line is empty. */
+ * neither. The armor (left) and the air bubbles (right) use the same rows:
+ * with armor_row the line sits at the right end instead, and with both it
+ * stays away. Draws nothing while the line is empty. */
 #define FPS_STATS_Y 34
 #define FPS_STATS_PAD 2
 #define FPS_STATS_H (FONT_H * FPS_SCALE + 2 * FPS_STATS_PAD) /* 11: y 34 .. 44 */
-void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st);
+void fps_stats_draw_bgr8(unsigned char *buf, int w, int h, const FpsStats *st, bool armor_row, bool bubble_row);
 
 #endif

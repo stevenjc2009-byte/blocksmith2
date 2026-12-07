@@ -3,6 +3,7 @@
 
 #include "font.h"
 #include "fps.h"
+#include "survival.h"
 #include "hud.h"
 #include "maptab.h"
 #include "test.h"
@@ -85,9 +86,9 @@ static void test_draw(void)
     int i, grey_rows = 0, y;
     char t[FPS_STATS_LEN];
 
-    fps_stats_draw_bgr8(buf, 320, 240, &(FpsStats){ 0 });
+    fps_stats_draw_bgr8(buf, 320, 240, &(FpsStats){ 0 }, false, false);
     CHECK_EQ_INT(memcmp(buf, none, sizeof buf), 0);
-    fps_stats_draw_bgr8(buf, 320, 240, &st);
+    fps_stats_draw_bgr8(buf, 320, 240, &st, false, false);
     CHECK_EQ_INT(memcmp(buf, none, sizeof buf) != 0, 1);
     for (y = 0; y < 240; y++) {
         for (i = 0; i < 320; i++)
@@ -143,8 +144,39 @@ static void test_work(void)
     CHECK_EQ_INT(c.stats.gpu_ms, 0);
 }
 
+/* The row over the hearts is the armor's (left) and the air bubbles'
+ * (right): the stats line takes whichever end is free, or stays away. */
+static void test_rows(void)
+{
+    static unsigned char buf[320 * 240 * 3], armor[320 * 240 * 3], air[320 * 240 * 3];
+    FpsStats st = { 999, 999, 99, 999, 999, 999 };
+    Survival s;
+    int i, hit = 0;
+
+    survival_init(&s, 64.0f);
+    s.air = SURVIVAL_AIR_S / 2;
+    hud_armor_draw_bgr8(armor, 320, 240, 2 * HUD_ARMOR_ICONS);
+    memcpy(buf, armor, sizeof buf);
+    fps_stats_draw_bgr8(buf, 320, 240, &st, true, false);
+    CHECK_EQ_INT(memcmp(buf, armor, sizeof buf) != 0, 1); /* still drawn */
+    for (i = 0; i < (int)sizeof buf; i++)
+        hit += armor[i] != 0 && buf[i] != armor[i];
+    CHECK_EQ_INT(hit, 0);
+    memcpy(buf, armor, sizeof buf);
+    fps_stats_draw_bgr8(buf, 320, 240, &st, true, true);
+    CHECK_EQ_INT(memcmp(buf, armor, sizeof buf), 0);
+    hud_draw_bgr8(air, 320, 240, &s);
+    memcpy(buf, air, sizeof buf);
+    fps_stats_draw_bgr8(buf, 320, 240, &st, false, true);
+    CHECK_EQ_INT(memcmp(buf, air, sizeof buf) != 0, 1);
+    for (i = 0, hit = 0; i < (int)sizeof buf; i++)
+        hit += air[i] != 0 && buf[i] != air[i];
+    CHECK_EQ_INT(hit, 0);
+}
+
 void test_fps_stats(void)
 {
+    test_rows();
     test_text();
     test_work();
     test_counter();
