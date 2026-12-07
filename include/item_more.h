@@ -28,6 +28,7 @@ const Recipe *recipe_item_at(int i);
  * timed effects. item.c's item_food() and use_food() ask these. */
 #define ITEM_GOLDEN_APPLE_FOOD 4
 #define ITEM_GOLDEN_APPLE_HEAL 8
+#define ITEM_COOKIE_FOOD 2 /* ITM-9: a cookie */
 int item_more_food(int id);
 int item_more_heal(int id);
 

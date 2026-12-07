@@ -149,6 +149,7 @@ enum {
     ITEM_FEATHER,     /* ITM-22: a chicken drops it */
     ITEM_EGG,         /* ITM-10: so does it */
     ITEM_GOLDEN_APPLE, /* ITM-7: an apple and eight gold nuggets; heals a lot */
+    ITEM_COOKIE,       /* ITM-9: wheat, cocoa beans, wheat */
     ITEM_END
 };
 

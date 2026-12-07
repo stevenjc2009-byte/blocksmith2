@@ -9,7 +9,7 @@
 #include "test_item_more.h"
 #include "use.h"
 
-/* The v0.4.0 item picks, the foods: ITM-7 golden apple. */
+/* The v0.4.0 item picks, the foods: ITM-7 golden apple, ITM-9 cookie. */
 
 static const GameRules k_survival = { GAMEMODE_SURVIVAL, DEATH_NORMAL };
 static const GameRules k_creative = { GAMEMODE_CREATIVE, DEATH_NORMAL };
@@ -89,7 +89,55 @@ static void golden_apple(void)
     CHECK_EQ_INT(s.health == 0 && s.food == 4 && hb.count[0] == 1, 1);
 }
 
+/* ITM-9: the cookie. (The pumpkin pie is not built: there is no sugar item.) */
+static void cookie(void)
+{
+    Hotbar hb;
+    Survival s;
+    int g[9], n, k;
+
+    CHECK_EQ_INT(ITEM_COOKIE, 625);
+    CHECK_EQ_INT(item_tile(ITEM_COOKIE), TILE_COOKIE);
+    CHECK_EQ_INT(im_tile_solid(TILE_COOKIE) > 80, 1);
+    n = 0;
+    for (k = 0; k < 256; k++) { /* tan dough: red 190-230, green 140-180, blue under 110 */
+        int rgb[3];
+
+        im_texel(TILE_COOKIE, k % 16, k / 16, rgb);
+        n += rgb[0] > 190 && rgb[0] < 230 && rgb[1] > 140 && rgb[1] < 180 && rgb[2] < 110;
+    }
+    CHECK_EQ_INT(n > 40, 1);
+    CHECK_EQ_INT(item_food(ITEM_COOKIE), 2);
+    CHECK_EQ_INT(im_listed(ITEM_COOKIE), 1);
+    for (k = 0; k < 3; k++) { /* wheat, cocoa, wheat across any row */
+        im_grid(g, BLOCK_AIR, -1, 0);
+        g[k * 3] = g[k * 3 + 2] = ITEM_WHEAT;
+        g[k * 3 + 1] = ITEM_COCOA_BEANS;
+        CHECK_EQ_INT(im_makes(g, &n), ITEM_COOKIE);
+        CHECK_EQ_INT(n, 8);
+    }
+    im_grid(g, BLOCK_AIR, -1, 0);
+    g[0] = g[1] = g[2] = ITEM_WHEAT; /* bread is still bread */
+    CHECK_EQ_INT(im_makes(g, &n), ITEM_BREAD);
+    g[1] = ITEM_COCOA_BEANS;
+    g[2] = ITEM_COCOA_BEANS; /* two cocoa: nothing */
+    CHECK_EQ_INT(im_makes(g, &n), BLOCK_AIR);
+    g[1] = ITEM_WHEAT;
+    g[2] = ITEM_WHEAT;
+    g[3] = ITEM_COCOA_BEANS; /* a second row beside it: nothing */
+    g[4] = ITEM_WHEAT;
+    g[5] = ITEM_WHEAT;
+    CHECK_EQ_INT(im_makes(g, &n) != ITEM_COOKIE, 1);
+    setup(&hb, &s, ITEM_COOKIE, 2, 20, 11); /* hungry: 2 up, one eaten */
+    CHECK_EQ_INT(use_food(&hb, &s, &k_survival), 1);
+    CHECK_EQ_INT(s.food == 13 && s.health == 20 && hb.count[0] == 1, 1);
+    setup(&hb, &s, ITEM_COOKIE, 2, 10, 20); /* full: kept, and a cookie does not heal */
+    CHECK_EQ_INT(use_food(&hb, &s, &k_survival), 1);
+    CHECK_EQ_INT(s.health == 10 && hb.count[0] == 2, 1);
+}
+
 void test_item_more3(void)
 {
     golden_apple();
+    cookie();
 }

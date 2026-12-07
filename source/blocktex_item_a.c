@@ -78,6 +78,24 @@ static const ItemArt k_art[N] = {
         "...ooogggdddoo..",
         ".....ooooooo....",
         "................" } },
+    [TILE_COOKIE - TILE_IM_FIRST] = { /* ITM-9: a round cookie with chocolate chips */
+      "o6a4420Cd9a35acb9803ak4a2a14hf0c987",
+      { "................",
+        "................",
+        "................",
+        "....oooooooo....",
+        "..ooChhCCCCCoo..",
+        ".oChhCCCkCCCCCo.",
+        ".oChCCCCCCCkCCo.",
+        "oCCCCkCCCCCCCCco",
+        "oCCCCCCCCkCCCCco",
+        "oCCkCCCCCCCCCcco",
+        ".oCCCCCkCCCCcco.",
+        ".occCCCCCCCcco..",
+        "..ooccccccoo....",
+        "....oooooooo....",
+        "................",
+        "................" } },
 };
 
 const ItemArt *item_art_a(int tile)

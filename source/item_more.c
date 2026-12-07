@@ -15,6 +15,7 @@ int item_more_tile(int id)
     case ITEM_FEATHER:     return TILE_FEATHER;     /* ITM-22 */
     case ITEM_EGG:         return TILE_EGG;         /* ITM-10 */
     case ITEM_GOLDEN_APPLE: return TILE_GOLDEN_APPLE; /* ITM-7 */
+    case ITEM_COOKIE:       return TILE_COOKIE;       /* ITM-9 */
     default:               return -1;
     }
 }
@@ -23,6 +24,7 @@ int item_more_food(int id)
 {
     switch (id) {
     case ITEM_GOLDEN_APPLE: return ITEM_GOLDEN_APPLE_FOOD; /* ITM-7 */
+    case ITEM_COOKIE:       return ITEM_COOKIE_FOOD;       /* ITM-9 */
     default:                return 0;
     }
 }
