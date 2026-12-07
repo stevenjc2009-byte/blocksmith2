@@ -4,6 +4,7 @@
 
 #include "camview.h"
 #include "controls.h"
+#include "dim_banner.h"
 #include "figure.h"
 #include "frame.h"
 #include "gpu.h"
@@ -129,8 +130,10 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
         photo_capture(&s->photo);
     else {
         frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: 0.3 s after a hit, and steady at 2 hearts or less */
+        dim_banner_see(dim_banner_live(), sp->world->dim); /* DIM-18: a new dimension's name */
         if (camview_crosshair(s->camera))
-            frame_banner(); /* only while an achievement's banner shows */
+            frame_banner(); /* only while an achievement's or a dimension's banner shows */
+        dim_banner_tick(dim_banner_live());
     }
 }
 
@@ -141,6 +144,7 @@ void view_exit(void)
     memset(&s_hurt, 0, sizeof s_hurt);
     remote_draw_exit();
     frame_exit(); /* OPT-6: the crosshair's memory */
+    dim_banner_init(dim_banner_live()); /* DIM-18: the next world opens at home */
     gpu_frame_mem_free(&s_fig_mem);
     s_fig = NULL;
 }
