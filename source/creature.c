@@ -5,6 +5,7 @@
 #include "boss.h"
 #include "creature.h"
 #include "light.h"
+#include "wild.h"
 #include "world_coords.h"
 
 /* Animals' bodies (row 6-01): falling, walls, landing, and torch light.
@@ -18,9 +19,10 @@
  * squid (sq-: fits a block of water), wolf and cat (pets-; vil-: their
  * widths were left out, so 0), villager (vil-: fits a doorway) */
 static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f, 0.35f, 0.3f, 0.25f, 0.3f,
-                                              0.4f * BOSS_SCALE }; /* PLAY-10: a ghoul's, bigger */
+                                              0.4f * BOSS_SCALE, /* PLAY-10: a ghoul's, bigger */
+                                              0.45f, 0.2f, 0.2f }; /* WORLD-5: horse (fits a doorway), rabbit, fish */
 static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f, 0.9f, 0.85f, 0.7f, 1.9f,
-                                                1.9f * BOSS_SCALE };
+                                                1.9f * BOSS_SCALE, 1.6f, 0.5f, 0.3f };
 
 float creature_half(int kind)
 {
@@ -78,7 +80,7 @@ static void move(Creature *c, const World *w, float dt)
 {
     float nx, nz, ny, top = 0.0f;
 
-    if (!(c->kind == CREATURE_SQUID && c->afloat)) /* sq-: a squid in water floats */
+    if (!(creature_swims(c->kind) && c->afloat)) /* sq-: a squid in water floats (WORLD-5: a fish too) */
         c->vy -= CREATURE_GRAVITY * dt;
     c->vy = c->vy < -creature_fall_max(c->kind) ? -creature_fall_max(c->kind) : c->vy;
     nx = c->x + c->vx * dt;

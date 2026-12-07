@@ -58,6 +58,7 @@ enum {
     CREATURE_WOLF, CREATURE_CAT, /* pets- (row 9-18): tamed with a bone / raw fish, follow and sit (pet.h) */
     CREATURE_VILLAGER, /* vil- (row 9-19): lives in a village, trades (vill.h); after the cat, so no saved kind moves */
     CREATURE_BRUTE, /* PLAY-10 (boss.h): the underworld's boss, a monster; last, so no saved kind moves */
+    CREATURE_HORSE, CREATURE_RABBIT, CREATURE_FISH, /* WORLD-5 (wild.h): animals, after the brute */
     CREATURE_KINDS
 };
 
@@ -69,7 +70,7 @@ enum {
 #define CREATURE_ANIMALS CREATURE_GHOUL
 
 /* sq-: is kind an animal (a land one, or the squid): saved, never a monster? */
-#define creature_animal(kind)     (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || ((kind) >= CREATURE_SQUID && (kind) < CREATURE_BRUTE))
+#define creature_animal(kind)     (((kind) >= 0 && (kind) < CREATURE_ANIMALS) || ((kind) >= CREATURE_SQUID && (kind) < CREATURE_BRUTE) ||                                    ((kind) > CREATURE_BRUTE && (kind) < CREATURE_KINDS)) /* WORLD-5: horse, rabbit, fish */
 
 #define CREATURE_MAX 512
 #define CREATURE_GROUP_ONE_IN 8
@@ -153,6 +154,8 @@ typedef struct {
     int16_t foe;         /* pets-: 1 + the index of the monster a wolf is going for, 0 none; not saved */
     float burn;          /* PLAY-3: seconds it burns on (fire.h); not saved, as harm is not */
     CreatureFarm farm;   /* PLAY-6: breeding, growing, wool (breed.h) */
+    bool saddled;        /* WORLD-5: a horse with a saddle on (wild.h); saved */
+    bool ridden;         /* WORLD-5: a horse a player sits on: it does not choose its own way; not saved */
 } Creature;
 
 #define CREATURE_PET_TAMED 1   /* pets-: it has an owner */
@@ -178,6 +181,7 @@ typedef struct {
     unsigned squid_turn; /* sq-fix: creature_squids_keep() calls since creatures_init() */
     unsigned pet_turn;   /* pets-: pets_keep() calls since creatures_init() */
     unsigned vill_turn;  /* vil-: vills_keep() calls since creatures_init() */
+    unsigned fish_turn;  /* WORLD-5: wild_fish_keep() calls since creatures_init() */
     float vill_job_t;    /* vil-: seconds to the next vills_assign() */
     int16_t owner_foe;   /* pets-: 1 + the index of the monster that last hit the player, 0 none */
 } Creatures;

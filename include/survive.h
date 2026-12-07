@@ -77,6 +77,8 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp);
 
 /* Free the drops' and cracks' vertex memory. */
 void survive_exit(void);
+/* CODE-1: survive_draw.c's part of survive_exit(): the vertex memory. */
+void survive_draw_exit(void);
 
 /* Row 9-11: make the edits queued by touches on the map (maptouch.h): the
  * placed block's rebuild, the broken block's bits, drops and sound. A

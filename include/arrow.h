@@ -40,6 +40,7 @@ typedef struct {
     float x, y, z;
     float vx, vy, vz;
     float age;
+    bool snow; /* WORLD-3: a snowball (snow.h): knocks back, harms nothing */
 } Arrow;
 
 typedef struct {
@@ -56,6 +57,10 @@ int arrows_live(const Arrows *a);
 /* Fire one from the eye (ex, ey, ez) the way fwd (a unit vector) points:
  * false, and nothing fired, while cooling down or with ARROW_MAX in the air. */
 bool arrow_fire(Arrows *a, float ex, float ey, float ez, const float fwd[3]);
+
+/* WORLD-3: a snowball thrown as arrow_fire() fires (the same cooldown),
+ * at SNOWBALL_SPEED (snow.h): what it meets is knocked back, not harmed. */
+bool arrow_throw(Arrows *a, float ex, float ey, float ez, const float fwd[3]);
 
 /* How many arrows the hotbar and the bag hold; take one from them (the
  * hotbar's first), false if there is none. */

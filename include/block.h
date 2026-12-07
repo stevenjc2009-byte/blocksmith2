@@ -378,17 +378,7 @@ static inline bool block_holds(int block)
            block == BLOCK_DROPPER;
 }
 
-/* The block a player looking yaw radians round (camera.h: 0 north, -z;
- * more turns towards +x) puts down when holding block: a chest, a furnace,
- * a door, a bed (row 5-10) or a sign (row 7-10) turned to face the player,
- * anything else as it is. */
-int block_turned(int block, float yaw);
-
-/* The id a placed block is held, dropped and made as: a turned chest's,
- * furnace's or ladder's first id, its kind's first (BLOCK_DOOR) for either half of a door,
- * open or shut, BLOCK_BED for either half of a bed, BLOCK_SIGN for a sign,
- * anything else itself. */
-int block_unturned(int block);
+#include "block_turn.h" /* a placed block turned to face the player, and back: kept apart for block.h's length */
 
 #include "block_ore.h" /* the ores, lava, the lights and cocoa (dye-), kept apart for block.h's length */
 #include "block_circ.h" /* circ- group: its ids' kinds, kept apart for block.h's length */

@@ -26,6 +26,12 @@ static const SpareGroup k_groups[] = {
     { TILE_MELON_FIRST, TILE_MELON_END, blocktex_melon_texel },
     { TILE_VILL_FIRST, TILE_VILL_END, blocktex_vill_texel },
     { TILE_BREW_FIRST, TILE_BREW_END, blocktex_brew_texel }, /* PLAY-8 */
+    { TILE_W1_FIRST, TILE_W1_END, blocktex_world1_texel }, /* WORLD-1 .. 5 */
+    { TILE_BUILD_FIRST, TILE_BUILD_END, blocktex_build_texel }, /* BUILD-5 */
+    /* world1: the other players' skins, painted when they come, not by
+     * blocktex (NULL); the brewing tiles once sat on their last four. */
+    { TILE_REMOTE_SKIN_FIRST, TILE_REMOTE_SKIN_FIRST + 3 * TILE_REMOTE_SKINS, NULL },
+    { TILE_BLOB_SHADOW, TILE_BLOB_SHADOW + 1, NULL }, /* LIGHT-12 */
 };
 #define GROUPS ((int)(sizeof k_groups / sizeof k_groups[0]))
 
@@ -35,7 +41,7 @@ void test_spare_groups(void)
 
     for (i = 0; i < GROUPS; i++) {
         CHECK_EQ_INT(k_groups[i].first < k_groups[i].end, 1);
-        CHECK_EQ_INT(k_groups[i].first >= TILE_SPARE_FIRST && k_groups[i].end <= TILE_SPARE_FIRST + 250, 1);
+        CHECK_EQ_INT(k_groups[i].first >= TILE_SPARE_FIRST && k_groups[i].end <= TILE_SPARE_END, 1);
         for (j = i + 1; j < GROUPS; j++)
             if (k_groups[i].first < k_groups[j].end && k_groups[j].first < k_groups[i].end) {
                 overlaps++;
@@ -46,7 +52,7 @@ void test_spare_groups(void)
     }
     CHECK_EQ_INT(overlaps, 0);
     for (i = 0; i < GROUPS; i++) /* every tile of every group comes out as its own function draws it */
-        for (t = k_groups[i].first; t < k_groups[i].end; t++)
+        for (t = k_groups[i].draw ? k_groups[i].first : k_groups[i].end; t < k_groups[i].end; t++)
             for (y = 0; y < BLOCKTEX_TILE; y += 3)
                 for (x = 0; x < BLOCKTEX_TILE; x += 3)
                     wrong += blocktex_spare_texel(t, x, y) != k_groups[i].draw(t, x, y);

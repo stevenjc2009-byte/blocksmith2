@@ -4,6 +4,7 @@
 #include "creature.h"
 #include "creature_squid.h"
 #include "player.h"
+#include "wild.h"
 #include "world_coords.h"
 
 /* Animals wandering (row 6-01b, creature.h): standing a while, walking a
@@ -143,11 +144,13 @@ void creatures_think(Creatures *cs, const World *w, float dt)
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
 
-        if (!c->live || !world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
-            continue;
-        if (c->kind == CREATURE_SQUID) /* sq-: swims, floats, dries */
+        if (!c->live || c->ridden || !world_chunk(w, block_to_chunk(cell(c->x)), block_to_chunk(cell(c->z))))
+            continue; /* WORLD-5: a ridden horse goes where its rider says (horse_ride()) */
+        if (creature_swims(c->kind)) /* sq-: swims, floats, dries (WORLD-5: a fish too) */
             creature_squid_think(c, w, dt);
         else
             think_one(c, w, dt);
+        if (c->kind == CREATURE_RABBIT) /* WORLD-5: hops as it goes */
+            wild_rabbit_hop(c, w);
     }
 }

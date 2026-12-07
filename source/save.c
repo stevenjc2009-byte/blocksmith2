@@ -221,7 +221,7 @@ bool save_name_unpack(const uint8_t in[SAVE_NAME_SIZE], char name[WORLDNAME_SIZE
 
 void save_chunk_name(char *out, int cx, int cz)
 {
-    sprintf(out, "x%dz%d.chk", cx, cz);
+    snprintf(out, SAVE_CHUNK_NAME_SIZE, "x%dz%d.chk", cx, cz); /* CODE-2: never past its end */
 }
 
 /* A whole number as save_chunk_name() writes it, from *p; moves *p past it. */

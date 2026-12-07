@@ -183,6 +183,10 @@ enum {
     ITEM_POTION_SPEED,
     ITEM_POTION_NIGHT,
     ITEM_DARK_HEART, /* PLAY-10 (boss.h): the underworld brute's rare drop */
+    ITEM_SNOWBALL,   /* WORLD-3 (snow.h): thrown with L; stacks to 16 */
+    ITEM_SADDLE,     /* WORLD-5 (wild.h): L on a horse puts it on; alone in a slot */
+    ITEM_RAW_RABBIT, /* WORLD-5: a rabbit's meat; food, and a furnace cooks it */
+    ITEM_COOKED_RABBIT,
     ITEM_END
 };
 

@@ -5,6 +5,7 @@
 #include "breed.h"
 #include "pet.h"
 #include "vill.h"
+#include "wild.h"
 #include "save_internal.h"
 #include "save_io.h"
 #include "world_coords.h"
@@ -70,6 +71,8 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
             p[3] = c->owner;
         } else if (breed_farm(c->kind)) { /* PLAY-6 */
             breed_pack(c, p + 2);
+        } else if (c->kind == CREATURE_HORSE && c->saddled) { /* WORLD-5: bit 3, its saddle */
+            p[2] = 8;
         }
         put_float(p + 4, c->x);
         put_float(p + 8, c->y);
@@ -103,6 +106,8 @@ static bool pet_bytes_ok(uint32_t version, int kind, uint8_t flags, uint8_t owne
         return breed_bytes_ok(kind, flags, owner);
     if (version != CREATURES_VERSION_1 && kind == CREATURE_VILLAGER)
         return (flags & 0x0F) == 4 && ((flags >> 4) < VILL_JOBS || (flags >> 4) == VILL_JOBLESS) && owner < VILLAGE_MAX_BUILD;
+    if (kind == CREATURE_HORSE) /* WORLD-5: bit 3 alone, a saddle; never a version 1 or 2 one */
+        return (flags == 0 || (version == CREATURES_VERSION && flags == 8)) && owner == 0;
     if (version == CREATURES_VERSION_1 || !(flags & 1))
         return flags == 0 && owner == 0;
     return pet_kind(kind) && (flags & 0x0C) == 0 && owner < PET_OWNERS;
@@ -171,6 +176,8 @@ bool save_creatures_unpack(const uint8_t *in, long n, Creatures *cs)
             c->owner = p[3];
         } else if (breed_farm(c->kind)) { /* PLAY-6 (version 2 and 1: both 0) */
             breed_unpack(c, p[2], p[3]);
+        } else if (c->kind == CREATURE_HORSE) { /* WORLD-5 */
+            c->saddled = (p[2] & 8) != 0;
         }
         c->x = get_float(p + 4);
         c->y = get_float(p + 8);

@@ -5,6 +5,7 @@
 #include "biome.h"
 #include "block.h"
 #include "cane.h"
+#include "chunk_state.h"
 #include "ruins.h"
 #include "structure.h"
 #include "terrain.h"
@@ -36,7 +37,8 @@ static int is_cav(int b) /* itm-: a ruin's webs; v0.4.0: the cave rocks, moss an
     return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB || (b >= BLOCK_RED_ROCK && b <= BLOCK_DARK_ROCK) ||
            b == BLOCK_MOSS_BLOCK || b == BLOCK_GLOW_CRYSTAL;
 }
-static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b)); }
+static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b)) || /* WORLD-3: a layer is no tree */
+                                         b == TREES_MUSHROOM_STEM || b == TREES_MUSHROOM_RED_CAP || b == TREES_MUSHROOM_BROWN_CAP; } /* WORLD-1 */
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
 /* A box of nx x nz chunks from chunk (cx0, cz0): bare terrain, or what
@@ -223,6 +225,7 @@ static void check_window(uint32_t seed, int cx0, int cz0)
                 for (z = 0; z < CHUNK_SIZE; z++)
                     for (x = 0; x < CHUNK_SIZE; x++)
                         r.blocks[y][z][x] = (uint8_t)at(&got, x0 + cx * CHUNK_SIZE + x, y, z0 + cz * CHUNK_SIZE + z);
+            chunk_state_clear(&r); /* WORLD-2: no chest marks left from the chunk before (chunk_state.h) */
             terrain_chunk_columns(seed, cx0 + cx, cz0 + cz, col);
             world_gen_underground(&r, seed, cx0 + cx, cz0 + cz, col);
             diff += memcmp(c.blocks, r.blocks, sizeof c.blocks) != 0;
@@ -275,7 +278,7 @@ static int box_trees(const Area *a, int x0, int z0, int x1, int z1, int grow, in
             for (x = x0 - grow; x <= x1 + grow; x++) {
                 int b = at(a, x, y, z);
 
-                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b) &&
+                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b) &&
                                                        vill_work_job(b) < 0); /* vil-: a house's work block is no tree */
             }
     return n;

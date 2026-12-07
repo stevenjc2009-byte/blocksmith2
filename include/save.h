@@ -253,7 +253,9 @@ void save_name_pack(const char *name, uint8_t out[SAVE_NAME_SIZE]);
  * name's end, or the name is not one worldname_clean() makes. */
 bool save_name_unpack(const uint8_t in[SAVE_NAME_SIZE], char name[WORLDNAME_SIZE]);
 
-/* A chunk file's name, "x-3z12.chk"; at least 32 bytes. */
+/* A chunk file's name, "x-3z12.chk"; out at least SAVE_CHUNK_NAME_SIZE bytes
+ * (the longest, "x-2147483648z-2147483648.chk", needs 29). */
+#define SAVE_CHUNK_NAME_SIZE 32
 void save_chunk_name(char *out, int cx, int cz);
 
 /* The chunk a file name is for: "x<cx>z<cz>.chk" or "x<cx>z<cz>.chk.tmp",

@@ -4,6 +4,7 @@
 #include "mech_rules.h"
 #include "creature.h"
 #include "creature_squid.h"
+#include "wild.h"
 #include "furnace.h"
 #include "hopper.h"
 #include "knock.h"
@@ -35,6 +36,7 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
     dropped_step(dr, sp->world, dt);
     creatures_watch(cs, sp->world); /* row 6-01: new land makes its animals */
     creature_squids_keep(cs, sp->world, sp->player->x, sp->player->z); /* sq-fix */
+    wild_fish_keep(cs, sp->world, sp->player->x, sp->player->z); /* WORLD-5 */
     { /* row 6-02b: monsters come in the dark and fade in the sun */
         SkyLook look;
         int hurt;

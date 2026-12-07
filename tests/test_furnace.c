@@ -53,7 +53,7 @@ static void test_tables(void)
     }
     CHECK_EQ_INT(logs, 6);
     CHECK_EQ_INT(fuels, 6 + 10 + 9 + 5 + 1 + 1 + 5 + 6 + 1 + 1 + 1); /* BLK-17: the coal block; swd-: the wood sword; blk-: 5 planks, 6 saplings, the bookshelf; cav- group: coal; shp-: the oak stairs, slab, trapdoor, fence and gate; sto-: the barrel (fxi-: not the rod, nor any enchanted tool);  row 6-07: the wood hoe and 8 wood upgrades; the logs, planks, the table, the chest, 3 tools, sticks, charcoal, the ladder and the door (5-10) */
-    CHECK_EQ_INT(cooks, 6 + 8 + 2 + 3 + 1 + 1 + 1); /* PLAY-7: the potato */ /* ITM-12: raw salmon */ /* dye-: the cactus, green dye */ /* blk-: stone, stone bricks, clay; cav- group: iron and gold ore; sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
+    CHECK_EQ_INT(cooks, 6 + 8 + 2 + 3 + 1 + 1 + 1 + 1); /* WORLD-5: raw rabbit */ /* PLAY-7: the potato */ /* ITM-12: raw salmon */ /* dye-: the cactus, green dye */ /* blk-: stone, stone bricks, clay; cav- group: iron and gold ore; sto-: raw fish;  the logs, cobblestone, sand and red sand (row 5-10), raw pork (6-01e), beef (6-01f), mutton (6-01g), chicken (6-01h) */
     CHECK_EQ_INT(furnace_result(ITEM_RAW_FISH), ITEM_COOKED_FISH); /* sto- */
     CHECK_EQ_INT(furnace_result(ITEM_COOKED_FISH), BLOCK_AIR);
     CHECK_EQ_INT(furnace_fuel_ms(ITEM_COAL), 80000); /* as before */

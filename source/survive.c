@@ -19,6 +19,7 @@
 #include "hand.h"
 #include "lava.h"
 #include "light.h"
+#include "loot.h"
 #include "meshes.h"
 #include "mine.h"
 #include "monster.h"
@@ -34,6 +35,7 @@
 #include "survive_bucket.h"
 #include "survive_close.h"
 #include "survive_fish.h"
+#include "survive_horse.h"
 #include "survive_play.h"
 #include "survive_life.h"
 #include "survive_pet.h"
@@ -54,16 +56,6 @@ static SfxCue s_cue;          /* row 6-04c: footsteps, splashes, growls */
 static bool s_started;
 static void (*s_net_hit)(int animal); /* row 9-15: on a server (survive_net()) */
 static bool (*s_net_use)(const SurviveParts *sp, int animal); /* mp-: L on an animal there */
-/* The drops' (OPT-12: packed) and the cracks' vertices, in linear memory for the GPU, made
- * on first use (as hand.c's bits): with no memory nothing is drawn, but
- * mining and picking up still work. */
-static PackedVertex *s_verts;     /* DROPPED_FACES_MAX faces */
-static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
-static MeshVertex *s_crack_verts; /* MESH_BLOCK_VERTS */
-static FrameMem s_crack_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
-/* The torch light of the block being dug, and the block it is for. */
-static float s_crack_t;
-static int s_crack_at[3];
 
 static void start(void)
 {
@@ -179,7 +171,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     }
     if (s_net_use ? s_net_use(sp, animal_looked_at(sp, f)) /* mp-: the server's say */
                   : survive_vill_use(sp, animal_looked_at(sp, f)) || survive_pet_use(sp, animal_looked_at(sp, f)) ||
-                  survive_breed_use(sp, &s_sw->dropped, animal_looked_at(sp, f)))
+                  survive_breed_use(sp, &s_sw->dropped, animal_looked_at(sp, f)) || survive_horse_use(sp, animal_looked_at(sp, f)))
         return true; /* vil-: a trade panel; pets-: tames, sits; ITM-6: milks a cow */
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_sw->dropped);
@@ -201,8 +193,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
             return true;
         }
         if (use_open(sp->craft, sp->bag, sp->rules, at, hit.x, hit.y, hit.z) ||
-            use_open_chest(sp->chest, &sp->world->boxes, sp->craft, sp->hotbar, sp->bag,
-                           sp->rules, at, hit.x, hit.y, hit.z)) {
+            loot_open_chest(sp->world, sp->chest, sp->craft, sp->hotbar, sp->bag, sp->rules, at, hit.x, hit.y,
+                            hit.z)) { /* WORLD-4: a made chest is filled as it first opens */
             chest_join(sp->chest, &sp->world->boxes, sp->world); /* sto-: a double chest */
             return true;
         }
@@ -320,55 +312,6 @@ bool survive_respawn_spilled(const SurviveParts *sp, int view)
     return true;
 }
 
-/* The torch light for the cracks: worked out once for each block dug. */
-static float crack_light(const World *w)
-{
-    if (!s_sw->crack_lit || s_sw->mine.x != s_crack_at[0] || s_sw->mine.y != s_crack_at[1] ||
-        s_sw->mine.z != s_crack_at[2]) {
-        s_crack_t = light_world_t(w, s_sw->mine.x, s_sw->mine.y, s_sw->mine.z); /* overnight 11-30: torch and sky */
-        s_crack_at[0] = s_sw->mine.x;
-        s_crack_at[1] = s_sw->mine.y;
-        s_crack_at[2] = s_sw->mine.z;
-        s_sw->crack_lit = true;
-    }
-    return s_crack_t;
-}
-
-void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
-{
-    int i, n;
-
-    start();
-    survive_ride_draw(sp, mvp); /* row 6-06c */
-    survive_sign_draw(sp, mvp);  /* row 7-10 */
-    build_view_draw(sp, mvp);    /* row 9-12 */
-    survive_fish_draw(sp, mvp);  /* sto- */
-    survive_play_draw(sp, mvp);  /* PLAY-2 */
-    creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
-    blob_shadows_draw(&s_creatures, sp->world, sp->cam, mvp); /* LIGHT-12 */
-    s_verts = gpu_frame_mem(&s_verts_mem, DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
-    for (i = n = 0; s_verts && i < PACK_SPOTS; i++) {
-        PackedVertex *v = s_verts + n * MESH_QUAD_VERTS;
-        PackSpot s;
-        int f;
-
-        pack_spot(&s, sp->cam->x, sp->cam->y, sp->cam->z, i);
-        f = dropped_pack(&s_sw->dropped, sp->cam, &s, v);
-        gpu_draw_spot(v, f, &s, mvp);
-        n += f;
-    }
-    if (n > 0) /* only the vertices written this frame */
-        GSPGPU_FlushDataCache(s_verts, n * MESH_QUAD_VERTS * sizeof *s_verts);
-    if (mine_stage(&s_sw->mine) < 0)
-        return;
-    s_crack_verts = gpu_frame_mem(&s_crack_verts_mem, MESH_BLOCK_VERTS * sizeof *s_crack_verts);
-    n = s_crack_verts ? mine_crack_build(&s_sw->mine, crack_light(sp->world), s_crack_verts) : 0;
-    if (n > 0) {
-        GSPGPU_FlushDataCache(s_crack_verts, n * sizeof *s_crack_verts);
-        gpu_draw(s_crack_verts, n, mvp);
-    }
-}
-
 void survive_exit(void)
 {
     sound_exit();
@@ -378,10 +321,7 @@ void survive_exit(void)
     build_view_exit();
     survive_fish_exit();
     survive_play_exit();
-    gpu_frame_mem_free(&s_verts_mem);
-    s_verts = NULL;
-    gpu_frame_mem_free(&s_crack_verts_mem);
-    s_crack_verts = NULL;
+    survive_draw_exit(); /* CODE-1: survive_draw.c */
     creature_draw_exit();
 }
 

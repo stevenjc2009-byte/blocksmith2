@@ -89,7 +89,7 @@ static void test_bag_kept(void)
             bad[BAG_AT + k] = wrong[n];
             reseal(bad, sizeof bad);
             refused += !save_info_unpack(bad, sizeof bad, &out);
-            expect += !block_id_ok(wrong[n]);
+            expect += !block_id_ok(wrong[n]) || wrong[n] == BLOCK_AIR; /* WORLD-3: 256 wraps to air, which no counted slot holds */
         }
     CHECK_EQ_INT(refused, expect);
     CHECK_EQ_INT(expect == 9 || BLOCK_COUNT == 256, 1);

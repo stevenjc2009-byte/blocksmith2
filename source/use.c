@@ -20,7 +20,9 @@
 #include "ench_play.h"
 #include "shape.h"
 #include "shears.h"
+#include "wild.h"
 #include "silk.h"
+#include "snow.h"
 #include "stats.h"
 #include "tool.h"
 #include "xp.h"
@@ -89,6 +91,8 @@ int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, 
 {
     int slab = (state & SHAPE_DOUBLE) ? shape_slab_of(block) : -1;
 
+    if (block == BLOCK_SNOW_LAYER) /* WORLD-3: a ball for each layer */
+        return broke(d, r, seed, x, y, z, block, ITEM_SNOWBALL, snow_layers(block, state), above, tool);
     if (slab < 0)
         return use_broke(d, r, seed, x, y, z, block, above, tool);
     return broke(d, r, seed, x, y, z, block, item_drop_of(slab), 2, above, tool);
@@ -234,6 +238,8 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
         egg_id = item_more_drop(c->kind, c->rng, &egg); /* ITM-10 */
         if (egg > 0)
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, egg_id, egg);
+        if (horse_saddle_drop(c) != BLOCK_AIR) /* WORLD-5 */
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, horse_saddle_drop(c), 1);
     }
 }
 

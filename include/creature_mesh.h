@@ -65,6 +65,10 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
 #define CREATURE_WOLF_PARTS 9 /* pets-: body, head, two ears, four legs, a tail; a collar more when tamed */
 #define CREATURE_CAT_PARTS 9
 #define CREATURE_VILLAGER_PARTS 9 /* vil-: robe, sleeves, belt, hat brim and top, head, nose, hands */
+#define CREATURE_HORSE_PARTS 7  /* WORLD-5: body, neck, head, four legs */
+#define CREATURE_SADDLE_PARTS 3 /* its seat and two straps: a saddled horse is 10 */
+#define CREATURE_RABBIT_PARTS 5 /* body, head, two ears, tail */
+#define CREATURE_FISH_PARTS 3   /* body, tail fin, top fin */
 #define CREATURE_PARTS_MAX 10 /* the most boxes any animal or monster has (pets-: a collared one; was 9) */
 #define CREATURE_VERTS_MAX (CREATURE_PARTS_MAX * MESH_BLOCK_VERTS) /* the most one animal needs */
 
@@ -82,6 +86,7 @@ enum {
     CREATURE_MODEL_WOLF = CREATURE_WOLF, CREATURE_MODEL_WOLF_SIT, CREATURE_MODEL_CAT, CREATURE_MODEL_CAT_SIT,
     CREATURE_MODEL_COLLAR, /* a wolf's, a sitting one's, a cat's, a sitting one's */
     CREATURE_MODEL_ROBE = CREATURE_MODEL_COLLAR + 4, CREATURE_MODEL_DARK, CREATURE_MODEL_BARE, /* a villager's */
+    CREATURE_MODEL_HORSE, CREATURE_MODEL_SADDLE, CREATURE_MODEL_RABBIT, CREATURE_MODEL_FISH, /* WORLD-5 */
     CREATURE_MODELS
 };
 
@@ -89,6 +94,7 @@ enum {
 const MeshPart *creature_model_parts(int model, int *n);
 const MeshPart *creature_model_parts_pet(int model, int *n);  /* creature_mesh_pet.c's */
 const MeshPart *creature_model_parts_vill(int model, int *n); /* creature_mesh_vill.c's */
+const MeshPart *creature_model_parts_wild(int model, int *n); /* creature_mesh_wild.c's (WORLD-5) */
 
 /* One model of an animal and its colour (red, green, blue), hurt or not. */
 typedef struct {
@@ -103,6 +109,7 @@ typedef struct {
 int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
 int creature_pieces_pet(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
 int creature_pieces_vill(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]);
+int creature_pieces_wild(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX]); /* WORLD-5: a horse (saddled: and its saddle), rabbit, fish */
 
 /* One animal's boxes, turned by its yaw, at its place. Returns the number
  * of vertices written (its kind's boxes * MESH_BLOCK_VERTS),

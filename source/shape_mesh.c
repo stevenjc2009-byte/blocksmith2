@@ -9,6 +9,7 @@
 #include "chunk_state.h"
 #include "piston.h"
 #include "shape_face.h"
+#include "snow.h"
 
 /* shp-: the shaped blocks' triangles (shape_mesh.h). */
 
@@ -87,27 +88,53 @@ static int faces(MeshVertex *out, float x, float y, float z, int block, int stat
     return m;
 }
 
-/* The block at local (x, y, z), x and z at most one step outside the
- * chunk: from the neighbour there, air when it is missing. */
-static int block_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z)
+/* The chunk holding local (*x, *z), each at most one step outside c: c,
+ * or the neighbour there (NULL when it is missing), *x and *z made its. */
+static const Chunk *chunk_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int *x, int *z)
 {
     static const signed char k_nb[3][3] = {
         { NB_NEG_X_NEG_Z, NB_NEG_Z, NB_POS_X_NEG_Z },
         { NB_NEG_X, -1, NB_POS_X },
         { NB_NEG_X_POS_Z, NB_POS_Z, NB_POS_X_POS_Z },
     };
-    int dx = x < 0 ? -1 : x >= CHUNK_SIZE ? 1 : 0, dz = z < 0 ? -1 : z >= CHUNK_SIZE ? 1 : 0;
+    int dx = *x < 0 ? -1 : *x >= CHUNK_SIZE ? 1 : 0, dz = *z < 0 ? -1 : *z >= CHUNK_SIZE ? 1 : 0;
 
+    if (dx == 0 && dz == 0)
+        return c;
+    *x -= dx * CHUNK_SIZE;
+    *z -= dz * CHUNK_SIZE;
+    return nb ? nb[k_nb[dz + 1][dx + 1]] : NULL;
+}
+
+/* The block at local (x, y, z), x and z at most one step outside the
+ * chunk: from the neighbour there, air when it is missing. */
+static int block_at(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z)
+{
     if (y < 0)
         return BLOCK_STONE;
     if (y >= WORLD_HEIGHT)
         return BLOCK_AIR;
-    if (dx != 0 || dz != 0) {
-        c = nb ? nb[k_nb[dz + 1][dx + 1]] : NULL;
-        if (c == NULL)
-            return BLOCK_AIR;
+    c = chunk_at(c, nb, &x, &z);
+    return c ? c->blocks[y][z][x] : BLOCK_AIR;
+}
+
+/* WORLD-3: the sides of the snow layer at local (x, y, z) a layer beside
+ * it at least as tall hides (snow_layer_hide()). */
+static int layer_hide(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z, int state)
+{
+    int nb_block[FACE_COUNT] = { 0 }, nb_state[FACE_COUNT] = { 0 }, f;
+
+    for (f = 0; f < FACE_COUNT; f++) {
+        int lx = x + block_face_dx(f), lz = z + block_face_dz(f);
+        const Chunk *o;
+
+        if (f == FACE_POS_Y || f == FACE_NEG_Y)
+            continue;
+        o = chunk_at(c, nb, &lx, &lz);
+        nb_block[f] = o ? o->blocks[y][lz][lx] : BLOCK_AIR;
+        nb_state[f] = o ? chunk_state(o, lx, y, lz) : 0;
     }
-    return c->blocks[y][z - dz * CHUNK_SIZE][x - dx * CHUNK_SIZE];
+    return snow_layer_hide(state, nb_block, nb_state);
 }
 
 int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int y, int z, int hide,
@@ -125,6 +152,8 @@ int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int 
 
         links = shape_links(block, state, around);
     }
+    if (kind == SHAPE_LAYER)
+        hide |= layer_hide(c, nb, x, y, z, state);
     n = shape_parts(block, state, links, b);
     deco_tint(block, state, tint);
     for (k = 0; k < 3; k++)

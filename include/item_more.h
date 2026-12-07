@@ -31,6 +31,8 @@ const Recipe *recipe_item_at(int i);
 #define ITEM_COOKIE_FOOD 2 /* ITM-9: a cookie */
 #define ITEM_RAW_SALMON_FOOD 2    /* ITM-12 */
 #define ITEM_COOKED_SALMON_FOOD 6
+#define ITEM_RAW_RABBIT_FOOD 3    /* WORLD-5, as Minecraft's */
+#define ITEM_COOKED_RABBIT_FOOD 5
 #define ITEM_PUFFERFISH_FOOD 1
 int item_more_food(int id);
 int item_more_heal(int id);

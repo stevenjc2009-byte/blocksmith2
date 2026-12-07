@@ -19,6 +19,7 @@
 #include "potion.h"
 #include "raycast.h"
 #include "sfx.h"
+#include "snow.h"
 #include "sound.h"
 #include "survive_play.h"
 #include "survival.h"
@@ -76,6 +77,14 @@ bool survive_play_use(const SurviveParts *sp, bool online)
             sound_play(SFX_PLACE, 0.5f);
         }
         return true; /* on a server the blocks are the server's: only held */
+    }
+    if (hotbar_block(sp->hotbar) == ITEM_SNOWBALL) { /* WORLD-3: thrown, alone in a game as the bow */
+        camera_forward(sp->cam, f);
+        if (!online && snowball_throw(&s_sw->arrows, sp->hotbar, survival, sp->cam->x, sp->cam->y, sp->cam->z, f)) {
+            hand_dig();
+            sound_play(SFX_POP, 0.4f);
+        }
+        return true;
     }
     if (hotbar_block(sp->hotbar) != ITEM_BOW)
         return false;

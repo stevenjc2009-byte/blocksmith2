@@ -3,6 +3,8 @@
 #include <string.h>
 
 #include "block.h"
+#include "chunk_state.h"
+#include "loot.h"
 
 /* und- group: the underworld's ground (under.h). Caverns are where a 3D
  * value noise (two sizes, smoothed between lattice points) plus a bias by
@@ -136,6 +138,47 @@ static uint32_t cell_hash(uint32_t seed, int x, int y, int z)
     return (uint32_t)lattice(seed, 7u, x, y, z) + (uint32_t)ONE;
 }
 
+static bool rock(int b)
+{
+    return b == BLOCK_CINDERROCK || b == BLOCK_ASHSAND;
+}
+
+/* WORLD-4: one chunk in UNDER_VAULT_ONE_IN, a treasure chest (loot.h) on
+ * an obsidian stone in a small lava lake, on the first cavern floor over
+ * the sea at a column the seed picks. Lava only where it is held in: rock
+ * under it and no air beside it, so none of it ever runs. Inside the
+ * chunk alone, so the order chunks are made in changes nothing. */
+static void vault(Chunk *c, uint32_t s, int cx, int cz)
+{
+    uint32_t h = cell_hash(s, cx, 1000, cz);
+    int x = 3 + (int)((h >> 4) % 10u), z = 3 + (int)((h >> 8) % 10u), y, dx, dz;
+    bool lake[5][5] = { { false } };
+
+    if (h % UNDER_VAULT_ONE_IN != 0u)
+        return;
+    for (y = UNDER_LAVA_Y + 2; y < UNDER_CEIL_BOTTOM - 4; y++)
+        if (c->blocks[y][z][x] == BLOCK_AIR && c->blocks[y + 1][z][x] == BLOCK_AIR &&
+            rock(c->blocks[y - 1][z][x]) && rock(c->blocks[y - 2][z][x]))
+            break;
+    if (y >= UNDER_CEIL_BOTTOM - 4)
+        return;
+    for (dz = -2; dz <= 2; dz++)
+        for (dx = -2; dx <= 2; dx++) {
+            int i = x + dx, k = z + dz;
+
+            lake[dz + 2][dx + 2] = (dx != 0 || dz != 0) && rock(c->blocks[y - 1][k][i]) &&
+                                   rock(c->blocks[y - 2][k][i]) && c->blocks[y - 1][k][i + 1] != BLOCK_AIR &&
+                                   c->blocks[y - 1][k][i - 1] != BLOCK_AIR && c->blocks[y - 1][k + 1][i] != BLOCK_AIR &&
+                                   c->blocks[y - 1][k - 1][i] != BLOCK_AIR;
+        }
+    for (dz = -2; dz <= 2; dz++)
+        for (dx = -2; dx <= 2; dx++)
+            if (lake[dz + 2][dx + 2])
+                c->blocks[y - 1][z + dz][x + dx] = BLOCK_LAVA;
+    c->blocks[y - 1][z][x] = BLOCK_OBSIDIAN;
+    loot_put(c, x, y, z, BLOCK_CHEST + (int)((h >> 12) % 4u), LOOT_UNDER);
+}
+
 void under_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz)
 {
     int bx = cx * CHUNK_SIZE, bz = cz * CHUNK_SIZE, x, y, z;
@@ -187,4 +230,6 @@ void under_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz)
                 if (ember && h % 29u == 1u)
                     *above = BLOCK_EMBERGLOW;
             }
+    chunk_state_clear(c); /* none from whatever c held before */
+    vault(c, s, cx, cz);
 }

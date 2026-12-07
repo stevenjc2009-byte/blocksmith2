@@ -285,7 +285,7 @@ static void test_unknown_block(void)
         s = net_edits_begin(&w, 0, 0, 0);
         net_edits_add(&w, &ce);
         CHECK_EQ_INT(net_edits_end(&w, s, 1), 1);
-        CHECK_EQ_INT(net_get_edits(buf + 2, w.n - 2, &ed), k == 0);
+        CHECK_EQ_INT(net_get_edits(buf + 2, w.n - 2, &ed), k == 0 || BLOCK_COUNT == 256); /* WORLD-3: every byte is a block */
     }
 }
 

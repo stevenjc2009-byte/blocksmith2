@@ -6,6 +6,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "item.h"
+#include "snow.h"
 #include "use.h"
 #include "xp.h"
 
@@ -29,7 +30,8 @@ int arrows_live(const Arrows *a)
     return n;
 }
 
-bool arrow_fire(Arrows *a, float ex, float ey, float ez, const float fwd[3])
+/* One off from the eye at speed, a snowball or not. */
+static bool launch(Arrows *a, float ex, float ey, float ez, const float fwd[3], float speed, bool snow)
 {
     int i;
 
@@ -44,14 +46,25 @@ bool arrow_fire(Arrows *a, float ex, float ey, float ez, const float fwd[3])
         r->x = ex + fwd[0] * 0.6f; /* clear of the player's own head */
         r->y = ey + fwd[1] * 0.6f;
         r->z = ez + fwd[2] * 0.6f;
-        r->vx = fwd[0] * ARROW_SPEED;
-        r->vy = fwd[1] * ARROW_SPEED;
-        r->vz = fwd[2] * ARROW_SPEED;
+        r->vx = fwd[0] * speed;
+        r->vy = fwd[1] * speed;
+        r->vz = fwd[2] * speed;
         r->age = 0.0f;
+        r->snow = snow;
         a->cool = ARROW_COOLDOWN;
         return true;
     }
     return false;
+}
+
+bool arrow_fire(Arrows *a, float ex, float ey, float ez, const float fwd[3])
+{
+    return launch(a, ex, ey, ez, fwd, ARROW_SPEED, false);
+}
+
+bool arrow_throw(Arrows *a, float ex, float ey, float ez, const float fwd[3])
+{
+    return launch(a, ex, ey, ez, fwd, SNOWBALL_SPEED, true);
 }
 
 int arrow_have(const Hotbar *hb, const Bag *bag)
@@ -120,7 +133,7 @@ static bool fly(Arrow *r, const World *w, Creatures *cs, Dropped *d, const GameR
     if (cs != NULL)
         i = creature_ray(cs, r->x, r->y, r->z, ux, uy, uz, len, &cd);
     if (i >= 0 && cd <= bd) { /* the body is nearer than the block */
-        int kind = cs->c[i].kind, got = use_shot(d, cs, r2, i, ARROW_HALF, r->vx, r->vz);
+        int kind = cs->c[i].kind, got = use_shot(d, cs, r2, i, r->snow ? 0 : ARROW_HALF, r->vx, r->vz);
 
         if (got == CREATURE_HIT_KILLED && r2->mode == GAMEMODE_SURVIVAL && xp != NULL)
             *xp += xp_for_kill(kind);
@@ -176,11 +189,12 @@ static void corner(MeshVertex *o, const float a[3], const float b[3], const floa
 int arrows_build(const Arrows *a, const Camera *cam, float t, MeshVertex out[ARROW_VERTS_MAX])
 {
     static const unsigned char k_order[MESH_FACE_VERTS] = { 0, 1, 2, 0, 2, 3 };
-    float fw[3], uv[4];
+    float fw[3], uv[4], uv_snow[4];
     int i, v, n = 0;
 
     camera_forward(cam, fw);
     blocktex_tile_uv(TILE_ARROW_FLIGHT, uv);
+    blocktex_tile_uv(TILE_SNOWBALL, uv_snow); /* WORLD-3 */
     for (i = 0; i < ARROW_MAX; i++) {
         const Arrow *r = &a->a[i];
         float sp = sqrtf(r->vx * r->vx + r->vy * r->vy + r->vz * r->vz), u[3], s[3], p[3], q[3], l;
@@ -206,7 +220,7 @@ int arrows_build(const Arrows *a, const Camera *cam, float t, MeshVertex out[ARR
         q[1] = r->y + u[1] * ARROW_SIZE * 0.5f;
         q[2] = r->z + u[2] * ARROW_SIZE * 0.5f;
         for (v = 0; v < MESH_FACE_VERTS; v++)
-            corner(&out[n + v], p, q, s, ARROW_SIZE, k_order[v], uv, t);
+            corner(&out[n + v], p, q, s, ARROW_SIZE, k_order[v], r->snow ? uv_snow : uv, t);
         n += MESH_FACE_VERTS;
     }
     return n;

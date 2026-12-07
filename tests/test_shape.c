@@ -58,12 +58,14 @@ static void shape_ids(void)
             CHECK_EQ_INT(shape_kind(b) == SHAPE_HEAD && shape_base(b) == block_unturned(b), 1);
         else if (b == BLOCK_BANNER || b == BLOCK_ITEM_FRAME) /* BUILD-4: its own boxes, cut from nothing */
             CHECK_EQ_INT(shape_kind(b) == SHAPE_DECO && shape_base(b) == b, 1);
+        else if (b == BLOCK_SNOW_LAYER) /* WORLD-3: layers, mined as snow */
+            CHECK_EQ_INT(shape_kind(b) == SHAPE_LAYER && shape_base(b) == BLOCK_SNOW, 1);
         else if ((b < BLOCK_OAK_STAIRS || b > BLOCK_GLASS_PANE) && !block_is_circ_part(b))
             CHECK_EQ_INT(shape_kind(b) == SHAPE_NONE && shape_base(b) == b, 1);
         else if (block_is_circ_part(b)) /* circ-: its own boxes, cut from nothing */
             CHECK_EQ_INT(shape_kind(b) == SHAPE_CIRC && shape_base(b) == b, 1);
     }
-    CHECK_EQ_INT(shaped, 12 + 5 + 2 + 2); /* BUILD-4: banner, item frame */
+    CHECK_EQ_INT(shaped, 12 + 5 + 2 + 2 + 1); /* BUILD-4: banner, item frame; WORLD-3: the snow layer */
     CHECK_EQ_INT(shape_opens(BLOCK_OAK_TRAPDOOR) + shape_opens(BLOCK_OAK_FENCE_GATE), 2);
     CHECK_EQ_INT(shape_opens(BLOCK_OAK_FENCE) + shape_opens(BLOCK_OAK_SLAB) + shape_opens(BLOCK_DOOR), 0);
     /* The material table: each stairs and slab once, cut from its base. */

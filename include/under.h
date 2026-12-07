@@ -25,7 +25,10 @@ enum { UNDER_OVER, UNDER_BELOW }; /* World.dim */
 
 /* Chunk (cx, cz) of the underworld of seed into c: every block (cinder
  * rock, air, lava, ash sand on cavern floors, emberglow knots in their
- * roofs), every biome 0, no state. The same for the same seed and chunk. */
+ * roofs), every biome 0. WORLD-4: one chunk in UNDER_VAULT_ONE_IN has a
+ * treasure chest in a small lava lake, the chest's state its loot mark
+ * (loot.h); no other state. The same for the same seed and chunk. */
+#define UNDER_VAULT_ONE_IN 4
 void under_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz);
 
 /* What the sky part of a frame draws (skydraw.c). Over: sky_look() at t,
