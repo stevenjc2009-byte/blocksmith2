@@ -39,6 +39,7 @@ int item_more_heal(int id);
  * effects to cure). What stays in the slot once id is eaten (item_more_eaten():
  * the empty bucket for the milk one), BLOCK_AIR for nothing. */
 #define ITEM_MILK_FOOD 1
+#define ITEM_WATER_BOTTLE_FOOD 1 /* ITM-20: a bottle of water; the glass bottle stays (item_bottle.h) */
 int item_more_eaten(int id);
 
 /* ITM-12: what the rod brings up when it is a fish (fish.c, roll under 85),

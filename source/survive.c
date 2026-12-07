@@ -30,6 +30,7 @@
 #include "sky.h"
 #include "stats.h"
 #include "survive.h"
+#include "survive_bottle.h"
 #include "survive_bucket.h"
 #include "survive_close.h"
 #include "survive_fish.h"
@@ -217,6 +218,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         return true;
     if (survive_bucket_use(sp, &s_sw->dropped, &ok)) /* bkt- group: a bucket takes up or pours */
         return ok;
+    if (survive_bottle_use(sp, &s_sw->dropped)) /* ITM-20: a glass bottle fills at water */
+        return true;
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {

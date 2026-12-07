@@ -23,6 +23,8 @@ int item_more_tile(int id)
     case ITEM_MILK_BUCKET:   return TILE_MILK_BUCKET;   /* ITM-6 */
     case ITEM_CLOCK:         return TILE_CLOCK;         /* ITM-3 */
     case ITEM_ZOOM_LENS:     return TILE_ZOOM_LENS;     /* ITM-14 */
+    case ITEM_GLASS_BOTTLE:  return TILE_GLASS_BOTTLE;  /* ITM-20 */
+    case ITEM_WATER_BOTTLE:  return TILE_WATER_BOTTLE;
     default:               return tool_more_tile(id); /* ITM-13; -1 for the rest */
     }
 }
@@ -36,6 +38,7 @@ int item_more_food(int id)
     case ITEM_COOKED_SALMON: return ITEM_COOKED_SALMON_FOOD;
     case ITEM_PUFFERFISH:    return ITEM_PUFFERFISH_FOOD;
     case ITEM_MILK_BUCKET:   return ITEM_MILK_FOOD;      /* ITM-6 */
+    case ITEM_WATER_BOTTLE:  return ITEM_WATER_BOTTLE_FOOD; /* ITM-20 */
     default:                return 0;
     }
 }
@@ -74,5 +77,7 @@ int item_more_cook(int id)
 
 int item_more_eaten(int id)
 {
+    if (id == ITEM_WATER_BOTTLE) /* ITM-20: the glass stays */
+        return ITEM_GLASS_BOTTLE;
     return id == ITEM_MILK_BUCKET ? ITEM_BUCKET : BLOCK_AIR; /* ITM-6: the pail stays */
 }

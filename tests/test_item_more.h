@@ -9,6 +9,7 @@ void test_item_more4(void); /* the milk bucket */
 void test_item_more5(void); /* the clock */
 void test_item_more6(void); /* the iron, gold and diamond axes, shovels and hoes */
 void test_item_more7(void); /* the zoom lens */
+void test_item_more8(void); /* the glass bottle */
 
 /* test_item_more.c's helpers, for the other files: what the grid makes (and
  * how many); a grid of `fill` with cell `mid` (or -1) holding `in`; is the

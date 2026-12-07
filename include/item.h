@@ -160,6 +160,8 @@ enum {
     ITEM_IRON_SHOVEL, ITEM_GOLD_SHOVEL, ITEM_DIAMOND_SHOVEL,
     ITEM_IRON_HOE, ITEM_GOLD_HOE, ITEM_DIAMOND_HOE,
     ITEM_ZOOM_LENS,    /* ITM-14: a spyglass: held, the world is seen three times nearer (item_zoom.h) */
+    ITEM_GLASS_BOTTLE, /* ITM-20: L at a water source fills it (item_bottle.h) */
+    ITEM_WATER_BOTTLE, /* ITM-20: drunk, it fills one food point and gives the glass bottle back */
     ITEM_END
 };
 

@@ -113,7 +113,7 @@ int item_count_max(int id)
     if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
         return BUCKET_STACK;
     if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || id == ITEM_MILK_BUCKET ||
-        id == ITEM_ZOOM_LENS) /* ITM-14: one lens, one slot */
+        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE) /* ITM-14: one lens, one slot; ITM-20: water alone */
         return 1;
     return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }

@@ -129,8 +129,10 @@ static void saves(void)
         in.bag[k] = BLOCK_AIR;
     in.hotbar[0] = ITEM_MELON_SLICE; /* the last item before the picks */
     in.hotbar_count[0] = 5;
-    in.hotbar[1] = ITEM_DIAMOND_HOE; /* the last id so far (ITM-13): a 16-bit slot, a count byte */
-    in.hotbar_count[1] = 223;
+    in.hotbar[1] = ITEM_WATER_BOTTLE; /* the last id so far (ITM-20): a 16-bit slot, a count byte */
+    in.hotbar_count[1] = 1;
+    in.hotbar[2] = ITEM_DIAMOND_HOE;
+    in.hotbar_count[2] = 223;
     in.bag[3] = ITEM_GOLD_NUGGET;
     in.bag_count[3] = 64;
     weather_init(&in.weather, 1u);
@@ -140,8 +142,10 @@ static void saves(void)
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
     CHECK_EQ_INT(out.hotbar[0], ITEM_MELON_SLICE);
     CHECK_EQ_INT(out.hotbar_count[0], 5);
-    CHECK_EQ_INT(out.hotbar[1], ITEM_DIAMOND_HOE);
-    CHECK_EQ_INT(out.hotbar_count[1], 223);
+    CHECK_EQ_INT(out.hotbar[1], ITEM_WATER_BOTTLE);
+    CHECK_EQ_INT(out.hotbar_count[1], 1);
+    CHECK_EQ_INT(out.hotbar[2], ITEM_DIAMOND_HOE);
+    CHECK_EQ_INT(out.hotbar_count[2], 223);
     CHECK_EQ_INT(out.bag[3], ITEM_GOLD_NUGGET);
     CHECK_EQ_INT(out.bag_count[3], 64);
 }
@@ -155,5 +159,6 @@ void test_item_more(void)
     test_item_more5();
     test_item_more6();
     test_item_more7();
+    test_item_more8();
     gold_nugget();
 }
