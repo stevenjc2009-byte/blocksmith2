@@ -81,7 +81,7 @@ static bool box_ok(const uint8_t *p, uint32_t v)
     if (y < 0 || y >= WORLD_HEIGHT)
         return false;
     if (burn > burn_max || burn_max > FURNACE_FUEL_MAX_MS ||
-        get32(p + SAVE_BOX_TIMERS + 8) >= FURNACE_COOK_MS)
+        get32(p + SAVE_BOX_TIMERS + 8) >= FURNACE_COOK_MAX_MS)
         return false;
     for (s = 0; s < BOX_SLOTS; s++) {
         int id = slot_id(p, s, v), n = p[12 + BOX_SLOTS + s];

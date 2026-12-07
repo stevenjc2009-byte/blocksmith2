@@ -35,9 +35,9 @@ int furnace_ui_arrow(const Box *b)
 {
     if (b->cook <= 0)
         return 0;
-    if (b->cook >= FURNACE_COOK_MS)
+    if (b->cook >= furnace_cook_ms(b->block[FURNACE_IN]))
         return FURNACE_UI_ARROW_W;
-    return b->cook * FURNACE_UI_ARROW_W / FURNACE_COOK_MS;
+    return b->cook * FURNACE_UI_ARROW_W / furnace_cook_ms(b->block[FURNACE_IN]);
 }
 
 void furnace_ui_draw_bgr8(unsigned char *buf, int w, int h, const Box *b, const uint32_t *atlas)

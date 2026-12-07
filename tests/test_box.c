@@ -128,7 +128,7 @@ static void three(void)
     b = box_get(&s_a, 100000, 64, -100000);
     b->burn = 1234;
     b->burn_max = 15000;
-    b->cook = FURNACE_COOK_MS - 1;
+    b->cook = FURNACE_COOK_MAX_MS - 1;
     b->block[5] = ITEM_APPLE;
     b->count[5] = 1;
     box_free(box_get(&s_a, 9, 9, 9)); /* made and let go: not saved */
@@ -162,7 +162,7 @@ static void test_pack(void)
     CHECK_EQ_INT(same, 1);
     /* NULL if the unpack failed: a failed check, not a crash */
     CHECK_EQ_INT(box_at(&s_b, 100000, 64, -100000) != NULL &&
-                     box_at(&s_b, 100000, 64, -100000)->cook == FURNACE_COOK_MS - 1, 1); /* not all 0 */
+                     box_at(&s_b, 100000, 64, -100000)->cook == FURNACE_COOK_MAX_MS - 1, 1); /* not all 0 */
     CHECK_EQ_INT(box_at(&s_b, -40, 0, 17) != NULL && box_at(&s_b, -40, 0, 17)->burn_max == 0, 1);
     /* None: a file all the same, which reads as none. */
     box_init(&s_a);
@@ -198,7 +198,7 @@ static void e_burn_over(uint8_t *b) { put32(times(b, 0), 1); }
 static void e_max_over(uint8_t *b) { put32(times(b, 0) + 4, FURNACE_FUEL_MAX_MS + 1); }
 static void e_max_top(uint8_t *b) { put32(times(b, 0), FURNACE_FUEL_MAX_MS); put32(times(b, 0) + 4, FURNACE_FUEL_MAX_MS); }
 static void e_burn_less(uint8_t *b) { put32(times(b, 2), 0); }
-static void e_cook_over(uint8_t *b) { put32(times(b, 0) + 8, FURNACE_COOK_MS); }
+static void e_cook_over(uint8_t *b) { put32(times(b, 0) + 8, FURNACE_COOK_MAX_MS); }
 static void e_cook_less(uint8_t *b) { put32(times(b, 0) + 8, 0x80000000u); }
 static void e_count_less(uint8_t *b) { put32(b + 8, 2); }
 static void e_count_more(uint8_t *b) { put32(b + 8, 4); }
