@@ -194,6 +194,12 @@ void netclient_bye(NetClient *nc);
 /* und-: dead below, the way up to respawn (dim UNDER_OVER): the server
  * answers with NETC_EV_DIM. */
 void netclient_dim(NetClient *nc, int dim);
+/* MP-1 (netclient_more.c): R on the player in slot; the nearest player
+ * drawn (alive) whose body the ray from (ox, oy, oz) along (dx, dy, dz)
+ * meets within reach: its slot, *dist the blocks to it; -1 if none. */
+void netclient_pvp(NetClient *nc, int slot);
+int netclient_player_ray(const NetClient *nc, float ox, float oy, float oz, float dx, float dy, float dz,
+                         float reach, float *dist);
 
 /* The next event (false: none). */
 bool netclient_event(NetClient *nc, NetEvent *ev);

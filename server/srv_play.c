@@ -40,7 +40,22 @@ static void send_roster(SrvConn *to, const SrvConn *of, bool present)
     }
 }
 
-static void chat_all(Server *s, int from, const char *text)
+/* MP-1/2: a line from the server to one player only. */
+void srv_chat_to(SrvConn *c, const char *text)
+{
+    NetChat m;
+    NetW w;
+
+    memset(&m, 0, sizeof m);
+    m.from = NET_FROM_SERVER;
+    snprintf(m.text, sizeof m.text, "%s", text);
+    if (srv_send_begin(c, &w)) {
+        net_put_chat(&w, NET_S_CHAT, &m);
+        srv_send_end(c, &w);
+    }
+}
+
+void srv_chat_all(Server *s, int from, const char *text)
 {
     NetChat m;
     int i;
@@ -164,7 +179,7 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
         char text[NET_CHAT_MAX + 1];
 
         snprintf(text, sizeof text, "%s JOINED", c->name);
-        chat_all(s, NET_FROM_SERVER, text);
+        srv_chat_all(s, NET_FROM_SERVER, text);
     }
     srv_log(s, "%s joined (slot %d)", c->name, slot);
     srv_sim_load(srv_dim(s, c));
@@ -203,7 +218,7 @@ void srv_leave(Server *s, SrvConn *c)
         }
     }
     snprintf(text, sizeof text, "%s LEFT", c->name);
-    chat_all(s, NET_FROM_SERVER, text);
+    srv_chat_all(s, NET_FROM_SERVER, text);
 }
 
 static float dist3(float ax, float ay, float az, float bx, float by, float bz)
@@ -287,7 +302,7 @@ static void on_chat(Server *s, SrvConn *c, const NetChat *m)
     if (!clean[0])
         return;
     srv_log(s, "<%s> %.40s", c->name, clean);
-    chat_all(s, c->slot, clean);
+    srv_chat_all(s, c->slot, clean);
 }
 
 bool srv_handle(Server *s, SrvConn *c, const uint8_t *p, int n)
@@ -338,6 +353,8 @@ bool srv_handle(Server *s, SrvConn *c, const uint8_t *p, int n)
     case NET_C_BYE:
         srv_drop_conn(s, c, "QUIT");
         return true;
+    case NET_C_PVP: /* MP-1 */
+        return srv_pvp_msg(s, c, p, n);
     }
     return srv_use(s, c, p, n);
 }

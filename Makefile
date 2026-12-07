@@ -100,8 +100,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/under_gen.c source/under_blk.c source/more_blk.c source/recipe_more.c source/item_more.c source/recipe_item.c source/item_milk.c source/item_clock.c source/tool_more.c source/item_zoom.c source/item_bottle.c source/blocktex_item_more.c source/blocktex_item_a.c source/blocktex_item_b.c source/blocktex_item_c.c source/mesh_more.c source/vine.c source/blocktex_more.c source/blocktex_more2.c source/blocktex_more3.c source/blocktex_under.c source/under_sky.c source/under_portal.c source/under_link.c \
 			source/build.c source/build_job.c source/buildui.c source/build_undo.c source/build_shapes.c source/build_file.c \
 			source/qr.c source/qr_data.c source/qr_penalty.c source/seedqr.c source/seedqr_read.c source/camgrey.c \
-			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
-			source/invite.c source/hostaddr.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c \
+			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_msg3.c source/net_list.c source/net_frame.c \
+			source/invite.c source/hostaddr.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c source/netclient_more.c \
 			source/remoteplayer.c source/remoteplayer_tag.c \
 			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c \
 			source/sprint.c \

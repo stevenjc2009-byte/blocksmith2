@@ -67,7 +67,7 @@ static void check_ids(void)
     CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_MORE_LAST + 1), 0);
     CHECK_EQ_INT(mor_is(BLOCK_POLISHED_STONE) && mor_is(BLOCK_MORE_LAST), 1);
     CHECK_EQ_INT(block_id_ok(BLOCK_COUNT - 1) && !block_id_ok(BLOCK_COUNT), 1); /* the net's check */
-    CHECK_EQ_INT(NET_VERSION, 7); /* an older game does not know the build picks' ids */
+    CHECK_EQ_INT(NET_VERSION >= 7, 1); /* an older game does not know the build picks' ids (8: MP-1, UI-1) */
 }
 
 /* Each block has tiles of its own that are drawn, a colour on the map that

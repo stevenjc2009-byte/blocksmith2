@@ -42,6 +42,7 @@ If you run it again, it updates the program and keeps the world, the settings an
 | `view` | chunks each way that edits are sent, 2 to 16 |
 | `motd` | up to 32 characters |
 | `proxy_protocol` | `on` or `off` (default `off`): read a PROXY header from a local tunnel, see "No port forwarding: playit.gg" |
+| `pvp` | `on` or `off` (default `off`): players can hurt each other with R (survival only). A kill is told to everyone in chat: `BOB WAS KILLED BY ALICE`. |
 
 Restart the server to apply changes: `systemctl restart bs2server`.
 
@@ -164,6 +165,7 @@ made-up address in `240.0.0.0/4` that stays the same for that player.
 | 11 | DROP | item, count, position |
 | 12 | SIGN | position, text |
 | 13 | BYE | leaving |
+| 17 | PVP | the slot of the player hit (version 8). Nothing happens unless `pvp = on`, the server is in survival, both are alive in the same world, the target is within reach (9 blocks from the eye to its middle) and the hitter's last hit was 0.4 s ago or more. A hit sends the target a HURT: the hand's damage, knocked away from the hitter. |
 
 ### Server to client
 

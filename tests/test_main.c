@@ -1,4 +1,5 @@
 #include "test.h"
+#include "test_mp.h"
 #include "test_v040.h"
 #include "test_item_more.h"
 #include "test_mech.h"
@@ -324,6 +325,7 @@ int main(void)
     test_netchat();
     test_chatinput();
     test_knock();
+    test_mp1_pvp();
     test_server_mobs();
     test_server_rift();
     test_melon();

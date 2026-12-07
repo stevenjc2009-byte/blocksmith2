@@ -52,6 +52,7 @@ bool srv_init(Server *s, const SrvConfig *cfg)
     memset(s, 0, sizeof *s);
     s->cfg = *cfg;
     s->dirty_from = -1;
+    s->ex.pvp = cfg->pvp; /* MP-1 */
     if (!srv_mkdir(cfg->dir) || !srv_dims_init(s))
         return false;
     mech_set_diff((MechDiff)cfg->diff); /* MECH-1/27 */
@@ -305,6 +306,7 @@ void srv_tick(Server *s, double now)
     }
     if (s->step_left >= SRV_TICK) /* far behind: let the time go */
         s->step_left = 0.0;
+    srv_more_step(s); /* the v0.4.0 picks (srv_more.h) */
     srv_flush_dirty(s);
     if (due(&s->send_left, dt, SRV_SEND_EVERY))
         srv_send_all(s);

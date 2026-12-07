@@ -136,10 +136,11 @@ bool srv_config_read(SrvConfig *cfg, const char *path)
         else if (!strcmp(key, "view"))
             cfg->view = clamp(atoi(value), 2, 16);
         else if (!strcmp(key, "proxy_protocol"))
-            cfg->proxy_protocol = !strcmp(value, "on") || !strcmp(value, "yes") || !strcmp(value, "true") ||
-                                  !strcmp(value, "1");
+            cfg->proxy_protocol = srv_cfg_on(value);
         else if (!strcmp(key, "motd"))
             snprintf(cfg->motd, sizeof cfg->motd, "%s", value);
+        else
+            srv_config_more(cfg, key, value); /* the v0.4.0 picks' keys (srv_cfg.c) */
     }
     gamerules_settle(&cfg->rules);
     free(text);

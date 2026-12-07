@@ -41,6 +41,9 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
  * goes onto the server's ground (survive.c's own drops are the server's
  * copy there). */
 void game_net_spill(const SurviveParts *sp);
+/* MP-1: R on another player sends a hit (the server decides); a player
+ * whose health fell gets a red mark (game_net_pvp.c). */
+void game_net_pvp(const SurviveParts *sp, uint32_t down);
 /* und-: RESPAWN tapped on a server: game_net_spill(), then
  * survive_respawn(); below, the server is asked to take the player up
  * first and the respawn follows its NETC_EV_DIM (true: waiting). */

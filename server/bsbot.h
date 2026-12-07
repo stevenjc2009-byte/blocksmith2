@@ -25,6 +25,8 @@ typedef struct {
     int edit_hits;
     int edit_block; /* the last block sent there */
     int boxes_seen;
+    int hurts_seen;                  /* MP-1: NETC_EV_HURT */
+    char last_chat[NET_CHAT_MAX + 1]; /* MP-2: the last chat line */
 } BsBot;
 
 extern uint32_t g_bs_ip;
@@ -48,5 +50,9 @@ bool bsbot_play(int bots, double secs, bool far);
 /* bsbot_rift.c (und-): light a rift and go below; join and be below. */
 int bsbot_rift(uint8_t id, const char *name);
 int bsbot_below(uint8_t id, const char *name);
+
+/* bsbot_more.c (the v0.4.0 picks): two bots, one hits the other; exit 0
+ * if the hit hurt exactly when want says it should (MP-1). */
+int bsbot_pvp(uint8_t id, bool want);
 
 #endif

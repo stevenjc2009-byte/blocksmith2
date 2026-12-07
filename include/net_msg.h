@@ -22,7 +22,7 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 7 /* 7: the build picks' blocks (block_build_ids.h); 6: the v0.4.0 blocks (block_more_ids.h); mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
+#define NET_VERSION 8 /* 8: MP-1 C_PVP, UI-1 C_MARK and S_MARK; 7: the build picks' blocks (block_build_ids.h); 6: the v0.4.0 blocks (block_more_ids.h); mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
                        * a player's short step; 5 the stems (ids 202 up) and the
                        * pumpkin patches in the land: an older game would draw other land */
 #define NET_PORT 25570
@@ -62,6 +62,8 @@ enum {
     NET_C_USE,   /* mp-: L on a pet or villager (NetMob) */
     NET_C_TRADE, /* mp-: an offer tapped on a villager's panel */
     NET_C_DIM,   /* und-: took S_DIM (its dim), or dead below: up to respawn (UNDER_OVER) */
+    NET_C_PVP,   /* MP-1: R on another player (its slot) */
+    NET_C_MARK,  /* UI-1: one of our waypoints set or gone (NetMark) */
     NET_S_WELCOME = 64,
     NET_S_REJECT,
     NET_S_ROSTER,
@@ -83,6 +85,7 @@ enum {
     NET_S_PET,    /* mp-: what a USE on a pet did */
     NET_S_TRADED, /* mp-: what a TRADE did */
     NET_S_DIM,    /* und-: the server took you to world dim (under.h), feet at pos */
+    NET_S_MARK,   /* UI-1: a waypoint: ours (on joining) or one another player shares */
     NET_S_LAST
 };
 
@@ -219,6 +222,24 @@ typedef struct {
     uint8_t dim;
     NetPos pos;
 } NetDim;
+
+/* UI-1: a waypoint (net_msg3.c). C_MARK: ours, index 0 .. NET_MARK_MAX - 1
+ * (owner not sent); S_MARK: owner is whose. flags 0: it is gone. */
+#define NET_MARK_MAX 8
+#define NET_MARK_NAME 12
+#define NET_MARK_LIVE 0x01
+#define NET_MARK_SHARED 0x02 /* the other players see it */
+#define NET_MARK_COLORS 8
+typedef struct {
+    uint8_t index, flags, color, dim;
+    int32_t x, z; /* the block column */
+    char owner[NET_NAME_MAX + 1];
+    char name[NET_MARK_NAME + 1];
+} NetMark;
+bool net_put_pvp(NetW *w, unsigned slot); /* MP-1: C_PVP */
+bool net_get_pvp(const uint8_t *p, int n, unsigned *slot);
+bool net_put_mark(NetW *w, int type, const NetMark *m); /* C_ or S_MARK */
+bool net_get_mark(const uint8_t *p, int n, int type, NetMark *m);
 
 /* Frames that carry one simple field. */
 bool net_put_simple(NetW *w, int type);                 /* BOX_CLOSE, BYE */

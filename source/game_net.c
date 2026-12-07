@@ -347,28 +347,9 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
     netbox_sync(&s_box, &s_np.nc, sp->chest, &sp->world->boxes);
     netbox_step(&s_box, &sp->world->boxes, dt);
     netchat_step(&s_chat, dt);
+    game_net_pvp(sp, down); /* MP-1 (game_net_pvp.c) */
     send_state(sp, sneak, down, dt);
     return true;
-}
-
-void game_net_spill(const SurviveParts *sp)
-{
-    const Player *p = sp->player;
-    int i;
-
-    if (!s_on || sp->rules->mode != GAMEMODE_SURVIVAL || sp->rules->death != DEATH_NORMAL)
-        return;
-    for (i = 0; i < HOTBAR_SLOTS + BAG_SLOTS + CRAFT_CELLS; i++) {
-        int id = i < HOTBAR_SLOTS ? sp->hotbar->block[i]
-                 : i < HOTBAR_SLOTS + BAG_SLOTS ? sp->bag->block[i - HOTBAR_SLOTS]
-                                                : sp->craft->cell[i - HOTBAR_SLOTS - BAG_SLOTS];
-        int n = i < HOTBAR_SLOTS ? sp->hotbar->count[i]
-                : i < HOTBAR_SLOTS + BAG_SLOTS ? sp->bag->count[i - HOTBAR_SLOTS]
-                                               : sp->craft->count[i - HOTBAR_SLOTS - BAG_SLOTS];
-
-        if (id != BLOCK_AIR && n > 0) /* a tool's uses past 255 go as 255 */
-            netclient_drop(&s_np.nc, id, n > 255 ? 255 : n, p->x, p->y + 0.5f, p->z);
-    }
 }
 
 void game_net_leave(void)
