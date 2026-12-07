@@ -57,6 +57,12 @@ static void bt_panel(void)
             CHECK_EQ_INT(buildui_button_at(1, BUILDUI_X0 + (i % 4) * (BUILDUI_BTN_W + BUILDUI_GAP) + 3,
                                            BUILDUI_Y0 + (i / 4) * (BUILDUI_BTN_H + BUILDUI_GAP) + 3), p1[i]);
     }
+    /* BUILD-2: MORE again turns to page 2, SAVE, LOAD and SLOT; BACK to page 0. */
+    CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_MORE_X + 3, BUILDUI_MORE_Y + 3), 1);
+    CHECK_EQ_INT(s_b.page, 2);
+    CHECK_EQ_INT(buildui_button_at(2, BUILDUI_X0 + 3, BUILDUI_Y0 + 3), BREQ_SAVE);
+    CHECK_EQ_INT(buildui_button_at(2, BUILDUI_X0 + (BUILDUI_BTN_W + BUILDUI_GAP) + 3, BUILDUI_Y0 + 3), BREQ_LOAD);
+    CHECK_EQ_INT(buildui_button_at(2, BUILDUI_X0 + 2 * (BUILDUI_BTN_W + BUILDUI_GAP) + 3, BUILDUI_Y0 + 3), BREQ_SLOT);
     CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_MORE_X + 3, BUILDUI_MORE_Y + 3), 1);
     CHECK_EQ_INT(s_b.page, 0);
     /* The MORE button clears the marks line (two marks of at most 15

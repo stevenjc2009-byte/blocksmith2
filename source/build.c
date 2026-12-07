@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "build_file.h"
 
 /* The build tools' state and buttons (build.h, row 9-12). */
 
@@ -17,6 +18,7 @@ Build *build_get(void)
 void build_init(Build *bd)
 {
     memset(bd, 0, sizeof *bd);
+    bd->root = SAVE_ROOT; /* BUILD-2 */
 }
 
 bool build_busy(const Build *bd)
@@ -92,6 +94,21 @@ void build_note_text(const Build *bd, char out[32])
         break;
     case BNOTE_MIRRORED:
         snprintf(out, 32, "MIRRORED FRONT TO BACK");
+        break;
+    case BNOTE_SAVED:
+        snprintf(out, 32, "SAVED TO SLOT %d", bd->note_n & 0xFF);
+        break;
+    case BNOTE_LOADED:
+        snprintf(out, 32, "LOADED SLOT %d", bd->note_n & 0xFF);
+        break;
+    case BNOTE_NO_BUILD:
+        snprintf(out, 32, "NO BUILD IN SLOT %d", bd->note_n & 0xFF);
+        break;
+    case BNOTE_SAVE_FAILED:
+        snprintf(out, 32, "COULD NOT SAVE");
+        break;
+    case BNOTE_SLOT:
+        snprintf(out, 32, "SLOT %d", bd->note_n & 0xFF);
         break;
     default:
         break;
@@ -188,8 +205,24 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
         note(bd, BNOTE_MARKED, req == BREQ_MARK_B);
         return;
     }
+    if (req == BREQ_SLOT) { /* BUILD-2 */
+        bd->slot = (bd->slot + 1) % BUILD_SLOTS;
+        note(bd, BNOTE_SLOT, bd->slot + 1);
+        return;
+    }
     if (build_busy(bd)) {
         note(bd, BNOTE_BUSY, 0);
+        return;
+    }
+    if (req == BREQ_SAVE) {
+        if (!bd->has_clip)
+            note(bd, BNOTE_EMPTY_CLIP, 0);
+        else
+            note(bd, build_file_save(bd, bd->root, bd->slot) ? BNOTE_SAVED : BNOTE_SAVE_FAILED, bd->slot + 1);
+        return;
+    }
+    if (req == BREQ_LOAD) {
+        note(bd, build_file_load(bd, bd->root, bd->slot) ? BNOTE_LOADED : BNOTE_NO_BUILD, bd->slot + 1);
         return;
     }
     if (req == BREQ_UNDO) {

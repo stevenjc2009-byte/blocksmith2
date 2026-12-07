@@ -40,6 +40,9 @@ typedef enum {
     BREQ_CIRCLE,
     BREQ_REPLACE,
     BREQ_MIRROR,
+    BREQ_SAVE, /* BUILD-2 */
+    BREQ_LOAD,
+    BREQ_SLOT,
     BREQ_COUNT /* one past the last */
 } BuildReq;
 
@@ -54,7 +57,12 @@ typedef enum {
     BNOTE_COPIED,     /* "COPIED n BLOCKS" */
     BNOTE_MARKED,     /* "MARKED A" or "MARKED B" (note_n 0, 1) */
     BNOTE_NO_UNDO,    /* "NOTHING TO UNDO" (BUILD-1) */
-    BNOTE_MIRRORED    /* "MIRRORED FRONT TO BACK" (BUILD-3) */
+    BNOTE_MIRRORED,   /* "MIRRORED FRONT TO BACK" (BUILD-3) */
+    BNOTE_SAVED,      /* "SAVED TO SLOT n" (BUILD-2; note_n the slot, from 1) */
+    BNOTE_LOADED,     /* "LOADED SLOT n" */
+    BNOTE_NO_BUILD,   /* "NO BUILD IN SLOT n" (none, or one the game will not take) */
+    BNOTE_SAVE_FAILED, /* "COULD NOT SAVE" */
+    BNOTE_SLOT        /* "SLOT n" */
 } BuildNote;
 
 typedef enum {
@@ -117,7 +125,9 @@ typedef struct {
 
 typedef struct {
     bool open;    /* the TOOLS panel is showing (buildui.h) */
-    int page;     /* its page of buttons, 0 or 1 (BUILD-1: MORE / BACK) */
+    int page;     /* its page of buttons, 0 .. 2 (BUILD-1: MORE / BACK) */
+    int slot;     /* BUILD-2: the card slot SAVE and LOAD use, 0 .. BUILD_SLOTS - 1 */
+    const char *root; /* BUILD-2: the save root the slots are under (SAVE_ROOT) */
     BuildReq req; /* a button tapped, for build_act() */
     BuildNote note;
     int note_n;

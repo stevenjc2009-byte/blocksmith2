@@ -12,9 +12,10 @@
  * MAP) and is not there while the block picker is open (its page buttons
  * use the place). Open, the panel (the bag's place) holds a page of up to
  * eight buttons in two rows of four; page 0: MARK A, MARK B, LINE, CLEAR
- * over FILL, WALL, COPY, PASTE; page 1 (BUILD-1): UNDO and the further
- * tools. Under them the marks and the note, and at the right the MORE
- * button (BACK on page 1) that turns the page. A tap on a button leaves a
+ * over FILL, WALL, COPY, PASTE; page 1 (BUILD-1, BUILD-3): UNDO, SPHERE,
+ * HOLLOW, CIRCLE over REPLACE, MIRROR; page 2 (BUILD-2): SAVE, LOAD and
+ * SLOT n (the card slot they use). Under them the marks and the note, and at the right the MORE
+ * button (BACK on the last page) that turns the page. A tap on a button leaves a
  * request in Build.req for the world's frame (build_act()). Pure C. */
 
 #define BUILDUI_TAB_X CRAFT_TAB_X
@@ -31,7 +32,7 @@
 #define BUILDUI_PANEL_Y 86 /* the dark panel, y 86..195, x 3..316 */
 #define BUILDUI_PANEL_H 110
 #define BUILDUI_INFO_Y 160 /* the marks line; the note is 12 lower */
-#define BUILDUI_PAGES 2
+#define BUILDUI_PAGES 3
 #define BUILDUI_MORE_X 250 /* BUILD-1: MORE / BACK, right of the marks line */
 #define BUILDUI_MORE_Y 160
 #define BUILDUI_MORE_W 63
