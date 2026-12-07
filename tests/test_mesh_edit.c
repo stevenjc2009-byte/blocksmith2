@@ -5,6 +5,7 @@
 #include "mesh_pack.h"
 #include "seed.h"
 #include "test.h"
+#include "test_mesh_edit.h"
 
 #include "../source/meshes.c"
 #include "../source/meshes_job.c"
@@ -118,6 +119,7 @@ static int e_wrong_meshes(void)
             bytes = (size_t)ref.verts * (ref.packed ? sizeof(PackedVertex) : sizeof(MeshVertex));
             ok = ref.result == MESHES_BUILT && s_verts[j][i] == ref.verts && s_packed[j][i] == ref.packed &&
                  s_water_verts[j][i] == ref.water_verts &&
+                 memcmp(s_band[j][i], ref.band, sizeof ref.band) == 0 && /* OPT-4 */
                  (ref.verts == 0 || memcmp(s_mesh[j][i], ref.mesh, bytes) == 0) &&
                  (ref.water_verts == 0 ||
                   memcmp(s_water[j][i], ref.water, (size_t)ref.water_verts * sizeof(PackedVertex)) == 0);
@@ -313,4 +315,30 @@ void test_mesh_sky_edit(void)
             break;
     e_sky_edit(x, roof, z, BLOCK_AIR, "roof broken, sky light into the next chunk");
     e_sky_edit(x, roof, z, BLOCK_STONE, "roof plugged, shadow back in the next chunk");
+}
+
+/* OPT-4: for test_mesh_part.c (test_mesh_edit.h). */
+World *mesh_edit_world(void)
+{
+    return &s_ew;
+}
+
+int mesh_edit_settle(void)
+{
+    return e_settle();
+}
+
+int mesh_edit_wrong(void)
+{
+    return e_wrong_meshes();
+}
+
+/* The stream's job begun on chunk (cx, cz), its old mesh kept: true if it
+ * is still running after one frame. */
+bool mesh_edit_job_begun(int cx, int cz)
+{
+    meshes_job_meshed(cx, cz, false);
+    if (!meshes_stream(&s_ew, 0, 0, VIEW, MESHES_FRAME))
+        return false;
+    return s_job.on && s_job.cx == cx && s_job.cz == cz;
 }

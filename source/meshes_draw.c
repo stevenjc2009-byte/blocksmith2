@@ -1,6 +1,7 @@
 #include <3ds.h>
 
 #include "gpu.h"
+#include "mesh_bands.h"
 #include "mesh_pack.h"
 #include "meshes.h"
 #include "view_cull.h"
@@ -47,17 +48,20 @@ void meshes_draw(const Mat4 *mvp, float ex, float ez)
 {
     static int slot[VIEW_CULL_MAX];
     MeshesSlot s;
-    int k, had, n = seen_slots(mvp, false, ex, ez, slot, &had);
+    int k, had, first, faces, n = seen_slots(mvp, false, ex, ez, slot, &had);
 
-    s_drawn = n;
-
+    s_drawn = 0;
     for (k = 0; k < n; k++) {
         meshes_slot(slot[k] % WORLD_SLOTS, slot[k] / WORLD_SLOTS, &s);
-        if (s.packed)
-            gpu_draw_packed(s.mesh, s.verts / MESH_QUAD_VERTS, (float)(s.cx * CHUNK_SIZE),
-                            (float)(s.cz * CHUNK_SIZE), mvp);
-        else
-            gpu_draw(s.mesh, s.verts, mvp);
+        if (!s.packed) {
+            gpu_draw(s.mesh, s.verts, mvp); /* rare (mesh_job.h): whole */
+            s_drawn++;
+        } else if (mesh_bands_run(s.band, mvp, s.cx, s.cz, &first, &faces)) {
+            /* OPT-4: only the run of bands mvp may show (mesh_bands.h) */
+            gpu_draw_packed((const PackedVertex *)s.mesh + (size_t)first * MESH_QUAD_VERTS, faces,
+                            (float)(s.cx * CHUNK_SIZE), (float)(s.cz * CHUNK_SIZE), mvp);
+            s_drawn++;
+        }
     }
 }
 

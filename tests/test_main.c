@@ -270,6 +270,8 @@ int main(void)
     test_chunk_sum();
     test_mesh_edit();
     test_mesh_sky_edit();
+    test_mesh_bands();
+    test_mesh_part();
     test_itm();
     test_atlas2();
     test_cane();

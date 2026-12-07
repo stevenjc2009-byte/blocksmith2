@@ -26,6 +26,7 @@ static void *s_mesh[WORLD_SLOTS][WORLD_SLOTS];
 static int s_verts[WORLD_SLOTS][WORLD_SLOTS];
 static bool s_packed[WORLD_SLOTS][WORLD_SLOTS];
 static bool s_meshed[WORLD_SLOTS][WORLD_SLOTS];
+static int s_band[WORLD_SLOTS][WORLD_SLOTS][MESH_BANDS + 1]; /* OPT-4: s_mesh's (mesh_bands.h) */
 /* oom-: built (s_meshed) without a mesh, as there was no room for it
  * (mesh_pool.h); tried again once the player's chunk or the view changes. */
 static bool s_missing[WORLD_SLOTS][WORLD_SLOTS];
@@ -177,6 +178,7 @@ bool meshes_job_put(const MeshJob *jb)
         s_packed[j][i] = jb->packed;
         s_water[j][i] = jb->water;
         s_water_verts[j][i] = jb->water_verts;
+        memcpy(s_band[j][i], jb->band, sizeof jb->band);
     }
     return settle(i, j, jb->result);
 }
@@ -250,15 +252,16 @@ static void stale_mask(const World *w, int x, int z, uint32_t mask,
 bool meshes_rebuild_around(const World *w, int x, int y, int z)
 {
     int touched[WORLD_TOUCHED_MAX][2], now[WORLD_TOUCHED_MAX][2], box[4];
-    int n, m, k;
+    int n, m, k, rows[2];
     bool torch = w->torch_edits != s_torch_edits;
 
     s_torch_edits = w->torch_edits;
     n = world_touched_chunks(w, x, z, touched);
     m = meshes_job_edit(touched, n, now); /* opt-mesh: its own now, the rest a frame each */
+    mesh_bands_rows(w, x, y, z, rows);   /* OPT-4: only the bands it can change */
     for (k = 0; k < m; k++)
         if (s_meshed[world_slot(now[k][1])][world_slot(now[k][0])] &&
-            !meshes_job_now(w, now[k][0], now[k][1]))
+            !meshes_job_part(w, now[k][0], now[k][1], rows))
             return false;
     stale_mask(w, x, z, light_touched_mask(w, x, y, z, torch), touched, n);
     if (light_sky_touched_box(w, x, y, z, box)) /* sky light, which caves (cav-) carry far */
@@ -388,4 +391,5 @@ void meshes_slot(int i, int j, MeshesSlot *out)
     out->water_verts = s_water_verts[j][i];
     out->cx = s_water_at[j][i][0];
     out->cz = s_water_at[j][i][1];
+    out->band = s_band[j][i];
 }

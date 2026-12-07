@@ -23,6 +23,13 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
  * again after (there is one scratch list: mesh_job.h). */
 bool meshes_job_now(const World *w, int cx, int cz);
 
+/* OPT-4 (12-06): the same after an edit, but only rows rows[0] ..
+ * rows[1] - 1 (mesh_bands_rows()) of its blocks' mesh built anew, the rest
+ * of the old list kept (mesh_bands.h); its water's mesh whole. Whole
+ * (meshes_job_now()) when the old list will not do: none, unpacked, the
+ * stream's job on it, or waiting since an earlier edit. */
+bool meshes_job_part(const World *w, int cx, int cz, const int rows[2]);
+
 /* Slot [j][i]'s meshes were freed: a job on it is dropped. */
 void meshes_job_freed(int i, int j);
 

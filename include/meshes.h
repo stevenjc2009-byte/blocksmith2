@@ -54,7 +54,9 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n);
 
 /* Every mesh mvp may show (OPT-1, view_cull.h: the rest are skipped),
  * drawn with mvp (between gpu_frame_begin() and gpu_frame_end();
- * meshes_draw.c), the nearest to the eye at (ex, ez) first (OPT-20). */
+ * meshes_draw.c), the nearest to the eye at (ex, ez) first (OPT-20). OPT-4:
+ * of a packed mesh only the run of 16-high bands mvp may show
+ * (mesh_bands_run()), still one draw; none when it shows none. */
 void meshes_draw(const Mat4 *mvp, float ex, float ez);
 
 /* Every chunk's water, drawn with mvp see-through (gpu_see_through()): one
@@ -76,6 +78,7 @@ typedef struct {
     const PackedVertex *water;
     int water_verts;
     int cx, cz;
+    const int *band; /* OPT-4: the blocks' mesh's band[] (mesh_bands.h) */
 } MeshesSlot;
 
 void meshes_slot(int i, int j, MeshesSlot *out);
@@ -86,6 +89,7 @@ void meshes_slot(int i, int j, MeshesSlot *out);
 bool meshes_busy(const World *w);
 int meshes_drawn(void);
 int meshes_held(void);
+int meshes_part_count(void); /* OPT-4: edits that rebuilt only some bands, so far */
 
 /* Free every mesh. */
 void meshes_free(void);

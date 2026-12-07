@@ -30,6 +30,7 @@
 #include <stddef.h>
 
 #include "chunk_mesh.h"
+#include "mesh_bands.h"
 #include "mesh_pack.h"
 #include "meshes_build.h"
 
@@ -64,6 +65,7 @@ typedef struct {
     bool packed;
     PackedVertex *water;
     int water_verts;
+    int band[MESH_BANDS + 1]; /* OPT-4: the blocks' mesh's faces under each band (mesh_bands.h) */
 } MeshJob;
 
 /* Start on loaded chunk c at (cx, cz), neighbours nb (NB_* order). */

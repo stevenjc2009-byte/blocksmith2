@@ -1,13 +1,16 @@
 #include <3ds.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "gen_core.h"
 #include "gen_job.h"
 #include "mesh_edits.h"
 #include "meshes.h"
+#include "meshes_build.h"
 #include "meshes_job.h"
 #include "stream_gen.h"
+#include "water_mesh.h"
 
 /* fps- (12-01): meshes.c's mesh jobs (meshes_job.h). A chunk built whole
  * took 56 ms on an Old 3DS (88 at most), in frames of 33. */
@@ -22,6 +25,7 @@ static bool s_whole; /* each mesh whole: meshes_stream() with jobs */
 /* opt-mesh (12-02): the chunks edits touched past their own, rebuilt one a
  * frame by meshes_job_waiting() (mesh_edits.h). */
 static MeshEdits s_edits;
+static MeshEdits s_before; /* OPT-4: s_edits before the last meshes_job_edit() */
 
 static void *job_room(void *ctx, size_t bytes, int cx, int cz)
 {
@@ -220,6 +224,7 @@ bool meshes_job_work(World *w, const bool meshed[WORLD_SLOTS][WORLD_SLOTS], int 
 
 int meshes_job_edit(const int touched[WORLD_TOUCHED_MAX][2], int n, int now[WORLD_TOUCHED_MAX][2])
 {
+    s_before = s_edits; /* OPT-4: meshes_job_part() */
     return mesh_edits_plan(&s_edits, touched, n, now);
 }
 
@@ -241,4 +246,76 @@ bool meshes_job_waiting(const World *w, bool one)
             break;
     }
     return true;
+}
+
+/* OPT-4 (12-06): the part rebuild (meshes_job.h). */
+static int s_parts;
+
+int meshes_part_count(void)
+{
+    return s_parts;
+}
+
+static bool queued(const MeshEdits *q, int cx, int cz)
+{
+    int k;
+
+    for (k = 0; k < q->n; k++)
+        if (q->at[k][0] == cx && q->at[k][1] == cz)
+            return true;
+    return false;
+}
+
+bool meshes_job_part(const World *w, int cx, int cz, const int rows[2])
+{
+    const Chunk *nb[NB_COUNT];
+    const Chunk *c = world_chunk(w, cx, cz);
+    int i = world_slot(cx), j = world_slot(cz), count[MESH_BANDS], faces, all, r;
+    PackedVertex *mid;
+    MeshesSlot s;
+    MeshJob jb;
+
+    /* Whole when the old list is not this chunk's as it was a moment ago:
+     * none, unpacked, the stream's job on it, or waiting to be rebuilt. */
+    meshes_slot(i, j, &s);
+    if (c == NULL || s.mesh == NULL || !s.packed || (s_job.on && s_job.cx == cx && s_job.cz == cz) ||
+        queued(&s_before, cx, cz))
+        return meshes_job_now(w, cx, cz);
+    drop();
+    world_neighbours(w, cx, cz, nb);
+    r = mesh_bands_build(c, nb, cx, cz, rows, &mid, &faces, count);
+    if (r != MESHES_BUILT)
+        return meshes_job_now(w, cx, cz);
+    memset(&jb, 0, sizeof jb);
+    jb.cx = cx;
+    jb.cz = cz;
+    all = mesh_bands_joined(s.band, rows, count);
+    jb.mesh = all > 0 ? meshes_job_room((size_t)all * MESH_QUAD_VERTS * sizeof(PackedVertex), cx, cz) : NULL;
+    meshes_slot(i, j, &s); /* no room frees the slot's own lists first */
+    if ((all > 0 && jb.mesh == NULL) || s.mesh == NULL) {
+        if (jb.mesh)
+            linearFree(jb.mesh);
+        free(mid);
+        return meshes_job_now(w, cx, cz);
+    }
+    if (all > 0) {
+        mesh_bands_join(s.mesh, s.band, rows, mid, count, jb.mesh, jb.band);
+        job_flush(NULL, jb.mesh, (size_t)all * MESH_QUAD_VERTS * sizeof(PackedVertex));
+    }
+    free(mid);
+    /* The water's mesh whole: it has its own list (water_mesh.h). */
+    r = meshes_build_packed(&jb.water, &jb.water_verts, c, nb, cx, cz, water_mesh_count, water_mesh_packed,
+                            meshes_job_room);
+    if (r != MESHES_BUILT) {
+        if (jb.mesh)
+            linearFree(jb.mesh);
+        if (jb.water)
+            linearFree(jb.water);
+        return meshes_job_now(w, cx, cz);
+    }
+    jb.result = MESHES_BUILT;
+    jb.packed = true;
+    jb.verts = all * MESH_QUAD_VERTS;
+    s_parts++;
+    return meshes_job_put(&jb);
 }
