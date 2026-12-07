@@ -103,6 +103,17 @@ static uint32_t heart(int x, int y)
     return dy > 20 ? rgb(84, 10, 30) : rgb(138, 18, 46);
 }
 
+/* LIGHT-17: the floating specks' tile: pale dust in the top half, the
+ * underworld's embers below (specks.c takes 4 x 4 pieces). */
+static uint32_t speck(int tile, int x, int y)
+{
+    int v = grain(tile, x, y);
+
+    if (y < 8)
+        return rgb(214 + 4 * v, 206 + 4 * v, 184 + 4 * v);
+    return rgb(255, 150 + 12 * v, 52 + 6 * v);
+}
+
 uint32_t blocktex_brew_texel(int tile, int x, int y)
 {
     if (tile < TILE_BREW_FIRST || tile >= TILE_BREW_END || x < 0 || x > 15 || y < 0 || y > 15)
@@ -112,6 +123,7 @@ uint32_t blocktex_brew_texel(int tile, int x, int y)
     case TILE_BREW_SIDE:   return side(tile, x, y);
     case TILE_BREW_BOTTOM: return stone(tile, x, y);
     case TILE_DARK_HEART:  return heart(x, y);
+    case TILE_SPECK:       return speck(tile, x, y);
     default:               return potion(tile, x, y);
     }
 }

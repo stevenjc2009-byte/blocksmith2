@@ -12,6 +12,7 @@ enum {
     TILE_POTION_SPEED,
     TILE_POTION_NIGHT,
     TILE_DARK_HEART, /* PLAY-10: the brute's drop (boss.h) */
+    TILE_SPECK,      /* LIGHT-17: dust on top, embers below (specks.h) */
     TILE_BREW_END
 };
 _Static_assert(TILE_BREW_END <= TILE_SPARE_FIRST + 250, "the brewing tiles run off the spare page");

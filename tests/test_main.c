@@ -20,6 +20,7 @@ int main(void)
     test_deepcave();
     test_hurtflash();
     test_lightning();
+    test_specks();
     test_blobshadow();
     test_mesh();
     test_look();

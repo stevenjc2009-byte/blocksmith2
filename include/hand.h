@@ -77,6 +77,10 @@ bool hand_farm(const World *w, int x, int y, int z);
 /* Move the swing and the bits on by dt seconds. */
 void hand_step(const World *w, float dt);
 
+/* LIGHT-17: dt seconds of the specks round the eye at (x, y, z)
+ * (specks.h): in a cave or the underworld (`underworld`). */
+void hand_air(const World *w, bool underworld, float x, float y, float z, float dt);
+
 /* Draw the bits, in the world (mvp, with the world's fog). After
  * meshes_draw() and before meshes_draw_water() (row 4-01), so bits behind
  * the water show through it. */
