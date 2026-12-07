@@ -1,4 +1,5 @@
 #include "use.h"
+#include "mech.h"
 
 #include "sign.h"
 
@@ -9,6 +10,7 @@ int use_mined(Dropped *d, World *w, const GameRules *r, Survival *s, Hotbar *hb,
                            tool); /* fxs-: a double slab */
 
     use_broke_xp(s, r, br->block, tool); /* fxi-: ores give experience */
+    mech_exert(mech_live(), MECH_MINE_S); /* MECH-2: digging works up an appetite */
     use_hung(d, r, br->x, br->y, br->z, br->hung); /* row 5-10 */
     use_stalk(d, r, br->x, br->y + 2, br->z, br->above_n - 1); /* itm-: cane */
     use_chest_broke(d, &w->boxes, r, br->x, br->y, br->z, br->block); /* row 5-09: what it held drops */

@@ -4,8 +4,17 @@ static Mech s_live;
 
 void mech_init(Mech *m)
 {
+    int i;
+
     m->grace = 0.0f;
     m->protect = 0.0f;
+    for (i = 0; i < MECH_VARIETY; i++)
+        m->recent[i] = 0;
+    m->sick = 0.0f;
+    m->rng = 0x2545f491u;
+    m->exert = 0.0f;
+    m->was_ground = true;
+    m->falling = false;
 }
 
 Mech *mech_live(void)
@@ -37,4 +46,30 @@ void mech_respawned(Mech *m)
 {
     m->grace = 0.0f;
     m->protect = MECH_PROTECT_S;
+}
+
+void mech_exert(Mech *m, float secs)
+{
+    if (secs > 0.0f)
+        m->exert += secs;
+}
+
+void mech_frame(Mech *m, Survival *s, const GameRules *r, float vy, bool on_ground, bool in_water,
+                float dt)
+{
+    float extra = m->exert;
+
+    mech_step(m, dt);
+    if (m->was_ground && !on_ground && vy > 0.0f) /* left the ground rising: a jump */
+        extra += MECH_JUMP_S;
+    m->was_ground = on_ground;
+    m->falling = !on_ground && !in_water && vy < -MECH_FALL_SPEED;
+    if (in_water && dt > 0.0f)
+        extra += dt * MECH_SWIM_RATE;
+    if (m->sick > 0.0f && dt > 0.0f) {
+        extra += dt * MECH_SICK_RATE;
+        m->sick = m->sick > dt ? m->sick - dt : 0.0f;
+    }
+    m->exert = 0.0f;
+    survival_tire(s, r, extra);
 }

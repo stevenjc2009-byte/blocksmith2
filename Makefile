@@ -107,7 +107,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/sprint.c \
 			source/armor.c source/blocktex_armor.c source/hud_armor.c source/save_armor.c source/recipe_play.c source/arrow.c source/blocktex_bow.c \
 			source/framepipe.c \
-			source/mech.c
+			source/mech.c source/mech_food.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC
 SERVER_CORE	:=	$(wildcard server/srv_*.c)
