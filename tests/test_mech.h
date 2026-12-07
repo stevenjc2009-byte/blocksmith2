@@ -11,6 +11,7 @@ void test_mech_safe(void); /* MECH-8 (test_mech_safe.c) */
 void test_mech_save(void); /* MECH-1/27 in world.dat, the screen, server.cfg (test_mech_save.c) */
 void test_mech_cook(void); /* MECH-12 (test_mech_cook.c) */
 void test_mech_flash(void); /* MECH-3 (test_mech_flash.c) */
+void test_mech_noise(void); /* MECH-7 (test_mech_noise.c) */
 void test_mech_food(void); /* MECH-13, MECH-14 (test_mech_food.c) */
 
 #endif

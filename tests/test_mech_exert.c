@@ -70,6 +70,7 @@ void test_mech_exert(void)
     use_mined(&s_d, &s_w, &k_surv, &s, &hb, &br, 0);
     use_mined(&s_d, &s_w, &k_surv, &s, &hb, &br, 0);
     CHECK_NEAR(mech_live()->exert, 2.0 * MECH_MINE_S, 0.0001);
+    CHECK_NEAR(mech_live()->loud, MECH_LOUD_S, 0.0001); /* MECH-7: a mined block is heard */
     c = pig();
     use_hit(&s_d, &s_cs, &hb, &k_surv, 0, 1.0f, 0.0f);
     CHECK_NEAR(mech_live()->exert, 2.0 * MECH_MINE_S + MECH_FIGHT_S, 0.0001);

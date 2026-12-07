@@ -17,6 +17,9 @@ void mech_init(Mech *m)
     m->exert = 0.0f;
     m->was_ground = true;
     m->falling = false;
+    m->loud = 0.0f;
+    m->running = false;
+    m->sneaking = false;
 }
 
 Mech *mech_live(void)
@@ -30,6 +33,25 @@ void mech_step(Mech *m, float dt)
         return;
     m->grace = m->grace > dt ? m->grace - dt : 0.0f;
     m->protect = m->protect > dt ? m->protect - dt : 0.0f;
+    m->loud = m->loud > dt ? m->loud - dt : 0.0f;
+}
+
+void mech_noise(Mech *m, bool running, bool sneaking)
+{
+    m->running = running;
+    m->sneaking = sneaking;
+}
+
+void mech_mined(Mech *m)
+{
+    m->loud = MECH_LOUD_S;
+}
+
+float mech_chase_scale(const Mech *m)
+{
+    float k = m->running || m->loud > 0.0f ? MECH_LOUD_SCALE : 1.0f;
+
+    return m->sneaking ? k * MECH_QUIET_SCALE : k;
 }
 
 int mech_hit(Mech *m, Survival *s, const GameRules *r, int halves)

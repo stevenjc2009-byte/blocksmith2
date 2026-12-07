@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "light.h"
+#include "mech.h"
 #include "monster.h"
 #include "mech_rules.h"
 #include "player.h"
@@ -163,6 +164,7 @@ static void give_up(Creature *c)
 int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float py, float pz, float dt)
 {
     int k, dealt = 0;
+    float chase = MONSTER_CHASE * mech_chase_scale(mech_live()); /* MECH-7: noise */
 
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
@@ -171,7 +173,7 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
         if (!c->live || !monster_is(c->kind))
             continue;
         c->strike = c->strike > dt ? c->strike - dt : 0.0f;
-        if (!alive || r->mode != GAMEMODE_SURVIVAL || !mech_monsters_on() || dx * dx + dz * dz > MONSTER_CHASE * MONSTER_CHASE ||
+        if (!alive || r->mode != GAMEMODE_SURVIVAL || !mech_monsters_on() || dx * dx + dz * dz > chase * chase ||
             fabsf(dy) > MONSTER_CHASE_UP) {
             give_up(c);
             continue;

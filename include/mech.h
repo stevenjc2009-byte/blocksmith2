@@ -25,6 +25,9 @@
 #define MECH_SWIM_RATE 0.5f   /* MECH-2: swimming: this much extra hunger clock per second */
 #define MECH_FALL_SPEED 3.0f  /* MECH-4: blocks a second downward that counts as a falling hit */
 #define MECH_FALL_BONUS 2     /* MECH-4: half points more damage for a falling hit */
+#define MECH_LOUD_SCALE 1.5f  /* MECH-7: monsters notice a sprinting or mining player this much farther */
+#define MECH_QUIET_SCALE 0.5f /* MECH-7: ...a sneaking one this much nearer */
+#define MECH_LOUD_S 2.0f      /* MECH-7: seconds a mined block keeps the noise up */
 
 typedef struct {
     float grace;   /* seconds of safety left after a hit */
@@ -35,6 +38,9 @@ typedef struct {
     float exert;   /* MECH-2: seconds of hunger the player's work has earned, not yet taken */
     bool was_ground; /* the last frame stood on something (a jump is leaving it, rising) */
     bool falling;  /* MECH-4: in the air and dropping fast now */
+    float loud;    /* MECH-7: seconds of mining noise left */
+    bool running;  /* MECH-7: sprinting now */
+    bool sneaking; /* MECH-7: sneaking now */
 } Mech;
 
 /* Nothing running. */
@@ -79,5 +85,15 @@ void mech_exert(Mech *m, float secs);
  * what survival_step() already keeps (survival_tire()). */
 void mech_frame(Mech *m, Survival *s, const GameRules *r, float vy, bool on_ground, bool in_water,
                 float dt);
+
+/* MECH-7: monsters notice noise. This frame the player is sprinting or
+ * sneaking (set every frame); mech_mined() is a block mined (loud for
+ * MECH_LOUD_S). mech_chase_scale() is what MONSTER_CHASE is multiplied by:
+ * MECH_LOUD_SCALE while sprinting or just after mining, then MECH_QUIET_SCALE
+ * more when sneaking (mining while sneaking: back to 1). A server keeps its
+ * Mech at rest, so it is 1 there. */
+void mech_noise(Mech *m, bool running, bool sneaking);
+void mech_mined(Mech *m);
+float mech_chase_scale(const Mech *m);
 
 #endif
