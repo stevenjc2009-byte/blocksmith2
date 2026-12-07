@@ -169,8 +169,9 @@ void test_save_cost(void)
     printf("save cost, load: %ld file ops, %lld bytes read, %.1f ms for %d chunks\n", ops(),
            g_save_cost.read, ms, SIDE * SIDE);
 
-    /* A row of 4 changed chunks put away (walked off): each written as it
-     * goes, on the game's thread (the store, not a job). */
+    /* A row of 4 changed chunks put away (walked off): held, not written
+     * on the game's thread (OPT-14b); the next save writes their region
+     * file once. A save with nothing changed after it: the other files. */
     for (cx = 0; cx < 4; cx++)
         world_set(&s_w, cx * CHUNK_SIZE + 2, 102, 2, BLOCK_DIRT);
     memset(&g_save_cost, 0, sizeof g_save_cost);
@@ -180,6 +181,14 @@ void test_save_cost(void)
     ms = now_ms() - ms;
     CHECK_EQ_INT(s_w.lost, 0);
     printf("save cost, 4 changed chunks unloaded: %ld file ops, %lld bytes written, %.2f ms\n",
+           ops(), g_save_cost.wrote, ms);
+    CHECK_EQ_INT(ops() == 0 && g_save_cost.wrote == 0, 1);
+    ms = save_now();
+    printf("save cost, the save after: %ld file ops, %lld bytes written, %.2f ms\n", ops(),
+           g_save_cost.wrote, ms);
+    CHECK_EQ_INT(ops() <= 4 + 3 * 3, 1); /* the region file once, world.dat, boxes.dat, settings.dat */
+    ms = save_now();
+    printf("save cost, a save with nothing changed: %ld file ops, %lld bytes written, %.2f ms\n",
            ops(), g_save_cost.wrote, ms);
     save_world_close(&s_sw);
 }
