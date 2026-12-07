@@ -25,7 +25,7 @@
  * (save_map_job_add(), row 7-04), then stats.dat (save_stats_job_add(),
  * row 7-06), signs.dat (save_signs_job_add(), row 7-10) and
  * achievements.dat (save_achieve_job_add(), row 7-07). */
-#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + 10) /* + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07), under.dat (und-) */
+#define SAVE_JOB_FILES (WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 10) /* + held chunks (OPT-14b) + map.dat (7-04), stats.dat (7-06), signs.dat (7-10), achievements.dat (7-07), under.dat (und-) */
 
 typedef struct {
     char path[SAVE_PATH_MAX];
@@ -35,6 +35,7 @@ typedef struct {
     int cx, cz;
     uint32_t legacy;     /* OPT-14: v0.3.1 chunk files to fold in (save_region_claim()) */
     bool written;        /* save_job_run() wrote it */
+    struct SaveWorld *pend; /* OPT-14b: taken from pend's held chunks: held again if not written */
 } SaveJobFile;
 
 typedef struct {

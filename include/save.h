@@ -9,6 +9,7 @@
 #include "chunk.h"
 #include "gamemode.h"
 #include "hotbar.h"
+#include "save_pend.h"
 #include "weather.h"
 #include "world.h"
 #include "worldname.h"
@@ -144,6 +145,7 @@ typedef struct SaveWorld {
     /* OPT-14: chunks with a v0.3.1 file of their own not yet put in their
      * region file (save_region.h), and the regions that may have a file. */
     SaveChunkSet legacy, regions;
+    SavePendTable pend; /* OPT-14b: changed chunks put away, not yet written (save_pend.h) */
     WorldStore store;
     /* und- (row 9-21): while the player is in the underworld (under.h), its
      * own folder (worlds/<id>/under), which holds its chunks, boxes.dat,

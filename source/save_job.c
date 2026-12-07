@@ -82,6 +82,57 @@ static bool pack_chunk(void *ctx, const Chunk *c, int cx, int cz)
     return true;
 }
 
+/* The job's chunk file for (cx, cz), if it has one; NULL if not. */
+static SaveJobFile *has_chunk(SaveJob *j, int cx, int cz)
+{
+    int i;
+
+    for (i = 0; i < j->n; i++)
+        if (j->file[i].chunk && j->file[i].cx == cx && j->file[i].cz == cz)
+            return &j->file[i];
+    return NULL;
+}
+
+/* OPT-14b: the chunks put away since the last save, held in here->pend,
+ * moved into the job (one put away, then loaded and changed again, is in
+ * it already, newer: the held copy is given up). One with no room in the
+ * job stays held for the next save. */
+static void take_pend(SaveJob *j, SaveWorld *here)
+{
+    SavePendTable *t = &here->pend;
+    int i = 0;
+
+    while (i < t->n) {
+        SavePend *e = &t->e[i];
+        SaveJobFile *f = has_chunk(j, e->cx, e->cz);
+
+        if (f != NULL) {
+            f->legacy |= e->legacy;
+            save_pend_drop(here, e->cx, e->cz);
+            continue;
+        }
+        if (j->n >= SAVE_JOB_FILES) {
+            i++;
+            continue;
+        }
+        f = &j->file[j->n];
+        memset(f, 0, sizeof *f);
+        if (!save_region_path(f->path, here->dir, e->cx, e->cz)) {
+            i++;
+            continue;
+        }
+        f->data = e->data;
+        f->n = e->n;
+        f->chunk = true;
+        f->cx = e->cx;
+        f->cz = e->cz;
+        f->legacy = e->legacy;
+        f->pend = here;
+        j->n++;
+        save_pend_out(t, i);
+    }
+}
+
 void save_job_take_dim(SaveJob *j, World *w, const Creatures *cs, const Rides *rides, SaveWorld *here)
 {
     Packing pk = { j, here };
@@ -92,6 +143,7 @@ void save_job_take_dim(SaveJob *j, World *w, const Creatures *cs, const Rides *r
     w->store = &packer;
     j->failed += world_save_changed(w);
     w->store = real;
+    take_pend(j, here);
     f = add_file(j, here->dir, "boxes.dat", save_boxes_size(&w->boxes)); /* row 5-09 */
     if (f != NULL)
         save_boxes_pack(&w->boxes, f->data);
@@ -212,7 +264,10 @@ bool save_job_end(SaveJob *j, World *w)
     for (i = 0; i < j->n; i++) {
         SaveJobFile *f = &j->file[i];
 
-        if (f->chunk && !f->written) {
+        if (f->chunk && !f->written && f->pend != NULL) { /* OPT-14b: held again */
+            save_pend_back(f->pend, f->cx, f->cz, f->data, f->n, f->legacy);
+            f->data = NULL;
+        } else if (f->chunk && !f->written) {
             WorldSlot *s = &w->slots[world_slot(f->cz)][world_slot(f->cx)];
 
             if (s->loaded && s->cx == f->cx && s->cz == f->cz)
