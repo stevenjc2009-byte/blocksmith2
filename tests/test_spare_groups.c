@@ -26,6 +26,7 @@ static const SpareGroup k_groups[] = {
     { TILE_MELON_FIRST, TILE_MELON_END, blocktex_melon_texel },
     { TILE_VILL_FIRST, TILE_VILL_END, blocktex_vill_texel },
     { TILE_BREW_FIRST, TILE_BREW_END, blocktex_brew_texel }, /* PLAY-8 */
+    { TILE_W1_FIRST, TILE_W1_END, blocktex_world1_texel }, /* WORLD-1 .. 5 */
     { TILE_BUILD_FIRST, TILE_BUILD_END, blocktex_build_texel }, /* BUILD-5 */
     /* world1: the other players' skins, painted when they come, not by
      * blocktex (NULL); the brewing tiles once sat on their last four. */

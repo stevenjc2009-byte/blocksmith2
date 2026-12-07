@@ -5,6 +5,7 @@
 #include "block.h"
 #include "crops.h"
 #include "item.h"
+#include "snow.h"
 #include "tool.h"
 
 /* The PLAY- group's recipes (recipe.h): the armor, then (PLAY-2) the bow
@@ -40,6 +41,9 @@ static const Recipe RECIPES_PLAY[] = {
     /* PLAY-9: an anvil: three iron blocks over an ingot over three ingots */
     { 3, 3, { BLOCK_IRON_BLOCK, BLOCK_IRON_BLOCK, BLOCK_IRON_BLOCK, A, ITEM_IRON_INGOT, A, ITEM_IRON_INGOT,
               ITEM_IRON_INGOT, ITEM_IRON_INGOT }, BLOCK_ANVIL, 1 },
+    /* WORLD-3: four snowballs make a snow block; three snow blocks in a row, six layers */
+    { 2, 2, { ITEM_SNOWBALL, ITEM_SNOWBALL, ITEM_SNOWBALL, ITEM_SNOWBALL }, BLOCK_SNOW, 1 },
+    { 3, 1, { BLOCK_SNOW, BLOCK_SNOW, BLOCK_SNOW }, BLOCK_SNOW_LAYER, SNOW_LAYERS_MADE },
 };
 
 #undef ARMOR

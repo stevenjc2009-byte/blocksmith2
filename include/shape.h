@@ -27,6 +27,7 @@ enum {
     SHAPE_CIRC, /* circ-: a circuit part, its boxes from circ.c; walked through */
     SHAPE_HEAD, /* BUILD-5: a piston's head, its boxes from piston.c */
     SHAPE_DECO, /* BUILD-4: a banner, an item frame, its boxes from deco.c; walked through */
+    SHAPE_LAYER, /* WORLD-3: snow layers, as many as its state + 1 (snow.h) */
     SHAPE_KINDS
 };
 

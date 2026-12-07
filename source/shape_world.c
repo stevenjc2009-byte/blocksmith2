@@ -6,6 +6,7 @@
 #include "chunk_state.h"
 #include "place.h"
 #include "shape.h"
+#include "snow.h"
 
 /* shp-: the shaped blocks in the world (shape_world.h). */
 
@@ -70,6 +71,12 @@ bool shape_place(World *w, const Player *p, const Camera *cam, const RayHit *hit
 
     place_spot(hit, &sx, &sy, &sz);
     was_spot = world_get(w, sx, sy, sz);
+    if (shape_kind(b) == SHAPE_LAYER && (was_spot == b || (was_hit == b && hit->face == FACE_POS_Y))) {
+        *x = was_spot == b ? sx : hit->x; /* WORLD-3: onto a layer's top, or into its cell: one more */
+        *y = was_spot == b ? sy : hit->y;
+        *z = was_spot == b ? sz : hit->z;
+        return snow_layer_add(w, p, *x, *y, *z);
+    }
     if (shape_kind(b) == SHAPE_SLAB) {
         bool top = (world_shape_state(w, hit->x, hit->y, hit->z) & SHAPE_TOP) != 0;
 

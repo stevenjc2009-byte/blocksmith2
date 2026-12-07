@@ -36,7 +36,7 @@ static int is_cav(int b) /* itm-: a ruin's webs; v0.4.0: the cave rocks, moss an
     return block_is_ore(b) || b == BLOCK_LAVA || b == BLOCK_COBWEB || (b >= BLOCK_RED_ROCK && b <= BLOCK_DARK_ROCK) ||
            b == BLOCK_MOSS_BLOCK || b == BLOCK_GLOW_CRYSTAL;
 }
-static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b)); }
+static int is_tree_block(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b)); } /* WORLD-3: a layer is no tree */
 static int is_log(int b) { return b == BLOCK_LOG || (b >= BLOCK_BIRCH_LOG && b <= BLOCK_ACACIA_LOG) || b == BLOCK_CACTUS; }
 
 /* A box of nx x nz chunks from chunk (cx0, cz0): bare terrain, or what
@@ -275,7 +275,7 @@ static int box_trees(const Area *a, int x0, int z0, int x1, int z1, int grow, in
             for (x = x0 - grow; x <= x1 + grow; x++) {
                 int b = at(a, x, y, z);
 
-                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && !is_cav(b) &&
+                n += plants_only ? block_is_plant(b) : (b >= BLOCK_BIRCH_LOG && b < BLOCK_COUNT && b != BLOCK_SNOW_LAYER && !is_cav(b) &&
                                                        vill_work_job(b) < 0); /* vil-: a house's work block is no tree */
             }
     return n;

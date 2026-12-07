@@ -10,5 +10,6 @@
     BLOCK_NOTE_BLOCK, /* plays its note when powered; tapped, the next note */
     BLOCK_BANNER,     /* BUILD-4: a cloth hung on a block, dyed with any dye (deco.h) */
     BLOCK_ITEM_FRAME, /* a board hung on a block, showing the one thing put in it */
+    BLOCK_SNOW_LAYER, /* WORLD-3: 1 to 7 layers of snow, its cell's state (snow.h); the last id there is */
     BLOCK_BUILD_END, /* one past the last of them */
     BLOCK_BUILD_LAST = BLOCK_BUILD_END - 1,

@@ -30,6 +30,7 @@ int item_more_tile(int id)
     case ITEM_POTION_SPEED:  return TILE_POTION_SPEED;
     case ITEM_POTION_NIGHT:  return TILE_POTION_NIGHT;
     case ITEM_DARK_HEART:    return TILE_DARK_HEART;    /* PLAY-10 */
+    case ITEM_SNOWBALL:      return TILE_SNOWBALL;      /* WORLD-3 */
     default:               return crop_item_tile(id) >= 0 ? crop_item_tile(id) : tool_more_tile(id); /* PLAY-7; ITM-13; -1 for the rest */
     }
 }

@@ -9,6 +9,7 @@
 #include "dye.h"
 #include "item_more.h"
 #include "melon.h"
+#include "snow.h"
 #include "tool.h"
 #include "tool_more.h"
 
@@ -123,6 +124,8 @@ int item_count_max(int id)
 {
     if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
         return BUCKET_STACK;
+    if (id == ITEM_SNOWBALL) /* WORLD-3 */
+        return SNOWBALL_STACK;
     if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || id == ITEM_MILK_BUCKET ||
         id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE || (id >= ITEM_ARMOR && id < ITEM_ARMOR_END) || id == ITEM_BOW ||
         (id >= ITEM_POTION_HEAL && id <= ITEM_POTION_NIGHT))
@@ -190,6 +193,8 @@ int item_drop_of(int block)
         return ITEM_WHEAT;
     case BLOCK_MELON: /* mel-: slices (melon_slices()), not the block */
         return ITEM_MELON_SLICE;
+    case BLOCK_SNOW_LAYER: /* WORLD-3: a ball a layer (use_broke_cell()) */
+        return ITEM_SNOWBALL;
     case BLOCK_COAL_ORE: /* cav- group: iron and gold ore drop themselves */
         return ITEM_COAL;
     case BLOCK_DIAMOND_ORE:

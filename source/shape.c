@@ -42,6 +42,7 @@ static const struct {
     { BLOCK_STICKY_HEAD, SHAPE_HEAD, BLOCK_STICKY_PISTON },
     { BLOCK_BANNER, SHAPE_DECO, BLOCK_BANNER }, /* BUILD-4 */
     { BLOCK_ITEM_FRAME, SHAPE_DECO, BLOCK_ITEM_FRAME },
+    { BLOCK_SNOW_LAYER, SHAPE_LAYER, BLOCK_SNOW }, /* WORLD-3: mined, sounds and looks as snow */
 };
 
 /* Every byte's kind and base, made from the two tables on first use. */
@@ -275,6 +276,11 @@ static int boxes(int block, int state, int links, bool tall, ShapeBox *out)
     case SHAPE_DECO: /* BUILD-4: the body walks through */
         n = tall ? 0 : deco_boxes(block, state, out);
         break;
+    case SHAPE_LAYER: /* WORLD-3: two sixteenths a layer; the body meets one fewer */
+        f = (state & 7) + (tall ? 0 : 1);
+        if (f > 0)
+            put(&out[n++], 0, 0, 0, 0, 16, 2 * f, 16);
+        break;
     default:
         break;
     }
@@ -325,6 +331,8 @@ bool shape_icon_texel(int block, int x, int y)
         return y >= 8 || x >= 8;
     case SHAPE_SLAB:
         return y >= 8;
+    case SHAPE_LAYER: /* WORLD-3: a thin layer along the bottom */
+        return y >= 12;
     case SHAPE_FENCE:
         return (x >= 2 && x <= 5) || (x >= 10 && x <= 13) || rail;
     case SHAPE_GATE:

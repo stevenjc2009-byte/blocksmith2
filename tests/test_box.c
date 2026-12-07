@@ -203,7 +203,7 @@ static void e_cook_less(uint8_t *b) { put32(times(b, 0) + 8, 0x80000000u); }
 static void e_count_less(uint8_t *b) { put32(b + 8, 2); }
 static void e_count_more(uint8_t *b) { put32(b + 8, 4); }
 static void e_water(uint8_t *b) { *id_at(b, 0, 1) = BLOCK_WATER; *count_at(b, 0, 1) = 1; }
-static void e_not_item(uint8_t *b) { *id_at(b, 0, 1) = (uint8_t)BLOCK_COUNT; /* row 6-06: 100 is a rail now */ *count_at(b, 0, 1) = 1; }
+static void e_not_item(uint8_t *b) { *id_at(b, 0, 1) = (uint8_t)ITEM_END; /* WORLD-3: every low byte is a block now, so the id past every item */ id_at(b, 0, 1)[SAVE_BOX_HIGH - 12] = (uint8_t)(ITEM_END >> 8); *count_at(b, 0, 1) = 1; }
 static void e_over(uint8_t *b) { *count_at(b, 0, 0) = (uint8_t)(item_count_max(BLOCK_STONE) + 1); }
 static void e_tool_over(uint8_t *b) { *count_at(b, 1, 13) = (uint8_t)(item_count_max(ITEM_STONE_PICKAXE) + 1); }
 static void e_air_counts(uint8_t *b) { *count_at(b, 0, 1) = 1; }

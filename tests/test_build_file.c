@@ -194,16 +194,17 @@ static void bf_refused(void)
     reseal(s_file, n);
     CHECK_EQ_INT(build_file_unpack(&other, s_file, (long)n), 0);
     n = build_file_pack(&s_b, s_file);
-    s_file[BUILD_FILE_HEAD] = 255; /* no such block */
+    s_file[BUILD_FILE_HEAD] = 255; /* WORLD-3: no unknown byte is left, 255 is the snow layer */
     reseal(s_file, n);
-    CHECK_EQ_INT(BLOCK_COUNT <= 255, 1);
-    CHECK_EQ_INT(build_file_unpack(&other, s_file, (long)n), 0);
-    CHECK_EQ_INT(other.has_clip, 0);
-    CHECK_EQ_INT(other.clip[0], 0); /* nothing of a refused file taken */
+    CHECK_EQ_INT(BLOCK_COUNT, 256);
+    CHECK_EQ_INT(build_file_unpack(&other, s_file, (long)n), 1);
+    build_init(&other);
     n = build_file_pack(&s_b, s_file); /* a byte more than its sizes say */
     s_file[n] = 0;
     reseal(s_file, n + 1);
     CHECK_EQ_INT(build_file_unpack(&other, s_file, (long)n + 1), 0);
+    CHECK_EQ_INT(other.has_clip, 0);
+    CHECK_EQ_INT(other.clip[0], 0); /* nothing of a refused file taken */
     { /* sizes each in range whose product is over the cap, the length to match */
         static uint8_t big[BUILD_FILE_HEAD + 2 * BUILD_MAX_BLOCKS + 4];
 

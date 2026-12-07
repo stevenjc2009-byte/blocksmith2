@@ -348,6 +348,7 @@ int main(void)
     test_mech(); /* the v0.4.0 mechanics picks */
     test_build2(); /* BUILD-4, -5, -6 */
     test_loot(); /* WORLD-4 */
+    test_snow(); /* WORLD-3 */
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

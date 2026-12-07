@@ -302,7 +302,7 @@ static void check_spawn(void)
         world_gen_chunk(&with, seed, fdiv(sx, CHUNK_SIZE), fdiv(sz, CHUNK_SIZE));
         terrain_fill_chunk(&bare, seed, fdiv(sx, CHUNK_SIZE), fdiv(sz, CHUNK_SIZE));
         for (y = 0; y < WORLD_HEIGHT; y++)
-            CHECK_EQ_INT(with.blocks[y][sz & 15][sx & 15], bare.blocks[y][sz & 15][sx & 15]);
+            CHECK_EQ_INT(with.blocks[y][sz & 15][sx & 15] % BLOCK_SNOW_LAYER, bare.blocks[y][sz & 15][sx & 15]); /* WORLD-3: snow layers as air */
     }
     for (s = 0; s < N_SEEDS; s++) {
         VillagePlan p, q;

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "item.h"
 #include "save.h"
 #include "sky.h"
 #include "test.h"
@@ -139,7 +140,8 @@ static void test_info(void)
     reseal(bad, sizeof bad);
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
     memcpy(bad, buf, sizeof bad);
-    bad[32 + 4] = BLOCK_COUNT;
+    bad[32 + 4] = (uint8_t)ITEM_END; /* id 255 is a block now (WORLD-3): an id past every item */
+    bad[SAVE_INFO_SIZE_V9 - 4 + 4] = (uint8_t)(ITEM_END >> 8); /* its high byte (save_info.c's HIGH_AT) */
     reseal(bad, sizeof bad);
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 0);
     for (i = 0; i < 5; i++) {

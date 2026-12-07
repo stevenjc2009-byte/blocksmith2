@@ -40,7 +40,7 @@ bool pet_spot(const World *w, int x, int z, bool grass, float *y)
 
     for (top = WORLD_HEIGHT - 1; top >= 0; top--) {
         b = world_get(w, x, top, z);
-        if (b != BLOCK_AIR && !block_is_plant(b))
+        if (b != BLOCK_AIR && !block_is_plant(b) && b != BLOCK_SNOW_LAYER) /* WORLD-3: the ground under the snow */
             break;
     }
     if (top < 0 || top + 2 >= WORLD_HEIGHT || block_is_water(b) || !block_solid(b) ||
@@ -48,7 +48,7 @@ bool pet_spot(const World *w, int x, int z, bool grass, float *y)
         (grass && b != BLOCK_GRASS && b != BLOCK_SNOWY_GRASS))
         return false;
     up = world_get(w, x, top + 1, z);
-    if ((up != BLOCK_AIR && !block_is_plant(up)) || world_get(w, x, top + 2, z) != BLOCK_AIR)
+    if ((up != BLOCK_AIR && !block_is_plant(up) && up != BLOCK_SNOW_LAYER) || world_get(w, x, top + 2, z) != BLOCK_AIR)
         return false;
     *y = (float)(top + 1);
     return true;

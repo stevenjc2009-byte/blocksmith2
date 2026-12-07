@@ -65,7 +65,7 @@ bool place_full_top(const World *w, int x, int y, int z)
 bool place_needs_top(int b)
 {
     return block_is_rail(b) || block_is_plant(b) || (block_is_door(b) && !block_door_upper(b)) ||
-           block_is_circ_part(b); /* circ- */
+           block_is_circ_part(b) || b == BLOCK_SNOW_LAYER; /* circ-; WORLD-3 */
 }
 
 /* fxs-: may plant b (not a crop) go on ground, as in Minecraft? A sapling,
