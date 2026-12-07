@@ -22,6 +22,12 @@ enum {
 /* Chunk (cx, cz) of a dimension for seed into c (every block; biomes 0). */
 typedef void (*DimGen)(Chunk *c, uint32_t seed, int cx, int cz);
 
+/* DIM-14: what a dimension's row lets live there. */
+#define DIM_SPAWN_WILD 1u     /* land animals' groups as new land loads (creatures_make_chunk()) */
+#define DIM_SPAWN_WATER 2u    /* squid and fish round the player */
+#define DIM_SPAWN_MONSTERS 4u /* monsters in the dark (monsters_step()) */
+#define DIM_SPAWN_ALL 7u
+
 typedef struct {
     const char *name;   /* the player's name for it */
     const char *folder; /* its files' folder inside the world's; NULL: the world's own */
@@ -42,6 +48,10 @@ typedef struct {
      * that tunes the rift to this dimension; the underworld's is
      * obsidian (any plain frame); home's is none (0). */
     int key;
+    /* DIM-14: what lives there (DIM_SPAWN_* bits), and of the monsters
+     * made, ghouls in three (the rest crawlers; monster.h). */
+    unsigned spawn;
+    int ghoul_in_three;
 } DimInfo;
 
 /* Is dim a row of the table? */
@@ -52,5 +62,8 @@ const DimInfo *dim_info(int dim);
 
 /* DIM-2: the dimension whose keystone block is block; -1 if none. */
 int dim_of_key(int block);
+
+/* DIM-14: does dim's row let all of what (DIM_SPAWN_* bits) live there? */
+bool dim_spawns(int dim, unsigned what);
 
 #endif

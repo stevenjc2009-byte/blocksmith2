@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "boss.h"
+#include "dim.h"
 #include "light.h"
 #include "mech.h"
 #include "monster.h"
@@ -122,7 +123,7 @@ static int try_make(Monsters *m, Creatures *cs, const World *w, float px, float 
     float a = unit(m) * TURN, d = (float)MONSTER_NEAR + unit(m) * (float)(MONSTER_FAR - MONSTER_NEAR);
     int x = (int)floorf(px + cosf(a) * d), z = (int)floorf(pz + sinf(a) * d);
     int y = (int)floorf(py) - MONSTER_TRY_HEIGHT + (int)(next(m) % (2 * MONSTER_TRY_HEIGHT + 1));
-    int kind = next(m) % 3 < MONSTER_GHOUL_IN_THREE ? CREATURE_GHOUL : CREATURE_CRAWLER;
+    int kind = (int)(next(m) % 3) < dim_info(w->dim)->ghoul_in_three ? CREATURE_GHOUL : CREATURE_CRAWLER; /* DIM-14 */
     float yaw = unit(m) * TURN - TURN * 0.5f;
     uint32_t rng = next(m) | 1u;
     Creature *c = NULL;
@@ -228,7 +229,8 @@ int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r
                  next(m) % MONSTER_FADE_ONE_IN == 0)
             c->live = false; /* faded in the sun */
     }
-    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= mech_monster_cap(m->cap))
+    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= mech_monster_cap(m->cap) ||
+        !dim_spawns(w->dim, DIM_SPAWN_MONSTERS)) /* DIM-14 */
         return 0;
     return try_make(m, cs, w, px, py, pz, sky_light);
 }

@@ -138,4 +138,5 @@ void test_dim1(void)
     test_dim_table();
     test_dim_gates();
     test_dim_banner();
+    test_dim_spawn();
 }

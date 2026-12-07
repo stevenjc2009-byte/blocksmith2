@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "creature_squid.h"
+#include "dim.h"
 #include "terrain_noise.h"
 #include "wild.h"
 #include "world_coords.h"
@@ -107,7 +108,8 @@ int wild_fish_keep(Creatures *cs, const World *w, float px, float pz)
     cs->fish_turn++;
     cx = block_to_chunk((int)floorf(px)) + cell % side - CREATURE_SQUID_RING;
     cz = block_to_chunk((int)floorf(pz)) + cell / side - CREATURE_SQUID_RING;
-    if (world_chunk(w, cx, cz) == NULL || wild_fish_group(w->seed, cx, cz, &mx, &mz) == 0)
+    if (!dim_spawns(w->dim, DIM_SPAWN_WATER) || /* DIM-14 */
+        world_chunk(w, cx, cz) == NULL || wild_fish_group(w->seed, cx, cz, &mx, &mz) == 0)
         return 0;
     dx = (float)mx + 0.5f - px;
     dz = (float)mz + 0.5f - pz;

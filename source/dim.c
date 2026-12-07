@@ -1,6 +1,7 @@
 #include "dim.h"
 
 #include "block.h"
+#include "monster.h"
 #include "under.h"
 #include "under_portal.h"
 #include "world.h"
@@ -19,6 +20,8 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .sky_light = true,
         .gate_lo = -1,
         .gate_else = WORLD_HEIGHT / 2,
+        .spawn = DIM_SPAWN_ALL,
+        .ghoul_in_three = MONSTER_GHOUL_IN_THREE,
     },
     [DIM_UNDER] = {
         .name = "Underworld",
@@ -35,6 +38,8 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .gate_hi = UNDER_CEIL_BOTTOM - UNDER_GATE_H - 4,
         .gate_else = UNDER_LAVA_Y + 6, /* in rock */
         .key = BLOCK_OBSIDIAN, /* DIM-2: a plain frame */
+        .spawn = DIM_SPAWN_ALL, /* DIM-14: as at home */
+        .ghoul_in_three = MONSTER_GHOUL_IN_THREE,
     },
 };
 
@@ -56,4 +61,9 @@ int dim_of_key(int block)
         if (block != BLOCK_AIR && k_dims[k].key == block)
             return k;
     return -1;
+}
+
+bool dim_spawns(int dim, unsigned what)
+{
+    return (dim_info(dim)->spawn & what) == what;
 }
