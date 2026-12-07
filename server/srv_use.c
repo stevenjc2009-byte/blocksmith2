@@ -20,7 +20,8 @@
 
 bool srv_box_block(int block)
 {
-    return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL; /* mp-: a barrel too */
+    return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL || /* mp-: a barrel too */
+           block == BLOCK_HOPPER || block == BLOCK_DROPPER; /* BUILD-6 */
 }
 
 /* Is the middle of cell (x, y, z) within SRV_REACH of c's eyes? */

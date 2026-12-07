@@ -21,6 +21,7 @@ enum { BLDF_CLEAR = 1, BLDF_SOFT = 2 }; /* see-through: not opaque; not solid */
 #define K(b) [(b) - BLOCK_PISTON]
 #define ALL(t) t, t, t
 #define PISTON(front) { TILE_PISTON_SIDE, front, TILE_PISTON_BACK, 2.25f, TOOL_PICKAXE, 0, SFX_STONE, { 128, 116, 96 } }
+#define GEAR(side, top, s, r, g, b) { side, top, TILE_COBBLE, s, TOOL_PICKAXE, 1, SFX_STONE, { r, g, b } }
 #define HEAD(front) { ALL(front), 2.25f, TOOL_PICKAXE, 0, SFX_WOOD, { 160, 130, 84 }, BLDF_CLEAR }
 
 static const BuildLook k_look[BLOCK_BUILD_END - BLOCK_PISTON] = {
@@ -28,12 +29,16 @@ static const BuildLook k_look[BLOCK_BUILD_END - BLOCK_PISTON] = {
     K(BLOCK_STICKY_PISTON) = PISTON(TILE_STICKY_FRONT),
     K(BLOCK_PISTON_HEAD) = HEAD(TILE_PISTON_FRONT),
     K(BLOCK_STICKY_HEAD) = HEAD(TILE_STICKY_FRONT),
+    K(BLOCK_HOPPER) = { TILE_HOPPER_SIDE, TILE_HOPPER_TOP, TILE_HOPPER_SIDE, 4.5f, TOOL_PICKAXE, 1, SFX_STONE, { 74, 74, 78 } },
+    K(BLOCK_DROPPER) = GEAR(TILE_COBBLE, TILE_DROPPER_FRONT, 5.25f, 118, 118, 118), /* held: its front up */
+    K(BLOCK_NOTE_BLOCK) = { TILE_NOTE_SIDE, TILE_NOTE_SIDE, TILE_NOTE_SIDE, 1.2f, TOOL_AXE, 0, SFX_WOOD, { 110, 72, 50 } },
 };
 
 #undef K
 #undef ALL
 #undef PISTON
 #undef HEAD
+#undef GEAR
 
 static const BuildLook *look(int block)
 {

@@ -41,6 +41,7 @@ static const SfxShape k_shapes[SFX_COUNT] = {
     [SFX_GROWL] = { 600, 0.4f, 0.10f, 0.8f, 85, 58, 80, 1, 0.75f },
     [SFX_SQUID_HURT] = { 180, 0.5f, 0.12f, 0.5f, 340, 180, 10, 1, 0.50f },
     [SFX_SQUID_DIE] = { 420, 0.5f, 0.10f, 0.5f, 260, 70, 25, 1, 0.50f },
+    [SFX_NOTE] = { 500, 0.0f, 0.0f, 1.0f, 370, 370, 3, 1, 0.70f },
 };
 
 #define SFX_FADE_MS 5 /* every clip ends at silence: no click */

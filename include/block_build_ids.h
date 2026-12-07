@@ -5,5 +5,8 @@
     BLOCK_STICKY_PISTON,           /* ... and pulls the one in front of it back */
     BLOCK_PISTON_HEAD,             /* the arm out in front of a pushed-out piston: not in the picker */
     BLOCK_STICKY_HEAD,
+    BLOCK_HOPPER,     /* BUILD-6: moves things down into what keeps things (hopper.h) */
+    BLOCK_DROPPER,    /* gives or throws one thing out of its front when powered */
+    BLOCK_NOTE_BLOCK, /* plays its note when powered; tapped, the next note */
     BLOCK_BUILD_END, /* one past the last of them */
     BLOCK_BUILD_LAST = BLOCK_BUILD_END - 1,

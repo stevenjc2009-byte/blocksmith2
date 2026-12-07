@@ -37,12 +37,20 @@
 #define CIRC_NET_MAX 256 /* dust cells one turn works out */
 #define CIRC_WAKE 2
 #define CIRC_CHANGES 640 /* room for a turn's dust and then some */
+#define CIRC_FIRED_MAX 16 /* BUILD-6: droppers and note blocks fired in one update */
 
 typedef struct {
     int32_t x, z;
     int16_t y;
     uint32_t due; /* the tick it may have its turn */
 } CircCell;
+
+/* BUILD-6: a dropper that threw a thing out (at its front cell: id, n), or
+ * a note block that played (at it: id its note), as power came. */
+typedef struct {
+    int at[3];
+    int block, id, n;
+} CircFired;
 
 typedef struct {
     CircCell queue[CIRC_QUEUE]; /* a ring, the oldest at head */
@@ -58,6 +66,8 @@ typedef struct {
     bool has[WORLD_SLOTS][WORLD_SLOTS]; /* a slot's chunk may hold circuit cells */
     WaterFlowChange changed[CIRC_CHANGES]; /* what the last update changed, for the meshes */
     int changed_n;
+    CircFired fired[CIRC_FIRED_MAX]; /* BUILD-6: what fired in the last update (cleared each call) */
+    int fired_n;
     const WorldWatch *prev; /* the watcher before (the water's), told first */
     WorldWatch watch;
 } Circuits;
@@ -72,6 +82,10 @@ void circuit_attach(Circuits *c, World *w);
  * their turns, within the caps. Returns c->changed_n, what changed (for
  * meshes_water_changed(); cleared each call). */
 int circuit_update(Circuits *c, World *w, float dt);
+
+/* BUILD-6 (circuit_build.c): the turn of a dropper or a note block at
+ * (x, y, z): power come, it fires once (onto c's fired list). */
+void circuit_build_turn(Circuits *c, World *w, int x, int y, int z);
 
 /* Queue cell (x, y, z) for a turn at the next tick (false: queue full). */
 bool circuit_add(Circuits *c, int x, int y, int z);

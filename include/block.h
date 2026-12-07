@@ -370,11 +370,11 @@ static inline bool block_is_rail(int block)
 }
 
 /* Does the block keep things in a Box (box.h): a chest, a furnace, a
- * barrel or an enchanting table (sto-)? */
+ * barrel or an enchanting table (sto-), a hopper or a dropper (BUILD-6)? */
 static inline bool block_holds(int block)
 {
     return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL ||
-           block == BLOCK_ENCHANT_TABLE;
+           block == BLOCK_ENCHANT_TABLE || block == BLOCK_HOPPER || block == BLOCK_DROPPER;
 }
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;

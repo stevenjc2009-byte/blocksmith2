@@ -6,6 +6,7 @@
 #include "blk.h"
 #include "block.h"
 #include "cane.h"
+#include "hopper.h"
 #include "item.h"
 #include "more_blk.h"
 #include "piston.h"
@@ -202,8 +203,10 @@ bool place_hit(World *w, const Player *p, const Camera *cam, const RayHit *hit, 
         return false;
     if (b == BLOCK_PILLAR && mor_pillar_state(hit->face) != MOR_UPRIGHT) /* BLK-8: no room in the chunk: upright */
         world_set_shape(w, *x, *y, *z, b, mor_pillar_state(hit->face));
-    if (piston_is_base(b)) /* BUILD-5: its front towards the player */
+    if (piston_is_base(b) || b == BLOCK_DROPPER) /* BUILD-5: its front towards the player (BUILD-6: a dropper's too) */
         world_set_shape(w, *x, *y, *z, b, piston_place_state(cam->yaw, cam->pitch));
+    if (b == BLOCK_HOPPER) /* BUILD-6: into the block it was put against, or down */
+        world_set_shape(w, *x, *y, *z, b, hopper_place_state(hit->face));
     if (block_is_rail(b)) /* row 6-06: it joins the rails round it, and they it */
         rail_lay(w, *x, *y, *z, cam->yaw);
     return true;

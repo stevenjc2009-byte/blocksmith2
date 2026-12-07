@@ -68,7 +68,7 @@ static void test_table(void)
             wants[w]++;
             needed += tool_needed(b);
         }
-        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && !bld_is(b) && b != BLOCK_ICE && b != BLOCK_PACKED_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too; blk-: packed ice as ice */
+        CHECK_EQ_INT(tool_needed(b), w == TOOL_PICKAXE && (!bld_is(b) || b == BLOCK_HOPPER || b == BLOCK_DROPPER) && b != BLOCK_ICE && b != BLOCK_PACKED_ICE && !block_is_rail(b)); /* row 6-06: a rail drops by hand too; blk-: packed ice as ice; BUILD-6: hopper, dropper need one */
         /* Only a pickaxe, of either kind, gets what needs one. */
         CHECK_EQ_INT(tool_harvests(b, HAND), !tool_needed(b));
         CHECK_EQ_INT(tool_harvests(b, ITEM_STICK), !tool_needed(b));

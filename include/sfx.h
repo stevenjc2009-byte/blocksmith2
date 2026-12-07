@@ -28,6 +28,7 @@ enum {
     SFX_GROWL,       /* a monster close by */
     SFX_SQUID_HURT,  /* a squid hit: soft, a short bubbly squeak */
     SFX_SQUID_DIE,   /* a squid killed: a longer soft sigh downwards */
+    SFX_NOTE,        /* BUILD-6: a note block's pluck, F sharp (sound_play_rate() for the others) */
     SFX_COUNT
 };
 

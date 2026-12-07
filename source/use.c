@@ -144,6 +144,7 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
         ch->oven = block_is_furnace(block); /* its screen a furnace's (furnace_ui.h) */
         ch->barrel = block == BLOCK_BARREL; /* sto- */
         ch->table = block == BLOCK_ENCHANT_TABLE;
+        ch->other = block == BLOCK_HOPPER || block == BLOCK_DROPPER ? block : 0; /* BUILD-6 */
     }
     return true;
 }

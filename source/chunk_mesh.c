@@ -7,6 +7,7 @@
 #include "chunk_mesh_ao.h"
 #include "chunk_state.h"
 #include "grass_tint.h"
+#include "hopper.h"
 #include "light.h"
 #include "light_sky.h"
 #include "mesh_more.h"
@@ -34,6 +35,8 @@ static int cell_tile(const Chunk *c, int b, int x, int y, int z, int f)
 {
     if (b == BLOCK_PILLAR)
         return mor_pillar_tile(chunk_state(c, x, y, z), f);
+    if (b == BLOCK_DROPPER) /* BUILD-6: its front the way it looks */
+        return hopper_tile(b, chunk_state(c, x, y, z), f);
     return piston_is_base(b) ? piston_tile(b, chunk_state(c, x, y, z), f) : block_face_tile(b, f);
 }
 

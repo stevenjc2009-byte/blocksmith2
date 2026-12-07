@@ -5,6 +5,7 @@
 #include "block.h"
 #include "chunk.h"
 #include "circ.h"
+#include "hopper.h"
 #include "piston.h"
 #include "shape_world.h"
 #include "world_coords.h"
@@ -23,7 +24,8 @@ _Static_assert(CIRC_HASH >= 2 * CIRC_QUEUE && CIRC_QUEUE < 65535, "table room fo
 /* A circuit cell, a part or a lamp (the ore is only a block). */
 static bool live(int b)
 {
-    return (b >= BLOCK_RED_DUST && b <= BLOCK_CIRC_LAST) || piston_is_base(b); /* BUILD-5 */
+    return (b >= BLOCK_RED_DUST && b <= BLOCK_CIRC_LAST) || piston_is_base(b) || /* BUILD-5 */
+           b == BLOCK_DROPPER || b == BLOCK_NOTE_BLOCK; /* BUILD-6 */
 }
 
 static unsigned home(int x, int y, int z, unsigned mask)
@@ -284,6 +286,8 @@ static void turn(Circuits *c, World *w, int x, int y, int z)
         door_turn(c, w, x, y, z);
     else if (piston_is_base(b))
         piston_turn(c, w, x, y, z);
+    else if (b == BLOCK_DROPPER || b == BLOCK_NOTE_BLOCK)
+        circuit_build_turn(c, w, x, y, z); /* BUILD-6 */
     else if (b == BLOCK_BUTTON && (s & CIRC_ON))
         later(c, x, y, z, CIRC_BUTTON_TICKS); /* let go in a second */
     else if ((b == BLOCK_RED_TORCH || b == BLOCK_REPEATER) && wants_on(w, b, x, y, z) != ((s & CIRC_ON) != 0))
@@ -309,6 +313,7 @@ int circuit_update(Circuits *c, World *w, float dt)
 
     c->worked = 0;
     c->changed_n = 0;
+    c->fired_n = 0;
     c->time += dt;
     if (c->time >= CIRC_TICK) {
         c->tick++;
@@ -348,6 +353,8 @@ bool circuit_use(World *w, int x, int y, int z)
         return (s & CIRC_ON) || world_set_shape(w, x, y, z, b, s | CIRC_ON);
     case BLOCK_REPEATER: /* 1, 2, 3, 4, then 1 again */
         return world_set_shape(w, x, y, z, b, (s & ~CIRC_DELAY) | ((circ_delay(s) % 4) << CIRC_DELAY_SHIFT));
+    case BLOCK_NOTE_BLOCK: /* BUILD-6: the next note */
+        return world_set_shape(w, x, y, z, b, (s & ~NOTE_PITCH) | note_tapped(s));
     default:
         return false;
     }
