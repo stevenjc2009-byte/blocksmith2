@@ -18,5 +18,7 @@ void test_world_held(void); /* bugs-2: a chunk whose save failed is kept in memo
 void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
 void test_more_blk(void); /* the v0.4.0 blocks */
 void test_sprint(void); /* PLAY-5 */
+void test_armor(void); /* PLAY-1 */
+void test_armor_bk(void); /* PLAY-1: armor.dat in a backup */
 
 #endif

@@ -206,6 +206,8 @@ int main(void)
     test_dropped_full();
     test_drown();
     test_sprint();
+    test_armor();
+    test_armor_bk();
     test_ao();
     test_sky();
     test_light();

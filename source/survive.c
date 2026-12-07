@@ -28,6 +28,7 @@
 #include "shape.h"
 #include "sound.h"
 #include "sky.h"
+#include "armor.h"
 #include "stats.h"
 #include "survive.h"
 #include "survive_bucket.h"
@@ -215,6 +216,10 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         return true;
     if (survive_bucket_use(sp, &s_sw->dropped, &ok)) /* bkt- group: a bucket takes up or pours */
         return ok;
+    if (armor_wear(armor_live(), sp->hotbar, sp->rules)) { /* PLAY-1: armor goes on */
+        sound_play(SFX_PLACE, 0.8f);
+        return true;
+    }
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {

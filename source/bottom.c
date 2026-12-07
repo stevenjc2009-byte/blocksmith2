@@ -1,6 +1,7 @@
 #include "bottom.h"
 #include "netchat.h"
 
+#include "armor.h"
 #include "buildui.h"
 
 #include "compass.h"
@@ -150,6 +151,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
             buildui_draw_bgr8(buf, w, h, build_get(), bp->rules->mode, bp->picker->open);
         } else {
             hud_draw_bgr8(buf, w, h, bp->survival);
+            hud_armor_draw_bgr8(buf, w, h, armor_total(armor_live())); /* PLAY-1 */
             if ((bp->chest == NULL || !bp->chest->open) && (bp->map == NULL || !bp->map->open))
                 hud_xp_draw_bgr8(buf, w, h, bp->survival); /* sto- */
             bag_draw_bgr8(buf, w, h, bp->bag, bp->atlas);

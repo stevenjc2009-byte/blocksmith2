@@ -100,7 +100,7 @@ int item_tile(int id)
     case ITEM_PUMPKIN_SEEDS: return TILE_PUMPKIN_SEEDS; /* mel- */
     case ITEM_MELON_SEEDS:   return TILE_MELON_SEEDS;
     case ITEM_MELON_SLICE:   return TILE_MELON_SLICE;
-    default:               return -1;
+    default:               return id >= ITEM_ARMOR && id < ITEM_ARMOR_END ? TILE_ARMOR_FIRST + (id - ITEM_ARMOR) : -1; /* PLAY-1 */
     }
 }
 
@@ -108,8 +108,8 @@ int item_count_max(int id)
 {
     if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
         return BUCKET_STACK;
-    if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET)
-        return 1;
+    if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || (id >= ITEM_ARMOR && id < ITEM_ARMOR_END))
+        return 1; /* PLAY-1: armor goes on one at a time */
     return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }
 

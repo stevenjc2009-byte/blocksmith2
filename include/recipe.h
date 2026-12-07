@@ -48,6 +48,9 @@ const Recipe *recipe_blk_at(int i);
  * group's, between its own and the dyes. */
 int recipe_more_count(void);
 const Recipe *recipe_more_at(int i);
+/* PLAY- group (recipe_play.c): the armor, inside the blk- group's, between the v0.4.0 blocks' and the dyes. */
+int recipe_play_count(void);
+const Recipe *recipe_play_at(int i);
 /* dye- group (recipe_dye.c): the dyes from their sources, the dyes mixed
  * and the coloured wool, inside the blk- group's: recipe_blk_at(i +
  * recipe_blk_count() - recipe_dye_count() - RECIPE_DYE_AFTER) is

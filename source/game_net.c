@@ -19,6 +19,7 @@
 #include "survive_ride.h"
 #include "survive_vill.h"
 #include "trade_ui.h"
+#include "armor.h"
 #include "use.h"
 #include "world_coords.h"
 
@@ -191,7 +192,7 @@ static void on_event(void *ctx, const NetEvent *ev)
             netclient_drop(&s_np.nc, ev->item.id, ev->item.count - got, p->x, p->y + 0.5f, p->z);
         break;
     case NETC_EV_HURT:
-        if (!survival_dead(sp->survival) && survival_hurt(sp->survival, sp->rules, ev->hurt.damage) > 0) {
+        if (!survival_dead(sp->survival) && survival_hurt(sp->survival, sp->rules, armor_hit(ev->hurt.damage)) > 0) {
             if (p->on_ground) /* as survive_life.c: a bump up from the ground */
                 p->vy = MONSTER_KNOCK_UP;
             knock_hit(&s_knock, ev->hurt.kx, ev->hurt.kz); /* mp-: and away from it */

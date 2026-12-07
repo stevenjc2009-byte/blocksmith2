@@ -1,0 +1,41 @@
+#include "recipe.h"
+
+#include <stddef.h>
+
+#include "block.h"
+#include "item.h"
+
+/* The PLAY- group's recipes (recipe.h): the armor, then (PLAY-2) the bow
+ * and arrows. Inside the blk- group's, after the v0.4.0 blocks' and before
+ * the dyes, so no index counted from either end moves. */
+
+#define A BLOCK_AIR
+
+/* Minecraft's shapes: five of the stuff make a helmet, eight a
+ * chestplate, seven leggings, four boots. */
+#define ARMOR(m, helmet, chest, legs, boots)                                         \
+    { 3, 2, { m, m, m, m, A, m }, helmet, 1 },                                       \
+    { 3, 3, { m, A, m, m, m, m, m, m, m }, chest, 1 },                               \
+    { 3, 3, { m, m, m, m, A, m, m, A, m }, legs, 1 },                                \
+    { 3, 2, { m, A, m, m, A, m }, boots, 1 }
+
+static const Recipe RECIPES_PLAY[] = {
+    ARMOR(ITEM_LEATHER, ITEM_ARMOR + 0, ITEM_ARMOR + 1, ITEM_ARMOR + 2, ITEM_ARMOR + 3),
+    ARMOR(ITEM_IRON_INGOT, ITEM_ARMOR + 4, ITEM_ARMOR + 5, ITEM_ARMOR + 6, ITEM_ARMOR + 7),
+    ARMOR(ITEM_DIAMOND, ITEM_ARMOR + 8, ITEM_ARMOR + 9, ITEM_ARMOR + 10, ITEM_ARMOR + 11),
+};
+
+#undef ARMOR
+#undef A
+
+#define COUNT ((int)(sizeof RECIPES_PLAY / sizeof RECIPES_PLAY[0]))
+
+int recipe_play_count(void)
+{
+    return COUNT;
+}
+
+const Recipe *recipe_play_at(int i)
+{
+    return i >= 0 && i < COUNT ? &RECIPES_PLAY[i] : NULL;
+}

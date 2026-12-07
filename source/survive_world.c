@@ -1,4 +1,5 @@
 #include "achieve.h"
+#include "armor.h"
 #include "stats.h"
 #include "survive_world.h"
 
@@ -18,6 +19,7 @@ void survive_world_reset(void)
     sw->crack_lit = false;
     stats_init(stats_live());
     achieve_init(achieve_live());
+    armor_init(armor_live()); /* PLAY-1: nothing worn in a new world */
 }
 
 void survive_world_swap_drops(void)

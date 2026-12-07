@@ -111,6 +111,11 @@ enum {
     TILE_MORE_END
 };
 
+/* PLAY-1: the twelve armor pieces' pictures (blocktex_armor.c), spare tiles from TILE_SPARE_FIRST + 56:
+ * helmet, chestplate, leggings, boots of leather, then iron, then diamond (armor.h). */
+#define TILE_ARMOR_FIRST (TILE_SPARE_FIRST + 56)
+#define TILE_ARMOR_END (TILE_ARMOR_FIRST + 12)
+
 /* LIGHT-12: the blob shadow under the player and animals (blob_shadow.h),
  * drawn in code (blocktex_spare.c): a black disc, two alphas, both over the
  * alpha test's 0x80 so the whole of it is drawn. */

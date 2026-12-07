@@ -144,7 +144,10 @@ enum {
     ITEM_PUMPKIN_SEEDS,
     ITEM_MELON_SEEDS,
     ITEM_MELON_SLICE,
-    ITEM_END
+    /* PLAY-1 (armor.h): twelve armor pieces, id ITEM_ARMOR + kind * 4 + place. After every other item. */
+    ITEM_ARMOR,
+    ITEM_ARMOR_END = ITEM_ARMOR + 12,
+    ITEM_END = ITEM_ARMOR_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

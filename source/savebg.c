@@ -1,5 +1,6 @@
 #include "bgjob.h"
 #include "save_achieve.h"
+#include "save_armor.h"
 #include "save_boxes.h"
 #include "save_creatures.h"
 #include "save_job.h"
@@ -54,6 +55,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
     savebg_rebind(w, cs, sw);
     if (w->map)
         save_map_read(sw, w->map); /* row 7-04: likewise; a bad one is an empty map */
+    save_armor_read(sw, armor_live()); /* PLAY-1: likewise; none = nothing worn */
     save_stats_read(sw, stats_live()); /* row 7-06: likewise; a bad one is all 0 */
     save_achieve_load(sw, achieve_live()); /* row 7-07: likewise; none = an old world, counts met earn quietly */
 }
@@ -62,6 +64,7 @@ void savebg_init(World *w, Creatures *cs, SaveWorld *sw)
 static void add_rest(World *w, SaveWorld *sw)
 {
     save_map_job_add(&s_job, w->map, sw); /* row 7-04: map.dat goes with the rest */
+    save_armor_job_add(&s_job, armor_live(), sw); /* PLAY-1: armor.dat */
     save_stats_job_add(&s_job, stats_live(), sw); /* row 7-06: and stats.dat */
     save_signs_job_add(&s_job, &w->signs, sw ? save_here(sw) : NULL); /* row 7-10: packed here, written on the save thread */
     save_achieve_job_add(&s_job, achieve_live(), sw); /* row 7-07: and achievements.dat */

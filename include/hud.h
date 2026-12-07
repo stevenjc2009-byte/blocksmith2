@@ -25,6 +25,15 @@
 int hud_heart_x(int k);
 int hud_food_x(int k);
 
+/* PLAY-1: the armor row, drawn by hud_armor_draw_bgr8() while some armor is worn: up to HUD_ARMOR_ICONS
+ * shields (one for each defence point), 5 by 5 pictures at twice the size, over the hearts' left end
+ * (HUD_ARMOR_Y .. +10, between the tabs and the hearts) as in Minecraft; nothing at all with 0 points. */
+#define HUD_ARMOR_Y 35
+#define HUD_ARMOR_PITCH 12
+#define HUD_ARMOR_ICONS 10
+int hud_armor_x(int k);
+void hud_armor_draw_bgr8(unsigned char *buf, int w, int h, int points);
+
 /* PLAY-4: the bubbles, drawn by hud_draw_bgr8() while the air is not full:
  * a row of up to HUD_BUBBLES, 5 by 5 pictures at twice the size, right
  * above the food (HUD_BUBBLE_Y .. +10, between the tabs and the hearts),

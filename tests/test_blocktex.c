@@ -224,6 +224,7 @@ void test_blocktex(void)
             tile_of(i) != TILE_BLOB_SHADOW && /* LIGHT-12: the blob shadow is a soft disc */
             tile_of(i) != TILE_BONE && /* pets-: the bone is cut out */
             tile_of(i) != TILE_EMERALD && /* vil-: the emerald is cut out */
+            !(tile_of(i) >= TILE_ARMOR_FIRST && tile_of(i) < TILE_ARMOR_END) && /* PLAY-1: the armor pieces are cut out */
             !(tile_of(i) >= TILE_STEM_0 && tile_of(i) < TILE_MELON_END) && /* mel-: stems, seeds, slice: cut out */
             (s_atlas[i] & 0xFF) != 0xFF)
             bad_alpha++; /* only water, the plants (row 4-03), the apple (5-04), the cracks (5-05) and the items (5-06, charcoal 5-09), glass, the ladder, the door's windows and its icon, the bed's side above it and its icon (5-10), raw pork (6-01d) and cooked (6-01e), beef (6-01f), wheat and the farm items (6-03) let the world show through: not row 5-09's blocks */
