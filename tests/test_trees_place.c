@@ -5,6 +5,7 @@
 #include "biome.h"
 #include "block.h"
 #include "cane.h"
+#include "chunk_state.h"
 #include "ruins.h"
 #include "structure.h"
 #include "terrain.h"
@@ -223,6 +224,7 @@ static void check_window(uint32_t seed, int cx0, int cz0)
                 for (z = 0; z < CHUNK_SIZE; z++)
                     for (x = 0; x < CHUNK_SIZE; x++)
                         r.blocks[y][z][x] = (uint8_t)at(&got, x0 + cx * CHUNK_SIZE + x, y, z0 + cz * CHUNK_SIZE + z);
+            chunk_state_clear(&r); /* WORLD-2: no chest marks left from the chunk before (chunk_state.h) */
             terrain_chunk_columns(seed, cx0 + cx, cz0 + cz, col);
             world_gen_underground(&r, seed, cx0 + cx, cz0 + cz, col);
             diff += memcmp(c.blocks, r.blocks, sizeof c.blocks) != 0;

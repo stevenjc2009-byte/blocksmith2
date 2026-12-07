@@ -3,6 +3,7 @@
 #include "block.h"
 #include "cane.h"
 #include "chunk.h"
+#include "dungeon.h"
 #include "ruins.h"
 #include "structure.h"
 #include "test.h"
@@ -11,7 +12,9 @@
 /* itm- group: the world's generator puts sugar cane 1 to CANE_MAX high on
  * grass, dirt or sand beside water (trees_cane.c), and a few cobwebs in
  * caves, under a roof against a wall (caves_webs.c), and in the inside
- * corners of land ruins' walls (ruins.c). The same every time for a seed. */
+ * corners of land ruins' walls (ruins.c). The same every time for a seed.
+ * A mineshaft's webs (mineshaft.c) keep the caves' rule but are not
+ * counted in the caves' sparing cap. */
 
 #define SIDE 10 /* chunks across the generated square; the checked ones are inside its edge */
 #define LO (-5)
@@ -27,6 +30,15 @@ static int at(int x, int y, int z)
     if (y < 0 || y >= WORLD_HEIGHT || cx < 0 || cx >= SIDE || cz < 0 || cz >= SIDE)
         return BLOCK_AIR;
     return s_ch[cz][cx].blocks[y][z & 15][x & 15];
+}
+
+/* WORLD-2: is the web at (x, y, z) in a mineshaft corridor's roof? */
+static bool mine_web(uint32_t seed, int x, int y, int z)
+{
+    int ways, lv = mineshaft_level(seed, x >> 4, z >> 4, &ways), lx = x & 15, lz = z & 15;
+
+    return lv >= 0 && y == lv + 3 &&
+           (((ways & 1) && (lz == MINE_LO || lz == MINE_HI)) || ((ways & 2) && (lx == MINE_LO || lx == MINE_HI)));
 }
 
 static bool wet_beside(int x, int y, int z)
@@ -66,7 +78,7 @@ static void check_square(uint32_t seed, int *stalks, int *webs, int *bad_cane, i
                                   (block_solid(at(x + 1, y, z)) || block_solid(at(x - 1, y, z))) &&
                                   (block_solid(at(x, y, z + 1)) || block_solid(at(x, y, z - 1)));
 
-                    ++*webs;
+                    *webs += !mine_web(seed, x, y, z);
                     *bad_web += !cave && !corner;
                 }
             }

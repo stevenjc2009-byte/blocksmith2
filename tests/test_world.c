@@ -8,6 +8,7 @@
 #include "terrain.h"
 #include "test.h"
 #include "test_grass.h"
+#include "test_world1.h"
 #include "world.h"
 #include "worldgen.h"
 
@@ -334,6 +335,7 @@ static void test_meshes(void)
     static const Chunk *const k_none[NB_COUNT] = { NULL };
     int cx, cz, x, z, i, wrong = 0, with_nb = 0, alone = 0, seam = 0;
 
+    test_dungeon_unshape(&s_w, LO - 1, HI + 1); /* WORLD-2: the reference draws no shaped block */
     for (cz = SMALL_MIN; cz < SMALL_MIN + SMALL_CHUNKS; cz++)
         for (cx = SMALL_MIN; cx < SMALL_MIN + SMALL_CHUNKS; cx++) {
             const Chunk *c = world_chunk(&s_w, cx, cz);
