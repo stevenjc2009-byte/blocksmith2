@@ -212,6 +212,12 @@ void gpu_set_look(float dip, float deep)
     shade_look(&s_shade, dip, deep);
 }
 
+void gpu_set_night(float night)
+{
+    s_packed_on = false;
+    shade_night(&s_shade, night);
+}
+
 void gpu_set_fog(float ex, float ez, float start, float end)
 {
     s_packed_on = false;

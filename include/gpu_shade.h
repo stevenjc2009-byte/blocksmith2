@@ -18,6 +18,7 @@ typedef struct {
     float axes[3]; /* 1 for the ways the fog counts */
     float dip;     /* LIGHT-2: how far the torch light has sunk this frame, 0 (steady) .. 0.1 */
     float deep;    /* LIGHT-7: 0 near the surface .. 1 deep down; the cave's floor light halves */
+    float night;   /* PLAY-8: night sight, 0 (none) .. 1: the floor light raised to POTION_NIGHT_FLOOR */
 } Shade;
 
 /* How a mesh's numbers are scaled: whole numbers for a packed mesh
@@ -60,6 +61,12 @@ float shade_deep(float eye_y);
 
 /* The torch dip and the depth for the draws after (both 0 is the old look). */
 void shade_look(Shade *s, float dip, float deep);
+
+/* PLAY-8: night sight for the draws after (potion.h's potion_night(); 0 is
+ * the old look): every vertex at least lerp(the cave floor,
+ * POTION_NIGHT_FLOOR, night) bright. The picture only: no light level a
+ * monster or plant reads changes. */
+void shade_night(Shade *s, float night);
 
 /* Fog as gpu_set_fog_under()'s (all_ways) or gpu_set_fog()'s; end not past
  * start is none. The eye goes on the nearest 128th of a block (coarser past

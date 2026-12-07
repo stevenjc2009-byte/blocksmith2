@@ -84,6 +84,9 @@ void gpu_set_light_rgb(float r, float g, float b);
  * surface, 1 deep: the cave's floor light halves). Stay until set again. */
 void gpu_set_look(float dip, float deep);
 
+/* PLAY-8: night sight (gpu_shade.h's shade_night()), 0 none. Stays until set again. */
+void gpu_set_night(float night);
+
 /* Fog for the draws after it (row 3-04): none out to `start` blocks from
  * the eye at (ex, ez) across the ground (height not counted), all the fog's
  * colour from `end` on, an even mix between. `end` not past `start` is no

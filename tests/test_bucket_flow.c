@@ -289,7 +289,7 @@ static void test_bucket_picker(void)
     Hotbar hb;
     int k, n = picker_count(), i;
 
-    CHECK_EQ_INT(picker_block(n - picker_item_count() - 1), BLOCK_ANVIL); /* PLAY-9: the anvil; PLAY-7: the crop stages after it are not held;  itm-: the last block id (dye-: the lily; circ-: the repeater; und-: ember glow, then vil-: emerald ore, then the v0.4.0 blocks); row 9-06: every item after it */
+    CHECK_EQ_INT(picker_block(n - picker_item_count() - 1), BLOCK_BREWING_STAND); /* PLAY-8: the brewing stand; PLAY-9: the anvil; PLAY-7: the crop stages after it are not held;  itm-: the last block id (dye-: the lily; circ-: the repeater; und-: ember glow, then vil-: emerald ore, then the v0.4.0 blocks); row 9-06: every item after it */
     CHECK_EQ_INT(picker_block(n), BLOCK_AIR);
     for (i = 0; i < n && picker_block(i) != ITEM_BUCKET; i++)
         ;

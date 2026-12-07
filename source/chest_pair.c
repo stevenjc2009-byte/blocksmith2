@@ -34,7 +34,7 @@ void chest_join(Chest *c, Boxes *bs, const World *w)
 {
     int p[3];
 
-    if (!c->open || c->oven || c->barrel || c->table || c->anvil || c->twin)
+    if (!c->open || c->oven || c->barrel || c->table || c->anvil || c->brew || c->twin)
         return;
     if (!block_is_chest(world_get(w, c->x, c->y, c->z)) || !chest_partner(w, c->x, c->y, c->z, p))
         return;

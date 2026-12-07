@@ -222,6 +222,7 @@ int main(void)
     test_shears();
     test_ench_play();
     test_anvil();
+    test_brew();
     test_ao();
     test_sky();
     test_light();

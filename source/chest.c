@@ -2,6 +2,7 @@
 
 #include "anvil_ui.h"
 #include "block.h"
+#include "brew_ui.h"
 #include "enchant_ui.h"
 #include "font.h"
 #include "furnace.h"
@@ -17,7 +18,7 @@ void chest_init(Chest *c)
     c->oven = false;
     c->held = CHEST_NONE;
     c->x = c->y = c->z = 0;
-    c->barrel = c->table = c->anvil = c->twin = false; /* sto-; PLAY-9 */
+    c->barrel = c->table = c->anvil = c->brew = c->twin = false; /* sto-; PLAY-9; PLAY-8 */
     c->tx = c->ty = c->tz = 0;
     c->page = 0;
     c->taken = 0;
@@ -66,6 +67,7 @@ bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
         : c->barrel ? block_there != BLOCK_BARREL
         : c->table  ? block_there != BLOCK_ENCHANT_TABLE
         : c->anvil  ? block_there != BLOCK_ANVIL
+        : c->brew   ? block_there != BLOCK_BREWING_STAND
                     : !block_is_chest(block_there))
         return true;
     dx = (float)c->x + 0.5f - px;
@@ -128,6 +130,8 @@ static bool move_ok(const Chest *c, int s, int was, int was_n, int id, int n)
         return enchant_ui_slot_ok(id);
     if (c->anvil) /* PLAY-9 */
         return anvil_ui_slot_ok(s, id);
+    if (c->brew) /* PLAY-8 */
+        return brew_ui_slot_ok(s, id);
     return !c->oven || furnace_slot_ok(s, was, was_n, id, n);
 }
 
@@ -165,6 +169,7 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
         s = c->oven    ? furnace_ui_slot(s) /* a furnace's: 3 of them, or none */
             : c->table ? enchant_ui_slot(s) /* sto-: an enchanting table's one */
             : c->anvil ? anvil_ui_slot(s)   /* PLAY-9: an anvil's two */
+            : c->brew  ? brew_ui_slot(s)    /* PLAY-8: a brewing stand's four */
                        : s + c->page * BOX_SLOTS;
     } else {
         k = hotbar_slot_at(x, y);
@@ -232,6 +237,7 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
                    : c->barrel ? "BARREL"
                    : c->table  ? "ENCHANT"
                    : c->anvil  ? "ANVIL"
+                   : c->brew   ? "BREWING"
                                : "CHEST",
                    2, 255, 255, 255);
     button(buf, w, h, CHEST_CLOSE_X, CHEST_CLOSE_Y, CHEST_CLOSE_W, CHEST_CLOSE_H, "CLOSE", SAVEUI_R,
@@ -239,7 +245,7 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
     if (c->twin) /* sto-: the other half */
         button(buf, w, h, CHEST_MORE_X, CHEST_MORE_Y, CHEST_MORE_W, CHEST_MORE_H,
                c->page == 0 ? "MORE" : "BACK", SAVEUI_R, SAVEUI_G, SAVEUI_B);
-    if ((c->table || c->anvil) && !c->bag_view) { /* sto-, PLAY-9: its panel is enchant_ui's, anvil_ui's */
+    if ((c->table || c->anvil || c->brew) && !c->bag_view) { /* sto-, PLAY-9, PLAY-8: its panel is enchant_ui's, anvil_ui's, brew_ui's */
         if (c->held >= CHEST_HOTBAR && c->held < CHEST_BAG)
             bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (c->held - CHEST_HOTBAR) * HOTBAR_PITCH, HOTBAR_Y0);
         return;

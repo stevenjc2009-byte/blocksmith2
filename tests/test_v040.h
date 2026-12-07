@@ -48,5 +48,6 @@ void test_breed(void); /* PLAY-6 */
 void test_shears(void); /* ITM-1 */
 void test_ench_play(void); /* PLAY-9 */
 void test_anvil(void);
+void test_brew(void); /* PLAY-8 */
 
 #endif

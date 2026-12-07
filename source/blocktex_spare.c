@@ -52,5 +52,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_crop_texel(tile, x, y);
     if (tile >= TILE_KIT_FIRST && tile < TILE_KIT_END) /* ITM-1 */
         return blocktex_kit_texel(tile, x, y);
+    if (tile >= TILE_BREW_FIRST && tile < TILE_BREW_END) /* PLAY-8 */
+        return blocktex_brew_texel(tile, x, y);
     return spare_texel(x, y);
 }

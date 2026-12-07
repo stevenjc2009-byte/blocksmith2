@@ -70,6 +70,7 @@ typedef struct {
     bool barrel;   /* sto-: a barrel's screen (set after chest_open()) */
     bool table;    /* sto-: an enchanting table's (enchant_ui.h) */
     bool anvil;    /* PLAY-9: an anvil's (anvil_ui.h) */
+    bool brew;     /* PLAY-8: a brewing stand's (brew_ui.h) */
     bool twin;     /* sto-: a double chest: its other half at (tx, ty, tz) */
     int tx, ty, tz;
     int page;      /* sto-: 0 the half at (x, y, z) shown, 1 the other */

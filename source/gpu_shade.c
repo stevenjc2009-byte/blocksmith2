@@ -3,6 +3,7 @@
 #include "gpu_shade.h"
 #include "light.h"
 #include "mesh_pack.h"
+#include "potion.h"
 
 /* OPT-9 (12-02): the vertex shader's uniforms (gpu_shade.h). */
 
@@ -35,6 +36,11 @@ void shade_look(Shade *s, float dip, float deep)
 {
     s->dip = dip;
     s->deep = deep;
+}
+
+void shade_night(Shade *s, float night)
+{
+    s->night = night < 0.0f ? 0.0f : night > 1.0f ? 1.0f : night;
 }
 
 /* v on the nearest 128th, or the finest step (128th, 64th, ...) whose count
@@ -88,7 +94,9 @@ void shade_place(const Shade *s, const ShadeMesh *m, ShadeUni *out)
 void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUni *out)
 {
     int r, k;
+    float cave = LIGHT_CAVE * (1.0f - 0.5f * s->deep);
 
+    cave += (POTION_NIGHT_FLOOR - cave) * s->night; /* PLAY-8: night sight */
     /* Positions are from the eye, in the mesh's steps (posoff): the matrix
      * scales by the step and moves back by the eye, then mvp. */
     for (r = 0; r < 4; r++) {
@@ -101,7 +109,7 @@ void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUn
     for (k = 0; k < 3; k++) {
         out->lightk[k] = s->light[k] * m->rgb;
         out->lightd[k] = out->lightk[k] * -(1.0f / 64.0f);
-        out->cavek[k] = LIGHT_CAVE * (1.0f - 0.5f * s->deep) * m->rgb;
+        out->cavek[k] = cave * m->rgb;
         out->warmk[k] = k_warm[k] * (1.0f - s->dip) * m->rgb;
         out->fogk[k] = s->axes[k] * m->step * s->slope;
     }

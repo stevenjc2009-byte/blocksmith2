@@ -179,7 +179,10 @@ enum {
     ITEM_FORTUNE_END = ITEM_FORTUNE + (3 * ITEM_TOOL_BASES + 1) * 3,
     ITEM_SWORD_ENCH3 = ITEM_FORTUNE_END, /* PLAY-9: the 5 swords with Knockback, then Looting, I..III */
     ITEM_SWORD_ENCH3_END = ITEM_SWORD_ENCH3 + 5 * 2 * 3,
-    ITEM_END = ITEM_SWORD_ENCH3_END
+    ITEM_POTION_HEAL = ITEM_SWORD_ENCH3_END, /* PLAY-8 (potion.h): brewed at a brewing stand, drunk with L */
+    ITEM_POTION_SPEED,
+    ITEM_POTION_NIGHT,
+    ITEM_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the

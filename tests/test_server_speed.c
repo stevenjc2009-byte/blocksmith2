@@ -1,6 +1,9 @@
 #include <math.h>
 
+#include "potion.h"
+#include "sprint.h"
 #include "srvbots.h"
+#include "walk.h"
 #include "test.h"
 
 /* mp-: how fast the server lets a player move (srv.h SRV_*_MAX): a player
@@ -59,6 +62,7 @@ void test_server_speed(void)
     /* legal: walking, a hit's push on top, riding, a long fall, a hop and the kick out of water */
     CHECK_EQ_INT(go(4.3f, 0, 0, 0, 10.0), 0);
     CHECK_EQ_INT(go(0, 0, 8.3f, 0, 5.0), 0); /* walk speed plus a knock-back */
+    CHECK_EQ_INT(go(WALK_SPEED * SPRINT_SCALE * POTION_SPEED_X + PLAYER_CURRENT, 0, 0, 0, 10.0), 0); /* PLAY-8: sprinting with swiftness, in a current */
     CHECK_EQ_INT(go(11.0f, 0, 0, NET_F_RIDE, 10.0), 0);
     CHECK_EQ_INT(go(0, 8.4f, 0, 0, 1.0), 0);
     CHECK_EQ_INT(go(0, 12.0f, 0, 0, 1.0), 0);

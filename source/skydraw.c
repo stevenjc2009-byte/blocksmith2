@@ -7,6 +7,7 @@
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "gpu_shade.h"
+#include "potion.h"
 #include "sky.h"
 #include "sky_enclosed.h"
 #include "skydraw.h"
@@ -52,6 +53,7 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
     gpu_set_clear(look.clear);
     gpu_set_look(shade_flicker((float)(osGetTime() % 100000u) * 0.001f),
                  world->dim == UNDER_BELOW ? 0.0f : shade_deep(cam->y)); /* LIGHT-2, LIGHT-7 */
+    gpu_set_night(potion_night(potion_live())); /* PLAY-8: night sight */
     gpu_set_fog_color(look.clear);
     s_quads = gpu_frame_mem(&s_quads_mem, SKY_QUADS_MAX * sizeof *s_quads);
     if (s_quads && !under && !shut && plan.sky) {

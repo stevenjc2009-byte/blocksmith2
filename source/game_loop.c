@@ -14,6 +14,7 @@
 #include "look.h"
 #include "mech.h"
 #include "mech_rules.h"
+#include "potion.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "savebg.h"
@@ -124,6 +125,8 @@ GameEnd game_loop(Game *g)
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
                 run = read_sprint(sp->survival, sp->rules, !sneak && !player_in_water(&g->world, player, NULL), dt, &vx, &vz); /* PLAY-5 */
+                vx *= potion_speed(potion_live()); /* PLAY-8: swiftness */
+                vz *= potion_speed(potion_live());
                 game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
                 survive_knock(&vx, &vz, dt); /* and offline, the same push */
                 player_step(player, &g->world, vx, vz, dt);

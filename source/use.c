@@ -11,6 +11,7 @@
 #include "item.h"
 #include "item_more.h"
 #include "mech.h"
+#include "potion.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -152,6 +153,7 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
         ch->barrel = block == BLOCK_BARREL; /* sto- */
         ch->table = block == BLOCK_ENCHANT_TABLE;
         ch->anvil = block == BLOCK_ANVIL; /* PLAY-9 */
+        ch->brew = block == BLOCK_BREWING_STAND; /* PLAY-8 */
     }
     return true;
 }
@@ -341,6 +343,7 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
     mech_respawned(mech_live()); /* MECH-30 */
+    potion_clear(potion_live()); /* PLAY-8: a death ends every potion */
     if (r->death == DEATH_NORMAL)
         s->xp_level = s->xp_points = 0; /* sto-: and the experience */
 }

@@ -63,7 +63,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_POLISHED_STONE, 210);
     CHECK_EQ_INT(BLOCK_DARK_ROCK, 213);
     CHECK_EQ_INT(BLOCK_COUNT, BLOCK_MORE_LAST + 1);
-    CHECK_EQ_INT(BLOCK_COUNT <= 245, 1); /* 11 ids stay free (PLAY-7 took 6, PLAY-9 the anvil) */
+    CHECK_EQ_INT(BLOCK_COUNT <= 246, 1); /* 10 ids stay free (PLAY-7 took 6, PLAY-9 the anvil, PLAY-8 the brewing stand) */
     CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_COUNT), 0);
     CHECK_EQ_INT(mor_is(BLOCK_POLISHED_STONE) && mor_is(BLOCK_MORE_LAST), 1);
     CHECK_EQ_INT(block_id_ok(BLOCK_MORE_LAST) && !block_id_ok(BLOCK_MORE_LAST + 1), 1); /* the net's check */
