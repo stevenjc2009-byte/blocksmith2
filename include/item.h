@@ -153,6 +153,7 @@ enum {
     ITEM_RAW_SALMON,   /* ITM-12: the rod catches it too; the furnace cooks it */
     ITEM_COOKED_SALMON,
     ITEM_PUFFERFISH,   /* ITM-12: the small puffer fish: raw only */
+    ITEM_MILK_BUCKET,  /* ITM-6: an empty bucket milks a cow; drinking it gives the bucket back */
     ITEM_END
 };
 

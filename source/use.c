@@ -161,7 +161,7 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
 
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 {
-    int food = item_food(hotbar_block(hb)), heal = item_more_heal(hotbar_block(hb));
+    int id = hotbar_block(hb), food = item_food(id), heal = item_more_heal(id), left;
     bool ate;
 
     if (food <= 0)
@@ -173,6 +173,11 @@ bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
     }
     if (ate) {
         hotbar_take(hb);
+        left = item_more_eaten(id);
+        if (left != BLOCK_AIR && hb->count[hb->chosen] <= 0) { /* ITM-6: the pail stays */
+            hb->block[hb->chosen] = (uint16_t)left;
+            hb->count[hb->chosen] = 1;
+        }
         stats_bump(STATS_EATEN, 1); /* row 7-06 */
     }
     return true;

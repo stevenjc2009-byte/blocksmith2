@@ -35,6 +35,12 @@ const Recipe *recipe_item_at(int i);
 int item_more_food(int id);
 int item_more_heal(int id);
 
+/* ITM-6: drinking a milk bucket fills ITEM_MILK_FOOD points (the game has no
+ * effects to cure). What stays in the slot once id is eaten (item_more_eaten():
+ * the empty bucket for the milk one), BLOCK_AIR for nothing. */
+#define ITEM_MILK_FOOD 1
+int item_more_eaten(int id);
+
 /* ITM-12: what the rod brings up when it is a fish (fish.c, roll under 85),
  * from pick: raw fish 14 times in 20, a salmon 4, a puffer 2. */
 int item_more_fish(uint32_t pick);

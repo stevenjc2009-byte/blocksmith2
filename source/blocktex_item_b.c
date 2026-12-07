@@ -1,12 +1,29 @@
 #include "blocktex.h"
 #include "item_art.h"
 
-/* More of the item picks' icons (item_art.h). */
+/* More of the item picks' icons (item_art.h): ITM-6 milk bucket. */
 
 #define N (TILE_IM_END - TILE_IM_FIRST)
 
 static const ItemArt k_art[N] = {
-    [0] = { NULL, { "" } },
+    [TILE_MILK_BUCKET - TILE_IM_FIRST] = { /* ITM-6: the iron pail, white milk in its mouth */
+      "o26262cHececf2Mf8f8f4md8dce6lbcbcc4S5a5a64h545460",
+      { "................",
+        ".....hhhhhh.....",
+        "....h......h....",
+        "...h........h...",
+        "..h..........h..",
+        ".oooooooooooooo.",
+        ".oMMMMMMMMMMMMo.",
+        ".oMmMMMMmMMMMMo.",
+        "..oHllllllllSo..",
+        "..oHllllllllSo..",
+        "..oHllllllllSo..",
+        "...oHllllllSo...",
+        "...oHllllllSo...",
+        "...oHllllllSo...",
+        "....oooooooo....",
+        "................" } },
 };
 
 const ItemArt *item_art_b(int tile)

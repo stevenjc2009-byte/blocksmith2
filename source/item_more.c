@@ -19,6 +19,7 @@ int item_more_tile(int id)
     case ITEM_RAW_SALMON:    return TILE_RAW_SALMON;    /* ITM-12 */
     case ITEM_COOKED_SALMON: return TILE_COOKED_SALMON;
     case ITEM_PUFFERFISH:    return TILE_PUFFERFISH;
+    case ITEM_MILK_BUCKET:   return TILE_MILK_BUCKET;   /* ITM-6 */
     default:               return -1;
     }
 }
@@ -31,6 +32,7 @@ int item_more_food(int id)
     case ITEM_RAW_SALMON:    return ITEM_RAW_SALMON_FOOD;    /* ITM-12 */
     case ITEM_COOKED_SALMON: return ITEM_COOKED_SALMON_FOOD;
     case ITEM_PUFFERFISH:    return ITEM_PUFFERFISH_FOOD;
+    case ITEM_MILK_BUCKET:   return ITEM_MILK_FOOD;      /* ITM-6 */
     default:                return 0;
     }
 }
@@ -65,4 +67,9 @@ bool item_more_is_fish(int id)
 int item_more_cook(int id)
 {
     return id == ITEM_RAW_SALMON ? ITEM_COOKED_SALMON : BLOCK_AIR; /* ITM-12 */
+}
+
+int item_more_eaten(int id)
+{
+    return id == ITEM_MILK_BUCKET ? ITEM_BUCKET : BLOCK_AIR; /* ITM-6: the pail stays */
 }
