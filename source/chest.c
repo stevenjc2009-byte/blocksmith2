@@ -6,6 +6,7 @@
 #include "font.h"
 #include "furnace.h"
 #include "furnace_ui.h"
+#include "invsort.h"
 #include "settings.h"
 
 /* A chest's screen (chest.h). */
@@ -138,6 +139,23 @@ static int out_count(const Box *b)
     return b->block[FURNACE_OUT] != BLOCK_AIR ? b->count[FURNACE_OUT] : 0;
 }
 
+/* UI-4: held slot s, then MOVE: a chest slot's stack into the bag, then
+ * the hotbar; a bag or hotbar slot's into the half shown. */
+static void across(const Chest *c, Box *b, Box *b2, Bag *bag, Hotbar *hb, int s)
+{
+    int *n = NULL, *id = cell(b, b2, bag, hb, s, &n);
+    Box *shown = c->page ? b2 : b;
+
+    if (id == NULL || shown == NULL)
+        return;
+    if (s >= CHEST_HOTBAR) {
+        inv_move_into(id, n, shown->block, shown->count, BOX_SLOTS);
+        return;
+    }
+    inv_move_into(id, n, bag->block, bag->count, BAG_SLOTS);
+    inv_move_into(id, n, hb->block, hb->count, HOTBAR_SLOTS);
+}
+
 bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
 {
     Box *b = c->open ? box_at(bs, c->x, c->y, c->z) : NULL;
@@ -157,6 +175,18 @@ bool chest_touch(Chest *c, Boxes *bs, Bag *bag, Hotbar *hb, int x, int y)
     }
     if (close_hit(x, y)) {
         chest_close(c, bs);
+        return true;
+    }
+    if (invsort_chest_hit(x, y) && invsort_chest_sorts(c)) { /* UI-4 */
+        Box *shown = c->page ? b2 : b;
+
+        if (c->held != CHEST_NONE && invsort_chest_moves(c))
+            across(c, b, b2, bag, hb, c->held);
+        else if (c->bag_view)
+            inv_sort(bag->block, bag->count, BAG_SLOTS);
+        else if (shown != NULL)
+            inv_sort(shown->block, shown->count, BOX_SLOTS);
+        c->held = CHEST_NONE;
         return true;
     }
     s = bag_slot_at(x, y); /* the panel's slots are where the bag's are */
@@ -242,6 +272,9 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
     if (c->twin) /* sto-: the other half */
         button(buf, w, h, CHEST_MORE_X, CHEST_MORE_Y, CHEST_MORE_W, CHEST_MORE_H,
                c->page == 0 ? "MORE" : "BACK", SAVEUI_R, SAVEUI_G, SAVEUI_B);
+    if (invsort_chest_sorts(c)) /* UI-4 */
+        invsort_button_bgr8(buf, w, h, INVSORT_CHEST_X, INVSORT_CHEST_Y, INVSORT_CHEST_W, INVSORT_CHEST_H,
+                            c->held != CHEST_NONE && invsort_chest_moves(c));
     if ((c->table || c->anvil) && !c->bag_view) { /* sto-, PLAY-9: its panel is enchant_ui's, anvil_ui's */
         if (c->held >= CHEST_HOTBAR && c->held < CHEST_BAG)
             bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (c->held - CHEST_HOTBAR) * HOTBAR_PITCH, HOTBAR_Y0);

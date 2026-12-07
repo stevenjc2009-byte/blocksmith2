@@ -5,6 +5,7 @@
 #include "block.h"
 #include "chest_pair.h"
 #include "furnace.h"
+#include "invsort.h"
 #include "netbox.h"
 #include "srvbots.h"
 #include "test.h"
@@ -119,6 +120,20 @@ static void double_chest(void)
     s_ch.x = x + 3, s_ch.y = y, s_ch.z = z;
     frames(0.5);
     CHECK_EQ_INT(netbox_waiting(&s_nb, &s_ch), 0);
+    { /* UI-4: SORT changes every slot in one frame: all of them reach the server */
+        Box *cb = cl_box(x + 3, y, z), *sv = srv_box(x + 3, y, z);
+
+        for (k = 0; k < BOX_SLOTS; k++) {
+            cb->block[k] = k % 3 == 0 ? BLOCK_DIRT : k % 3 == 1 ? BLOCK_STONE : BLOCK_AIR;
+            cb->count[k] = cb->block[k] == BLOCK_AIR ? 0 : 1 + k;
+        }
+        frames(0.3);
+        inv_sort(cb->block, cb->count, BOX_SLOTS);
+        CHECK_EQ_INT(cb->block[0] == BLOCK_DIRT && cb->block[BOX_SLOTS - 1] == BLOCK_AIR, 1);
+        frames(0.3);
+        CHECK_EQ_INT(sv != NULL && memcmp(sv->block, cb->block, sizeof cb->block) == 0 &&
+                         memcmp(sv->count, cb->count, sizeof cb->count) == 0, 1);
+    }
     s_ch.open = false;
     frames(0.2);
 }

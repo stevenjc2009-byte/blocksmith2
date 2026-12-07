@@ -331,6 +331,7 @@ int main(void)
     test_mp5_claim();
     test_ui1_waypoint();
     test_ui1_mark();
+    test_ui4_sort();
     test_server_mobs();
     test_server_rift();
     test_melon();

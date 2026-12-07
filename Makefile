@@ -77,7 +77,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/title_view.c source/keymap.c source/n3ds.c source/n3ds_budget.c \
 			source/break.c source/use_mined.c source/maptouch.c source/maptouch_draw.c \
 			source/mapstore.c source/mapcolor.c source/maptab.c source/maptab_draw.c source/save_map.c source/compass.c \
-			source/stats.c source/save_stats.c source/waypoint.c source/waypoint_draw.c source/save_waypoints.c \
+			source/stats.c source/save_stats.c source/waypoint.c source/waypoint_draw.c source/save_waypoints.c source/invsort.c \
 			source/achieve.c source/save_achieve.c source/achieve_draw.c \
 			source/sign.c source/save_signs.c source/sign_mesh.c source/blocktex_sign.c \
 			source/camview.c source/heldpose.c source/figure.c source/skin.c source/remote_skins.c \

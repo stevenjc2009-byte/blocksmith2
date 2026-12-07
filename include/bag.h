@@ -13,7 +13,9 @@
  * taps: the first holds a slot (a gold frame round it), the second swaps
  * the two slots' blocks, the bag's or the hotbar's, either way round, and
  * lets go. Tapping the held slot again, or anywhere that is not a slot or
- * a button, just lets go. While the bag is open, hotbar taps move blocks
+ * a button, just lets go. UI-4 (invsort.h): SORT sorts the bag's slots;
+ * with a slot held it reads MOVE and moves that stack across. While the
+ * bag is open, hotbar taps move blocks
  * and do not choose; the game goes on (walking, R and L) all the while.
  * The bag is saved with the world. Each slot holds a stack of one kind of
  * block or item (row 5-05, hotbar.h): the second tap swaps two stacks, or,
