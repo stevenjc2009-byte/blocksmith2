@@ -7,7 +7,9 @@
 #include "keymap.h"
 #include "look.h"
 #include "player.h"
+#include "gamemode.h"
 #include "settings.h"
+#include "survival.h"
 #include "world.h"
 
 /* Reading the Circle Pad, the look keys and the C-stick while playing. 3DS
@@ -28,6 +30,11 @@ u32 keys_held(void);
  * (row 5-11); while it is on the speed is sneak_walk()'s (sneak.h). */
 void read_walk(const Camera *cam, const Player *p, const World *w, float dt, bool *sneak,
                float *vx, float *vz);
+
+/* PLAY-5: sprinting (sprint.h). Call after read_walk() with its *vx and
+ * *vz: a double push of the Circle Pad forward, held, runs faster and
+ * hungrier while can (not sneaking, not riding). True while running. */
+bool read_sprint(Survival *sv, const GameRules *r, bool can, float dt, float *vx, float *vz);
 
 /* The look keys held, leaving out those in ignore. */
 void read_look(LookInput *in, u32 ignore);

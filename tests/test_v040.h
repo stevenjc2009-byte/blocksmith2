@@ -32,5 +32,9 @@ int mb_made_all(int w, int h, int cell, int *n);
 int mb_in_picker(int id);
 void mb_cube(int block, double secs, int tool, int needs, int sfx, int drop);
 void mb_nine(int item, int block);
+void test_sprint(void); /* PLAY-5 */
+void test_armor(void); /* PLAY-1 */
+void test_armor_bk(void); /* PLAY-1: armor.dat in a backup */
+void test_bow(void); /* PLAY-2 */
 
 #endif

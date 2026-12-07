@@ -1,3 +1,4 @@
+#include "armor.h"
 #include "survive.h"
 #include "use.h"
 
@@ -13,6 +14,7 @@ void survive_spill(const SurviveParts *sp)
                    sp->player->z);
     use_spill(d, sp->hotbar, sp->bag, sp->rules, sp->player->x, sp->player->y,
               sp->player->z); /* where the player died */
+    armor_spill(armor_live(), d, sp->rules, sp->player->x, sp->player->y, sp->player->z); /* PLAY-1: what is worn too */
 }
 
 bool survive_respawn(const SurviveParts *sp, int view)

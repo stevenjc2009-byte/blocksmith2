@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "arrow.h"
 #include "dropped.h"
 #include "fish.h"
 #include "mine.h"
@@ -21,6 +22,7 @@ typedef struct {
     Dropped other_drops; /* the world not entered's (survive_world_swap_drops()) */
     Mine mine;
     Fish fish;
+    Arrows arrows; /* PLAY-2: the bow's, in the air */
     float lava_wait; /* to lava's next burn (lava.h) */
     bool crack_lit;  /* the cracks' light worked out (survive.c) */
 } SurviveWorld;

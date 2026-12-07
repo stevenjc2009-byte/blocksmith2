@@ -104,7 +104,13 @@ int item_tile(int id)
     case ITEM_PUMPKIN_SEEDS: return TILE_PUMPKIN_SEEDS; /* mel- */
     case ITEM_MELON_SEEDS:   return TILE_MELON_SEEDS;
     case ITEM_MELON_SLICE:   return TILE_MELON_SLICE;
-    default:               return item_more_tile(id); /* the v0.4.0 item picks; -1 for the rest */
+    case ITEM_BOW:           return TILE_BOW_FIRST; /* PLAY-2 */
+    case ITEM_ARROW:         return TILE_BOW_FIRST + 1;
+    case ITEM_FLINT:         return TILE_BOW_FIRST + 3;
+    default: { /* the v0.4.0 item picks; then PLAY-1 armor; -1 for the rest */
+        int t = item_more_tile(id);
+        return t >= 0 ? t : (id >= ITEM_ARMOR && id < ITEM_ARMOR_END ? TILE_ARMOR_FIRST + (id - ITEM_ARMOR) : -1);
+    }
     }
 }
 
@@ -113,8 +119,8 @@ int item_count_max(int id)
     if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
         return BUCKET_STACK;
     if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || id == ITEM_MILK_BUCKET ||
-        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE) /* ITM-14: one lens, one slot; ITM-20: water alone */
-        return 1;
+        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE || (id >= ITEM_ARMOR && id < ITEM_ARMOR_END) || id == ITEM_BOW)
+        return 1; /* ITM-14: one lens, one slot; ITM-20: water alone; PLAY-1: armor one at a time; PLAY-2: the bow */
     return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }
 
@@ -132,6 +138,21 @@ bool item_apple_drops(uint32_t seed, int x, int y, int z, int block)
     h *= 0x297A2D39u;
     h ^= h >> 15;
     return h % ITEM_APPLE_CHANCE == 0;
+}
+
+bool item_flint_drops(uint32_t seed, int x, int y, int z, int block)
+{
+    uint32_t h;
+
+    if (block != BLOCK_GRAVEL)
+        return false;
+    h = seed * 0x7FEB352Du ^ (uint32_t)x * 0x846CA68Bu ^ (uint32_t)y * 0x9E3779B1u ^ (uint32_t)z * 0x85EBCA77u;
+    h ^= h >> 16;
+    h *= 0x7FEB352Du;
+    h ^= h >> 15;
+    h *= 0x846CA68Bu;
+    h ^= h >> 16;
+    return h % ITEM_FLINT_CHANCE == 0;
 }
 
 int item_drop_of(int block)

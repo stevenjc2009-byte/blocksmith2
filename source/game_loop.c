@@ -116,6 +116,7 @@ GameEnd game_loop(Game *g)
             view_switch(&g->settings); /* row 7-08: first person, behind, in front */
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
+                read_sprint(sp->survival, sp->rules, !sneak && !player_in_water(&g->world, player, NULL), dt, &vx, &vz); /* PLAY-5 */
                 game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
                 survive_knock(&vx, &vz, dt); /* and offline, the same push */
                 player_step(player, &g->world, vx, vz, dt);

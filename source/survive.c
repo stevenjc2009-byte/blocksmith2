@@ -34,6 +34,7 @@
 #include "survive_bucket.h"
 #include "survive_close.h"
 #include "survive_fish.h"
+#include "survive_play.h"
 #include "survive_life.h"
 #include "survive_pet.h"
 #include "survive_milk.h"
@@ -220,6 +221,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         return ok;
     if (survive_bottle_use(sp, &s_sw->dropped)) /* ITM-20: a glass bottle fills at water */
         return true;
+    if (survive_play_use(sp, s_net_hit != NULL)) /* PLAY-1: armor goes on; PLAY-2: the bow shoots */
+        return true;
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {
@@ -250,6 +253,7 @@ void survive_step(const SurviveParts *sp, float dt)
     start();
     survive_close_far(sp); /* row 5-09, sto-: walked away from a table, chest or furnace */
     survive_fish_step(sp, dt); /* sto-: the bobber */
+    survive_play_step(sp, dt); /* PLAY-2: the arrows */
     survival_step(sp->survival, sp->rules, sp->player->y, sp->player->on_ground, wet, dt);
     survival_breathe(sp->survival, sp->rules, player_head_in_water(sp->world, sp->player), dt); /* PLAY-4 */
     survival_hurt(sp->survival, sp->rules, /* cav- group: lava burns */
@@ -339,6 +343,7 @@ void survive_draw(const SurviveParts *sp, const Mat4 *mvp)
     survive_sign_draw(sp, mvp);  /* row 7-10 */
     build_view_draw(sp, mvp);    /* row 9-12 */
     survive_fish_draw(sp, mvp);  /* sto- */
+    survive_play_draw(sp, mvp);  /* PLAY-2 */
     creature_draw(&s_creatures, sp->cam, mvp); /* OPT-5 */
     blob_shadows_draw(&s_creatures, sp->world, sp->cam, mvp); /* LIGHT-12 */
     s_verts = gpu_frame_mem(&s_verts_mem, DROPPED_FACES_MAX * MESH_QUAD_VERTS * sizeof *s_verts);
@@ -372,6 +377,7 @@ void survive_exit(void)
     survive_sign_exit();
     build_view_exit();
     survive_fish_exit();
+    survive_play_exit();
     gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
     gpu_frame_mem_free(&s_crack_verts_mem);

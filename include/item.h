@@ -162,6 +162,13 @@ enum {
     ITEM_ZOOM_LENS,    /* ITM-14: a spyglass: held, the world is seen three times nearer (item_zoom.h) */
     ITEM_GLASS_BOTTLE, /* ITM-20: L at a water source fills it (item_bottle.h) */
     ITEM_WATER_BOTTLE, /* ITM-20: drunk, it fills one food point and gives the glass bottle back */
+    /* PLAY-1 (armor.h): twelve armor pieces, id ITEM_ARMOR + kind * 4 + place. After every other item. */
+    ITEM_ARMOR,
+    ITEM_ARMOR_END = ITEM_ARMOR + 12,
+    /* PLAY-2 (arrow.h): the bow, its arrows, a chicken's feather and flint from gravel. After every other item. */
+    ITEM_BOW = ITEM_ARMOR_END,
+    ITEM_ARROW,
+    ITEM_FLINT,
     ITEM_END
 };
 
@@ -186,6 +193,7 @@ _Static_assert(ITEM_END < ITEM_ID_BAD, "slot ids are saved in 16 bits");
 #define ITEM_RAW_FISH_FOOD 2       /* raw fish (sto-) */
 #define ITEM_COOKED_FISH_FOOD 5    /* cooked fish */
 #define ITEM_APPLE_CHANCE 10 /* one oak or dark oak leaf block in this many drops one */
+#define ITEM_FLINT_CHANCE 10 /* PLAY-2: one gravel block in this many breaks to flint, not gravel */
 
 /* Is id an item (ITEM_FIRST up to ITEM_END)? */
 bool item_is(int id);
@@ -230,6 +238,10 @@ int item_count_max(int id);
  * Only oak and dark oak leaves do, one in ITEM_APPLE_CHANCE of them, as a
  * hash of the seed and the place picks: the same every time. */
 bool item_apple_drops(uint32_t seed, int x, int y, int z, int block);
+
+/* PLAY-2: does breaking gravel at (x, y, z) of the world with this seed drop flint instead of
+ * the gravel? One in ITEM_FLINT_CHANCE, as a hash (the same every time); false for any other block. */
+bool item_flint_drops(uint32_t seed, int x, int y, int z, int block);
 
 /* What breaking block in a survival world drops (row 5-05), as in
  * Minecraft by hand: grass (and snowy grass) dirt, stone cobblestone;

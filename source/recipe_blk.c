@@ -88,7 +88,7 @@ _Static_assert(sizeof RECIPES_ITM / sizeof RECIPES_ITM[0] + sizeof RECIPES_CIRC 
 
 int recipe_blk_count(void)
 {
-    return OWN + recipe_more_count() + recipe_dye_count() + ITM + CIRC;
+    return OWN + recipe_more_count() + recipe_play_count() + recipe_dye_count() + ITM + CIRC;
 }
 
 const Recipe *recipe_blk_at(int i)
@@ -101,6 +101,9 @@ const Recipe *recipe_blk_at(int i)
     if (i < recipe_more_count()) /* the v0.4.0 blocks' */
         return recipe_more_at(i);
     i -= recipe_more_count();
+    if (i < recipe_play_count()) /* PLAY-: the armor */
+        return recipe_play_at(i);
+    i -= recipe_play_count();
     if (i < recipe_dye_count())
         return recipe_dye_at(i);
     i -= recipe_dye_count();

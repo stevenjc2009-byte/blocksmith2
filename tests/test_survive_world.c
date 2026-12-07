@@ -1,4 +1,5 @@
 #include "achieve.h"
+#include "armor.h"
 #include "block.h"
 #include "stats.h"
 #include "survive_world.h"
@@ -21,6 +22,7 @@ void test_survive_world(void)
     sw->crack_lit = true;
     stats_add(stats_live(), STATS_BROKEN, 7);
     achieve_live()->on = true;
+    armor_live()->worn[ARMOR_HEAD] = armor_item(ARMOR_DIAMOND, ARMOR_HEAD); /* PLAY-1 */
     achieve_earn(achieve_live(), ACHIEVE_SLEEP);
     CHECK_EQ_INT(dropped_live(&sw->dropped), 1);
     CHECK_EQ_INT(fish_out(&sw->fish), 1);
@@ -36,4 +38,5 @@ void test_survive_world(void)
     CHECK_EQ_INT((int)stats_live()->n[STATS_BROKEN], 0);
     CHECK_EQ_INT(achieve_has(achieve_live(), ACHIEVE_SLEEP), 0);
     CHECK_EQ_INT(achieve_live()->on, 0);
+    CHECK_EQ_INT(armor_total(armor_live()), 0); /* PLAY-1: a new world starts bare */
 }

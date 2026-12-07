@@ -67,6 +67,10 @@ bool survival_eat(Survival *s, int food);
  * once dead. Returns the half hearts taken. */
 int survival_breathe(Survival *s, const GameRules *r, bool head_under, float dt);
 
+/* PLAY-5: dt seconds of hunger over the clock survival_step() keeps (sprinting
+ * uses food up faster, sprint.h). Nothing in a creative world or once dead. */
+void survival_tire(Survival *s, const GameRules *r, float dt);
+
 /* Row 6-02c: a monster's hit of `halves` half hearts. In a creative world
  * or once dead nothing is taken. Returns the half hearts taken. */
 int survival_hurt(Survival *s, const GameRules *r, int halves);
