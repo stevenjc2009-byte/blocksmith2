@@ -17,11 +17,13 @@
 #include "place.h"
 #include "rail.h"
 #include "raycast.h"
+#include "ripple.h"
 #include "shape.h"
 #include "shape_world.h"
 #include "specks.h"
 
 static Particles s_bits;
+static Ripples s_rip; /* LIGHT-14 */
 static Specks s_specks; /* LIGHT-17 */
 static Held s_held;
 static bool s_started;
@@ -44,6 +46,7 @@ static void start(void)
     if (s_started)
         return;
     particles_init(&s_bits);
+    ripples_init(&s_rip, 14u);
     specks_init(&s_specks);
     held_init(&s_held);
     s_started = true;
@@ -99,6 +102,12 @@ void hand_splash(const World *w, float x, float y, float z)
     int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z);
 
     particles_splash(&s_bits, x, y, z, light_world_t(w, bx, by, bz)); /* overnight 11-30: torch and sky */
+}
+
+void hand_rain(const World *w, float strength, float x, float z, float dt)
+{
+    start();
+    ripples_step(&s_rip, &s_bits, w, strength, x, z, dt);
 }
 
 void hand_ink(const World *w, float x, float y, float z)

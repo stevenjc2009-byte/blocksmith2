@@ -113,6 +113,8 @@ GameEnd game_loop(Game *g)
             sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
         run = false;
         hand_step(&g->world, dt);
+        hand_rain(&g->world, g->world.dim == UNDER_OVER ? g->weather.strength : 0.0f,
+                  player->x, player->z, dt); /* LIGHT-14 */
         hand_air(&g->world, g->world.dim == UNDER_BELOW, player->x, player->y + PLAYER_EYE, player->z, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
         } else if (g->settings.open) {
