@@ -21,6 +21,11 @@ static void bow_t_items(void)
         CHECK_EQ_INT(item_count_max(i), i == ITEM_BOW ? 1 : STACK_MAX);
     }
     CHECK_EQ_INT(blocktex_bow_rows_ok(), 1);
+    for (int y = 2; y <= 13; y++) { /* the bow's string is a straight line: bowed, it read as a hoop */
+        CHECK_EQ_INT((blocktex_bow_texel(TILE_BOW_FIRST, 9, y) & 0xFFu) != 0, 1);
+        for (int x = 10; x < 16; x++)
+            CHECK_EQ_INT(blocktex_bow_texel(TILE_BOW_FIRST, x, y) & 0xFFu, 0u);
+    }
     for (t = 0; t < 5; t++) {
         int x, y, solid = 0;
 
