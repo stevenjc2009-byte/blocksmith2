@@ -97,7 +97,7 @@ void save_settings_pack(const SaveSettings *s, uint8_t out[SAVE_SETTINGS_SIZE])
     out[13] = (uint8_t)s->music;
     out[14] = (uint8_t)s->sound;
     out[15] = (uint8_t)s->look;
-    out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0));
+    out[16] = (uint8_t)((s->fps ? 1 : 0) | (s->invert ? 2 : 0) | (s->overlap ? 4 : 0));
     memcpy(out + 17, s->keys, SAVE_KEY_ACTIONS_V4);
     out[SETTINGS_CAMERA_AT] = (uint8_t)s->camera;
     out[SETTINGS_SPEED_AT] = s->speed ? 1 : 0;
@@ -170,7 +170,7 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     if (in[8] < STREAM_VIEW_MIN || in[8] > STREAM_VIEW_MAX_NEW || last > SAVE_WORLDS_MAX)
         return false;
     if (!v1 && (in[13] > SAVE_VOLUME_MAX || in[14] > SAVE_VOLUME_MAX ||
-                in[15] < SAVE_LOOK_MIN || in[15] > SAVE_LOOK_MAX || in[16] > 3))
+                in[15] < SAVE_LOOK_MIN || in[15] > SAVE_LOOK_MAX || in[16] > (v7 ? 7 : 3)))
         return false;
     s->view = in[8];
     s->last = (int)last;
@@ -179,6 +179,7 @@ bool save_settings_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->look = v1 ? SAVE_LOOK_DEFAULT : in[15];
     s->fps = v1 || (in[16] & 1) != 0;
     s->invert = !v1 && (in[16] & 2) != 0;
+    s->overlap = v7 && (in[16] & 4) != 0; /* OPT-3 */
     memcpy(s->keys, keys.button, SAVE_KEY_ACTIONS);
     s->camera = v4 || v56 ? in[SETTINGS_CAMERA_AT] : 0;
     s->speed = !v56 || in[SETTINGS_SPEED_AT] != 0; /* on, unless a version 5+ file says off */

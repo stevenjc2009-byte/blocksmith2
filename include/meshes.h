@@ -38,6 +38,14 @@ bool meshes_stream(World *w, int pcx, int pcz, int view, int jobs);
  * torch is told by w->torch_edits moving on since the last call. */
 bool meshes_rebuild_around(const World *w, int x, int y, int z);
 
+/* OPT-4 (12-06): the same when only block (x, y, z) changed (with what
+ * falls or hangs from it, a door's other half: rows within torch light's
+ * reach of it): of each chunk rebuilt at once only the 16-high bands the
+ * change can reach (mesh_bands.h). hand.c's edits; a change of many
+ * blocks (a build job's chunk, a chunk's edits set again by the server)
+ * keeps meshes_rebuild_around(). In meshes_job.c. */
+bool meshes_rebuild_cell(const World *w, int x, int y, int z);
+
 /* After farm_grow() changed (x, y, z): wheat as meshes_rebuild_around();
  * a tree grown from a sapling (sapling.h) rebuilds every built mesh it can
  * touch, and marks stale those within torch light's reach of it. False only
@@ -54,7 +62,9 @@ bool meshes_water_changed(const World *w, const WaterFlowChange *ch, int n);
 
 /* Every mesh mvp may show (OPT-1, view_cull.h: the rest are skipped),
  * drawn with mvp (between gpu_frame_begin() and gpu_frame_end();
- * meshes_draw.c), the nearest to the eye at (ex, ez) first (OPT-20). */
+ * meshes_draw.c), the nearest to the eye at (ex, ez) first (OPT-20). OPT-4:
+ * of a packed mesh only the run of 16-high bands mvp may show
+ * (mesh_bands_run()), still one draw; none when it shows none. */
 void meshes_draw(const Mat4 *mvp, float ex, float ez);
 
 /* Every chunk's water, drawn with mvp see-through (gpu_see_through()): one
@@ -76,6 +86,7 @@ typedef struct {
     const PackedVertex *water;
     int water_verts;
     int cx, cz;
+    const int *band; /* OPT-4: the blocks' mesh's band[] (mesh_bands.h) */
 } MeshesSlot;
 
 void meshes_slot(int i, int j, MeshesSlot *out);
@@ -86,6 +97,7 @@ void meshes_slot(int i, int j, MeshesSlot *out);
 bool meshes_busy(const World *w);
 int meshes_drawn(void);
 int meshes_held(void);
+int meshes_part_count(void); /* OPT-4: edits that rebuilt only some bands, so far */
 
 /* Free every mesh. */
 void meshes_free(void);

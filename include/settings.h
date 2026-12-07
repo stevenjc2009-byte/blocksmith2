@@ -27,6 +27,8 @@
  *   NEW 3DS SPEED  a New 3DS's CPU at 804 MHz with its L2 cache (row
  *                  7-13, n3ds.h); on an old 3DS greyed, N/A (fxi-), and
  *                  it cannot be changed
+ *   OVERLAP        OPT-3: the CPU makes the next frame while the GPU draws
+ *                  this one (gpu.h's gpu_overlap()); off out of the box
  *   CONTROLS       opens a page of what each button does, where the
  *                  buttons can be changed (row 7-03, below)
  *   STATS          opens a page of the open world's stats (row 7-06,
@@ -55,6 +57,7 @@ enum {
     SETTINGS_LOOK,
     SETTINGS_INVERT,
     SETTINGS_SPEED, /* row 7-13 */
+    SETTINGS_OVERLAP, /* OPT-3 */
     SETTINGS_CONTROLS,
     SETTINGS_STATS,    /* row 7-06 */
     SETTINGS_TEXTURES, /* row 7-12 */
@@ -70,7 +73,7 @@ enum {
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
 #define SETTINGS_ROW_Y0 26
-#define SETTINGS_ROW_H 17 /* row 7-09: 11 rows end at 213, above the hint */
+#define SETTINGS_ROW_H 15 /* OPT-3: 12 rows end at 206, above the hint; the words are 14 high */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
@@ -168,6 +171,7 @@ typedef struct {
     int look;       /* SETTINGS_LOOK_MIN .. SETTINGS_LOOK_MAX */
     bool invert;    /* up looks down */
     bool speed;     /* NEW 3DS SPEED (row 7-13) */
+    bool overlap;   /* OPT-3: OVERLAP */
     bool new3ds;    /* a New 3DS: speed can be changed (settings_hardware()) */
     bool bigmem;    /* view-: the extended memory is there: view STREAM_VIEW_MAX_NEW */
     int view_max;   /* row 9-10: the longest view this run may use (n3ds_view_max()) */
@@ -194,7 +198,7 @@ typedef struct {
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
  * volumes full, the frame counter shown, look speed SETTINGS_LOOK_DEFAULT,
  * not inverted, NEW 3DS SPEED on (an old 3DS until settings_hardware()
- * says), the buttons as out of the box, no world's stats, first person
+ * says), OVERLAP off, the buttons as out of the box, no world's stats, first person
  * (row 7-08), the game's own textures, no packs found yet (row 7-12),
  * the look out of the box (row 7-09). */
 void settings_init(Settings *s);

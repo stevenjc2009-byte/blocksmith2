@@ -142,6 +142,8 @@ int main(void)
     test_sky_enclosed();
     test_vauto();
     test_fps_stats();
+    test_framepipe();
+    test_overlap_set();
     test_mapstore();
     test_mapfar();
     test_mapcolor();
@@ -268,6 +270,9 @@ int main(void)
     test_chunk_sum();
     test_mesh_edit();
     test_mesh_sky_edit();
+    test_mesh_bands();
+    test_mesh_part();
+    test_mesh_draw();
     test_itm();
     test_atlas2();
     test_cane();

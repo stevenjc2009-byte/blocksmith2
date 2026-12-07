@@ -92,7 +92,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/outfit.c source/settings_outfit.c source/outfit_draw.c \
 			source/photo.c source/photo_draw.c source/photo_file.c \
 			source/update_ver.c source/update_json.c source/update.c source/update_draw.c \
-			source/mesh_pack.c source/gpu_shade.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/grass_tint.c source/mesh_edits.c source/mesh_job.c source/stream_work.c source/gen_job.c source/gen_state.c source/gen_work.c source/stream_gen.c source/gen_core.c source/world_held.c \
+			source/mesh_pack.c source/gpu_shade.c source/mesh_pool.c source/chunk_mesh_all.c source/chunk_mesh_ao.c source/grass_tint.c source/mesh_edits.c source/mesh_job.c source/mesh_bands.c source/stream_work.c source/gen_job.c source/gen_state.c source/gen_work.c source/stream_gen.c source/gen_core.c source/world_held.c \
 			source/update_trust.c source/update_ca.c source/update_ca_a.c source/update_ca_b.c source/update_pem.c \
 			source/cane.c source/blocktex_itm.c source/trees_cane.c source/melon.c source/trees_melon.c source/caves_webs.c \
 			source/itemmodel.c source/dye.c source/recipe_dye.c source/blocktex_dye.c source/trees_cocoa.c source/cocoa.c source/blocktex_cocoa.c \
@@ -103,7 +103,8 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_list.c source/net_frame.c \
 			source/invite.c source/hostaddr.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c \
 			source/remoteplayer.c source/remoteplayer_tag.c \
-			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c
+			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c \
+			source/framepipe.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC
 SERVER_CORE	:=	$(wildcard server/srv_*.c)

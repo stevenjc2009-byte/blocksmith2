@@ -3,6 +3,7 @@
 
 #include "fish.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "item.h"
 #include "light.h"
@@ -17,6 +18,7 @@
 static SurviveWorld *const s_sw = &g_survive_world; /* mp-: the line, reset a world */
 static bool s_started;
 static MeshVertex *s_verts; /* FISH_VERTS_MAX, linear memory, made on first use */
+static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 
 static void start(void)
 {
@@ -84,8 +86,7 @@ void survive_fish_draw(const SurviveParts *sp, const Mat4 *mvp)
     start();
     if (!fish_out(&s_sw->fish))
         return;
-    if (!s_verts)
-        s_verts = linearAlloc(FISH_VERTS_MAX * sizeof *s_verts);
+    s_verts = gpu_frame_mem(&s_verts_mem, FISH_VERTS_MAX * sizeof *s_verts);
     if (!s_verts)
         return; /* no memory: it fishes, unseen */
     camera_forward(sp->cam, f);
@@ -105,7 +106,6 @@ void survive_fish_draw(const SurviveParts *sp, const Mat4 *mvp)
 
 void survive_fish_exit(void)
 {
-    if (s_verts)
-        linearFree(s_verts);
+    gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
 }

@@ -7,6 +7,7 @@
 #include "figure.h"
 #include "frame.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "heldpose.h"
 #include "held.h"
@@ -22,9 +23,10 @@
 /* The top screen's picture (view.h), row 7-08. */
 
 /* The figure's vertices and the block in its hand, in linear memory for
- * the GPU: made on first use, written each frame before the draw (the
- * last frame's gpu_frame_end() has waited for the GPU). With no memory
+ * the GPU: made on first use, written each frame before the draw (OPT-3:
+ * into the set no frame the GPU may draw reads, gpu_pipe.h). With no memory
  * for them the figure is not drawn and the game goes on. */
+static FrameMem s_fig_mem;
 static MeshVertex *s_fig;
 static MeshVertex s_block[HELD_VERTS_MAX]; /* the held block before it goes in the hand */
 static FigureWalk s_walk;
@@ -45,8 +47,7 @@ static void draw_figure(const SurviveParts *sp, const Mat4 *mvp, bool sneak)
     bool riding = survive_riding();
     int n, m, held;
 
-    if (!s_fig)
-        s_fig = linearAlloc((FIGURE_VERTS + HELD_VERTS_MAX) * sizeof *s_fig);
+    s_fig = gpu_frame_mem(&s_fig_mem, (FIGURE_VERTS + HELD_VERTS_MAX) * sizeof *s_fig);
     if (!s_fig)
         return;
     pose.x = sp->player->x;
@@ -110,7 +111,10 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     remote_draw_tags(&at, &mvp); /* row 9-16: over everything */
     if (!photo && camview_crosshair(s->camera))
         frame_crosshair(); /* OPT-6: by the GPU, over everything, the frame's last */
-    gpu_frame_end();
+    if (photo)
+        gpu_frame_end_now(); /* OPT-3: photo_capture() reads the picture now */
+    else
+        gpu_frame_end();
     if (photo)
         photo_capture(&s->photo);
     else {
@@ -127,7 +131,6 @@ void view_exit(void)
     memset(&s_hurt, 0, sizeof s_hurt);
     remote_draw_exit();
     frame_exit(); /* OPT-6: the crosshair's memory */
-    if (s_fig)
-        linearFree(s_fig);
+    gpu_frame_mem_free(&s_fig_mem);
     s_fig = NULL;
 }

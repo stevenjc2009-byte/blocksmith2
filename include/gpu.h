@@ -23,8 +23,8 @@ bool gpu_init(void);
 
 /* Row 7-12: the block picture (blocktex.h's layout, BLOCKTEX_SIZE square,
  * 0xRRGGBBAA, row by row from the top) to the GPU, in place of the last
- * (texpack_glue.h). Only between frames: after gpu_frame_end(), whose
- * wait leaves the GPU idle. */
+ * (texpack_glue.h). Only between frames; it waits for the GPU's draw of
+ * any frame in flight first (OPT-3, gpu_sync()). */
 void gpu_upload_atlas(const uint32_t *flat);
 
 /* Start a new frame's command list. */
@@ -98,7 +98,8 @@ void gpu_set_fog_under(float ex, float ey, float ez, float start, float end);
 /* Overnight 11-30: water. Bring the moving water tiles (water_anim.h) up to
  * the pictures for `ms` milliseconds into the game, in the texture the
  * frame draws with: between gpu_frame_begin() and gpu_frame_end() (the GPU
- * reads it at gpu_frame_end(), after the last frame's draws are done). */
+ * reads it at gpu_frame_end(), after the last frame's draws are done; with
+ * OVERLAP, OPT-3, at gpu_present(), so it is written there). */
 void gpu_water_animate(uint64_t ms);
 
 /* The fog's colour, 0xRRGGBBAA (the alpha is not used): the sky's colour of
@@ -107,7 +108,8 @@ void gpu_set_fog_color(uint32_t rgba);
 
 /* Clear to the colour from gpu_set_clear(), run the frame's commands and
  * copy the picture into the top screen's current framebuffer. Call before
- * gfxSwapBuffers(). */
+ * gfxSwapBuffers(). With OVERLAP on (OPT-3, gpu_pipe.h) the list is kept
+ * for gpu_present() instead. */
 void gpu_frame_end(void);
 
 void gpu_exit(void);

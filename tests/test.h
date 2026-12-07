@@ -105,6 +105,8 @@ void test_fps(void);
 void test_sky_enclosed(void); /* PERF-3: shut in, so no sky is drawn */
 void test_vauto(void);        /* IMP-1: the view steps down when frames stay late */
 void test_fps_stats(void); /* PERF-1: the stats line under the counter */
+void test_framepipe(void); /* OPT-3: OVERLAP's bookkeeping */
+void test_overlap_set(void); /* OPT-3: the OVERLAP setting */
 void test_mapstore(void);
 void test_mapfar(void);
 void test_mapcolor(void);
@@ -334,6 +336,9 @@ void test_mesh_pool_scan(void); /* opt-mesh: making room asks each slot once, fr
 void test_chunk_sum(void);    /* opt-mesh: a chunk's light summary, kept till its blocks change */
 void test_mesh_sky_edit(void); /* msky- group: sky light of an edit reaches the next chunk */
 void test_mesh_edit(void);     /* medit- group: edits while a mesh job is part done */
+void test_mesh_bands(void);    /* OPT-4 group: band splicing and the run of bands in view */
+void test_mesh_part(void);     /* OPT-4 group: an edit rebuilds only the bands it can change */
+void test_mesh_draw(void);     /* OPT-4 group: a chunk drawn as the run of bands seen */
 void test_itm(void);          /* itm- group: wool, leather, the new blocks, items and recipes */
 void test_atlas2(void);       /* row 9-02: the block picture twice the size, spare tiles, old packs */
 void test_cane(void);         /* itm- group: sugar cane's soil, breaking, drops and growth */

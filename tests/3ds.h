@@ -44,6 +44,16 @@ static inline size_t linearSpaceFree(void)
     return (size_t)64 << 20;
 }
 
+/* OPT-3: gpu_pipe.h with OVERLAP off: nothing in flight, freed at once. */
+static inline void gpu_sync(void)
+{
+}
+
+static inline void gpu_free_later(void *p)
+{
+    free(p);
+}
+
 static inline int GSPGPU_FlushDataCache(const void *p, size_t n)
 {
     (void)p;

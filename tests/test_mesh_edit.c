@@ -5,6 +5,7 @@
 #include "mesh_pack.h"
 #include "seed.h"
 #include "test.h"
+#include "test_mesh_edit.h"
 
 #include "../source/meshes.c"
 #include "../source/meshes_job.c"
@@ -14,7 +15,7 @@
  * (tests/3ds.h stands in for libctru): a block broken or placed, on a
  * chunk's border, or a torch put in or taken out, while that chunk's mesh
  * job is part done. The way hand.c does it: world_set(), then
- * meshes_rebuild_around(). The job goes on a piece a frame (meshes_stream()
+ * meshes_rebuild_cell() (OPT-4: was meshes_rebuild_around()). The job goes on a piece a frame (meshes_stream()
  * with MESHES_FRAME) until every chunk in view is meshed again; every mesh
  * must then be exactly what a fresh whole build of the edited world gives. */
 
@@ -25,10 +26,18 @@ void gpu_draw(const MeshVertex *v, int n, const Mat4 *m)
     (void)m;
 }
 
+/* OPT-4: what meshes_draw() drew, for test_mesh_draw.c (test_mesh_edit.h). */
+int mesh_edit_draws;
+const void *mesh_edit_draw_at[MESH_EDIT_DRAWS];
+int mesh_edit_draw_faces[MESH_EDIT_DRAWS];
+
 void gpu_draw_packed(const void *v, int f, float ox, float oz, const Mat4 *m)
 {
-    (void)v;
-    (void)f;
+    if (mesh_edit_draws < MESH_EDIT_DRAWS) {
+        mesh_edit_draw_at[mesh_edit_draws] = v;
+        mesh_edit_draw_faces[mesh_edit_draws] = f;
+    }
+    mesh_edit_draws++;
     (void)ox;
     (void)oz;
     (void)m;
@@ -118,6 +127,7 @@ static int e_wrong_meshes(void)
             bytes = (size_t)ref.verts * (ref.packed ? sizeof(PackedVertex) : sizeof(MeshVertex));
             ok = ref.result == MESHES_BUILT && s_verts[j][i] == ref.verts && s_packed[j][i] == ref.packed &&
                  s_water_verts[j][i] == ref.water_verts &&
+                 memcmp(s_band[j][i], ref.band, sizeof ref.band) == 0 && /* OPT-4 */
                  (ref.verts == 0 || memcmp(s_mesh[j][i], ref.mesh, bytes) == 0) &&
                  (ref.water_verts == 0 ||
                   memcmp(s_water[j][i], ref.water, (size_t)ref.water_verts * sizeof(PackedVertex)) == 0);
@@ -201,7 +211,7 @@ static void edit_one(int kind)
             world_set(&s_ew, x, y, z, BLOCK_AIR);
         break;
     }
-    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+    CHECK_EQ_INT(meshes_rebuild_cell(&s_ew, x, y, z), 1);
 }
 
 static void e_edit(int kind)
@@ -290,7 +300,7 @@ static void e_sky_edit(int x, int y, int z, int block, const char *what)
     int i0 = world_slot(0), j0 = world_slot(0);
 
     world_set(&s_ew, x, y, z, block);
-    CHECK_EQ_INT(meshes_rebuild_around(&s_ew, x, y, z), 1);
+    CHECK_EQ_INT(meshes_rebuild_cell(&s_ew, x, y, z), 1);
     printf("msky: %s\n", what);
     CHECK_EQ_INT(s_meshed[j0][i0], 0); /* the next chunk is stale at once */
     CHECK_EQ_INT(e_settle() >= 0, 1);
@@ -313,4 +323,30 @@ void test_mesh_sky_edit(void)
             break;
     e_sky_edit(x, roof, z, BLOCK_AIR, "roof broken, sky light into the next chunk");
     e_sky_edit(x, roof, z, BLOCK_STONE, "roof plugged, shadow back in the next chunk");
+}
+
+/* OPT-4: for test_mesh_part.c (test_mesh_edit.h). */
+World *mesh_edit_world(void)
+{
+    return &s_ew;
+}
+
+int mesh_edit_settle(void)
+{
+    return e_settle();
+}
+
+int mesh_edit_wrong(void)
+{
+    return e_wrong_meshes();
+}
+
+/* The stream's job begun on chunk (cx, cz), its old mesh kept: true if it
+ * is still running after one frame. */
+bool mesh_edit_job_begun(int cx, int cz)
+{
+    meshes_job_meshed(cx, cz, false);
+    if (!meshes_stream(&s_ew, 0, 0, VIEW, MESHES_FRAME))
+        return false;
+    return s_job.on && s_job.cx == cx && s_job.cz == cz;
 }

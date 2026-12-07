@@ -6,6 +6,7 @@
 #include "fps.h"
 #include "frame.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hurtflash.h"
 
 /* Frame pacing, the crosshair and the achievement banner (frame.h), moved
@@ -13,9 +14,39 @@
 
 static MeshVertex *s_cross; /* OPT-6: the crosshair's corners, linear memory, made once */
 
+/* OPT-3: the CPU's overlays for a frame whose list was kept (OVERLAP):
+ * drawn when its picture reaches the top screen, a frame later. */
+typedef struct {
+    float hurt;  /* frame_hurt()'s level */
+    bool banner; /* frame_banner() was called */
+} Over;
+
+static Over s_next; /* the frame just made */
+static Over s_held; /* the frame the GPU draws */
+static const Over s_none;
+
+static void draw_banner(void);
+static void draw_hurt(float level);
+
 void frame_end(FpsCounter *fps, u64 *paced)
 {
-    gfxSwapBuffers();
+    unsigned a = gpu_present(); /* OPT-3: with OVERLAP off only GPU_SWAP_TOP */
+    u64 wait, gpu, now;
+
+    if (a & GPU_SHOWN) { /* in the order view_draw() lays them */
+        draw_hurt(s_held.hurt);
+        if (s_held.banner)
+            draw_banner();
+    }
+    s_held = (a & GPU_SENT) ? s_next : s_none;
+    s_next = s_none;
+    if (a & GPU_SWAP_TOP)
+        gfxSwapBuffers();
+    else
+        gfxScreenSwapBuffers(GFX_BOTTOM, true); /* the top keeps its picture */
+    now = svcGetSystemTick();
+    gpu_frame_times(&wait, &gpu);
+    fps_work(fps, now - *paced > wait ? now - *paced - wait : 0, gpu); /* PERF-1's C and G */
     do
         gspWaitForVBlank();
     while (!fps_pace_done(*paced, svcGetSystemTick()));
@@ -45,6 +76,14 @@ void frame_crosshair(void)
 
 void frame_banner(void)
 {
+    if (gpu_frame_held())
+        s_next.banner = true; /* OPT-3: on its picture, at frame_end() */
+    else
+        draw_banner();
+}
+
+static void draw_banner(void)
+{
     u16 fw = 0, fh = 0;
     u8 *fb;
     u32 size;
@@ -59,6 +98,14 @@ void frame_banner(void)
 }
 
 void frame_hurt(float level)
+{
+    if (gpu_frame_held())
+        s_next.hurt = level; /* OPT-3: on its picture, at frame_end() */
+    else
+        draw_hurt(level);
+}
+
+static void draw_hurt(float level)
 {
     u16 fw = 0, fh = 0;
     u8 *fb;

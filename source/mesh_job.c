@@ -81,32 +81,58 @@ static void light_rows(const MeshJob *j)
  * room) is the band counted, the list grown to hold it and the band built
  * again: the first chunk after mesh_job_release(), or a bigger one than
  * any yet. */
-static bool build_rows(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
+/* Rows [y0, y1) built onto the end of the scratch list. False when the job
+ * ended (done() called) and must stop. */
+static bool span(MeshJob *j, const MeshJobOps *ops, float ox, float oz, int y0, int y1)
 {
-    int top = j->y + MESH_JOB_ROWS < j->hi ? j->y + MESH_JOB_ROWS : j->hi;
     int n = -1, want;
 
-    light_rows(j);
-    s_idle = 0;
     if (s_scratch)
         n = chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, s_scratch_verts - j->built,
-                                  j->y, top, true);
+                                  y0, y1, true);
     if (n < 0) {
-        want = chunk_mesh_count_rows(j->c, j->nb, j->y, top) * MESH_FACE_VERTS;
+        want = chunk_mesh_count_rows(j->c, j->nb, y0, y1) * MESH_FACE_VERTS;
         j->counts++;
-        if (!grow(j->built + want))
-            return done(j, ops, MESHES_NO_ROOM);
-        n = want == 0 ? 0
-                      : chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, want, j->y, top, true);
-        if (n < 0)
-            return done(j, ops, MESHES_BROKEN);
+        if (!grow(j->built + want)) {
+            done(j, ops, MESHES_NO_ROOM);
+            return false;
+        }
+        n = want == 0 ? 0 : chunk_mesh_build_rows(j->c, j->nb, ox, oz, s_scratch + j->built, want, y0, y1, true);
+        if (n < 0) {
+            done(j, ops, MESHES_BROKEN);
+            return false;
+        }
         j->counted += want - n; /* as counted: built less is caught below */
     }
     j->counted += n;
     j->built += n;
+    return true;
+}
+
+static bool build_rows(MeshJob *j, const MeshJobOps *ops, float ox, float oz)
+{
+    int top = j->y + MESH_JOB_ROWS < j->hi ? j->y + MESH_JOB_ROWS : j->hi;
+    int b, edge = (j->y / MESH_BAND_ROWS + 1) * MESH_BAND_ROWS;
+
+    light_rows(j);
+    s_idle = 0;
+    /* OPT-4: a piece that crosses a band edge is built in two spans, so
+     * the faces under the edge are known (band[]) without more pieces. */
+    if (top > edge) {
+        if (!span(j, ops, ox, oz, j->y, edge))
+            return true;
+        j->band[edge / MESH_BAND_ROWS] = j->built / MESH_FACE_VERTS;
+        if (!span(j, ops, ox, oz, edge, top))
+            return true;
+    } else if (!span(j, ops, ox, oz, j->y, top))
+        return true;
     j->y = top;
+    if (j->y % MESH_BAND_ROWS == 0)
+        j->band[j->y / MESH_BAND_ROWS] = j->built / MESH_FACE_VERTS;
     if (j->y < j->hi)
         return false;
+    for (b = (j->hi + MESH_BAND_ROWS - 1) / MESH_BAND_ROWS; b <= MESH_BANDS; b++)
+        j->band[b] = j->built / MESH_FACE_VERTS; /* the bands over the top */
     if (j->counted > 0 && j->built <= 0)
         return done(j, ops, MESHES_BROKEN); /* count and build disagree */
     j->stage = j->built > 0 ? MESH_JOB_PACK : MESH_JOB_WATER;

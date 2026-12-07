@@ -12,11 +12,11 @@
 #define NAME_GREY 200
 #define HINT_GREY 150
 #define OFF_GREY 110 /* row 7-13: NEW 3DS SPEED on an old 3DS, which cannot change it */
-#define ARROW_HALF 6 /* an arrow is 2 * HALF + 1 rows tall, HALF + 1 columns wide */
+#define ARROW_HALF 5 /* an arrow is 2 * HALF + 1 rows tall, HALF + 1 columns wide (OPT-3: 15-high rows) */
 
 static const char *const NAMES[SETTINGS_ROWS] = {
     "VIEW DISTANCE", "MUSIC", "SOUNDS", "SHOW FPS", "LOOK SPEED", "INVERT LOOK", "NEW 3DS SPEED",
-    "CONTROLS", "STATS", "TEXTURES", "CHARACTER",
+    "OVERLAP", "CONTROLS", "STATS", "TEXTURES", "CHARACTER",
 };
 
 /* The controls page's line of the buttons that never move (row 7-03). */

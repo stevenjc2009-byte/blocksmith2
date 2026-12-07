@@ -120,7 +120,7 @@ static void key_follows_picture(void)
 static void stats_line(void)
 {
     BottomParts bp = parts();
-    FpsStats st = { 40, 50, 9, 40 };
+    FpsStats st = { 40, 50, 9, 40, 0, 0 };
     bool always;
     uint32_t a, b;
 

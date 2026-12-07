@@ -4,6 +4,7 @@
 #include "controls.h"
 #include "creature.h"
 #include "gpu.h"
+#include "gpu_pipe.h"
 #include "hand.h"
 #include "sfx.h"
 #include "sound.h"
@@ -16,6 +17,7 @@
 static Rides s_rides;
 static bool s_started;
 static MeshVertex *s_verts; /* VEHICLES_VERTS_MAX, linear memory, made on first use */
+static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 
 static void start(void)
 {
@@ -155,8 +157,7 @@ void survive_ride_draw(const SurviveParts *sp, const Mat4 *mvp)
     start();
     if (vehicles_live(&s_rides.vs) == 0)
         return;
-    if (!s_verts)
-        s_verts = linearAlloc(VEHICLES_VERTS_MAX * sizeof *s_verts);
+    s_verts = gpu_frame_mem(&s_verts_mem, VEHICLES_VERTS_MAX * sizeof *s_verts);
     if (!s_verts)
         return;
     n = vehicles_build(&s_rides.vs, sp->cam, s_verts);
@@ -168,7 +169,6 @@ void survive_ride_draw(const SurviveParts *sp, const Mat4 *mvp)
 
 void survive_ride_exit(void)
 {
-    if (s_verts)
-        linearFree(s_verts);
+    gpu_frame_mem_free(&s_verts_mem);
     s_verts = NULL;
 }
