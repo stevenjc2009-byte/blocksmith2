@@ -161,11 +161,17 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
 
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 {
-    int food = item_food(hotbar_block(hb));
+    int food = item_food(hotbar_block(hb)), heal = item_more_heal(hotbar_block(hb));
+    bool ate;
 
     if (food <= 0)
         return false;
-    if (r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food)) {
+    ate = r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food);
+    if (r->mode == GAMEMODE_SURVIVAL && heal > 0 && !survival_dead(s) && s->health < SURVIVAL_MAX) {
+        s->health = s->health + heal < SURVIVAL_MAX ? s->health + heal : SURVIVAL_MAX; /* ITM-7: even at a full food bar */
+        ate = true;
+    }
+    if (ate) {
         hotbar_take(hb);
         stats_bump(STATS_EATEN, 1); /* row 7-06 */
     }

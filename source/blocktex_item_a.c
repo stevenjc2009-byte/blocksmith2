@@ -60,6 +60,24 @@ static const ItemArt k_art[N] = {
         "......oooo......",
         "................",
         "................" } },
+    [TILE_GOLDEN_APPLE - TILE_IM_FIRST] = { /* ITM-7: a gold apple with a green leaf */
+      "o7a4a00Gffd83agfbc020db88a10hfff6a0l4a9a2as6a4a1a",
+      { "................",
+        ".........s......",
+        "........sl.ll...",
+        "...ooooosooooo..",
+        "..oGGGGGGGGGGGo.",
+        ".oGhhGGGGGGGGGgo",
+        ".oGhGGGGGGGGGggo",
+        ".oGGGGGGGGGGGggo",
+        ".oGGGGGGGGGGggdo",
+        ".oGGGGGGGGGgggdo",
+        ".oggGGGGGGgggddo",
+        "..oggGGGgggdddo.",
+        "..oogggggggddoo.",
+        "...ooogggdddoo..",
+        ".....ooooooo....",
+        "................" } },
 };
 
 const ItemArt *item_art_a(int tile)

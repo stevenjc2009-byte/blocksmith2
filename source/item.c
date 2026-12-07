@@ -43,7 +43,7 @@ int item_food(int id)
     case ITEM_RAW_FISH:    return ITEM_RAW_FISH_FOOD; /* sto- */
     case ITEM_COOKED_FISH: return ITEM_COOKED_FISH_FOOD;
     case ITEM_MELON_SLICE: return ITEM_MELON_SLICE_FOOD; /* mel- */
-    default:               return 0;
+    default:               return item_more_food(id); /* the v0.4.0 item picks */
     }
 }
 

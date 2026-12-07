@@ -22,6 +22,15 @@ int item_more_tile(int id);
 int recipe_item_count(void);
 const Recipe *recipe_item_at(int i);
 
+/* The food points eating id gives (0: not food), and the health halves it
+ * heals besides (0: none). ITM-7: a golden apple fills 4 and heals 8, 4 hearts,
+ * eaten at a full food bar too if hurt (use.c). No regeneration: the game has no
+ * timed effects. item.c's item_food() and use_food() ask these. */
+#define ITEM_GOLDEN_APPLE_FOOD 4
+#define ITEM_GOLDEN_APPLE_HEAL 8
+int item_more_food(int id);
+int item_more_heal(int id);
+
 /* What a killed animal of kind drops besides its meat and creature_extra():
  * the item (BLOCK_AIR for nothing) and how many in *count, from the
  * creature's roll. A chicken's egg (ITM-10): 0 or 1. use.c settles it. */

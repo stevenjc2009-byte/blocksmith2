@@ -37,6 +37,7 @@ static void test_ids(void)
                                     : id == ITEM_RAW_FISH ? ITEM_RAW_FISH_FOOD /* sto- */
                                     : id == ITEM_COOKED_FISH ? ITEM_COOKED_FISH_FOOD
                                     : id == ITEM_MELON_SLICE ? ITEM_MELON_SLICE_FOOD /* mel- */
+                                    : item_more_is(id) ? item_more_food(id)
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK

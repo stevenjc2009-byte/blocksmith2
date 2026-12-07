@@ -12,6 +12,7 @@
 
 static const Recipe RECIPES_ITEM[] = {
     { 1, 1, { ITEM_GOLD_INGOT }, ITEM_GOLD_NUGGET, 9 }, /* ITM-23: the iron nugget's twin */
+    { 3, 3, { GN, GN, GN, GN, ITEM_APPLE, GN, GN, GN, GN }, ITEM_GOLDEN_APPLE, 1 }, /* ITM-7 */
     { 3, 3, { GN, GN, GN, GN, GN, GN, GN, GN, GN }, ITEM_GOLD_INGOT, 1 },
 };
 

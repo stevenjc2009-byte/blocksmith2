@@ -14,8 +14,22 @@ int item_more_tile(int id)
     case ITEM_GOLD_NUGGET: return TILE_GOLD_NUGGET; /* ITM-23 */
     case ITEM_FEATHER:     return TILE_FEATHER;     /* ITM-22 */
     case ITEM_EGG:         return TILE_EGG;         /* ITM-10 */
+    case ITEM_GOLDEN_APPLE: return TILE_GOLDEN_APPLE; /* ITM-7 */
     default:               return -1;
     }
+}
+
+int item_more_food(int id)
+{
+    switch (id) {
+    case ITEM_GOLDEN_APPLE: return ITEM_GOLDEN_APPLE_FOOD; /* ITM-7 */
+    default:                return 0;
+    }
+}
+
+int item_more_heal(int id)
+{
+    return id == ITEM_GOLDEN_APPLE ? ITEM_GOLDEN_APPLE_HEAL : 0;
 }
 
 int item_more_drop(int kind, uint32_t roll, int *count)

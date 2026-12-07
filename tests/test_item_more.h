@@ -4,6 +4,7 @@
 /* The v0.4.0 item picks' tests (tests/test_item_more*.c). */
 void test_item_more(void);
 void test_item_more2(void); /* the drops: feather, egg */
+void test_item_more3(void); /* the foods: golden apple, cookie, fish */
 
 /* test_item_more.c's helpers, for the other files: what the grid makes (and
  * how many); a grid of `fill` with cell `mid` (or -1) holding `in`; is the
