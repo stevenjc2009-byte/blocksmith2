@@ -1,5 +1,6 @@
 #include "dim.h"
 
+#include "block.h"
 #include "under.h"
 #include "under_portal.h"
 #include "world.h"
@@ -33,6 +34,7 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .gate_lo = UNDER_LAVA_Y + 3, /* the first cavern floor over the lava sea */
         .gate_hi = UNDER_CEIL_BOTTOM - UNDER_GATE_H - 4,
         .gate_else = UNDER_LAVA_Y + 6, /* in rock */
+        .key = BLOCK_OBSIDIAN, /* DIM-2: a plain frame */
     },
 };
 
@@ -44,4 +46,14 @@ bool dim_ok(int dim)
 const DimInfo *dim_info(int dim)
 {
     return &k_dims[dim_ok(dim) ? dim : DIM_HOME];
+}
+
+int dim_of_key(int block)
+{
+    int k;
+
+    for (k = 1; k < DIM_COUNT; k++)
+        if (block != BLOCK_AIR && k_dims[k].key == block)
+            return k;
+    return -1;
 }

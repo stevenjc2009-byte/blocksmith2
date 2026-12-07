@@ -77,7 +77,7 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
         meshes_rebuild_around(sp->world, (int)floorf(p->x), (int)floorf(p->y) + 1, (int)floorf(p->z));
         return false;
     }
-    if (!swap(sp, flow, circ, sp->world->dim == DIM_HOME ? DIM_UNDER : DIM_HOME))
+    if (!swap(sp, flow, circ, under_gate_to(sp->world, &from))) /* DIM-2: the keystone's */
         return false;
     under_arrive(sp->world, &from, pos);
     p->x = pos[0];

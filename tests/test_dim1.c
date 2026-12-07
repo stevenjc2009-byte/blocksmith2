@@ -136,4 +136,5 @@ void test_dim_table(void)
 void test_dim1(void)
 {
     test_dim_table();
+    test_dim_gates();
 }

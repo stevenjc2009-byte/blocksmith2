@@ -96,6 +96,10 @@ bool under_gate_at(World *w, float x, float y, float z, UnderGate *g);
  * the folder would not open, or dim is not a row (nothing changed then). */
 bool under_switch(World *w, SaveWorld *sw, int dim);
 
+/* DIM-2: where rift g in w leads: from home, the dimension its keystone
+ * picks; from any other, home. */
+int under_gate_to(const World *w, const UnderGate *g);
+
 /* Arrive in w's world (after under_switch()), having left by rift from:
  * the chunks round the far rift loaded, the rift found or built, the pair
  * noted, and the player's feet put in its bottom row (pos). Into a

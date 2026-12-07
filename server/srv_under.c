@@ -318,7 +318,7 @@ void srv_under_step(Server *s, float dt)
         if (!under_timer_step(&c->rift, !c->dead && under_in_rift(&from->world, c->x, c->y, c->z), dt) ||
             !under_gate_at(&from->world, c->x, c->y, c->z, &g))
             continue;
-        to = &s->dim[c->dim == DIM_HOME ? DIM_UNDER : DIM_HOME];
+        to = &s->dim[under_gate_to(&from->world, &g)]; /* DIM-2: the keystone's */
         under_arrive_link(&to->world, &s->link, c->dim, &g, pos);
         cross(s, c, to->dim, pos);
     }

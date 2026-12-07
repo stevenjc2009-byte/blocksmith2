@@ -23,6 +23,13 @@ typedef struct {
     int axis; /* 0: it runs along x; 1: along z */
 } UnderGate;
 
+/* DIM-2: the frame's keystone, its top corner past the doorway's far end
+ * (u UNDER_GATE_W, v UNDER_GATE_H), may be another dimension's key block
+ * (dim.h) instead of obsidian: the frame is still whole, and its rift
+ * leads there from home. */
+#define UNDER_KEY_U UNDER_GATE_W
+#define UNDER_KEY_V UNDER_GATE_H
+
 /* Doorway cell (u across, v up) of g. */
 void under_gate_cell(const UnderGate *g, int u, int v, int out[3]);
 
@@ -43,6 +50,14 @@ bool under_portal_light(World *w, int x, int y, int z);
  * frame's width a step of obsidian at the doorway's foot with air over it
  * the doorway's height (so the player can step out). */
 void under_gate_build(World *w, const UnderGate *g);
+
+/* DIM-2: as under_gate_build(), the keystone dimension dim's key block
+ * (obsidian for the underworld, or for one with none). */
+void under_gate_build_key(World *w, const UnderGate *g, int dim);
+
+/* DIM-2: the dimension g's whole frame is tuned to by its keystone (the
+ * underworld for a plain one). */
+int under_gate_key(const World *w, const UnderGate *g);
 
 /* The player's time in a rift: armed is false after arriving (the player
  * stands in the far rift) until they step out of it. */

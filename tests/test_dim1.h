@@ -5,6 +5,7 @@
  * (test_dim1.c) runs them all. */
 void test_dim1(void);
 void test_dim_table(void); /* DIM-1: test_dim1.c */
+void test_dim_gates(void); /* DIM-2: test_dim2.c */
 #include <stdint.h>
 void test_dim_parts(const uint8_t *v1, long n1); /* DIM-1: test_dim1_new.c, given a v1 under.dat */
 

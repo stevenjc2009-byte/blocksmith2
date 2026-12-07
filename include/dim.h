@@ -38,6 +38,10 @@ typedef struct {
      * to gate_hi; gate_lo < 0: the first from the top of the world down.
      * None: gate_else. */
     int gate_lo, gate_hi, gate_else;
+    /* DIM-2: the block set in a rift frame's keystone (under_portal.h)
+     * that tunes the rift to this dimension; the underworld's is
+     * obsidian (any plain frame); home's is none (0). */
+    int key;
 } DimInfo;
 
 /* Is dim a row of the table? */
@@ -45,5 +49,8 @@ bool dim_ok(int dim);
 
 /* Row dim (home's for one that is not a row). */
 const DimInfo *dim_info(int dim);
+
+/* DIM-2: the dimension whose keystone block is block; -1 if none. */
+int dim_of_key(int block);
 
 #endif

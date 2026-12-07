@@ -262,7 +262,7 @@ static int gate_y(const World *w, int x, int z)
 
 /* A new gate at column (x, z): a pocket carved round it (three deep, its
  * floor obsidian), then the gate built in it. */
-static void gate_new(World *w, int x, int z, int axis, UnderGate *g)
+static void gate_new(World *w, int x, int z, int axis, UnderGate *g, int key)
 {
     int u, v, d, c[3];
 
@@ -279,18 +279,23 @@ static void gate_new(World *w, int x, int z, int axis, UnderGate *g)
                 c[o] += d;
                 world_set(w, c[0], c[1], c[2], v < 0 ? BLOCK_OBSIDIAN : BLOCK_AIR);
             }
-    under_gate_build(w, g);
+    under_gate_build_key(w, g, key); /* DIM-2: home's, keyed to the dimension it leads to */
 }
 
 /* g's gate whole and lit, built again if it is not. */
-static void gate_mend(World *w, const UnderGate *g)
+static void gate_mend(World *w, const UnderGate *g, int key)
 {
     UnderGate found;
 
     if (under_gate_find(w, g->at[0], g->at[1], g->at[2], &found) && same_gate(&found, g))
         under_gate_fill(w, g, BLOCK_RIFT);
     else
-        under_gate_build(w, g);
+        under_gate_build_key(w, g, key);
+}
+
+int under_gate_to(const World *w, const UnderGate *g)
+{
+    return w->dim == DIM_HOME ? under_gate_key(w, g) : DIM_HOME;
 }
 
 void under_arrive(World *w, const UnderGate *from, float pos[3])
@@ -329,9 +334,9 @@ void under_arrive_link(World *w, UnderLink *link, int left, const UnderGate *fro
         for (i = -1; i <= 1; i++)
             world_load(w, cx + i, cz + k);
     if (to.axis >= 0) {
-        gate_mend(w, &to);
+        gate_mend(w, &to, home ? left : w->dim);
     } else {
-        gate_new(w, from->at[0], from->at[2], from->axis, &to);
+        gate_new(w, from->at[0], from->at[2], from->axis, &to, home ? left : w->dim);
         if (!home)
             p->below = to;
         else
