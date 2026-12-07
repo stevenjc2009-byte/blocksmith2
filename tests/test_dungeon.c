@@ -187,11 +187,38 @@ int test_dungeon_unshape(World *w, int lo, int hi)
     return n;
 }
 
+/* Sea or river ground just past a chunk's side keeps out the columns
+ * along that side, over a stretch of chunks. */
+static void dungeon_t_edge(void)
+{
+    static const unsigned k_all[4] = { 0xFFFFu, 0xFFFFu, 0xFFFFu, 0xFFFFu };
+    int edge[4][CHUNK_SIZE], cx, cz, i, k, seen = 0, bad = 0;
+    bool keep[CHUNK_SIZE][CHUNK_SIZE];
+
+    stone(&s_c);
+    for (cz = -10; cz < 10; cz++)
+        for (cx = -10; cx < 10; cx++) {
+            terrain_edge_heights(SEED, cx, cz, k_all, edge);
+            dungeon_keep_out(&s_c, SEED, cx, cz, s_col, keep);
+            for (k = 0; k < 4; k++)
+                for (i = 0; i < CHUNK_SIZE; i++)
+                    if (edge[k][i] <= TERRAIN_SEA) {
+                        int x = k == 0 ? 0 : k == 1 ? CHUNK_SIZE - 1 : i, z = k == 2 ? 0 : k == 3 ? CHUNK_SIZE - 1 : i;
+
+                        seen++;
+                        bad += !keep[z][x];
+                    }
+        }
+    CHECK_EQ_INT(seen > 0, 1);
+    CHECK_EQ_INT(bad, 0);
+}
+
 void test_dungeon_mine(void); /* test_dungeon_mine.c */
 
 void test_dungeon(void)
 {
     dungeon_t_plan();
     dungeon_t_room();
+    dungeon_t_edge();
     test_dungeon_mine();
 }
