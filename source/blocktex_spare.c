@@ -48,5 +48,9 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_bow_texel(tile, x, y);
     if (tile >= TILE_FIRE_FIRST && tile < TILE_FIRE_END) /* PLAY-3 */
         return blocktex_fire_texel(tile, x, y);
+    if (tile >= TILE_CROP_FIRST && tile < TILE_CROP_END) /* PLAY-7 */
+        return blocktex_crop_texel(tile, x, y);
+    if (tile >= TILE_KIT_FIRST && tile < TILE_KIT_END) /* ITM-1 */
+        return blocktex_kit_texel(tile, x, y);
     return spare_texel(x, y);
 }

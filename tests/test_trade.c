@@ -70,7 +70,7 @@ static void trade_t_offers(void)
 
     for (job = 0; job < VILL_JOBS; job++) {
         o = trade_offers(job, &n);
-        CHECK_EQ_INT(o != NULL && n == TRADE_MAX, 1);
+        CHECK_EQ_INT(o != NULL && n == (job == VILL_GROWER ? TRADE_MAX : 4), 1); /* PLAY-7: the grower six */
         buys = sells = 0;
         for (k = 0; k < n; k++) {
             CHECK_EQ_INT(o[k].cost_n > 0 && o[k].goods_n > 0 && o[k].cost != o[k].goods, 1);

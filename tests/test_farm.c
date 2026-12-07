@@ -53,7 +53,7 @@ static void test_farm_blocks(void)
             CHECK_EQ_INT(block_face_tile(BLOCK_FARMLAND, k), TILE_DIRT);
     for (b = -2; b < BLOCK_COUNT + 3; b++)
         crops += block_is_crop(b);
-    CHECK_EQ_INT(crops, 4 + 8); /* the wheat and, mel-, the eight stems */
+    CHECK_EQ_INT(crops, 4 + 8 + 6); /* the wheat, mel-: the eight stems, PLAY-7: carrots and potatoes */
     for (k = 0; k < 4; k++) {
         b = BLOCK_WHEAT + k;
         CHECK_EQ_INT(block_is_plant(b) && block_is_crop(b), 1);
@@ -67,7 +67,7 @@ static void test_farm_blocks(void)
         crops += block_is_crop(picker_block(i)) * 100;
         farmland += picker_block(i) == BLOCK_FARMLAND;
     }
-    CHECK_EQ_INT(crops, 4 + 8); /* the wheat and, mel-, the eight stems */
+    CHECK_EQ_INT(crops, 4 + 8 + 6); /* the wheat, mel-: the eight stems, PLAY-7: carrots and potatoes */
     CHECK_EQ_INT(farmland, 1);
 }
 

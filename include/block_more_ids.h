@@ -29,5 +29,10 @@
     BLOCK_LARGE_FERN,
     BLOCK_LILY_PAD, /* BLK-21: a flat leaf on still water, stood on; not a plant (its own flat mesh) */
     BLOCK_VINE, /* BLK-20: hangs on the side of a solid block; climbed like a ladder (vine.h) */
+    BLOCK_CARROTS, /* PLAY-7 (crops.h): carrots in three stages, then potatoes; crops on farmland */
+    BLOCK_CARROTS_RIPE = BLOCK_CARROTS + 2,
+    BLOCK_POTATOES,
+    BLOCK_POTATOES_RIPE = BLOCK_POTATOES + 2,
+    BLOCK_ANVIL, /* PLAY-9 (anvil.h): mends and joins tools; its screen is anvil_ui.h's */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

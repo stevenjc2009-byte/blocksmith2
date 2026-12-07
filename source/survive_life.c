@@ -1,4 +1,5 @@
 #include "armor.h"
+#include "breed.h"
 #include "creature.h"
 #include "creature_squid.h"
 #include "furnace.h"
@@ -50,6 +51,7 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
     }
     survive_pet_step(sp, dt); /* pets-: keep wild ones near, tamed ones follow */
     survive_vill_step(sp, dt); /* vil-: villagers in the villages, home at night */
+    breed_step(cs, sp->world, dt); /* PLAY-6: those in love find a mate; babies grow */
     creatures_think(cs, sp->world, dt);
     creatures_step(cs, sp->world, dt);
 }

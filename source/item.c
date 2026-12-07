@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "bucket.h"
+#include "crops.h"
 #include "dye.h"
 #include "item_more.h"
 #include "melon.h"
@@ -56,6 +57,8 @@ int item_tile(int id)
         return tool_more_tile(id);
     if (id == ITEM_FLINT_STEEL) /* PLAY-3: a tool of no kind, as the rod */
         return TILE_FLINT_STEEL;
+    if (id == ITEM_SHEARS) /* ITM-1 */
+        return TILE_SHEARS;
     if (id == ITEM_FISHING_ROD) /* sto-: a tool of no kind, not in the tools' order */
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
@@ -219,8 +222,8 @@ int item_drop_of(int block)
     default:
         if (block_is_stem(block)) /* mel-: a stem gives its seeds back */
             return melon_seeds_of(block);
-        if (block_is_crop(block)) /* not yet ripe: its seed back */
-            return ITEM_SEEDS;
+        if (block_is_crop(block)) /* not yet ripe: its seed back (PLAY-7: a carrot or potato its own) */
+            return crop_item_of(block);
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
             return BLOCK_AIR;
         return block_unturned(block); /* row 5-09: a chest or furnace, however it faced */

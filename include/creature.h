@@ -118,6 +118,12 @@ enum {
 #define CREATURE_HURT_TINT 0.4f    /* green and blue kept while it flashes red */
 #define CREATURE_MEAT_MAX 3        /* a pig drops 1 to this many raw pork */
 
+typedef struct { /* PLAY-6 (breed.h): a pig's, cow's, sheep's or chicken's */
+    float grow, love, rest; /* seconds: a baby's growing (saved), in love, resting */
+    uint8_t wool;           /* a sheep's wool, 0..15 in the wool's order (saved) */
+    bool shorn;             /* a sheep with its wool off (saved) */
+} CreatureFarm;
+
 typedef struct {
     bool live;
     int kind;            /* CREATURE_* */
@@ -145,6 +151,7 @@ typedef struct {
     uint8_t owner;       /* pets-: the player (0..15) it follows; saved (vil-: a villager's house, vill.h) */
     int16_t foe;         /* pets-: 1 + the index of the monster a wolf is going for, 0 none; not saved */
     float burn;          /* PLAY-3: seconds it burns on (fire.h); not saved, as harm is not */
+    CreatureFarm farm;   /* PLAY-6: breeding, growing, wool (breed.h) */
 } Creature;
 
 #define CREATURE_PET_TAMED 1   /* pets-: it has an owner */

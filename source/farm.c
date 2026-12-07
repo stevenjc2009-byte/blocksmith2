@@ -4,6 +4,7 @@
 #include "cane.h"
 #include "chunk.h"
 #include "cocoa.h"
+#include "crops.h"
 #include "item.h"
 #include "light.h"
 #include "melon.h"
@@ -48,8 +49,8 @@ int farm_use(World *w, int held, int x, int y, int z)
         world_set(w, x, y, z, BLOCK_FARMLAND);
         return FARM_TILLED;
     }
-    if (held == ITEM_SEEDS && b == BLOCK_FARMLAND) {
-        world_set(w, x, y + 1, z, BLOCK_WHEAT);
+    if (crop_planted_by(held) != BLOCK_AIR && b == BLOCK_FARMLAND) { /* PLAY-7: carrots, potatoes too */
+        world_set(w, x, y + 1, z, crop_planted_by(held));
         return FARM_PLANTED;
     }
     if (melon_stem_for(held) != BLOCK_AIR && b == BLOCK_FARMLAND) { /* mel- */
@@ -181,7 +182,7 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                     return true;
                 continue;
             }
-            if (b[i] >= BLOCK_WHEAT && b[i] < BLOCK_WHEAT_RIPE && i >= FARM_LAYER &&
+            if (crop_grows(b[i]) && i >= FARM_LAYER && /* wheat; PLAY-7: carrots, potatoes */
                 b[i - FARM_LAYER] == BLOCK_FARMLAND) {
                 at[0] = cx * CHUNK_SIZE + i % CHUNK_SIZE;
                 at[1] = i / FARM_LAYER;

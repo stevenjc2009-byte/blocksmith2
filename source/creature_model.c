@@ -1,5 +1,6 @@
 #include <math.h>
 
+#include "breed.h"
 #include "creature_model.h"
 
 /* OPT-5 (12-02): the animals' models (creature_model.h). */
@@ -51,7 +52,7 @@ int creature_draws(const Creature *c, CreatureDraw out[CREATURE_PIECES_MAX])
 
         d->first = s_first[piece[k].model];
         d->faces = s_first[piece[k].model + 1] - d->first;
-        d->at.step = 1.0f / CREATURE_MODEL_POS;
+        d->at.step = breed_scale(c) / CREATURE_MODEL_POS; /* PLAY-6: a baby half the size */
         d->at.at[0] = c->x;
         d->at.at[1] = c->y;
         d->at.at[2] = c->z;

@@ -63,7 +63,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_POLISHED_STONE, 210);
     CHECK_EQ_INT(BLOCK_DARK_ROCK, 213);
     CHECK_EQ_INT(BLOCK_COUNT, BLOCK_MORE_LAST + 1);
-    CHECK_EQ_INT(BLOCK_COUNT <= 240, 1); /* 16 ids stay free */
+    CHECK_EQ_INT(BLOCK_COUNT <= 245, 1); /* 11 ids stay free (PLAY-7 took 6, PLAY-9 the anvil) */
     CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_COUNT), 0);
     CHECK_EQ_INT(mor_is(BLOCK_POLISHED_STONE) && mor_is(BLOCK_MORE_LAST), 1);
     CHECK_EQ_INT(block_id_ok(BLOCK_MORE_LAST) && !block_id_ok(BLOCK_MORE_LAST + 1), 1); /* the net's check */
@@ -85,9 +85,9 @@ static void check_looks(void)
         bad_tile += block_face_tile(b, FACE_COUNT) != -1;
         map_block_rgb(b, rgb);
         map_block_rgb(b == BLOCK_POLISHED_STONE ? BLOCK_MORE_LAST : b - 1, other);
-        same += rgb[0] == other[0] && rgb[1] == other[1] && rgb[2] == other[2];
+        same += !block_is_crop(b) && rgb[0] == other[0] && rgb[1] == other[1] && rgb[2] == other[2]; /* PLAY-7: a crop's stages share a colour */
         same += rgb[0] == 150 && rgb[1] == 150 && rgb[2] == 150; /* the map's grey for unknown */
-        unlisted += in_picker(b) != 1;
+        unlisted += in_picker(b) != !block_is_crop(b); /* PLAY-7: no crop stage is held */
         opaque += block_opaque(b) && !block_solid(b);
     }
     CHECK_EQ_INT(bad_tile, 0);

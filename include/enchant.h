@@ -25,12 +25,19 @@
  * Silk Touch (silk.h) has one level and ids of its own, ITEM_SILK + v (item.h,
  * after every other item, so no saved id moves); a pickaxe, shovel or axe
  * may have it, and it is offered only as a table's top offer, rarely (as
- * Minecraft's "very rare", and costing the most). There is no Fortune here,
- * and one enchantment a tool is what keeps the two apart as Minecraft does. */
+ * Minecraft's "very rare", and costing the most). One enchantment a tool
+ * is what keeps it and Fortune apart, as Minecraft does.
+ *
+ * PLAY-9: Fortune (a pickaxe, shovel or axe: more from the ores that drop
+ * an item), Knockback and Looting (a sword: hits push further; kills drop
+ * more), at levels 1 .. ENCH_LEVEL_MAX, ids of their own (item.h's
+ * ITEM_FORTUNE and ITEM_SWORD_ENCH3, after every other item, so no saved
+ * id moves); their effects are ench_play.h's. */
 
-enum { ENCH_NONE, ENCH_EFFICIENCY, ENCH_UNBREAKING, ENCH_SHARPNESS, ENCH_SILK_TOUCH };
+enum { ENCH_NONE, ENCH_EFFICIENCY, ENCH_UNBREAKING, ENCH_SHARPNESS, ENCH_SILK_TOUCH,
+       ENCH_FORTUNE, ENCH_KNOCKBACK, ENCH_LOOTING }; /* PLAY-9: the last three */
 
-#define ENCH_KINDS 4
+#define ENCH_KINDS 7
 #define ENCH_KINDS_LEVELLED 3 /* the first three come at 1 .. ENCH_LEVEL_MAX; Silk Touch at 1 only */
 #define ENCH_SILK_COST 3      /* levels of experience Silk Touch costs */
 #define ENCH_LEVEL_MAX 3
@@ -43,6 +50,8 @@ _Static_assert(ITEM_IRON_SILK - ITEM_IRON_ENCH == ENCH_KINDS_LEVELLED * ENCH_LEV
                    ITEM_IRON_ENCH_END == ITEM_IRON_SILK + 1, "item.h's iron pickaxe range (swd-)");
 _Static_assert(ITEM_SWORD_ENCH_END - ITEM_SWORD_ENCH == 2 * 2 * ENCH_LEVEL_MAX, "item.h's swords' range (swd-)");
 _Static_assert(ITEM_SWORD_ENCH2_END - ITEM_SWORD_ENCH2 == 3 * 2 * ENCH_LEVEL_MAX, "item.h's iron, gold, diamond swords' range (row 9-08)");
+_Static_assert(ITEM_FORTUNE_END - ITEM_FORTUNE == (ENCH_VARIANTS + 1) * ENCH_LEVEL_MAX, "item.h's Fortune range (PLAY-9)");
+_Static_assert(ITEM_SWORD_ENCH3_END - ITEM_SWORD_ENCH3 == 5 * 2 * ENCH_LEVEL_MAX, "item.h's Knockback, Looting range (PLAY-9)");
 
 typedef struct {
     int kind;  /* ENCH_* */
@@ -70,17 +79,18 @@ int ench_strip(int id);
  * have it (ench_allowed()), is enchanted already, or level is out of range. */
 int ench_apply(int id, int kind, int level);
 
-/* May tool id have kind? Efficiency, Unbreaking and Silk Touch on a pickaxe,
- * a shovel or an axe, Sharpness on an axe, Unbreaking alone on a hoe,
- * Sharpness and Unbreaking on a sword (swd-); nothing on a fishing rod or
- * anything not a tool. */
+/* May tool id have kind? Efficiency, Unbreaking, Silk Touch and Fortune on
+ * a pickaxe, a shovel or an axe, Sharpness on an axe, Unbreaking alone on a
+ * hoe, Sharpness, Unbreaking, Knockback and Looting on a sword (swd-;
+ * PLAY-9); nothing on a fishing rod or anything not a tool. */
 bool ench_allowed(int id, int kind);
 
 /* The table at (x, y, z)'s three offers for id, with the player at
  * xp_level: offer k at level k + 1 for k + 1 levels, its kind picked from
  * those allowed by a hash of id, the table's place, xp_level and k (the
  * same each time, new after an enchanting), weighted as Minecraft's
- * rarities are (Efficiency 10, Sharpness 10, Unbreaking 5). The top offer
+ * rarities are (Efficiency 10, Sharpness 10, Unbreaking 5, Knockback 5,
+ * Fortune 2, Looting 2; PLAY-9). The top offer
  * (k = 2) may instead be Silk Touch (weight 4), level 1 for ENCH_SILK_COST
  * levels; no other offer is. Returns ENCH_OFFERS, or 0 (out
  * cleared) for anything that cannot be enchanted. */

@@ -3,6 +3,8 @@
 #include "block.h"
 #include "blocktex.h"
 #include "creature_mesh.h"
+#include "dye.h"
+#include "item.h"
 
 /* What an animal looks like (row 6-01, creature_mesh.h). */
 
@@ -131,6 +133,7 @@ static const Part k_squid[CREATURE_SQUID_PARTS] = {
     TENTACLE(-0.18f, -0.18f),
 };
 static const float k_squid_tint[3] = { 0.30f, 0.40f, 0.50f };
+static const float k_shorn_tint[3] = { 0.95f, 0.72f, 0.66f }; /* PLAY-6: a shorn sheep */
 
 /* Each kind's boxes, and how many; sq-: and a tint, or NULL. */
 static const struct {
@@ -225,6 +228,11 @@ int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
     out[0].model = c->kind;
     for (k = 0; k < 3; k++)
         out[0].tint[k] = k_kind[c->kind].tint ? k_kind[c->kind].tint[k] : 1.0f;
+    if (c->kind == CREATURE_SHEEP && c->farm.shorn) /* PLAY-6: its skin, pinker */
+        for (k = 0; k < 3; k++)
+            out[0].tint[k] = k_shorn_tint[k];
+    else if (c->kind == CREATURE_SHEEP && c->farm.wool != 0) /* its wool's dye */
+        dye_tint(ITEM_DYE_WHITE + (c->farm.wool & 15), out[0].tint);
     return 1;
 }
 

@@ -14,4 +14,8 @@
  * dropping into d, and a splash. True if it milked, so L does nothing more. */
 bool survive_milk_use(const SurviveParts *sp, Dropped *d, int animal);
 
+/* PLAY-6 (survive_breed.c): L on animal with its food or a dye feeds or dyes
+ * it (breed.h), else survive_milk_use(). True if anything was done. */
+bool survive_breed_use(const SurviveParts *sp, Dropped *d, int animal);
+
 #endif

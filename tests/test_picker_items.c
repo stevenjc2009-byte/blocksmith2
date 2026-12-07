@@ -22,6 +22,7 @@ static const Range k_ench[] = {
     { ITEM_IRON_ENCH, ITEM_IRON_ENCH_END },
     { ITEM_SWORD_ENCH, ITEM_SWORD_ENCH_END },
     { ITEM_SWORD_ENCH2, ITEM_SWORD_ENCH2_END }, /* row 9-08: iron, gold, diamond */
+    { ITEM_FORTUNE, ITEM_SWORD_ENCH3_END },     /* PLAY-9: Fortune, Knockback, Looting */
 };
 #define ENCH_RANGES ((int)(sizeof k_ench / sizeof k_ench[0]))
 
@@ -62,7 +63,8 @@ static void test_items_listed(void)
             CHECK_EQ_INT(n, 1);
         }
     }
-    CHECK_EQ_INT(ench, 3 * 3 * 3 * ITEM_TOOL_BASES + 3 * ITEM_TOOL_BASES + 9 + 1 + 12 + 3 * 2 * 3);
+    CHECK_EQ_INT(ench, 3 * 3 * 3 * ITEM_TOOL_BASES + 3 * ITEM_TOOL_BASES + 9 + 1 + 12 + 3 * 2 * 3 +
+                       (3 * ITEM_TOOL_BASES + 1) * 3 + 5 * 2 * 3); /* PLAY-9 */
     CHECK_EQ_INT(picker_item_count(), plain);
     CHECK_EQ_INT(plain > 40, 1);
     /* Blocks first, then items, in item.h's order; nothing else in the list. */
@@ -134,7 +136,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_END - 1); /* the last item there is (once the melon slice; the item picks come after) */
+    CHECK_EQ_INT(hb.block[3], ITEM_FORTUNE - 1); /* the last item there is, before PLAY-9's enchanted ids (once the melon slice; the item picks come after) */
 }
 
 void test_picker_items(void)

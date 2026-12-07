@@ -16,7 +16,9 @@ static const TradeOffer k_offers[VILL_JOBS][TRADE_MAX] = {
       { ITEM_WHEAT, 20, ITEM_EMERALD, 1 },
       { ITEM_EMERALD, 1, ITEM_BREAD, 6 },
       { ITEM_EMERALD, 1, ITEM_APPLE, 4 },
-      { ITEM_EMERALD, 1, ITEM_SEEDS, 12 } },
+      { ITEM_EMERALD, 1, ITEM_SEEDS, 12 },
+      { ITEM_EMERALD, 1, ITEM_CARROT, 4 }, /* PLAY-7: where carrots and potatoes are found */
+      { ITEM_EMERALD, 1, ITEM_POTATO, 4 } },
     { /* forger */
       { ITEM_COAL, 12, ITEM_EMERALD, 1 },
       { ITEM_IRON_INGOT, 4, ITEM_EMERALD, 1 },
@@ -61,7 +63,8 @@ const TradeOffer *trade_offers(int job, int *n)
         *n = 0;
         return NULL;
     }
-    *n = TRADE_MAX;
+    for (*n = 0; *n < TRADE_MAX && k_offers[job][*n].goods_n > 0; ++*n)
+        ; /* PLAY-7: a job's offers end at its first empty one */
     return k_offers[job];
 }
 

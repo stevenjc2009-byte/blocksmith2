@@ -10,12 +10,13 @@
 
 /* creatures.dat (roadmap row 6-01): a world's animals (creature.h) and
  * which chunks have made theirs, next to its world.dat. Its mark "BS2A",
- * version 2 (pets-; version 1, written before, is still read), how many
+ * version 3 (PLAY-6; versions 2 and 1, written before, are still read), how many
  * animals, then each one's kind and whether it is walking (a byte each,
  * then 2 bytes: 0 and 0 for a wild one, else for a tamed wolf or cat the
  * flags byte (bit 0 tamed, bit 1 sitting, the collar in the high 4 bits)
  * and its owner's number; vil-: for a villager bit 2 and its job in the
- * high 4 bits, and its house's number, vill.h), its x, y, z, yaw, aim and
+ * high 4 bits, and its house's number, vill.h; PLAY-6: for a pig, cow,
+ * sheep or chicken breed_pack()'s, breed.h), its x, y, z, yaw, aim and
  * think (4-byte floats) and its random numbers (4 bytes); then how many
  * remembered squares, each one's rx and rz (4 bytes each) and its
  * CREATURE_REGION * CREATURE_REGION / 8 bytes of made chunks; and a CRC-32

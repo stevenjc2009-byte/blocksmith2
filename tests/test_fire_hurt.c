@@ -154,7 +154,7 @@ static void fire_t_flint(void)
     Fires f;
     int t;
 
-    CHECK_EQ_INT(ITEM_FLINT_STEEL == ITEM_FLINT + 1 && ITEM_END == ITEM_FLINT_STEEL + 1, 1);
+    CHECK_EQ_INT(ITEM_FLINT_STEEL == ITEM_FLINT + 1 && ITEM_CARROT == ITEM_FLINT_STEEL + 1, 1); /* PLAY-7's items after it */
     CHECK_EQ_INT(r != NULL && r->out == ITEM_FLINT_STEEL && r->n == TOOL_FLINT_STEEL_USES, 1);
     g[0] = ITEM_FLINT; /* turned round: the same */
     g[1] = ITEM_IRON_INGOT;

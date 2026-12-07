@@ -109,6 +109,16 @@ int blocktex_bow_rows_ok(void);
 uint32_t blocktex_fire_texel(int tile, int x, int y);
 int blocktex_fire_rows_ok(void);
 
+/* PLAY-7: the carrots, potatoes and bone meal, TILE_CROP_FIRST .. TILE_CROP_END - 1, source/blocktex_crop.c;
+ * rows_ok: every row of its icons is 16 wide. */
+uint32_t blocktex_crop_texel(int tile, int x, int y);
+int blocktex_crop_rows_ok(void);
+
+/* ITM-1: the shears' icon, TILE_KIT_FIRST .. TILE_KIT_END - 1, source/blocktex_kit.c;
+ * rows_ok: every row of it is 16 wide. */
+uint32_t blocktex_kit_texel(int tile, int x, int y);
+int blocktex_kit_rows_ok(void);
+
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
 /* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */
