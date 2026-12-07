@@ -113,7 +113,7 @@ int fire_update(Fires *f, World *w, bool raining, float dt)
             ch->x = c->x;
             ch->y = c->y;
             ch->z = c->z;
-            ch->torch = ch->plant = true; /* the meshes built whole and the light again, as a washed-out torch */
+            ch->torch = ch->plant = ch->sky = true; /* the meshes built whole and the light again, as a washed-out torch */
             burned++;
             out = true;
         } else if (!out && (c->spread -= dt) <= 0.0f) {

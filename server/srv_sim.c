@@ -6,6 +6,7 @@
 
 #include "block.h"
 #include "furnace.h"
+#include "hopper.h"
 #include "knock.h"
 #include "shape_world.h"
 #include "sky.h"
@@ -288,6 +289,7 @@ static void dim_step(SrvDim *d, float light, float dt)
         return;
     srv_sim_load(d);
     furnace_tick(&d->world, (int)(dt * 1000.0f + 0.5f));
+    hopper_tick(&d->world, (int)(dt * 1000.0f + 0.5f)); /* BUILD-6 */
     dropped_step(&d->drops, &d->world, dt);
     pickups(d);
     creatures_watch(&d->cs, &d->world);
@@ -305,6 +307,7 @@ static void dim_step(SrvDim *d, float light, float dt)
     creatures_step(&d->cs, &d->world, dt);
     water_flow_update(&d->flow, &d->world, dt);
     circuit_update(&d->circ, &d->world, dt); /* circ- */
+    circuit_fired_drops(&d->circ, &d->drops); /* BUILD-6: what droppers threw out */
 }
 
 void srv_sim_step(Server *s, float dt)

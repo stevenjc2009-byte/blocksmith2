@@ -21,6 +21,9 @@ bool sound_init(void);
  * one started longest ago gives way. */
 void sound_play(int id, float volume);
 
+/* BUILD-6: the same, played rate times as fast (and so as high). */
+void sound_play_rate(int id, float volume, float rate);
+
 /* Row 7-02: the music's and the sound effects' volumes, 0 .. 1 (the
  * settings screen's). Kept from before sound_init() too. */
 void sound_volume(float music, float sfx);

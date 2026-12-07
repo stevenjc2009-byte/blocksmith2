@@ -63,6 +63,7 @@ bool chest_gone(const Chest *c, float px, float py, float pz, int block_there)
     if (!c->open)
         return false;
     if (c->oven     ? !block_is_furnace(block_there)
+        : c->other  ? block_there != c->other /* BUILD-6 */
         : c->barrel ? block_there != BLOCK_BARREL
         : c->table  ? block_there != BLOCK_ENCHANT_TABLE
         : c->anvil  ? block_there != BLOCK_ANVIL
@@ -229,6 +230,8 @@ void chest_draw_bgr8(unsigned char *buf, int w, int h, const Chest *c, Boxes *bs
     font_draw_bgr8(buf, w, h, CHEST_LABEL_X, CHEST_LABEL_Y,
                    c->bag_view ? "BAG"
                    : c->oven   ? "FURNACE"
+                   : c->other == BLOCK_HOPPER ? "HOPPER" /* BUILD-6 */
+                   : c->other  ? "DROPPER"
                    : c->barrel ? "BARREL"
                    : c->table  ? "ENCHANT"
                    : c->anvil  ? "ANVIL"

@@ -270,8 +270,9 @@ enum {
     BLOCK_PUMPKIN_STEM,
     BLOCK_MELON_STEM = BLOCK_PUMPKIN_STEM + 4,
     BLOCK_STEM_LAST = BLOCK_MELON_STEM + 3,
-#include "block_more_ids.h" /* the v0.4.0 blocks, the last ids */
-    BLOCK_COUNT = BLOCK_MORE_END
+#include "block_more_ids.h" /* the v0.4.0 blocks */
+#include "block_build_ids.h" /* BUILD-4, -5, -6: pistons and the rest, the last ids */
+    BLOCK_COUNT = BLOCK_BUILD_END
 };
 
 /* The blk- group's first and last ids (blk.h). */
@@ -369,11 +370,11 @@ static inline bool block_is_rail(int block)
 }
 
 /* Does the block keep things in a Box (box.h): a chest, a furnace, a
- * barrel or an enchanting table (sto-)? */
+ * barrel or an enchanting table (sto-), a hopper or a dropper (BUILD-6)? */
 static inline bool block_holds(int block)
 {
     return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL ||
-           block == BLOCK_ENCHANT_TABLE || block == BLOCK_ANVIL;
+           block == BLOCK_ENCHANT_TABLE || block == BLOCK_ANVIL || block == BLOCK_HOPPER || block == BLOCK_DROPPER;
 }
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;

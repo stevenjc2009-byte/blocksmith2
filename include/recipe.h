@@ -48,6 +48,9 @@ const Recipe *recipe_blk_at(int i);
  * group's, between its own and the dyes. */
 int recipe_more_count(void);
 const Recipe *recipe_more_at(int i);
+/* The build picks' (recipe_build.c): the last of recipe_more_at()'s. */
+int recipe_build_count(void);
+const Recipe *recipe_build_at(int i);
 /* PLAY- group (recipe_play.c): the armor, inside the blk- group's, between the v0.4.0 blocks' and the dyes. */
 int recipe_play_count(void);
 const Recipe *recipe_play_at(int i);

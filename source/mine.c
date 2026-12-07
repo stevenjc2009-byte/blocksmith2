@@ -2,6 +2,7 @@
 
 #include "blk.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "under_blk.h"
 #include "block.h"
 #include "blocktex.h"
@@ -24,7 +25,7 @@ float mine_time(int block)
         return 1.05f; /* 0.7 */
     if (block_is_circ(block)) /* circ- group: its table (circ.c) */
         return circ_mine_time(block);
-    if (shape_kind(block) != SHAPE_NONE) /* shp-: as long as what it is cut from */
+    if (shape_kind(block) != SHAPE_NONE && shape_base(block) != block) /* shp-: as long as what it is cut from (BUILD-4: not a banner, a frame: their own) */
         return mine_time(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_mine_time(block);
@@ -32,6 +33,8 @@ float mine_time(int block)
         return und_mine_time(block);
     if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
         return mor_mine_time(block);
+    if (bld_is(block)) /* BUILD-5 and on: their table (build_blk.c) */
+        return bld_mine_time(block);
     switch (block) { /* Minecraft's hardness, times 1.5 seconds by hand */
     case BLOCK_COBWEB: /* itm-: 4, times 5 by hand; a sword is quick (swd-: mine_time_with()) */
         return 20.0f;

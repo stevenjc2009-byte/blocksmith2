@@ -121,6 +121,7 @@ int blocktex_kit_rows_ok(void);
 
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
+uint32_t blocktex_build_texel(int tile, int x, int y);   /* TILE_BUILD_FIRST .. TILE_BUILD_END - 1 (BUILD-5) */
 /* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */
 uint32_t blocktex_under_texel(int tile, int x, int y);
 

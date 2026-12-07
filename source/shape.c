@@ -5,6 +5,8 @@
 
 #include "block.h"
 #include "circ.h"
+#include "deco.h"
+#include "piston.h"
 
 /* Stairs and slabs (shape.h): what each material is cut from, and its two
  * ids. Another wood's are one line here: { BLOCK_<WOOD>_PLANKS,
@@ -36,6 +38,10 @@ static const struct {
     { BLOCK_LEVER, SHAPE_CIRC, BLOCK_LEVER },
     { BLOCK_BUTTON, SHAPE_CIRC, BLOCK_BUTTON },
     { BLOCK_REPEATER, SHAPE_CIRC, BLOCK_REPEATER },
+    { BLOCK_PISTON_HEAD, SHAPE_HEAD, BLOCK_PISTON }, /* BUILD-5: mined, sounds and drops as its piston */
+    { BLOCK_STICKY_HEAD, SHAPE_HEAD, BLOCK_STICKY_PISTON },
+    { BLOCK_BANNER, SHAPE_DECO, BLOCK_BANNER }, /* BUILD-4 */
+    { BLOCK_ITEM_FRAME, SHAPE_DECO, BLOCK_ITEM_FRAME },
 };
 
 /* Every byte's kind and base, made from the two tables on first use. */
@@ -129,6 +135,8 @@ int shape_place_state(int block, float yaw, int face, float fy)
         return k;
     case SHAPE_CIRC:
         return circ_place_state(block, k);
+    case SHAPE_DECO: /* BUILD-4: hung on what it was put against */
+        return deco_place_state(face, k);
     default:
         return 0;
     }
@@ -260,6 +268,12 @@ static int boxes(int block, int state, int links, bool tall, ShapeBox *out)
         break;
     case SHAPE_CIRC: /* the body walks through */
         n = tall ? 0 : circ_boxes(block, state, links, false, out);
+        break;
+    case SHAPE_HEAD: /* BUILD-5: its plate and its arm */
+        n = piston_head_boxes(state, out);
+        break;
+    case SHAPE_DECO: /* BUILD-4: the body walks through */
+        n = tall ? 0 : deco_boxes(block, state, out);
         break;
     default:
         break;

@@ -40,11 +40,13 @@ static const Recipe RECIPES_MORE[] = {
 
 int recipe_more_count(void)
 {
-    return COUNT + recipe_item_count(); /* the v0.4.0 item picks' (recipe_item.c) after them */
+    return COUNT + recipe_item_count() + recipe_build_count(); /* the v0.4.0 item picks' (recipe_item.c) after them, then the build picks' */
 }
 
 const Recipe *recipe_more_at(int i)
 {
+    if (i >= COUNT + recipe_item_count()) /* BUILD-5 and on (recipe_build.c) */
+        return recipe_build_at(i - COUNT - recipe_item_count());
     if (i >= COUNT)
         return recipe_item_at(i - COUNT);
     return i >= 0 ? &RECIPES_MORE[i] : NULL;

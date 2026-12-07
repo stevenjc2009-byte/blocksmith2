@@ -153,4 +153,5 @@ enum {
 #include "fire_tiles.h" /* PLAY-3: flint and steel and the flames, spare tiles from +20 */
 #include "crop_tiles.h" /* PLAY-7: the carrots, potatoes and bone meal, spare tiles from +23 */
 #include "kit_tiles.h" /* ITM-1: the shears, straight after */
+#include "build_tiles.h" /* BUILD-5 and on: pistons and the rest, spare tiles from +128 */
 #endif

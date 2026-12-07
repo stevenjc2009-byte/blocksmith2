@@ -3,6 +3,7 @@
 #include "creature.h"
 #include "creature_squid.h"
 #include "furnace.h"
+#include "hopper.h"
 #include "knock.h"
 #include "mech.h"
 #include "sky.h"
@@ -28,6 +29,7 @@ void survive_knock_clear(void)
 void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *ms, float dt)
 {
     furnace_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* row 5-09: furnaces cook */
+    hopper_tick(sp->world, (int)(dt * 1000.0f + 0.5f)); /* BUILD-6: hoppers move things */
     dropped_step(dr, sp->world, dt);
     creatures_watch(cs, sp->world); /* row 6-01: new land makes its animals */
     creature_squids_keep(cs, sp->world, sp->player->x, sp->player->z); /* sq-fix */

@@ -325,6 +325,7 @@ static void tiles(void)
     /* A spare tile no group has taken is still the slate square (the armor sits straight after the swords now). */
     CHECK_EQ_INT(px(TILE_KIT_END, 0, 0), 0xA0B4D0FFu);
     CHECK_EQ_INT(px(TILE_KIT_END, 5, 3), 0x46566EFFu);
+    CHECK_EQ_INT(TILE_ARMOR_FIRST, TILE_SWORDS_END);
 }
 
 static uint8_t s_buf[SAVE_INFO_SIZE];

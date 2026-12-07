@@ -10,6 +10,10 @@
 #include "game.h"
 #include "game_net.h"
 #include "hand.h"
+#include "hopper.h"
+#include "sfx.h"
+#include "sound.h"
+#include "survive.h"
 #include "joinscreen.h"
 #include "look.h"
 #include "mech.h"
@@ -38,6 +42,22 @@
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
  * calls it 240 wide and 320 tall), so the sizes are passed swapped. OPT-7:
  * drawn (and its cache flushed) only when bottom_dirty.h says it changed. */
+/* BUILD-6: what droppers threw out, and the notes played, quieter further
+ * from the player. */
+static void fired(const Circuits *c, const Player *p)
+{
+    int i;
+
+    circuit_fired_drops(c, survive_drops());
+    for (i = 0; i < c->fired_n; i++)
+        if (c->fired[i].block == BLOCK_NOTE_BLOCK) {
+            float dx = (float)c->fired[i].at[0] + 0.5f - p->x, dy = (float)c->fired[i].at[1] + 0.5f - p->y,
+                  dz = (float)c->fired[i].at[2] + 0.5f - p->z;
+
+            sound_play_rate(SFX_NOTE, note_heard(sqrtf(dx * dx + dy * dy + dz * dz)), note_rate(c->fired[i].id));
+        }
+}
+
 static void draw_bottom(const Game *g, BottomDirty *d)
 {
     u16 fw = 0, fh = 0;
@@ -190,6 +210,7 @@ GameEnd game_loop(Game *g)
                 break; /* out of memory for a mesh */
             if (!meshes_water_changed(&g->world, g->circ.changed, circuit_update(&g->circ, &g->world, dt)))
                 break; /* circ-: as the water's */
+            fired(&g->circ, player); /* BUILD-6 */
             if (!meshes_water_changed(&g->world, g_survive_world.fires.changed,
                                       fire_update(&g_survive_world.fires, &g->world,
                                                   g->weather.raining && g->world.dim == UNDER_OVER, dt)))

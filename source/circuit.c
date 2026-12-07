@@ -5,6 +5,8 @@
 #include "block.h"
 #include "chunk.h"
 #include "circ.h"
+#include "hopper.h"
+#include "piston.h"
 #include "shape_world.h"
 #include "world_coords.h"
 
@@ -22,7 +24,8 @@ _Static_assert(CIRC_HASH >= 2 * CIRC_QUEUE && CIRC_QUEUE < 65535, "table room fo
 /* A circuit cell, a part or a lamp (the ore is only a block). */
 static bool live(int b)
 {
-    return b >= BLOCK_RED_DUST && b <= BLOCK_CIRC_LAST;
+    return (b >= BLOCK_RED_DUST && b <= BLOCK_CIRC_LAST) || piston_is_base(b) || /* BUILD-5 */
+           b == BLOCK_DROPPER || b == BLOCK_NOTE_BLOCK; /* BUILD-6 */
 }
 
 static unsigned home(int x, int y, int z, unsigned mask)
@@ -214,6 +217,7 @@ static void put(Circuits *c, World *w, int x, int y, int z, int b, int s)
         ch->z = z;
         ch->torch = block_is_lamp(old) && old != b; /* its light came or went */
         ch->plant = true; /* the parts are in the solid mesh */
+        ch->sky = false;
     }
     world_set_shape(w, x, y, z, b, s);
 }
@@ -247,6 +251,23 @@ static void door_turn(Circuits *c, World *w, int x, int y, int z)
         put(c, w, x, low + 1, z, block_door_with_open(ub, on), 0);
 }
 
+/* BUILD-5: a piston pushes out when powered, draws back when not; the
+ * cells it moved are noted for the meshes and the light, as fire's. */
+static void piston_turn(Circuits *c, World *w, int x, int y, int z)
+{
+    static int32_t moved[PISTON_MOVED_MAX][3];
+    int n = piston_update(w, x, y, z, circuit_powered(w, x, y, z), moved), i;
+
+    for (i = 0; i < n && c->changed_n < CIRC_CHANGES; i++) {
+        WaterFlowChange *ch = &c->changed[c->changed_n++];
+
+        ch->x = moved[i][0];
+        ch->y = (int16_t)moved[i][1];
+        ch->z = moved[i][2];
+        ch->torch = ch->plant = ch->sky = true; /* whole meshes, and the light again */
+    }
+}
+
 /* What CIRC_ON a red torch (out) or a repeater (giving) should have. */
 static bool wants_on(const World *w, int b, int x, int y, int z)
 {
@@ -263,6 +284,10 @@ static void turn(Circuits *c, World *w, int x, int y, int z)
         put(c, w, x, y, z, circuit_powered(w, x, y, z) ? BLOCK_LAMP_LIT : BLOCK_LAMP, 0);
     else if (block_is_door(b))
         door_turn(c, w, x, y, z);
+    else if (piston_is_base(b))
+        piston_turn(c, w, x, y, z);
+    else if (b == BLOCK_DROPPER || b == BLOCK_NOTE_BLOCK)
+        circuit_build_turn(c, w, x, y, z); /* BUILD-6 */
     else if (b == BLOCK_BUTTON && (s & CIRC_ON))
         later(c, x, y, z, CIRC_BUTTON_TICKS); /* let go in a second */
     else if ((b == BLOCK_RED_TORCH || b == BLOCK_REPEATER) && wants_on(w, b, x, y, z) != ((s & CIRC_ON) != 0))
@@ -288,6 +313,7 @@ int circuit_update(Circuits *c, World *w, float dt)
 
     c->worked = 0;
     c->changed_n = 0;
+    c->fired_n = 0;
     c->time += dt;
     if (c->time >= CIRC_TICK) {
         c->tick++;
@@ -327,6 +353,8 @@ bool circuit_use(World *w, int x, int y, int z)
         return (s & CIRC_ON) || world_set_shape(w, x, y, z, b, s | CIRC_ON);
     case BLOCK_REPEATER: /* 1, 2, 3, 4, then 1 again */
         return world_set_shape(w, x, y, z, b, (s & ~CIRC_DELAY) | ((circ_delay(s) % 4) << CIRC_DELAY_SHIFT));
+    case BLOCK_NOTE_BLOCK: /* BUILD-6: the next note */
+        return world_set_shape(w, x, y, z, b, (s & ~NOTE_PITCH) | note_tapped(s));
     default:
         return false;
     }

@@ -152,13 +152,14 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
         ch->barrel = block == BLOCK_BARREL; /* sto- */
         ch->table = block == BLOCK_ENCHANT_TABLE;
         ch->anvil = block == BLOCK_ANVIL; /* PLAY-9 */
+        ch->other = block == BLOCK_HOPPER || block == BLOCK_DROPPER ? block : 0; /* BUILD-6 */
     }
     return true;
 }
 
 int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int z, int block)
 {
-    Box *b = block_holds(block) ? box_at(bs, x, y, z) : NULL;
+    Box *b = block_holds(block) || block == BLOCK_ITEM_FRAME ? box_at(bs, x, y, z) : NULL; /* BUILD-4: a frame's thing */
     int s, made = 0;
 
     if (b == NULL)

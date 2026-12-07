@@ -24,10 +24,10 @@ static inline bool block_is_circ_part(int block)
 }
 
 /* circ-: a part L does something to (circuit_use()): a lever thrown, a
- * button pressed, a repeater's delay set. */
+ * button pressed, a repeater's delay set; BUILD-6: a note block's next note. */
 static inline bool block_circ_usable(int block)
 {
-    return block == BLOCK_LEVER || block == BLOCK_BUTTON || block == BLOCK_REPEATER;
+    return block == BLOCK_LEVER || block == BLOCK_BUTTON || block == BLOCK_REPEATER || block == BLOCK_NOTE_BLOCK;
 }
 
 /* circ-: a lamp, off or lit. */

@@ -1,6 +1,7 @@
 #include "block.h"
 #include "blk.h"
 #include "more_blk.h"
+#include "build_blk.h"
 #include "under_blk.h"
 #include "blocktex.h"
 #include "circ.h"
@@ -203,6 +204,8 @@ int block_face_tile(int block, int face)
             return und_face_tile(block, face);
         if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
             return mor_face_tile(block, face);
+        if (bld_is(block) && (shape_kind(block) == SHAPE_NONE || shape_base(block) == block)) /* BUILD-5 and on: their table (build_blk.c); BUILD-4: a banner, a frame are their own base */
+            return bld_face_tile(block, face);
         if (block_is_stem(block)) /* mel-: by its stage */
             return TILE_STEM_0 + block_stem_stage(block);
         if (block_is_crop(block)) /* row 6-03: wheat, by its stage */
@@ -246,12 +249,12 @@ bool block_solid(int block)
            block_is_lamp(block) || /* circ- */
            blk_solid(block) || /* blk- group: all but the saplings and the lantern */
            und_solid(block) || /* und- group: all but the rift */
-           mor_solid(block);
+           mor_solid(block) || bld_solid(block);
 }
 
 bool block_opaque(int block)
 {
-    return block_solid(block) && block != BLOCK_GLASS && block != BLOCK_ICE && !mor_clear(block) &&
+    return block_solid(block) && block != BLOCK_GLASS && block != BLOCK_ICE && !mor_clear(block) && !bld_clear(block) &&
            shape_kind(block) == SHAPE_NONE;
 }
 
@@ -284,6 +287,8 @@ int block_unturned(int block)
         return BLOCK_COCOA; /* dye- */
     if (block == BLOCK_LAMP_LIT)
         return BLOCK_LAMP; /* circ- */
+    if (block == BLOCK_PISTON_HEAD || block == BLOCK_STICKY_HEAD) /* BUILD-5: its piston */
+        return block == BLOCK_PISTON_HEAD ? BLOCK_PISTON : BLOCK_STICKY_PISTON;
     return block_is_chest(block) ? BLOCK_CHEST : block_is_furnace(block) ? BLOCK_FURNACE : block;
 }
 

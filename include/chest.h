@@ -75,6 +75,7 @@ typedef struct {
     int page;      /* sto-: 0 the half at (x, y, z) shown, 1 the other */
     int taken;     /* sto-: things taken out of a furnace, for experience (xp.h);
                     * kept by chest_close() and chest_open(), the caller zeroes it */
+    int other;     /* BUILD-6: BLOCK_HOPPER's or BLOCK_DROPPER's screen (set after chest_open()), else 0 */
 } Chest;
 
 /* Shut, nothing held. */

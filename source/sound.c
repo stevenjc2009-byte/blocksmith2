@@ -88,6 +88,11 @@ bool sound_init(void)
 
 void sound_play(int id, float volume)
 {
+    sound_play_rate(id, volume, 1.0f);
+}
+
+void sound_play_rate(int id, float volume, float rate)
+{
     float mix[12];
     int ch, pick = -1;
 
@@ -102,6 +107,7 @@ void sound_play(int id, float volume)
             if (s_started[ch] < s_started[pick])
                 pick = ch;
     ndspChnWaveBufClear(pick);
+    ndspChnSetRate(pick, (float)SFX_RATE * rate); /* BUILD-6: a note's pitch */
     if (volume > 1.0f)
         volume = 1.0f;
     memset(mix, 0, sizeof mix);

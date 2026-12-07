@@ -8,6 +8,7 @@
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "hand.h"
+#include "hopper.h"
 #include "door.h"
 #include "held.h"
 #include "heldpose.h"
@@ -19,6 +20,8 @@
 #include "raycast.h"
 #include "shape.h"
 #include "shape_world.h"
+#include "sfx.h"
+#include "sound.h"
 
 static Particles s_bits;
 static Held s_held;
@@ -145,6 +148,8 @@ bool hand_door(World *w, const Player *player, int x, int y, int z)
     if (!door_toggle(w, player, x, y, z) && !shape_toggle(w, player, x, y, z) && /* shp-: a trapdoor, a gate */
         !circuit_use(w, x, y, z)) /* circ-: a lever, a button, a repeater */
         return true;
+    if (world_get(w, x, y, z) == BLOCK_NOTE_BLOCK) /* BUILD-6: the note it is set to now */
+        sound_play_rate(SFX_NOTE, 0.9f, note_rate(world_shape_state(w, x, y, z) & NOTE_PITCH));
     return meshes_rebuild_cell(w, x, y, z); /* OPT-4 */
 }
 

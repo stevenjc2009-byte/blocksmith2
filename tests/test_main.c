@@ -2,6 +2,7 @@
 #include "test_v040.h"
 #include "test_item_more.h"
 #include "test_mech.h"
+#include "test_build2.h"
 
 int g_checks = 0;
 int g_fails = 0;
@@ -338,6 +339,7 @@ int main(void)
     test_more_blk();
     test_item_more(); /* the v0.4.0 item picks */
     test_mech(); /* the v0.4.0 mechanics picks */
+    test_build2(); /* BUILD-4, -5, -6 */
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {

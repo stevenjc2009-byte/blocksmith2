@@ -20,9 +20,9 @@
 #define BW 320
 #define BH 240
 #define P HOTBAR_PITCH
-#define MORE (BLOCK_VINE - BLOCK_POLISHED_STONE + 2) /* the v0.4.0 blocks, after every older one; PLAY-9: and the anvil */
+#define MORE (BLOCK_VINE - BLOCK_POLISHED_STONE + 2 + 7) /* the v0.4.0 blocks, after every older one; PLAY-9: and the anvil; BUILD-5: then the two pistons; BUILD-6: hopper, dropper, note block; BUILD-4: banner, item frame */
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
-#define TURNED 55 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3; cocoa- and its 8 younger ones; circ- the lit lamp */
+#define TURNED 57 /* BUILD-5: the two pistons' heads; row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3; cocoa- and its 8 younger ones; circ- the lit lamp */
 
 static unsigned char s_pic[BW * BH * 3];
 static unsigned char s_ref[BW * BH * 3];

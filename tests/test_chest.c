@@ -90,7 +90,7 @@ static void test_ids(void)
 
         CHECK_EQ_INT(block_is_chest(b), chest);
         CHECK_EQ_INT(block_is_furnace(b), furnace);
-        CHECK_EQ_INT(block_holds(b), chest || furnace || b == BLOCK_BARREL || b == BLOCK_ENCHANT_TABLE || b == BLOCK_ANVIL); /* sto-; PLAY-9 */
+        CHECK_EQ_INT(block_holds(b), chest || furnace || b == BLOCK_BARREL || b == BLOCK_ENCHANT_TABLE || b == BLOCK_ANVIL || b == BLOCK_HOPPER || b == BLOCK_DROPPER); /* sto-; PLAY-9; BUILD-6 */
         CHECK_EQ_INT(block_unturned(b), chest     ? BLOCK_CHEST
                                         : furnace ? BLOCK_FURNACE
                                         : block_is_ladder(b) ? BLOCK_LADDER
@@ -99,7 +99,9 @@ static void test_ids(void)
                                         : block_is_rail(b) ? BLOCK_RAIL /* row 6-06 */
                                         : block_is_cocoa(b) ? BLOCK_COCOA /* dye- */
                                         : block_is_sign(b) ? BLOCK_SIGN /* row 7-10 */
-                                        : b == BLOCK_LAMP_LIT ? BLOCK_LAMP : b); /* circ- */
+                                        : b == BLOCK_LAMP_LIT ? BLOCK_LAMP /* circ- */
+                                        : b == BLOCK_PISTON_HEAD ? BLOCK_PISTON /* BUILD-5: a head is its piston */
+                                        : b == BLOCK_STICKY_HEAD ? BLOCK_STICKY_PISTON : b);
         if (!chest && !furnace && !block_is_door(b) && !block_is_bed(b) && !block_is_sign(b))
             others += block_turned(b, 1.0f) != b;
     }
