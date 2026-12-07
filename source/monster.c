@@ -128,7 +128,7 @@ static int try_make(Monsters *m, Creatures *cs, const World *w, float px, float 
     if (!world_chunk(w, block_to_chunk(x), block_to_chunk(z)))
         return 0;
     y = stand_cell(w, x, y, z);
-    if (y < 0 || !monster_dark(w, x, y, z, sky_light))
+    if (y < 0 || !monster_dark(w, x, y, z, sky_light) || mech_near_bed(w, x, y, z)) /* MECH-8 */
         return 0;
     for (k = 0; k < CREATURE_MAX && c == NULL; k++)
         if (!cs->c[k].live)

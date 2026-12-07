@@ -2,6 +2,8 @@
 
 #include <string.h>
 
+#include "block.h"
+
 static MechDiff s_diff = MECH_NORMAL;
 static unsigned s_off;
 
@@ -90,6 +92,21 @@ void mech_rules_settle(GameRules *r)
     gamerules_settle(r);
     if (r->mode != GAMEMODE_SURVIVAL)
         mech_rules_reset();
+}
+
+bool mech_near_bed(const World *w, int x, int y, int z)
+{
+    int dx, dy, dz;
+
+    for (dy = -MECH_BED_SAFE_UP; dy <= MECH_BED_SAFE_UP; dy++)
+        for (dz = -MECH_BED_SAFE; dz <= MECH_BED_SAFE; dz++)
+            for (dx = -MECH_BED_SAFE; dx <= MECH_BED_SAFE; dx++) {
+                int b = world_get(w, x + dx, y + dy, z + dz);
+
+                if (b >= BLOCK_BED && b <= BLOCK_BED_END)
+                    return true;
+            }
+    return false;
 }
 
 bool mech_monsters_on(void)

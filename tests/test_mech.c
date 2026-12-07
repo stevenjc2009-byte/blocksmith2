@@ -8,5 +8,6 @@ void test_mech(void)
     test_mech_exert();
     test_mech_rules();
     test_mech_save();
+    test_mech_safe();
     test_mech_srv();
 }

@@ -5,6 +5,7 @@
 
 #include "gamemode.h"
 #include "weather.h"
+#include "world.h"
 
 /* MECH-1 and MECH-27: a world's difficulty and its game rules, kept apart
  * from GameRules (gamemode.h: two fields, set in dozens of places). One
@@ -56,6 +57,12 @@ void mech_rules_reset(void); /* NORMAL, every rule on */
 /* gamerules_settle(r), and a world that is not survival has no difficulty or rules (the new-world
  * screen shows them for survival only): mech_rules_reset(). Called as the new-world screen ends. */
 void mech_rules_settle(GameRules *r);
+
+/* MECH-8: no monster is made within MECH_BED_SAFE blocks (across) and MECH_BED_SAFE_UP above or
+ * below of a bed, either half. (A lit torch keeps them off already: monster_dark().) */
+#define MECH_BED_SAFE 5
+#define MECH_BED_SAFE_UP 2
+bool mech_near_bed(const World *w, int x, int y, int z);
 
 /* Are monsters about at all: not PEACEFUL and the MONSTERS rule on. */
 bool mech_monsters_on(void);
