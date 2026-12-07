@@ -1,5 +1,6 @@
 #include "controls.h"
 
+#include "font.h"
 #include "keymap.h"
 #include "n3ds.h"
 #include "sneak.h"
@@ -83,7 +84,7 @@ void read_settings(Settings *s)
         hidTouchRead(&touch);
         settings_touch(s, touch.px, touch.py);
     }
-    if (s->controls || s->stats_page || s->pack_page || s->outfit_page) { /* a page up */
+    if (s->controls || s->stats_page || s->pack_page || s->outfit_page || s->more_page) { /* a page up */
         settings_key(s, down);
         texpack_glue_poll(s); /* rows 7-12, 7-09: a pack used, or a new look */
         return;
@@ -100,6 +101,8 @@ void read_settings(Settings *s)
         settings_press(s);
     if (down & KEY_Y) /* row 7-11 */
         settings_photo(s);
+    if (down & KEY_R) /* v0.4.0: MORE SETTINGS */
+        settings_more_open(s);
     settings_live(s);
 }
 
@@ -112,5 +115,6 @@ void settings_live(Settings *s)
         started = true;
     }
     sound_volume(settings_music_gain(s), settings_sound_gain(s));
+    font_set_big(s->big_text); /* FEAT-2 */
     settings_hardware(s); /* NEW 3DS SPEED, told to the system when it changes */
 }

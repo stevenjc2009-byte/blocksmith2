@@ -28,6 +28,8 @@ static bool choose(Settings *s)
 
 bool settings_key(Settings *s, uint32_t down)
 {
+    if (s->more_page) /* v0.4.0: the MORE SETTINGS page's own */
+        return settings_more_key(s, down);
     if (s->outfit_page) /* row 7-09: the character page's own */
         return settings_outfit_key(s, down);
     if (s->pack_page) { /* row 7-12: the textures page's own */

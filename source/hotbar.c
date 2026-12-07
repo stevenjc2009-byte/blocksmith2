@@ -166,17 +166,17 @@ void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int
 void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count)
 {
     char text[4];
-    int x, y;
+    int x, y, sc = font_hud(1); /* FEAT-2 */
 
     if (count <= 1)
         return;
     text[0] = (char)('0' + count / 10 % 10);
     text[1] = (char)('0' + count % 10);
     text[2] = 0;
-    x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, 1);
-    y = y0 + HOTBAR_PITCH - 3 - FONT_H;
-    font_draw_bgr8(buf, w, h, x + 1, y + 1, count >= 10 ? text : text + 1, 1, 0, 0, 0);
-    font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, 1, 255, 255, 255);
+    x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, sc);
+    y = y0 + HOTBAR_PITCH - 3 - FONT_H * sc;
+    font_draw_bgr8(buf, w, h, x + 1, y + 1, count >= 10 ? text : text + 1, sc, 0, 0, 0);
+    font_draw_bgr8(buf, w, h, x, y, count >= 10 ? text : text + 1, sc, 255, 255, 255);
 }
 
 /* Row 6-07: an upgraded tool's level, pips along the slot's top left,

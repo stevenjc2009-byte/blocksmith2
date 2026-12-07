@@ -61,6 +61,10 @@ static void list(unsigned char *buf, int w, int h, const Settings *s)
 
     centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "SETTINGS", 255, 255, 255);
     photo_tab_draw_bgr8(buf, w, h); /* row 7-11 */
+    rect(buf, w, h, SETTINGS_MORE_TAB_X, SETTINGS_MORE_TAB_Y, SETTINGS_MORE_TAB_W, SETTINGS_MORE_TAB_H,
+         BOX_GREY, BOX_GREY, BOX_GREY); /* v0.4.0: the MORE SETTINGS page's tab */
+    font_draw_bgr8(buf, w, h, SETTINGS_MORE_TAB_X + (SETTINGS_MORE_TAB_W - font_text_width("R MORE", 1)) / 2,
+                   SETTINGS_MORE_TAB_Y + (SETTINGS_MORE_TAB_H - FONT_H) / 2, "R MORE", 1, 255, 255, 255);
     for (r = 0; r < SETTINGS_ROWS; r++) {
         int y0 = SETTINGS_ROW_Y0 + r * SETTINGS_ROW_H;
         int ty = y0 + (SETTINGS_ROW_H - FONT_H * TEXT_SCALE) / 2;
@@ -187,6 +191,34 @@ static void pack_page(unsigned char *buf, int w, int h, const Settings *s)
     centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "A USE  B BACK", HINT_GREY, HINT_GREY, HINT_GREY);
 }
 
+/* v0.4.0: the MORE SETTINGS page, each row as the list's. */
+static const char *const MORE_NAMES[SETTINGS_MORE_ROWS] = { "LARGE TEXT" };
+
+static void more_page(unsigned char *buf, int w, int h, const Settings *s)
+{
+    char text[SETTINGS_TEXT];
+    int r;
+
+    centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "MORE SETTINGS", 255, 255, 255);
+    for (r = 0; r < SETTINGS_MORE_ROWS; r++) {
+        int y0 = SETTINGS_ROW_Y0 + r * SETTINGS_ROW_H;
+        int ty = y0 + (SETTINGS_ROW_H - FONT_H * TEXT_SCALE) / 2;
+        bool chosen = r == s->more_row;
+        unsigned char n = chosen ? 0 : NAME_GREY, v = chosen ? 0 : 255;
+
+        if (chosen)
+            rect(buf, w, h, 0, y0, w, SETTINGS_ROW_H, SETTINGS_ROW_R, SETTINGS_ROW_G, SETTINGS_ROW_B);
+        font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, MORE_NAMES[r], TEXT_SCALE,
+                       chosen ? SETTINGS_GOLD_R : n, chosen ? SETTINGS_GOLD_G : n, chosen ? SETTINGS_GOLD_B : n);
+        arrow(buf, w, h, SETTINGS_LESS_X, y0, -1);
+        arrow(buf, w, h, SETTINGS_MORE_X, y0, 1);
+        settings_more_value_text(s, r, text);
+        centred(buf, w, h, SETTINGS_VALUE_X, ty, text, chosen ? SETTINGS_GOLD_R : v,
+                chosen ? SETTINGS_GOLD_G : v, chosen ? SETTINGS_GOLD_B : v);
+    }
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "A CHANGE  B BACK", HINT_GREY, HINT_GREY, HINT_GREY);
+}
+
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
 {
     fb_fill_bgr8(buf, w * h, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
@@ -198,6 +230,8 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
         stats_page(buf, w, h, s);
     else if (s->pack_page)
         pack_page(buf, w, h, s);
+    else if (s->more_page) /* v0.4.0 */
+        more_page(buf, w, h, s);
     else if (s->outfit_page) /* row 7-09 */
         settings_outfit_draw_bgr8(buf, w, h, s);
     else

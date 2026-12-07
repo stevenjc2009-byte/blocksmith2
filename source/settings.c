@@ -45,6 +45,9 @@ void settings_init(Settings *s)
     s->outfit_changed = false;
     photo_init(&s->photo); /* row 7-11 */
     s->hints = 0; /* FEAT-1: every hint still to come */
+    s->more_page = false; /* v0.4.0 */
+    s->more_row = 0;
+    s->big_text = false; /* FEAT-2 */
 }
 
 int settings_row_at(int y)
@@ -77,7 +80,7 @@ static bool flip(bool *v, int by)
 /* The controls, stats or textures page is up over the list. */
 static bool paged(const Settings *s)
 {
-    return s->controls || s->stats_page || s->pack_page || s->outfit_page;
+    return s->controls || s->stats_page || s->pack_page || s->outfit_page || s->more_page;
 }
 
 bool settings_step(Settings *s, int by)
@@ -148,6 +151,8 @@ bool settings_touch(Settings *s, int x, int y)
 
     if (s->controls)
         return settings_key_touch(s, x, y);
+    if (s->more_page) /* v0.4.0 */
+        return settings_more_touch(s, x, y);
     if (s->outfit_page) /* row 7-09 */
         return settings_outfit_touch(s, x, y);
     if (s->pack_page) { /* row 7-12 */
@@ -163,6 +168,10 @@ bool settings_touch(Settings *s, int x, int y)
     }
     if (photo_tab_hit(x, y)) { /* row 7-11 */
         settings_photo(s);
+        return false;
+    }
+    if (settings_more_tab_hit(x, y)) { /* v0.4.0 */
+        settings_more_open(s);
         return false;
     }
     if (r < 0)
@@ -198,6 +207,7 @@ void settings_toggle(Settings *s)
     s->more = false;
     s->pack_page = false;
     s->outfit_page = false;
+    s->more_page = false; /* v0.4.0 */
     s->waiting = false;
 }
 
@@ -270,6 +280,7 @@ void settings_keep(const Settings *s, SaveSettings *kept)
     memcpy(kept->pack, s->pack, sizeof kept->pack);
     memcpy(kept->outfit, s->outfit, sizeof kept->outfit); /* row 7-09 */
     kept->hints = s->hints; /* FEAT-1 */
+    kept->big_text = s->big_text; /* FEAT-2 */
 }
 
 void settings_take(Settings *s, const SaveSettings *kept)
@@ -292,6 +303,7 @@ void settings_take(Settings *s, const SaveSettings *kept)
     if (outfit_valid(kept->outfit)) /* row 7-09 */
         memcpy(s->outfit, kept->outfit, sizeof s->outfit);
     s->hints = kept->hints; /* FEAT-1 */
+    s->big_text = kept->big_text == 1; /* FEAT-2 */
 }
 
 /* n (0..99) as digits, no printf (it would pull about 50 KB into the game). */

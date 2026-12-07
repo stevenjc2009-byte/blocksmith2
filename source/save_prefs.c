@@ -8,6 +8,7 @@
 /* prefs.dat (save_prefs.h). */
 
 #define PREFS_HINTS_AT 8
+#define PREFS_TEXT_AT 9 /* FEAT-2: 1 LARGE TEXT on; anything else off */
 
 static uint8_t s_card[SAVE_PREFS_SIZE]; /* the prefs last read or written, packed */
 static bool s_card_known;               /* s_card is set (not: out of the box) */
@@ -15,12 +16,14 @@ static bool s_card_known;               /* s_card is set (not: out of the box) *
 void save_prefs_default(SaveSettings *s)
 {
     s->hints = 0; /* FEAT-1: none seen */
+    s->big_text = 0;
 }
 
 void save_prefs_pack(const SaveSettings *s, uint8_t out[SAVE_PREFS_SIZE])
 {
     memset(out, 0, SAVE_PREFS_SIZE);
     out[PREFS_HINTS_AT] = s->hints;
+    out[PREFS_TEXT_AT] = s->big_text == 1;
     seal_as(out, SAVE_PREFS_SIZE, "BS2P", SAVE_PREFS_VERSION);
 }
 
@@ -29,6 +32,7 @@ bool save_prefs_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     if (n != SAVE_PREFS_SIZE || !sealed_as(in, n, "BS2P", SAVE_PREFS_VERSION))
         return false;
     s->hints = in[PREFS_HINTS_AT];
+    s->big_text = in[PREFS_TEXT_AT] == 1;
     return true;
 }
 

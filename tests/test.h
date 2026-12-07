@@ -107,6 +107,7 @@ void test_font(void);
 void test_fps(void);
 void test_sky_enclosed(void); /* PERF-3: shut in, so no sky is drawn */
 void test_vauto(void);        /* IMP-1: the view steps down when frames stay late */
+void test_more_page(void);    /* v0.4.0 FEAT-2: MORE SETTINGS, LARGE TEXT */
 void test_hints(void);        /* FEAT-1: first-time hints, prefs.dat */
 void test_fps_stats(void); /* PERF-1: the stats line under the counter */
 void test_framepipe(void); /* OPT-3: OVERLAP's bookkeeping */

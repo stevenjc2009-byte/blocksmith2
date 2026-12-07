@@ -198,6 +198,9 @@ typedef struct {
     bool outfit_changed;           /* not yet painted (settings_outfit_apply()) */
     Photo photo; /* row 7-11: photo mode (photo.h) */
     uint8_t hints; /* FEAT-1: the first-time hints seen (hints.h); kept */
+    bool more_page; /* v0.4.0: the MORE SETTINGS page is up over the list */
+    int more_row;   /* its chosen row, 0 .. SETTINGS_MORE_ROWS - 1 */
+    bool big_text;  /* FEAT-2: LARGE TEXT (font_hud()); kept */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
@@ -335,5 +338,29 @@ void settings_value_text(const Settings *s, int r, char *text);
  * bottom screen's picture: BGR8, w x h seen (320 x 240), kept the way
  * fb_put_bgr8() describes (settings_draw.c). */
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
+
+/* v0.4.0, the MORE SETTINGS page (settings_more.c): R on the list, or a
+ * tap on its R MORE tab (left of the title, as the PHOTO box is right of
+ * it), opens it. Its rows are laid out as the list's (SETTINGS_ROW_Y0 ..,
+ * the arrow boxes), the chosen one gold; D-pad Up and Down or a tap
+ * choose a row; Left and Right, A, or a tap on an arrow box change it; B,
+ * R or a tap off the rows go back to the list. The choices are kept in
+ * prefs.dat (save_prefs.h). */
+enum {
+    SETTINGS_MORE_TEXT, /* FEAT-2: LARGE TEXT */
+    SETTINGS_MORE_ROWS
+};
+#define SETTINGS_MORE_TAB_X 40
+#define SETTINGS_MORE_TAB_Y 4
+#define SETTINGS_MORE_TAB_W 60
+#define SETTINGS_MORE_TAB_H 22
+bool settings_more_tab_hit(int x, int y);
+void settings_more_open(Settings *s);
+/* The page's buttons (key bits, keymap.h) and touches: true if a kept
+ * choice changed. */
+bool settings_more_key(Settings *s, uint32_t down);
+bool settings_more_touch(Settings *s, int x, int y);
+/* Row r's value ("ON", "75") into text (SETTINGS_TEXT). */
+void settings_more_value_text(const Settings *s, int r, char *text);
 
 #endif

@@ -48,6 +48,7 @@ static int gold_in(int x0, int y0, int x1, int y1)
  * background? Counts the pixels that differ, and the text's own pixels so
  * an empty line cannot pass. */
 static int s_line_x1 = BW; /* line_wrong() looks left of this (row 7-11: the PHOTO box) */
+static int s_line_x0 = 0;  /* ...and from this (v0.4.0: the MORE tab) */
 
 static int line_wrong(int y0, int y1, const char *text, int scale, int r, int g, int b, int *lit)
 {
@@ -58,7 +59,7 @@ static int line_wrong(int y0, int y1, const char *text, int scale, int r, int g,
                    (unsigned char)r, (unsigned char)g, (unsigned char)b);
     *lit = 0;
     for (y = y0; y < y1; y++)
-        for (x = 0; x < s_line_x1; x++) {
+        for (x = s_line_x0; x < s_line_x1; x++) {
             *lit += is_rgb(at(s_ref, x, y), r, g, b);
             wrong += memcmp(at(s_pic, x, y), at(s_ref, x, y), 3) != 0;
         }
@@ -106,9 +107,11 @@ static void test_draw_list(void)
     draw(&s);
     CHECK_EQ_INT(guard_kept(), 1);
     s_line_x1 = PHOTO_TAB_X; /* the PHOTO box is test_photo.c's */
+    s_line_x0 = SETTINGS_MORE_TAB_X + SETTINGS_MORE_TAB_W; /* the MORE tab is test_more_page.c's */
     CHECK_EQ_INT(line_wrong(SETTINGS_TITLE_Y, SETTINGS_TITLE_Y + TEXT_H, "SETTINGS", 2, 255, 255,
                             255, &lit), 0);
     s_line_x1 = BW;
+    s_line_x0 = 0;
     CHECK_EQ_INT(lit > 0, 1);
     CHECK_EQ_INT(line_wrong(SETTINGS_HINT_Y, SETTINGS_HINT_Y + TEXT_H, "SELECT TO CLOSE", 2, 150,
                             150, 150, &lit), 0);
