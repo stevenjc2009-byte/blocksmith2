@@ -7,6 +7,9 @@
 #define TILE_W1_FIRST (TILE_SPARE_FIRST + 180)
 enum {
     TILE_SNOWBALL = TILE_W1_FIRST, /* WORLD-3 (snow.h): held, and in flight */
+    TILE_SADDLE,        /* WORLD-5 (wild.h) */
+    TILE_RAW_RABBIT,
+    TILE_COOKED_RABBIT,
     TILE_W1_END
 };
 _Static_assert(TILE_W1_FIRST >= TILE_MELON_END && TILE_W1_END <= TILE_VILL_FIRST,

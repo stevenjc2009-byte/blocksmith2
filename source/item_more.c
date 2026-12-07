@@ -31,6 +31,9 @@ int item_more_tile(int id)
     case ITEM_POTION_NIGHT:  return TILE_POTION_NIGHT;
     case ITEM_DARK_HEART:    return TILE_DARK_HEART;    /* PLAY-10 */
     case ITEM_SNOWBALL:      return TILE_SNOWBALL;      /* WORLD-3 */
+    case ITEM_SADDLE:        return TILE_SADDLE;        /* WORLD-5 */
+    case ITEM_RAW_RABBIT:    return TILE_RAW_RABBIT;
+    case ITEM_COOKED_RABBIT: return TILE_COOKED_RABBIT;
     default:               return crop_item_tile(id) >= 0 ? crop_item_tile(id) : tool_more_tile(id); /* PLAY-7; ITM-13; -1 for the rest */
     }
 }
@@ -43,6 +46,8 @@ int item_more_food(int id)
     case ITEM_RAW_SALMON:    return ITEM_RAW_SALMON_FOOD;    /* ITM-12 */
     case ITEM_COOKED_SALMON: return ITEM_COOKED_SALMON_FOOD;
     case ITEM_PUFFERFISH:    return ITEM_PUFFERFISH_FOOD;
+    case ITEM_RAW_RABBIT:    return ITEM_RAW_RABBIT_FOOD;    /* WORLD-5 */
+    case ITEM_COOKED_RABBIT: return ITEM_COOKED_RABBIT_FOOD;
     case ITEM_MILK_BUCKET:   return ITEM_MILK_FOOD;      /* ITM-6 */
     case ITEM_WATER_BOTTLE:  return ITEM_WATER_BOTTLE_FOOD; /* ITM-20 */
     default:                return crop_item_food(id); /* PLAY-7; 0 for the rest */
@@ -78,6 +83,8 @@ bool item_more_is_fish(int id)
 
 int item_more_cook(int id)
 {
+    if (id == ITEM_RAW_RABBIT) /* WORLD-5 */
+        return ITEM_COOKED_RABBIT;
     return id == ITEM_RAW_SALMON ? ITEM_COOKED_SALMON : crop_cook(id); /* ITM-12; PLAY-7: a baked potato */
 }
 

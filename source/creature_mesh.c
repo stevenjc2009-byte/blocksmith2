@@ -208,6 +208,8 @@ int mesh_part_box_tint(MeshVertex *out, const MeshPart *p, float x, float y, flo
 
 const MeshPart *creature_model_parts(int model, int *n)
 {
+    if (model >= CREATURE_MODEL_HORSE) /* WORLD-5 */
+        return creature_model_parts_wild(model, n);
     if (model >= CREATURE_MODEL_ROBE)
         return creature_model_parts_vill(model, n);
     if (model >= CREATURE_MODEL_WOLF)
@@ -224,6 +226,8 @@ int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
         return creature_pieces_pet(c, out);
     if (c->kind == CREATURE_VILLAGER) /* vil- */
         return creature_pieces_vill(c, out);
+    if (c->kind > CREATURE_BRUTE) /* WORLD-5 */
+        return creature_pieces_wild(c, out);
     if (c->kind == CREATURE_BRUTE) { /* PLAY-10: a ghoul, dark red (and bigger: breed_scale()) */
         out[0].model = CREATURE_GHOUL;
         for (k = 0; k < 3; k++)

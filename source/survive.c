@@ -35,6 +35,7 @@
 #include "survive_bucket.h"
 #include "survive_close.h"
 #include "survive_fish.h"
+#include "survive_horse.h"
 #include "survive_play.h"
 #include "survive_life.h"
 #include "survive_pet.h"
@@ -180,7 +181,7 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
     }
     if (s_net_use ? s_net_use(sp, animal_looked_at(sp, f)) /* mp-: the server's say */
                   : survive_vill_use(sp, animal_looked_at(sp, f)) || survive_pet_use(sp, animal_looked_at(sp, f)) ||
-                  survive_breed_use(sp, &s_sw->dropped, animal_looked_at(sp, f)))
+                  survive_breed_use(sp, &s_sw->dropped, animal_looked_at(sp, f)) || survive_horse_use(sp, animal_looked_at(sp, f)))
         return true; /* vil-: a trade panel; pets-: tames, sits; ITM-6: milks a cow */
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_sw->dropped);

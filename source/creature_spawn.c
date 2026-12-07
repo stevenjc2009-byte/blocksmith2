@@ -3,6 +3,7 @@
 #include "block.h"
 #include "creature.h"
 #include "terrain_noise.h"
+#include "wild.h"
 #include "world_coords.h"
 
 /* Animals made with the land (row 6-01, creature.h): which chunks get a
@@ -124,7 +125,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
     if (world_chunk(w, cx, cz) == NULL || creatures_made(cs, cx, cz))
         return 0;
     remember(cs, cx, cz);
-    n = creature_group(w->seed, cx, cz, &kind, &mx, &mz);
+    n = wild_chunk_group(w, cx, cz, &kind, &mx, &mz); /* WORLD-5: rabbits on snow and sand, horses */
     for (k = 0; k < n; k++) {
         uint32_t h = noise_hash(w->seed ^ PLACE_SALT ^ ((uint32_t)k * 0x9E3779B9u), cx, cz);
         int x = mx + (int)(h % 7) - CREATURE_GROUP_SPREAD, z = mz + (int)((h / 7) % 7) - CREATURE_GROUP_SPREAD;
@@ -134,7 +135,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
 
         for (j = 0; j < made; j++)
             taken |= at[j][0] == x && at[j][1] == z;
-        if (taken || y < 0 || y + 1 >= WORLD_HEIGHT || world_get(w, x, y, z) != BLOCK_GRASS)
+        if (taken || y < 0 || y + 1 >= WORLD_HEIGHT || !wild_ground_ok(kind, world_get(w, x, y, z)))
             continue;
         c = creatures_room(cs, w, (float)x + 0.5f, (float)z + 0.5f);
         if (c == NULL)
@@ -157,6 +158,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         c->hurt = 0.0f;
         c->burn = 0.0f; /* PLAY-3: a place given up may have burned */
         c->farm = (CreatureFarm){ 0 }; /* PLAY-6: grown, white, woolly */
+        c->saddled = c->ridden = false; /* WORLD-5 */
         at[made][0] = x;
         at[made][1] = z;
         made++;

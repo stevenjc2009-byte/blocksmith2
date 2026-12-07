@@ -127,7 +127,7 @@ int item_count_max(int id)
     if (id == ITEM_SNOWBALL) /* WORLD-3 */
         return SNOWBALL_STACK;
     if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || id == ITEM_MILK_BUCKET ||
-        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE || (id >= ITEM_ARMOR && id < ITEM_ARMOR_END) || id == ITEM_BOW ||
+        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE || id == ITEM_SADDLE || (id >= ITEM_ARMOR && id < ITEM_ARMOR_END) || id == ITEM_BOW ||
         (id >= ITEM_POTION_HEAL && id <= ITEM_POTION_NIGHT))
         return 1; /* ITM-14: one lens, one slot; ITM-20: water alone; PLAY-1: armor one at a time; PLAY-2: the bow; PLAY-8: potions */
     return tool_is(id) ? tool_uses(id) : STACK_MAX;

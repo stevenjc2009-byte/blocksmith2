@@ -26,7 +26,7 @@ static const LootLine k_tables[LOOT_TABLES][LINES] = {
     { /* LOOT_DUNGEON: a stone room's */
       { ITEM_BONE, 2, 6, 1 },
       { ITEM_STRING, 1, 4, 2 },
-      { ITEM_BREAD, 1, 3, 2 },
+      { ITEM_SADDLE, 1, 1, 3 }, /* WORLD-5: the horse's, as Minecraft's dungeons */
       { ITEM_IRON_INGOT, 1, 4, 2 },
       { ITEM_GOLD_INGOT, 1, 3, 3 },
       { ITEM_DIAMOND, 1, 1, 6 },

@@ -20,6 +20,7 @@
 #include "ench_play.h"
 #include "shape.h"
 #include "shears.h"
+#include "wild.h"
 #include "silk.h"
 #include "snow.h"
 #include "stats.h"
@@ -237,6 +238,8 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
         egg_id = item_more_drop(c->kind, c->rng, &egg); /* ITM-10 */
         if (egg > 0)
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, egg_id, egg);
+        if (horse_saddle_drop(c) != BLOCK_AIR) /* WORLD-5 */
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, horse_saddle_drop(c), 1);
     }
 }
 

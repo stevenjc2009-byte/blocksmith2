@@ -18,7 +18,8 @@
 #define CREATURE_MODEL_BOXES (CREATURE_PIG_PARTS + CREATURE_COW_PARTS + CREATURE_SHEEP_PARTS + \
                               CREATURE_CHICKEN_PARTS + CREATURE_GHOUL_PARTS + CREATURE_CRAWLER_PARTS + \
                               CREATURE_SQUID_PARTS + 2 * CREATURE_WOLF_PARTS + 2 * CREATURE_CAT_PARTS + \
-                              4 + CREATURE_VILLAGER_PARTS) /* 4: the collars */
+                              4 + CREATURE_VILLAGER_PARTS + /* 4: the collars */ \
+                              CREATURE_HORSE_PARTS + CREATURE_SADDLE_PARTS + CREATURE_RABBIT_PARTS + CREATURE_FISH_PARTS)
 #define CREATURE_MODEL_VERTS (CREATURE_MODEL_BOXES * FACE_COUNT * MESH_QUAD_VERTS)
 
 /* One draw: faces faces from face first of the models, placed, lit and

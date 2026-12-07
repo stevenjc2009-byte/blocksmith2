@@ -8,6 +8,7 @@
 #include "hand.h"
 #include "sfx.h"
 #include "sound.h"
+#include "survive_horse.h"
 #include "survive_ride.h"
 #include "use.h"
 #include "vehicle_mesh.h"
@@ -36,13 +37,14 @@ Rides *survive_rides(void)
 bool survive_riding(void)
 {
     start();
-    return s_rides.riding >= 0;
+    return s_rides.riding >= 0 || survive_horse_riding(); /* WORLD-5: or a horse */
 }
 
 void survive_ride_respawn(void)
 {
     start();
     s_rides.riding = -1;
+    survive_horse_off(); /* WORLD-5 */
 }
 
 bool survive_ride(const SurviveParts *sp, float dt)
@@ -52,6 +54,8 @@ bool survive_ride(const SurviveParts *sp, float dt)
     float push, turn, was;
 
     start();
+    if (survive_horse_ride(sp, dt)) /* WORLD-5: a horse ridden */
+        return true;
     if (s_rides.riding < 0)
         return false;
     if (keys_down() & KEY_DDOWN) { /* sneak's button gets off (row 7-03: as remapped) */
@@ -85,7 +89,7 @@ static int looked_at(const SurviveParts *sp, RayHit *hit, bool *block)
     int i, a;
 
     *block = hand_looked_at(sp->world, sp->cam, hit);
-    if (s_rides.riding >= 0)
+    if (survive_riding())
         return -1;
     near = *block ? hit->dist : (float)RAY_REACH;
     camera_forward(sp->cam, f);
@@ -146,6 +150,8 @@ void survive_ride_step(const SurviveParts *sp, float dt)
     start();
     if (s_rides.riding >= 0 && survival_dead(sp->survival))
         ride_get_off(&s_rides, sp->world, sp->player);
+    if (survival_dead(sp->survival))
+        survive_horse_off(); /* WORLD-5 */
     vehicles_step(&s_rides.vs, sp->world, s_rides.riding, dt);
     vehicles_relight(&s_rides.vs, sp->world);
 }

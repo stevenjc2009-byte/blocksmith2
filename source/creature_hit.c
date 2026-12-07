@@ -11,6 +11,7 @@
 #include "pet.h"
 #include "tool.h"
 #include "vill.h"
+#include "wild.h"
 
 int creature_health(int kind)
 {
@@ -26,6 +27,9 @@ int creature_health(int kind)
     case CREATURE_CAT: return PET_CAT_HEALTH;
     case CREATURE_VILLAGER: return VILL_HEALTH; /* vil- */
     case CREATURE_BRUTE: return BOSS_HEALTH; /* PLAY-10 */
+    case CREATURE_HORSE: return WILD_HORSE_HEALTH; /* WORLD-5 */
+    case CREATURE_RABBIT: return WILD_RABBIT_HEALTH;
+    case CREATURE_FISH: return WILD_FISH_HEALTH;
     default:           return 0;
     }
 }
@@ -148,6 +152,9 @@ int creature_meat(int kind)
     case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: its wool is creature_extra()'s */
     case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h; its feathers are creature_extra()'s since ITM-22 */
     case CREATURE_SQUID: return ITEM_INK_SAC; /* sq-: 1 to CREATURE_MEAT_MAX, as Minecraft's */
+    case CREATURE_HORSE: return ITEM_LEATHER; /* WORLD-5: its hide; its saddle is horse_saddle_drop()'s */
+    case CREATURE_RABBIT: return ITEM_RAW_RABBIT;
+    case CREATURE_FISH: return ITEM_RAW_FISH;
     default:           return BLOCK_AIR;
     }
 }
