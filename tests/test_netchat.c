@@ -111,7 +111,7 @@ static void drawn(void)
     netchat_init(&c);
     netchat_add(&c, &nc, NET_FROM_SERVER, "HELLO");
     bp = (BottomParts){ &settings, &rules, &hotbar, &bag, &picker, &survival,
-                        s_atlas, &craft, &chest, &boxes, NULL, true, NULL, NULL, NULL };
+                        s_atlas, &craft, &chest, &boxes, NULL, true, NULL, NULL, NULL, NULL };
     CHECK_EQ_INT(letters_drawn(&bp), 0); /* offline: no chat */
     bp.chat = &c;
     CHECK_EQ_INT(letters_drawn(&bp) > 10, 1);

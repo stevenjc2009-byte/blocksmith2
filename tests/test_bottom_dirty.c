@@ -56,7 +56,7 @@ static BottomParts parts(void)
     memset(&s_nc, 0, sizeof s_nc);
     netchat_init(&s_chat);
     return (BottomParts){ &s_settings, &s_rules, &s_hotbar, &s_bag, &s_picker, &s_survival,
-                          s_atlas, &s_craft, &s_chest, &s_boxes, &s_map, false, NULL, &s_chat, NULL };
+                          s_atlas, &s_craft, &s_chest, &s_boxes, &s_map, false, NULL, &s_chat, NULL, NULL };
 }
 
 /* One small change, picked by k: visible or not. */

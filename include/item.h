@@ -154,6 +154,7 @@ enum {
     ITEM_COOKED_SALMON,
     ITEM_PUFFERFISH,   /* ITM-12: the small puffer fish: raw only */
     ITEM_MILK_BUCKET,  /* ITM-6: an empty bucket milks a cow; drinking it gives the bucket back */
+    ITEM_CLOCK,        /* ITM-3: shows the time of day on the bottom screen while held */
     ITEM_END
 };
 

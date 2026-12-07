@@ -24,6 +24,24 @@ static const ItemArt k_art[N] = {
         "...oHllllllSo...",
         "....oooooooo....",
         "................" } },
+    [TILE_CLOCK - TILE_IM_FIRST] = { /* ITM-3: a gold-rimmed clock, the minute hand up, the hour hand right */
+      "o3a2a08Ge0b020ga87a10Ff0e8c8H202020Rc81e1e",
+      { "......oooo......",
+        "....ooGGGGoo....",
+        "...oGGFFFFGGo...",
+        "..oGGFFFRFFGGo..",
+        "..oGFFFFRFFFGo..",
+        ".oGGFFFFRFFFGGo.",
+        ".oGFFFFFRFFFFGo.",
+        ".oGFFFFFHHHHFGo.",
+        ".oGFFFFFFFFFFgo.",
+        ".oGGFFFFFFFFggo.",
+        "..oGFFFFFFFFgo..",
+        "..oGGFFFFFFggo..",
+        "...oGGFFFFggo...",
+        "....ooggggoo....",
+        "......oooo......",
+        "................" } },
 };
 
 const ItemArt *item_art_b(int tile)

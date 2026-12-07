@@ -20,6 +20,7 @@ int item_more_tile(int id)
     case ITEM_COOKED_SALMON: return TILE_COOKED_SALMON;
     case ITEM_PUFFERFISH:    return TILE_PUFFERFISH;
     case ITEM_MILK_BUCKET:   return TILE_MILK_BUCKET;   /* ITM-6 */
+    case ITEM_CLOCK:         return TILE_CLOCK;         /* ITM-3 */
     default:               return -1;
     }
 }
