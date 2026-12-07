@@ -1,17 +1,12 @@
 #include "blocktex_internal.h"
+#include "item_art.h"
 
 /* The v0.4.0 item picks' icons (item_more_tiles.h), drawn in code, my own
  * pixel art in the existing icons' style: a dark outline, two or three
- * tones, a shine. Cut out: every texel is solid or clear. Each picture is a
- * palette (entries of a letter and six hex digits) and 16 rows, row 0 at the
- * top; '.' is clear. */
+ * tones, a shine. Cut out: every texel is solid or clear. The pictures are
+ * item_art.h's, in three files for the 400-line rule. */
 
 #define CLEAR 0x00000000u
-
-typedef struct {
-    const char *pal;
-    const char px[16][17];
-} ItemArt;
 
 static int hex(char c)
 {
@@ -29,32 +24,16 @@ uint32_t blocktex_item_pal(const char *pal, char ch)
     return CLEAR;
 }
 
-static const ItemArt k_art[TILE_IM_END - TILE_IM_FIRST] = {
-    [TILE_GOLD_NUGGET - TILE_IM_FIRST] = { /* ITM-23: a small lump of gold */
-      "o6a4a00ne8b820Nfff0a0",
-      { "................",
-        "................",
-        "................",
-        "................",
-        "................",
-        "......ooo.......",
-        ".....oNnno......",
-        "....oNnnnnoo....",
-        "....onnnnnnno...",
-        "....onnnnnnno...",
-        ".....onnnnno....",
-        "......ooooo.....",
-        "................",
-        "................",
-        "................",
-        "................" } },
-};
-
 uint32_t blocktex_item_more_texel(int tile, int x, int y)
 {
+    const ItemArt *a;
+
     if (tile < TILE_IM_FIRST || tile >= TILE_IM_END || x < 0 || x > 15 || y < 0 || y > 15)
         return CLEAR;
-    if (k_art[tile - TILE_IM_FIRST].pal == NULL)
-        return CLEAR;
-    return blocktex_item_pal(k_art[tile - TILE_IM_FIRST].pal, k_art[tile - TILE_IM_FIRST].px[y][x]);
+    a = item_art_a(tile);
+    if (a == NULL)
+        a = item_art_b(tile);
+    if (a == NULL)
+        a = item_art_c(tile);
+    return a == NULL ? CLEAR : blocktex_item_pal(a->pal, a->px[y][x]);
 }

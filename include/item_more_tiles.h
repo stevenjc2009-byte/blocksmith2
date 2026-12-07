@@ -7,6 +7,8 @@
 #define TILE_IM_FIRST (TILE_SPARE_FIRST + 88)
 enum {
     TILE_GOLD_NUGGET = TILE_IM_FIRST, /* ITM-23 */
+    TILE_FEATHER,                     /* ITM-22 */
+    TILE_EGG,                         /* ITM-10 */
     TILE_IM_END
 };
 _Static_assert(TILE_IM_END <= TILE_SPARE_FIRST + 120, "the item picks' tiles run into the circ- group's");

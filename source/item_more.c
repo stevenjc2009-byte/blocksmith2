@@ -1,6 +1,7 @@
 #include "item_more.h"
 
 #include "blocktex.h"
+#include "creature.h"
 
 bool item_more_is(int id)
 {
@@ -11,6 +12,18 @@ int item_more_tile(int id)
 {
     switch (id) {
     case ITEM_GOLD_NUGGET: return TILE_GOLD_NUGGET; /* ITM-23 */
+    case ITEM_FEATHER:     return TILE_FEATHER;     /* ITM-22 */
+    case ITEM_EGG:         return TILE_EGG;         /* ITM-10 */
     default:               return -1;
     }
+}
+
+int item_more_drop(int kind, uint32_t roll, int *count)
+{
+    *count = 0;
+    if (kind == CREATURE_CHICKEN) { /* ITM-10: an egg, half the time, not the meat's roll */
+        *count = (int)(((roll * 0xC2B2AE3Du) >> 16) % 2u);
+        return ITEM_EGG;
+    }
+    return BLOCK_AIR;
 }

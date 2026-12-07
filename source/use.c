@@ -7,6 +7,7 @@
 #include "enchant.h"
 #include "farm.h"
 #include "item.h"
+#include "item_more.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -194,12 +195,16 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
     stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
     if (r->mode == GAMEMODE_SURVIVAL) {
         int extra = creature_extra_count(c->kind, c->rng); /* itm-: wool, leather */
+        int egg, egg_id;
 
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
                     creature_meat_count(c->rng));
         if (extra > 0)
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_extra(c->kind),
                         extra);
+        egg_id = item_more_drop(c->kind, c->rng, &egg); /* ITM-10 */
+        if (egg > 0)
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, egg_id, egg);
     }
 }
 

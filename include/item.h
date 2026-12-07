@@ -146,6 +146,8 @@ enum {
     ITEM_MELON_SLICE,
     /* The v0.4.0 item picks (item_more.h): after every other item, so no saved id moves. */
     ITEM_GOLD_NUGGET, /* ITM-23 */
+    ITEM_FEATHER,     /* ITM-22: a chicken drops it */
+    ITEM_EGG,         /* ITM-10: so does it */
     ITEM_END
 };
 

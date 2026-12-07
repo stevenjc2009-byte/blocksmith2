@@ -3,6 +3,7 @@
 
 /* The v0.4.0 item picks' tests (tests/test_item_more*.c). */
 void test_item_more(void);
+void test_item_more2(void); /* the drops: feather, egg */
 
 /* test_item_more.c's helpers, for the other files: what the grid makes (and
  * how many); a grid of `fill` with cell `mid` (or -1) holding `in`; is the
@@ -12,6 +13,7 @@ void test_item_more(void);
 int im_makes(const int g[9], int *n);
 void im_grid(int g[9], int fill, int mid, int in);
 int im_tile_solid(int tile);
+int im_listed(int id); /* how many times the picker lists id */
 void im_texel(int tile, int x, int y, int rgb[3]);
 
 #endif

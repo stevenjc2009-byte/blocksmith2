@@ -71,7 +71,7 @@ void im_grid(int g[9], int fill, int mid, int in)
 }
 
 /* How many times the picker lists id. */
-static int listed(int id)
+int im_listed(int id)
 {
     int i, n = 0;
 
@@ -99,7 +99,7 @@ static void gold_nugget(void)
         }
     CHECK_EQ_INT(gold > 10, 1);
     CHECK_EQ_INT(item_count_max(ITEM_GOLD_NUGGET), STACK_MAX);
-    CHECK_EQ_INT(listed(ITEM_GOLD_NUGGET), 1);
+    CHECK_EQ_INT(im_listed(ITEM_GOLD_NUGGET), 1);
     im_grid(g, BLOCK_AIR, 4, ITEM_GOLD_INGOT); /* an ingot makes nine */
     CHECK_EQ_INT(im_makes(g, &n), ITEM_GOLD_NUGGET);
     CHECK_EQ_INT(n, 9);
@@ -145,5 +145,6 @@ static void saves(void)
 void test_item_more(void)
 {
     saves();
+    test_item_more2();
     gold_nugget();
 }
