@@ -4,6 +4,7 @@
 #include "n3ds.h"
 #include "sneak.h"
 #include "sound.h"
+#include "sprint.h"
 #include "texpack_glue.h"
 #include "walk.h"
 
@@ -43,6 +44,19 @@ void read_walk(const Camera *cam, const Player *p, const World *w, float dt, boo
     hidCircleRead(&pad);
     walk_velocity(pad.dx, pad.dy, cam->yaw, vx, vz);
     sneak_walk(*sneak, p, w, dt, vx, vz);
+}
+
+bool read_sprint(Survival *sv, const GameRules *r, bool can, float dt, float *vx, float *vz)
+{
+    static Sprint s_sprint;
+    circlePosition pad = { 0, 0 };
+    float fwd;
+
+    hidCircleRead(&pad);
+    fwd = (float)pad.dy / (float)WALK_PAD_FULL;
+    if (fwd > 1.0f)
+        fwd = 1.0f;
+    return sprint_apply(&s_sprint, sv, r, fwd, can, dt, vx, vz);
 }
 
 void read_look(LookInput *in, u32 ignore)

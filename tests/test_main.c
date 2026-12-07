@@ -205,6 +205,7 @@ int main(void)
     test_net_boxinv();
     test_dropped_full();
     test_drown();
+    test_sprint();
     test_ao();
     test_sky();
     test_light();

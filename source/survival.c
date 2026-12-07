@@ -59,6 +59,23 @@ int survival_hurt(Survival *s, const GameRules *r, int halves)
     return halves;
 }
 
+/* dt seconds more of hunger: a food point lost each SURVIVAL_HUNGER_S. */
+static void hungry(Survival *s, float dt)
+{
+    s->hunger += dt;
+    while (s->hunger >= SURVIVAL_HUNGER_S) {
+        s->hunger -= SURVIVAL_HUNGER_S;
+        if (s->food > 0)
+            s->food--;
+    }
+}
+
+void survival_tire(Survival *s, const GameRules *r, float dt)
+{
+    if (r->mode == GAMEMODE_SURVIVAL && !survival_dead(s) && dt > 0.0f)
+        hungry(s, dt); /* PLAY-5 */
+}
+
 /* The half hearts a fall from top to y takes. */
 static int fall_hurt(float top, float y)
 {
@@ -88,12 +105,7 @@ int survival_step(Survival *s, const GameRules *r, float y, bool on_ground, bool
         stats_bump(STATS_DEATHS, 1); /* row 7-06: alive till this fall */
         return hurt;
     }
-    s->hunger += dt;
-    while (s->hunger >= SURVIVAL_HUNGER_S) {
-        s->hunger -= SURVIVAL_HUNGER_S;
-        if (s->food > 0)
-            s->food--;
-    }
+    hungry(s, dt);
     s->tick += dt;
     while (s->tick >= SURVIVAL_TICK_S) {
         s->tick -= SURVIVAL_TICK_S;

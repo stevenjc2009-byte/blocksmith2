@@ -17,5 +17,6 @@ void test_blobshadow(void);
 void test_world_held(void); /* bugs-2: a chunk whose save failed is kept in memory */
 void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
 void test_more_blk(void); /* the v0.4.0 blocks */
+void test_sprint(void); /* PLAY-5 */
 
 #endif
