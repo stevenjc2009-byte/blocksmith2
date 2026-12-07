@@ -7,6 +7,7 @@
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "gpu_shade.h"
+#include "lightning.h"
 #include "potion.h"
 #include "sky.h"
 #include "sky_enclosed.h"
@@ -45,6 +46,14 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
 
     under_sky(world->dim, t, weather->strength, &plan);
     look = plan.look;
+    if (world->dim == UNDER_OVER && lightning_level(lightning_live()) > 0.0f) {
+        float flash = lightning_level(lightning_live()); /* LIGHT-5: lightning lights all */
+
+        look.clear = lightning_lift_rgba(look.clear, flash);
+        look.light = lightning_lift(look.light, flash);
+        for (i = 0; i < 3; i++)
+            look.light_rgb[i] = lightning_lift(look.light_rgb[i], flash);
+    }
     shut = !under && (plan.sky || plan.clouds || plan.rain) && sky_enclosed(world, cam->x, cam->y, cam->z);
     if (under) {
         dim = water_under_dim(water_eye_depth(world, cam->x, cam->y, cam->z));

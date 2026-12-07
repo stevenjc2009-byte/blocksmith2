@@ -11,6 +11,7 @@
 #include "game_net.h"
 #include "hand.h"
 #include "joinscreen.h"
+#include "lightning.h" /* LIGHT-5 */
 #include "look.h"
 #include "mech.h"
 #include "mech_rules.h"
@@ -18,7 +19,9 @@
 #include "meshes.h"
 #include "photo_play.h"
 #include "savebg.h"
+#include "sfx.h"
 #include "sky.h"
+#include "sound.h"
 #include "sneak.h"
 #include "survive_world.h" /* PLAY-3: the fires */
 #include "under.h" /* PLAY-3: UNDER_OVER, the only world it rains in */
@@ -106,6 +109,8 @@ GameEnd game_loop(Game *g)
         g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
         mech_weather(&g->weather, dt);
         mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
+        if (lightning_step(lightning_live(), g->weather.strength, g->world.dim == UNDER_OVER, dt))
+            sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
         run = false;
         hand_step(&g->world, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
