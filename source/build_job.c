@@ -43,15 +43,16 @@ static void cell_of(int idx, const int dim[3], int out[3])
 
 /* Write block at (x, y, z) if the world can hold it there, recording a
  * change at out[n]. The world's floor (y 0) is never made air. */
-static int put(World *w, int x, int y, int z, int block, int out[BUILD_BATCH][3], int n)
+static int put(Build *bd, World *w, int x, int y, int z, int block, int out[BUILD_BATCH][3], int n)
 {
     if (y < 0 || y >= WORLD_HEIGHT || (y == 0 && block == BLOCK_AIR))
         return n;
     if (world_get(w, x, y, z) == block)
         return n;
+    if (world_chunk(w, block_to_chunk(x), block_to_chunk(z)) == NULL)
+        return n; /* its chunk is not loaded */
+    build_undo_keep(bd, w, x, y, z); /* BUILD-1: what was there */
     world_set(w, x, y, z, block);
-    if (world_get(w, x, y, z) != block) /* its chunk is not loaded */
-        return n;
     out[n][0] = x;
     out[n][1] = y;
     out[n][2] = z;
@@ -73,7 +74,11 @@ int build_step(Build *bd, World *w, int out[BUILD_BATCH][3])
     for (; j->pos < end; j->pos++) {
         if (j->op == BOP_LINE) {
             build_line_point(j->a, j->b, j->pos, c);
-            n = put(w, c[0], c[1], c[2], j->block, out, n);
+            n = put(bd, w, c[0], c[1], c[2], j->block, out, n);
+            continue;
+        }
+        if (j->op == BOP_UNDO) {
+            n += build_undo_put(bd, w, j->pos, out[n]);
             continue;
         }
         cell_of(j->pos, dim, c);
@@ -82,9 +87,14 @@ int build_step(Build *bd, World *w, int out[BUILD_BATCH][3])
         if (j->op == BOP_WALL && c[0] != j->lo[0] && c[0] != j->hi[0] && c[2] != j->lo[2] &&
             c[2] != j->hi[2])
             continue; /* inside: not a wall */
-        n = put(w, c[0], c[1], c[2], j->op == BOP_PASTE ? bd->clip[j->pos] : j->block, out, n);
+        n = put(bd, w, c[0], c[1], c[2], j->op == BOP_PASTE ? bd->clip[j->pos] : j->block, out, n);
     }
-    if (j->pos >= j->total)
+    if (j->pos >= j->total) {
+        if (j->op == BOP_UNDO)
+            build_undo_done(bd);
+        else
+            build_undo_end(bd);
         j->op = BOP_NONE;
+    }
     return n;
 }

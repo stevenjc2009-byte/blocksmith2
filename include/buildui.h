@@ -10,9 +10,11 @@
 /* Row 9-12: the TOOLS tab and panel on the bottom screen of a creative
  * world (build.h). The tab sits where CRAFT's is in survival (right of
  * MAP) and is not there while the block picker is open (its page buttons
- * use the place). Open, the panel (the bag's place) holds eight buttons in
- * two rows of four: MARK A, MARK B, LINE, CLEAR over FILL, WALL, COPY,
- * PASTE; under them the marks and the note. A tap on a button leaves a
+ * use the place). Open, the panel (the bag's place) holds a page of up to
+ * eight buttons in two rows of four; page 0: MARK A, MARK B, LINE, CLEAR
+ * over FILL, WALL, COPY, PASTE; page 1 (BUILD-1): UNDO and the further
+ * tools. Under them the marks and the note, and at the right the MORE
+ * button (BACK on page 1) that turns the page. A tap on a button leaves a
  * request in Build.req for the world's frame (build_act()). Pure C. */
 
 #define BUILDUI_TAB_X CRAFT_TAB_X
@@ -29,16 +31,25 @@
 #define BUILDUI_PANEL_Y 86 /* the dark panel, y 86..195, x 3..316 */
 #define BUILDUI_PANEL_H 110
 #define BUILDUI_INFO_Y 160 /* the marks line; the note is 12 lower */
+#define BUILDUI_PAGES 2
+#define BUILDUI_MORE_X 250 /* BUILD-1: MORE / BACK, right of the marks line */
+#define BUILDUI_MORE_Y 160
+#define BUILDUI_MORE_W 63
+#define BUILDUI_MORE_H 28
 
 /* Is (x, y) on the TOOLS tab? */
 bool buildui_tab_hit(int x, int y);
 
-/* The request of the button under (x, y), BREQ_NONE for none (where they are). */
-BuildReq buildui_button_at(int x, int y);
+/* The request of the button under (x, y) on page `page`, BREQ_NONE for
+ * none (where they are). */
+BuildReq buildui_button_at(int page, int x, int y);
+
+/* Is (x, y) on the MORE / BACK button? */
+bool buildui_more_hit(int x, int y);
 
 /* A tap: creative only. The tab opens or shuts the panel (not while the
- * picker is open); open, a button leaves its request. True if the tap was
- * the tools'. */
+ * picker is open); open, MORE / BACK turns the page and a button leaves
+ * its request. True if the tap was the tools'. */
 bool buildui_touch(Build *bd, GameMode mode, bool picker_open, int x, int y);
 
 /* Draw the tab (not while picker_open) and the open panel; nothing in a

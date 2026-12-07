@@ -7,6 +7,7 @@
 #include "bottom.h"
 #include "build.h"
 #include "buildui.h"
+#include "font.h"
 #include "test.h"
 
 /* Row 9-12: the creative build tools' TOOLS panel and its bottom-screen
@@ -40,7 +41,21 @@ static void bt_panel(void)
         CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, x, y), 1);
         CHECK_EQ_INT(s_b.req, want[i]);
     }
-    CHECK_EQ_INT(buildui_button_at(BUILDUI_X0 + BUILDUI_BTN_W + 2, BUILDUI_Y0 + 2), BREQ_NONE); /* the gap */
+    CHECK_EQ_INT(buildui_button_at(0, BUILDUI_X0 + BUILDUI_BTN_W + 2, BUILDUI_Y0 + 2), BREQ_NONE); /* the gap */
+    /* BUILD-1: MORE turns to page 1, whose first button is UNDO; BACK turns back. */
+    s_b.req = BREQ_NONE;
+    CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_MORE_X + 3, BUILDUI_MORE_Y + 3), 1);
+    CHECK_EQ_INT(s_b.page == 1 && s_b.req == BREQ_NONE, 1);
+    CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_X0 + 2, BUILDUI_Y0 + 2), 1);
+    CHECK_EQ_INT(s_b.req, BREQ_UNDO);
+    CHECK_EQ_INT(buildui_button_at(1, BUILDUI_X0 + 2, BUILDUI_Y0 + 2), BREQ_UNDO);
+    CHECK_EQ_INT(buildui_button_at(0, BUILDUI_X0 + 2, BUILDUI_Y0 + 2), BREQ_MARK_A);
+    CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_MORE_X + 3, BUILDUI_MORE_Y + 3), 1);
+    CHECK_EQ_INT(s_b.page, 0);
+    /* The MORE button clears the marks line (two marks of at most 15
+     * letters, buildui.c) and the note's widest text (31 letters). */
+    CHECK_EQ_INT(BUILDUI_X0 + font_text_width("A -300000 127 -  B -300000 127 -", 1) < BUILDUI_MORE_X, 1);
+    CHECK_EQ_INT(BUILDUI_MORE_X + BUILDUI_MORE_W <= 317 && BUILDUI_MORE_Y + BUILDUI_MORE_H <= BUILDUI_PANEL_Y + BUILDUI_PANEL_H, 1);
     CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_TAB_X + 2, BUILDUI_TAB_Y + 2), 1);
     CHECK_EQ_INT(s_b.open, 0);
     /* Drawn: the tab shows shut, the panel open, neither under the picker. */

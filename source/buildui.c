@@ -9,12 +9,14 @@
 
 /* The TOOLS tab and panel (buildui.h, row 9-12). */
 
-static const BuildReq s_btn[2][BUILDUI_COLS] = {
-    { BREQ_MARK_A, BREQ_MARK_B, BREQ_LINE, BREQ_CLEAR },
-    { BREQ_FILL, BREQ_WALL, BREQ_COPY, BREQ_PASTE },
+static const BuildReq s_btn[BUILDUI_PAGES][2][BUILDUI_COLS] = {
+    { { BREQ_MARK_A, BREQ_MARK_B, BREQ_LINE, BREQ_CLEAR },
+      { BREQ_FILL, BREQ_WALL, BREQ_COPY, BREQ_PASTE } },
+    { { BREQ_UNDO, BREQ_NONE, BREQ_NONE, BREQ_NONE },
+      { BREQ_NONE, BREQ_NONE, BREQ_NONE, BREQ_NONE } },
 };
-static const char *const s_name[BREQ_CLEAR + 1] = { "", "MARK A", "MARK B", "FILL", "WALL",
-                                                    "LINE", "COPY", "PASTE", "CLEAR" };
+static const char *const s_name[BREQ_COUNT] = { "", "MARK A", "MARK B", "FILL", "WALL",
+                                                "LINE", "COPY", "PASTE", "CLEAR", "UNDO" };
 
 bool buildui_tab_hit(int x, int y)
 {
@@ -32,16 +34,24 @@ static int btn_y(int r)
     return BUILDUI_Y0 + r * (BUILDUI_BTN_H + BUILDUI_GAP);
 }
 
-BuildReq buildui_button_at(int x, int y)
+BuildReq buildui_button_at(int page, int x, int y)
 {
     int r, c;
 
+    if (page < 0 || page >= BUILDUI_PAGES)
+        return BREQ_NONE;
     for (r = 0; r < 2; r++)
         for (c = 0; c < BUILDUI_COLS; c++)
             if (x >= btn_x(c) && x < btn_x(c) + BUILDUI_BTN_W && y >= btn_y(r) &&
                 y < btn_y(r) + BUILDUI_BTN_H)
-                return s_btn[r][c];
+                return s_btn[page][r][c];
     return BREQ_NONE;
+}
+
+bool buildui_more_hit(int x, int y)
+{
+    return x >= BUILDUI_MORE_X && x < BUILDUI_MORE_X + BUILDUI_MORE_W && y >= BUILDUI_MORE_Y &&
+           y < BUILDUI_MORE_Y + BUILDUI_MORE_H;
 }
 
 bool buildui_touch(Build *bd, GameMode mode, bool picker_open, int x, int y)
@@ -56,7 +66,11 @@ bool buildui_touch(Build *bd, GameMode mode, bool picker_open, int x, int y)
     }
     if (!bd->open)
         return false;
-    b = buildui_button_at(x, y);
+    if (buildui_more_hit(x, y)) {
+        bd->page = (bd->page + 1) % BUILDUI_PAGES;
+        return true;
+    }
+    b = buildui_button_at(bd->page, x, y);
     if (b == BREQ_NONE)
         return false;
     bd->req = b;
@@ -66,6 +80,8 @@ bool buildui_touch(Build *bd, GameMode mode, bool picker_open, int x, int y)
 static void label(unsigned char *buf, int w, int h, int x, int y, int bw, int bh, const char *s,
                   int scale)
 {
+    if (scale > 1 && font_text_width(s, scale) > bw - 4)
+        scale = 1; /* a long word in small letters */
     font_draw_bgr8(buf, w, h, x + (bw - font_text_width(s, scale)) / 2, y + (bh - FONT_H * scale) / 2,
                    s, scale, 255, 255, 255);
 }
@@ -99,13 +115,19 @@ void buildui_draw_bgr8(unsigned char *buf, int w, int h, const Build *bd, GameMo
                   BUILDUI_PANEL_H, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     for (r = 0; r < 2; r++)
         for (c = 0; c < BUILDUI_COLS; c++) {
-            BuildReq q = s_btn[r][c];
+            BuildReq q = s_btn[bd->page % BUILDUI_PAGES][r][c];
 
+            if (q == BREQ_NONE)
+                continue;
             shade = (q == BREQ_MARK_A && bd->has_a) || (q == BREQ_MARK_B && bd->has_b);
             bag_rect_bgr8(buf, w, h, btn_x(c), btn_y(r), BUILDUI_BTN_W, BUILDUI_BTN_H,
                           shade ? 150 : SAVEUI_R, shade ? 70 : SAVEUI_G, shade ? 70 : SAVEUI_B);
             label(buf, w, h, btn_x(c), btn_y(r), BUILDUI_BTN_W, BUILDUI_BTN_H, s_name[q], 2);
         }
+    bag_rect_bgr8(buf, w, h, BUILDUI_MORE_X, BUILDUI_MORE_Y, BUILDUI_MORE_W, BUILDUI_MORE_H, SAVEUI_R,
+                  SAVEUI_G, SAVEUI_B);
+    label(buf, w, h, BUILDUI_MORE_X, BUILDUI_MORE_Y, BUILDUI_MORE_W, BUILDUI_MORE_H,
+          bd->page ? "BACK" : "MORE", 2);
     marks_line(bd, line);
     font_draw_bgr8(buf, w, h, BUILDUI_X0, BUILDUI_INFO_Y, line, 1, 255, 255, 255);
     if (build_busy(bd))

@@ -87,6 +87,9 @@ void build_note_text(const Build *bd, char out[32])
     case BNOTE_MARKED:
         snprintf(out, 32, "MARKED %c", bd->note_n ? 'B' : 'A');
         break;
+    case BNOTE_NO_UNDO:
+        snprintf(out, 32, "NOTHING TO UNDO");
+        break;
     default:
         break;
     }
@@ -116,7 +119,7 @@ static void copy_box(Build *bd, const World *w, const int lo[3], const int hi[3]
     note(bd, BNOTE_COPIED, dx * dy * dz);
 }
 
-static void start_box(Build *bd, BuildOp op, const int lo[3], const int hi[3], int block)
+static void start_box(Build *bd, const World *w, BuildOp op, const int lo[3], const int hi[3], int block)
 {
     BuildJob *j = &bd->job;
 
@@ -126,9 +129,10 @@ static void start_box(Build *bd, BuildOp op, const int lo[3], const int hi[3], i
     memcpy(j->hi, hi, sizeof j->hi);
     j->block = block;
     j->total = (int)build_volume(lo, hi);
+    build_undo_begin(bd, w, lo, j->total);
 }
 
-static void start_line(Build *bd, int block)
+static void start_line(Build *bd, const World *w, int block)
 {
     BuildJob *j = &bd->job;
 
@@ -138,16 +142,17 @@ static void start_line(Build *bd, int block)
     memcpy(j->b, bd->b, sizeof j->b);
     j->block = block;
     j->total = build_line_len(bd->a, bd->b);
+    build_undo_begin(bd, w, bd->a, j->total);
 }
 
 /* PASTE: the clipboard's box, its low corner at the block above the aim. */
-static void start_paste(Build *bd, BuildAim aim)
+static void start_paste(Build *bd, const World *w, BuildAim aim)
 {
     int lo[3] = { aim.x, aim.y + 1, aim.z }, hi[3], k;
 
     for (k = 0; k < 3; k++)
         hi[k] = lo[k] + bd->clip_dim[k] - 1;
-    start_box(bd, BOP_PASTE, lo, hi, BLOCK_AIR);
+    start_box(bd, w, BOP_PASTE, lo, hi, BLOCK_AIR);
 }
 
 void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
@@ -184,13 +189,18 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
         note(bd, BNOTE_BUSY, 0);
         return;
     }
+    if (req == BREQ_UNDO) {
+        if (!build_undo_start(bd, w))
+            note(bd, BNOTE_NO_UNDO, 0);
+        return;
+    }
     if (req == BREQ_PASTE) {
         if (!bd->has_clip)
             note(bd, BNOTE_EMPTY_CLIP, 0);
         else if (!aim.hit)
             note(bd, BNOTE_NO_AIM, 0);
         else
-            start_paste(bd, aim);
+            start_paste(bd, w, aim);
         return;
     }
     if (!build_box(bd, lo, hi)) {
@@ -206,8 +216,8 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
     } else if (!placeable(held)) {
         note(bd, BNOTE_NEED_BLOCK, 0);
     } else if (req == BREQ_LINE) {
-        start_line(bd, held);
+        start_line(bd, w, held);
     } else {
-        start_box(bd, req == BREQ_WALL ? BOP_WALL : BOP_FILL, lo, hi, held);
+        start_box(bd, w, req == BREQ_WALL ? BOP_WALL : BOP_FILL, lo, hi, held);
     }
 }

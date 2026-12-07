@@ -33,7 +33,9 @@ typedef enum {
     BREQ_LINE,
     BREQ_COPY,
     BREQ_PASTE,
-    BREQ_CLEAR
+    BREQ_CLEAR,
+    BREQ_UNDO, /* BUILD-1 */
+    BREQ_COUNT /* one past the last */
 } BuildReq;
 
 typedef enum {
@@ -45,10 +47,11 @@ typedef enum {
     BNOTE_NO_AIM,     /* "LOOK AT A BLOCK" */
     BNOTE_EMPTY_CLIP, /* "NOTHING COPIED YET" */
     BNOTE_COPIED,     /* "COPIED n BLOCKS" */
-    BNOTE_MARKED      /* "MARKED A" or "MARKED B" (note_n 0, 1) */
+    BNOTE_MARKED,     /* "MARKED A" or "MARKED B" (note_n 0, 1) */
+    BNOTE_NO_UNDO     /* "NOTHING TO UNDO" (BUILD-1) */
 } BuildNote;
 
-typedef enum { BOP_NONE, BOP_FILL, BOP_WALL, BOP_LINE, BOP_PASTE } BuildOp;
+typedef enum { BOP_NONE, BOP_FILL, BOP_WALL, BOP_LINE, BOP_PASTE, BOP_UNDO } BuildOp;
 
 /* The block under the crosshair, if one is in reach. */
 typedef struct {
@@ -67,8 +70,33 @@ typedef struct {
     int pos, total;
 } BuildJob;
 
+/* BUILD-1, undo: every cell a tool's edit really changed keeps what was
+ * there before (block and cell state), as offsets from the edit's anchor
+ * (an edit spans at most BUILD_MAX_BLOCKS along any axis, so they fit 16
+ * bits). The last BUILD_UNDO_STEPS edits are kept, BUILD_UNDO_CELLS cells
+ * in all (two full-size edits: 512 KB); an edit that needs the room drops
+ * the oldest. UNDO puts the last edit's cells back, newest first, as a job
+ * through the same path (chunks saved, meshes rebuilt, sent to a server),
+ * and forgets it. An edit made in the other dimension (World.dim) is
+ * forgotten, never written into this one. Undo itself is not undone. */
+#define BUILD_UNDO_STEPS 8
+#define BUILD_UNDO_CELLS (2 * BUILD_MAX_BLOCKS)
+
+typedef struct {
+    int16_t dx, dz;
+    uint8_t y, block, state, pad;
+} BuildUndoCell;
+
+typedef struct {
+    int anchor[3];
+    int dim;   /* World.dim it was made in */
+    int start; /* its first cell in undo[] */
+    int n;     /* cells it changed */
+} BuildUndoStep;
+
 typedef struct {
     bool open;    /* the TOOLS panel is showing (buildui.h) */
+    int page;     /* its page of buttons, 0 or 1 (BUILD-1: MORE / BACK) */
     BuildReq req; /* a button tapped, for build_act() */
     BuildNote note;
     int note_n;
@@ -79,6 +107,10 @@ typedef struct {
     int clip_dim[3]; /* x, y, z sizes; cell (z * dx + x) * dy + y */
     uint8_t clip[BUILD_MAX_BLOCKS];
     BuildJob job;
+    BuildUndoStep steps[BUILD_UNDO_STEPS]; /* oldest first */
+    int nsteps;
+    bool recording; /* the job's changes go to steps[nsteps - 1] */
+    BuildUndoCell undo[BUILD_UNDO_CELLS];
 } Build;
 
 /* The game's one Build (so the bottom screen and the world share it). */
@@ -109,6 +141,22 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
 /* Run up to BUILD_BATCH cells of the job. Each block that really changed
  * goes to out[]; returns how many. Finishes the job when it runs out. */
 int build_step(Build *bd, World *w, int out[BUILD_BATCH][3]);
+
+/* BUILD-1: how many edits UNDO can take back now. */
+int build_undo_steps(const Build *bd);
+
+/* build_undo.c, for build.c and build_job.c: a new step for an edit of up
+ * to `cells` cells anchored at anchor (the oldest dropped for room); keep
+ * cell (x, y, z) as it is now, before the edit writes it; end the step
+ * (forgotten if it kept nothing). Start the UNDO job (false: nothing to
+ * undo here); put back the job's cell pos into world w (1 and the cell in
+ * out if it changed, else 0); the job done, forget the step. */
+void build_undo_begin(Build *bd, const World *w, const int anchor[3], int cells);
+void build_undo_keep(Build *bd, const World *w, int x, int y, int z);
+void build_undo_end(Build *bd);
+bool build_undo_start(Build *bd, const World *w);
+int build_undo_put(Build *bd, World *w, int pos, int out[3]);
+void build_undo_done(Build *bd);
 
 /* Age the note. */
 void build_tick(Build *bd, float dt);

@@ -308,7 +308,7 @@ static void bt_survival(void)
 
     fresh();
     mark(a, b); /* marked in a creative world, then the rules say survival */
-    for (r = BREQ_MARK_A; r <= BREQ_CLEAR; r++) {
+    for (r = BREQ_MARK_A; r < BREQ_COUNT; r++) { /* every request, the new ones too */
         s_b.req = r;
         build_act(&s_b, &s_w, GAMEMODE_SURVIVAL, (BuildAim){ true, 9, 9, 9 }, BLOCK_STONE);
         busy += build_busy(&s_b);
