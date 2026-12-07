@@ -188,4 +188,18 @@ void test_save_v031(void)
     CHECK_EQ_INT(reads(&s_un, &s_under[1]), 1);
     save_world_close(&s_un);
     save_world_close(&s_sw);
+
+    /* A backup made now of the v0.3.1 world keeps every chunk, the ones
+     * with a door's state too (v0.3.1's copy dropped those), and restores. */
+    wipe(ROOT);
+    CHECK_EQ_INT(copy_tree(FIX, ROOT), 1);
+    wipe(ROOT "/backups");
+    CHECK_EQ_INT(save_backup_make(ROOT, 1), 1);
+    CHECK_EQ_INT(save_backup_restore(ROOT, 1), 1);
+    CHECK_EQ_INT(save_world_open(&s_sw, ROOT, 1, false), 1);
+    CHECK_EQ_INT(all_read(&s_sw, s_top, top, -1), top);
+    open_under();
+    CHECK_EQ_INT(all_read(&s_un, s_under, under, -1), under);
+    save_world_close(&s_un);
+    save_world_close(&s_sw);
 }

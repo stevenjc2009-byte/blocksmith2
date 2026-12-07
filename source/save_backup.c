@@ -26,23 +26,13 @@ _Static_assert(SAVE_BOXES_MAX <= SAVE_CHUNK_FILE_MAX && SAVE_CREATURES_MAX <= SA
                "every file fits s_copy");
 _Static_assert(SAVE_STATS_SIZE <= SAVE_CHUNK_FILE_MAX, "stats.dat fits s_copy");
 
-static uint32_t get32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
-/* Mark, version 1 and the CRC-32 at the end, as save.c seals a file. */
-static bool sealed(const uint8_t *buf, long n, const char *mark)
-{
-    return n >= 12 && memcmp(buf, mark, 4) == 0 && get32(buf + 4) == 1u &&
-           get32(buf + n - 4) == save_crc32(buf, (size_t)n - 4);
-}
+/* OPT-14: a chunk file is checked by unpacking it here, as the game
+ * would (its runs, then the shaped cells' states, shp-). */
+static Chunk s_check;
 
 /* Is buf (n bytes) a whole file of the kind its name (arg) says, as the
- * game would take it: world.dat and name.dat unpack, a chunk file is
- * sealed, for the chunk in its name, with its runs' length right (its runs
- * are left to the game: a chunk file that will not unpack counts as never
- * saved). */
+ * game would take it: world.dat, name.dat and a chunk file (for the chunk
+ * in its name) unpack. */
 static bool whole(const uint8_t *buf, long n, void *arg)
 {
     const char *name = arg;
@@ -73,9 +63,9 @@ static bool whole(const uint8_t *buf, long n, void *arg)
 
         return under_link_unpack(buf, n, &l);
     }
-    return save_chunk_name_parse(name, &cx, &cz) && n >= SAVE_CHUNK_HEAD + 4 &&
-           sealed(buf, n, "BS2C") && (int32_t)get32(buf + 8) == cx &&
-           (int32_t)get32(buf + 12) == cz && get32(buf + 16) == (uint32_t)(n - SAVE_CHUNK_HEAD - 4);
+    /* OPT-14: unpacked, not its runs' length == the rest, which dropped
+     * every chunk with a shaped cell (its states follow the runs) */
+    return save_chunk_name_parse(name, &cx, &cz) && save_chunk_unpack(buf, n, cx, cz, &s_check);
 }
 
 static bool exists(const char *path)
