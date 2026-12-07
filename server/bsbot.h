@@ -54,5 +54,8 @@ int bsbot_below(uint8_t id, const char *name);
 /* bsbot_more.c (the v0.4.0 picks): two bots, one hits the other; exit 0
  * if the hit hurt exactly when want says it should (MP-1). */
 int bsbot_pvp(uint8_t id, bool want);
+/* MP-2: a bot types !WHO and !NIGHT: exit 0 if told who is on and, for
+ * !NIGHT, made it night (op: the console made it an admin) or refused. */
+int bsbot_cmd(uint8_t id, bool op);
 
 #endif

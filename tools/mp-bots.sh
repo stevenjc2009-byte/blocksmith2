@@ -9,8 +9,8 @@
 # (und-: below again after the restart), an edit kept over a
 # restart, and a ban kept over a restart; then a second server behind a
 # fake playit tunnel (PROXY v2 from two fake addresses); then the v0.4.0
-# picks' checks on a third server (pvp = on). Prints bytes a second idle and
-# walking. Every step is bounded: the whole run is about a minute and a
+# picks' checks on a third server (MP-1 pvp = on, MP-2 commands). Prints
+# bytes a second idle and walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
 
 cd "$(dirname "$0")/.." || exit 2
@@ -186,6 +186,24 @@ vadmin() { "$SRV" --port "$V" --admin "$1"; }
 timeout 30 "$BOT" --port "$V" pvp 43 on >> "$W/pvp.log" 2>&1
 check $? "pvp = on: a bot's hit on another hurts it"
 tail -1 "$W/pvp.log" | sed -n 's/^bsbot: /      /p'
+
+# MP-2: a command from a player who is no admin is refused; once the
+# console's O makes the bot an admin, its !NIGHT makes it night
+timeout 30 "$BOT" --port "$V" cmd 45 no > "$W/cmd.log" 2>&1
+check $? "!WHO answers; !NIGHT from a player who is no admin is refused"
+sed -n 's/^bsbot: /      /p' "$W/cmd.log"
+timeout 30 "$BOT" --port "$V" cmd 47 op >> "$W/cmd.log" 2>&1 &
+H=$!
+i=0
+until vadmin p | grep -q " CMDA "; do
+    i=$((i + 1))
+    [ $i -ge 50 ] && break
+    sleep 0.05
+done
+vadmin "o CMDA" > /dev/null
+wait $H
+check $? "console O CMDA makes an admin: its !NIGHT makes it night"
+tail -1 "$W/cmd.log" | sed -n 's/^bsbot: /      /p'
 vadmin q > /dev/null 2>&1
 wait "$SPID"
 

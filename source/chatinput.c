@@ -1,6 +1,7 @@
 #include "chatinput.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 #include "net_msg.h"
 #include "netname.h"
@@ -14,11 +15,14 @@ bool chatinput_can_open(const NetClient *nc, bool online, bool dead)
 
 bool chatinput_submit(NetClient *nc, bool confirmed, const char *typed)
 {
-    char text[NET_CHAT_MAX + 1];
+    char line[4 * NET_CHAT_MAX], text[NET_CHAT_MAX + 1]; /* line: as typed, letters the font lacks too */
 
     if (nc == NULL || !confirmed || typed == NULL)
         return false;
-    netname_chat(typed, text);
+    snprintf(line, sizeof line, "%s", typed);
+    if (line[0] == '/')
+        line[0] = '!'; /* MP-2: a command, as the server reads one (srv_cmd.c) */
+    netname_chat(line, text);
     if (text[0] == '\0')
         return false;
     netclient_chat(nc, text);

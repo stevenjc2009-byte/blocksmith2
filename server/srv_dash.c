@@ -115,7 +115,7 @@ int srv_dash_text(const Server *s, char *buf, int cap)
     put(&o, "\nLOG\n");
     for (l = s->log_n > SRV_LOG_LINES ? s->log_n - SRV_LOG_LINES : 0; l < s->log_n; l++)
         put(&o, "  %s\n", s->log[l % SRV_LOG_LINES]);
-    put(&o, "\nK <slot> kick  B <slot> ban  U bans  U <n> unban  I invite  S save  Q quit\n");
+    put(&o, "\nK <slot> kick  B <slot> ban  U bans  U <n> unban  I invite  O <name> admin  S save  Q quit\n");
     return o.n;
 }
 
@@ -199,6 +199,8 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
     case 'S':
         put(&o, srv_save(s) ? "saved\n" : "SAVE FAILED\n");
         return true;
+    case 'O': /* MP-2: O alone the admins, O NAME one made or no longer */
+        return srv_op_admin(s, name, reply, cap);
     case 'Q':
         s->quit = true;
         put(&o, "saving and stopping\n");
@@ -223,6 +225,7 @@ bool srv_admin(Server *s, const char *line, char *reply, int cap)
                     (int)s->player[i]->y, (int)s->player[i]->z);
         return true;
     }
-    put(&o, "K <slot or name> kick, B ban, U bans, U <n> unban, I [address] invite, S save, Q quit, P players, T tick times\n");
+    put(&o, "K <slot or name> kick, B ban, U bans, U <n> unban, I [address] invite, O [name] admin, S save, Q quit,"
+            " P players, T tick times\n");
     return false;
 }

@@ -10,7 +10,7 @@
 /* mp-: the admin channel of bs2server (server_admin.c): text lines on
  * 127.0.0.1 at the game port + 1, so only someone on the machine itself
  * (the console, a script) can kick, ban or stop. A line is srv_admin()'s
- * (K, B, U, I, S, Q, P) or D for the dashboard's screen; each answer ends
+ * (K, B, U, I, O, S, Q, P) or D for the dashboard's screen; each answer ends
  * with a line holding only ".". */
 
 #define SRV_ADMINS 4

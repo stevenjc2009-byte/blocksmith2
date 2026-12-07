@@ -80,6 +80,26 @@ Type a key, then Enter:
 | `S` | Save now. |
 | `Q` | Save and stop the server. |
 | `P` | Players: slot, name, ping and position, one line each. |
+| `O STEVE` | Make the player on now named STEVE an admin, or, if they are one, no longer. `O` alone lists the admins. Kept in `ops.txt` (by the 3DS's id, not the name: a new name keeps it). |
+
+### Commands in chat
+
+A player types a chat line starting with `/` (sent as `!`) or `!`. The answer goes to them only; nobody else sees the line.
+
+| Command | Who | Does |
+|---|---|---|
+| `!HELP` | anyone | The commands they may use. |
+| `!WHO` | anyone | Who is on. |
+| `!TIME` | anyone | The day and the time of day. |
+| `!SPAWN` | anyone | Back to the world's spawn (not from the underworld). |
+| `!SETHOME`, `!HOME` | anyone | Keep where they stand as their home; go back there (same world only). Kept in `homes.txt`. |
+| `!DAY`, `!NIGHT` | admin | The morning or the night, forward (never back). Everyone is told who did it. |
+| `!RAIN`, `!CLEAR` | admin | Rain or clear weather, for at least 10 minutes. |
+| `!PVP ON`, `!PVP OFF` | admin | Fighting between players on or off until the server restarts (`server.cfg` sets it at start). |
+| `!KICK NAME` | admin | Kick a player (not themselves). |
+| `!TP NAME` | admin | Go to a player in the same world. |
+
+`!SPAWN`, `!HOME` and `!TP` refuse while the player is dead, riding, or crossing between worlds. Admins are made only from the console (`O`), never in chat, and there are no passwords.
 
 The same lines work from a shell on the box: `bs2server --admin "k 3"`.
 The admin socket listens only on 127.0.0.1, on port+1.

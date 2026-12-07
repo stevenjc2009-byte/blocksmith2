@@ -326,6 +326,7 @@ int main(void)
     test_chatinput();
     test_knock();
     test_mp1_pvp();
+    test_mp2_cmd();
     test_server_mobs();
     test_server_rift();
     test_melon();

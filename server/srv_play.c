@@ -226,7 +226,7 @@ static float dist3(float ax, float ay, float az, float bx, float by, float bz)
     return sqrtf((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 }
 
-static void teleport(Server *s, SrvConn *c)
+void srv_teleport(Server *s, SrvConn *c)
 {
     NetPos pos = {net_fix(c->x), net_fix(c->y), net_fix(c->z)};
     NetW w;
@@ -271,14 +271,14 @@ static void on_state(Server *s, SrvConn *c, const NetState *st)
         return; /* an old one */
     if (c->tele && !respawn && dist3(x, y, z, c->tele_x, c->tele_y, c->tele_z) > 3.0f) {
         if (s->now - c->tele_at > 3.0)
-            teleport(s, c);
+            srv_teleport(s, c);
         return; /* not back yet */
     }
     if (respawn) {
         memset(c->spent, 0, sizeof c->spent);
     } else if (!move_ok(c, st->flags, (float)(s->now - c->st_at), hypotf(x - c->x, z - c->z),
                         dy > 0.0f ? dy : 0.0f, dy < 0.0f ? -dy : 0.0f)) {
-        teleport(s, c); /* too fast: back to where it was */
+        srv_teleport(s, c); /* too fast: back to where it was */
         return;
     }
     c->st = *st;
@@ -299,7 +299,7 @@ static void on_chat(Server *s, SrvConn *c, const NetChat *m)
         return;
     c->tokens -= 4.0f;
     netname_chat(m->text, clean);
-    if (!clean[0])
+    if (!clean[0] || srv_cmd(s, c, clean)) /* MP-2: a command, answered to it only */
         return;
     srv_log(s, "<%s> %.40s", c->name, clean);
     srv_chat_all(s, c->slot, clean);

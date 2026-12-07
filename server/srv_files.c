@@ -147,7 +147,7 @@ bool srv_config_read(SrvConfig *cfg, const char *path)
     return true;
 }
 
-static void hex(const uint8_t id[NET_ID_BYTES], char out[2 * NET_ID_BYTES + 1])
+void srv_hex(const uint8_t id[NET_ID_BYTES], char out[2 * NET_ID_BYTES + 1])
 {
     int i;
 
@@ -155,7 +155,7 @@ static void hex(const uint8_t id[NET_ID_BYTES], char out[2 * NET_ID_BYTES + 1])
         snprintf(out + 2 * i, 3, "%02x", id[i]);
 }
 
-static bool unhex(const char *s, uint8_t id[NET_ID_BYTES])
+bool srv_unhex(const char *s, uint8_t id[NET_ID_BYTES])
 {
     int i;
 
@@ -189,7 +189,7 @@ bool srv_bans_read(Server *s)
 
         memset(b, 0, sizeof *b);
         if (sscanf(line, "%39s %39s %39s", idt, ipt, name) < 2 || strlen(idt) != 2 * NET_ID_BYTES ||
-            !unhex(idt, b->id) || !invite_parse(ipt, &b->ip, &port))
+            !srv_unhex(idt, b->id) || !invite_parse(ipt, &b->ip, &port))
             continue;
         name[NET_NAME_MAX] = 0;
         memcpy(b->name, name, sizeof b->name - 1); /* name[] is longer and cut */
@@ -211,7 +211,7 @@ bool srv_bans_write(const Server *s)
     for (i = 0; i < s->bans_n; i++) {
         char idt[2 * NET_ID_BYTES + 1], ipt[INVITE_ADDR_TEXT];
 
-        hex(s->bans[i].id, idt);
+        srv_hex(s->bans[i].id, idt);
         invite_addr_text(s->bans[i].ip, 0, ipt);
         n += snprintf(text + n, 64, "%s %s %s\n", idt, ipt, s->bans[i].name[0] ? s->bans[i].name : "-");
     }

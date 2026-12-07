@@ -33,3 +33,26 @@ int bsbot_pvp(uint8_t id, bool want)
     bsbot_close(&b[1]);
     return slot >= 0 && (b[1].hurts_seen > 0) == want ? 0 : 1;
 }
+
+/* MP-2: CMDA types !WHO, then (op: once the console made it an admin,
+ * which the script does as soon as it is on) !NIGHT. */
+int bsbot_cmd(uint8_t id, bool op)
+{
+    static BsBot b;
+    char who[NET_CHAT_MAX + 1];
+    const char *want = op ? "CMDA MADE IT NIGHT" : "ONLY AN ADMIN CAN";
+
+    if (!bsbot_open(&b, id, "CMDA"))
+        return 4;
+    if (!bsbot_join_all(&b, 1, 5.0))
+        return 1;
+    bsbot_run(&b, 1, 3.0); /* time for the console's O */
+    netclient_chat(&b.nc, "!WHO");
+    bsbot_run(&b, 1, 1.0);
+    snprintf(who, sizeof who, "%s", b.last_chat);
+    netclient_chat(&b.nc, "!NIGHT");
+    bsbot_run(&b, 1, 1.0);
+    printf("bsbot: CMDA !WHO -> %s, !NIGHT -> %s\n", who, b.last_chat);
+    bsbot_close(&b);
+    return !strncmp(who, "ON:", 3) && strstr(who, "CMDA") && !strcmp(b.last_chat, want) ? 0 : 1;
+}

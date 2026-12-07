@@ -73,6 +73,7 @@ bool srv_init(Server *s, const SrvConfig *cfg)
         return false;
     }
     srv_bans_read(s);
+    srv_more_read(s); /* MP-2: ops.txt, homes.txt */
     terrain_find_spawn(s->cfg.seed, &s->spawn_x, &s->spawn_z);
     s->gen_crc = net_gen_crc(s->cfg.seed);
     s->last_tick = -1.0;
@@ -247,7 +248,7 @@ static void pings(Server *s)
     }
 }
 
-static void times(Server *s)
+void srv_times(Server *s)
 {
     int i;
 
@@ -313,7 +314,7 @@ void srv_tick(Server *s, double now)
     if (due(&s->ping_left, dt, SRV_PING_EVERY))
         pings(s);
     if (due(&s->time_left, dt, SRV_TIME_EVERY))
-        times(s);
+        srv_times(s);
     if (due(&s->save_left, dt, SRV_SAVE_EVERY))
         srv_save(s);
     if (due(&s->rate_left, dt, 1.0)) {
@@ -379,6 +380,7 @@ bool srv_save(Server *s)
     ok = srv_edits_save(&s->dim[UNDER_BELOW].edits) && ok;
     ok = srv_world_write(s) && ok;
     ok = srv_under_write(s) && ok; /* und- */
+    ok = srv_more_save(s) && ok; /* MP-2: homes.txt */
     srv_log(s, ok ? "saved" : "SAVE FAILED");
     return ok;
 }
