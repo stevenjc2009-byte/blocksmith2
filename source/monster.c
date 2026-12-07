@@ -5,6 +5,7 @@
 #include "light.h"
 #include "mech.h"
 #include "monster.h"
+#include "pet.h"
 #include "mech_rules.h"
 #include "player.h"
 #include "world_coords.h"
@@ -168,7 +169,7 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
 
     for (k = 0; k < CREATURE_MAX; k++) {
         Creature *c = &cs->c[k];
-        float dx = px - c->x, dy = py - c->y, dz = pz - c->z, touch;
+        float dx = px - c->x, dy = py - c->y, dz = pz - c->z, touch, ax, az;
 
         if (!c->live || !monster_is(c->kind))
             continue;
@@ -179,6 +180,12 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
             continue;
         }
         c->speed = c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_SPEED : MONSTER_CRAWLER_SPEED;
+        if (pet_cat_scares(cs, c->x, c->z, &ax, &az)) { /* MECH-29: a cat's near: off, no hit */
+            c->aim = atan2f(az, ax);
+            c->walking = true;
+            c->think = 1.0f;
+            continue;
+        }
         c->aim = atan2f(dz, dx);
         c->think = 1.0f; /* keeps it from choosing to wander */
         touch = creature_half(c->kind) + PLAYER_HALF + MONSTER_REACH;

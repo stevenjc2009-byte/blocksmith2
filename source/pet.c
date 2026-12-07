@@ -166,6 +166,26 @@ void pets_step(Creatures *cs, const World *w, int owner, float px, float py, flo
     cs->owner_foe = 0;
 }
 
+bool pet_cat_scares(const Creatures *cs, float x, float z, float *ax, float *az)
+{
+    float best = PET_CAT_SCARE * PET_CAT_SCARE;
+    bool found = false;
+    int k;
+
+    for (k = 0; k < CREATURE_MAX; k++) {
+        const Creature *c = &cs->c[k];
+        float dx = x - c->x, dz = z - c->z;
+
+        if (c->kind != CREATURE_CAT || !pet_tamed(c) || dx * dx + dz * dz > best)
+            continue;
+        best = dx * dx + dz * dz;
+        *ax = dx;
+        *az = dz;
+        found = true;
+    }
+    return found;
+}
+
 int pets_wild(const Creatures *cs)
 {
     int k, n = 0;
