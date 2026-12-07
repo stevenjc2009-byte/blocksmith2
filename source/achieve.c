@@ -19,7 +19,7 @@ static const char *const s_names[ACHIEVE_COUNT] = {
     "GREEN THUMB",   "SWEET DREAMS",   "SURVIVE THE NIGHT", "SET SAIL",      "ON A RAIL",
     "SIGN HERE",     "LONG WALK",      "DEEP DIGGER",
     "ENCHANTER",     "FISHER",         "TRADER",       "DOWN BELOW",         "MASTER COOK",
-    "SURVIVOR",
+    "SURVIVOR",      "GIANT SLAYER",
 };
 
 /* At most 30 letters each: the page's column for them is 180 pixels. */
@@ -48,6 +48,7 @@ static const char *const s_hows[ACHIEVE_COUNT] = {
     "REACH THE UNDERWORLD",
     "COOK 20 THINGS IN A FURNACE",
     "PLAY THROUGH 10 DAYS",
+    "KILL THE UNDERWORLD BRUTE",
 };
 
 void achieve_init(Achieve *a)

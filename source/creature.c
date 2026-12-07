@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "body.h"
+#include "boss.h"
 #include "creature.h"
 #include "light.h"
 #include "world_coords.h"
@@ -16,8 +17,10 @@
  * crawler (6-02: the ghoul fits a door, the crawler a one-block hole),
  * squid (sq-: fits a block of water), wolf and cat (pets-; vil-: their
  * widths were left out, so 0), villager (vil-: fits a doorway) */
-static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f, 0.35f, 0.3f, 0.25f, 0.3f };
-static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f, 0.9f, 0.85f, 0.7f, 1.9f };
+static const float k_half[CREATURE_KINDS] = { 0.45f, 0.45f, 0.45f, 0.25f, 0.4f, 0.45f, 0.35f, 0.3f, 0.25f, 0.3f,
+                                              0.4f * BOSS_SCALE }; /* PLAY-10: a ghoul's, bigger */
+static const float k_height[CREATURE_KINDS] = { 0.9f, 1.5f, 1.3f, 0.7f, 1.9f, 0.6f, 0.9f, 0.85f, 0.7f, 1.9f,
+                                                1.9f * BOSS_SCALE };
 
 float creature_half(int kind)
 {

@@ -136,7 +136,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_FORTUNE - 1); /* the last item there is, before PLAY-9's enchanted ids (once the melon slice; the item picks come after) */
+    CHECK_EQ_INT(hb.block[3], ITEM_DARK_HEART); /* PLAY-10, before it PLAY-8: the last item there is, the potions after PLAY-9's enchanted ids (once the melon slice; the item picks come after) */
 }
 
 void test_picker_items(void)

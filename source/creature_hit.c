@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "block.h"
+#include "boss.h"
 #include "creature.h"
 #include "creature_squid.h"
 #include "enchant.h"
@@ -24,6 +25,7 @@ int creature_health(int kind)
     case CREATURE_WOLF: return PET_WOLF_HEALTH; /* pets- */
     case CREATURE_CAT: return PET_CAT_HEALTH;
     case CREATURE_VILLAGER: return VILL_HEALTH; /* vil- */
+    case CREATURE_BRUTE: return BOSS_HEALTH; /* PLAY-10 */
     default:           return 0;
     }
 }

@@ -23,6 +23,16 @@
 ; fog's slope; positions are moved to the eye first (posoff), which the
 ; matrix and the fog both start from; and the fog's sum rides in the w lane
 ; of the light's. 22 instructions a vertex, were 34 (and the end).
+;
+; LIGHT-10 (12-07): a light-giving block in the player's hand lights what is
+; near them, as a torch's light: the torch light is at least
+; held * (1 - (how far / SHADE_HELD_REACH) squared) (gpu_shade.h's
+; shade_held()), the warm tint and the flicker as a placed torch's. Nothing
+; is remeshed. 5 instructions more: 27, under the 34 v0.1.0 shipped with.
+;   heldoff  from the eye to the hand's light, in the mesh's steps (turned
+;            as posoff for a turned model)
+;   heldk    xyz: the square root of w, times the step, over the reach;
+;            w: the light at the hand (0: none, and nothing changes)
 ;   posoff   added to the position as it comes: now from the eye, in the
 ;            mesh's own steps
 ;   packk    x: texture coordinates' scale, y: t's, z: half t's
@@ -40,6 +50,8 @@
 .fvec cavek
 .fvec warmk
 .fvec fogk
+.fvec heldoff
+.fvec heldk
 
 .constf ones(1.0, 1.0, 1.0, 1.0)
 .constf zeros(0.0, 0.0, 0.0, 0.0)
@@ -71,6 +83,13 @@
 	flr r5.x, r7.yyyy
 	max r5.x, zeros, r5.xxxx
 	mad r5.y, r5.xxxx, minustwo.xxxx, r7.xxxx
+
+	; LIGHT-10: r4.y: the hand's light here (under 0 past its reach)
+	add r3.xyz, heldoff, r0
+	mul r3.xyz, heldk, r3
+	dp3 r4.y, r3, r3
+	add r4.y, heldk.wwww, -r4.yyyy
+	max r5.y, r5.yyyy, r4.yyyy
 
 	; r5.w: how far, in the fog's widths (rcp of rsq: the square root)
 	mul r3.xyz, fogk, r0

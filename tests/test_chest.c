@@ -90,7 +90,8 @@ static void test_ids(void)
 
         CHECK_EQ_INT(block_is_chest(b), chest);
         CHECK_EQ_INT(block_is_furnace(b), furnace);
-        CHECK_EQ_INT(block_holds(b), chest || furnace || b == BLOCK_BARREL || b == BLOCK_ENCHANT_TABLE || b == BLOCK_ANVIL || b == BLOCK_HOPPER || b == BLOCK_DROPPER); /* sto-; PLAY-9; BUILD-6 */
+        CHECK_EQ_INT(block_holds(b), chest || furnace || b == BLOCK_BARREL || b == BLOCK_ENCHANT_TABLE || b == BLOCK_ANVIL || b == BLOCK_BREWING_STAND ||
+                                         b == BLOCK_HOPPER || b == BLOCK_DROPPER); /* sto-; PLAY-9; PLAY-8; BUILD-6 */
         CHECK_EQ_INT(block_unturned(b), chest     ? BLOCK_CHEST
                                         : furnace ? BLOCK_FURNACE
                                         : block_is_ladder(b) ? BLOCK_LADDER

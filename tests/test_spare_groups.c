@@ -25,6 +25,7 @@ static const SpareGroup k_groups[] = {
     { TILE_RIFT, TILE_EMBERGLOW + 1, blocktex_under_texel },
     { TILE_MELON_FIRST, TILE_MELON_END, blocktex_melon_texel },
     { TILE_VILL_FIRST, TILE_VILL_END, blocktex_vill_texel },
+    { TILE_BREW_FIRST, TILE_BREW_END, blocktex_brew_texel }, /* PLAY-8 */
 };
 #define GROUPS ((int)(sizeof k_groups / sizeof k_groups[0]))
 

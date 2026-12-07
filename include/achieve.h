@@ -71,10 +71,12 @@ enum {
     ACHIEVE_UNDER,
     ACHIEVE_COOKER,
     ACHIEVE_DAYS,
+    ACHIEVE_BOSS, /* PLAY-10: appended, so files with the 24 before it read on */
     ACHIEVE_COUNT
 };
 
 #define ACHIEVE_COUNT_V1 18 /* the goals before MECH-26: achievements.dat saved then has this count */
+#define ACHIEVE_COUNT_V2 24 /* the goals before PLAY-10 */
 #define ACHIEVE_COOK_ITEMS 20u
 #define ACHIEVE_DAYS_N 10u /* of SKY_DAY_SECONDS each */
 

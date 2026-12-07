@@ -119,6 +119,9 @@ int blocktex_crop_rows_ok(void);
 uint32_t blocktex_kit_texel(int tile, int x, int y);
 int blocktex_kit_rows_ok(void);
 
+/* PLAY-8: the brewing stand and the potions, TILE_BREW_FIRST .. TILE_BREW_END - 1, source/blocktex_brew.c. */
+uint32_t blocktex_brew_texel(int tile, int x, int y);
+
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
 uint32_t blocktex_build_texel(int tile, int x, int y);   /* TILE_BUILD_FIRST .. TILE_BUILD_END - 1 (BUILD-5) */

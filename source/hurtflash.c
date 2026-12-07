@@ -13,7 +13,11 @@ void hurtflash_step(HurtFlash *f, int health, float dt)
 
 float hurtflash_level(const HurtFlash *f)
 {
-    return f->left > 0.0f ? f->left / HURTFLASH_S : 0.0f;
+    float flash = f->left > 0.0f ? f->left / HURTFLASH_S : 0.0f;
+
+    if (f->last > 0 && f->last <= HURTFLASH_LOW_HALVES && flash < HURTFLASH_LOW_LEVEL)
+        return HURTFLASH_LOW_LEVEL; /* low health: the steady edge */
+    return flash;
 }
 
 /* The way in from the nearest edge, 0 at it, along an axis of n pixels. */

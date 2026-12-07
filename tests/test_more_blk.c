@@ -63,7 +63,7 @@ static void check_ids(void)
     CHECK_EQ_INT(BLOCK_POLISHED_STONE, 210);
     CHECK_EQ_INT(BLOCK_DARK_ROCK, 213);
     CHECK_EQ_INT(BLOCK_COUNT, BLOCK_BUILD_END); /* BUILD-4, -5, -6: their ids after these */
-    CHECK_EQ_INT(BLOCK_COUNT <= 254, 1); /* only 2 ids stay free (PLAY-7 took 6, PLAY-9 the anvil, BUILD 9) */
+    CHECK_EQ_INT(BLOCK_COUNT <= 255, 1); /* only 1 id stays free (PLAY-7 took 6, PLAY-9 the anvil, PLAY-8 the stand, BUILD 9) */
     CHECK_EQ_INT(mor_is(BLOCK_STEM_LAST) || mor_is(BLOCK_MORE_LAST + 1), 0);
     CHECK_EQ_INT(mor_is(BLOCK_POLISHED_STONE) && mor_is(BLOCK_MORE_LAST), 1);
     CHECK_EQ_INT(block_id_ok(BLOCK_COUNT - 1) && !block_id_ok(BLOCK_COUNT), 1); /* the net's check */

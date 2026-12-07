@@ -16,6 +16,7 @@
 #include "mech.h"
 #include "meshes.h"
 #include "player.h"
+#include "potion.h"
 #include "raycast.h"
 #include "sfx.h"
 #include "sound.h"
@@ -98,6 +99,7 @@ void survive_play_step(const SurviveParts *sp, float dt)
      * survive.c is full: it runs on a server too. */
     mech_frame(mech_live(), sp->survival, sp->rules, sp->player->vy, sp->player->on_ground,
                player_in_water(sp->world, sp->player, NULL), dt);
+    potion_step(potion_live(), dt); /* PLAY-8: the potions wear off */
     if (sp->world->dim == UNDER_BELOW)
         achieve_earn(achieve_live(), ACHIEVE_UNDER); /* MECH-26 */
     mech_death_watch(mech_live(), sp->survival != NULL && survival_dead(sp->survival), sp->world->dim,

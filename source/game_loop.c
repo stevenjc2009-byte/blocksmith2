@@ -15,13 +15,17 @@
 #include "sound.h"
 #include "survive.h"
 #include "joinscreen.h"
+#include "lightning.h" /* LIGHT-5 */
 #include "look.h"
 #include "mech.h"
 #include "mech_rules.h"
+#include "potion.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "savebg.h"
+#include "sfx.h"
 #include "sky.h"
+#include "sound.h"
 #include "sneak.h"
 #include "survive_world.h" /* PLAY-3: the fires */
 #include "under.h" /* PLAY-3: UNDER_OVER, the only world it rains in */
@@ -125,8 +129,13 @@ GameEnd game_loop(Game *g)
         g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
         mech_weather(&g->weather, dt);
         mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
+        if (lightning_step(lightning_live(), g->weather.strength, g->world.dim == UNDER_OVER, dt))
+            sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
         run = false;
         hand_step(&g->world, dt);
+        hand_rain(&g->world, g->world.dim == UNDER_OVER ? g->weather.strength : 0.0f,
+                  player->x, player->z, dt); /* LIGHT-14 */
+        hand_air(&g->world, g->world.dim == UNDER_BELOW, player->x, player->y + PLAYER_EYE, player->z, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
         } else if (g->settings.open) {
             /* The settings screen: the player stands still; a drag into
@@ -144,6 +153,8 @@ GameEnd game_loop(Game *g)
             if (!survive_ride(sp, dt)) { /* row 6-06c: a boat or cart moves the player */
                 read_walk(cam, player, &g->world, dt, &sneak, &vx, &vz);
                 run = read_sprint(sp->survival, sp->rules, !sneak && !player_in_water(&g->world, player, NULL), dt, &vx, &vz); /* PLAY-5 */
+                vx *= potion_speed(potion_live()); /* PLAY-8: swiftness */
+                vz *= potion_speed(potion_live());
                 game_net_knock(&vx, &vz, dt); /* mp-: a monster's push on a server */
                 survive_knock(&vx, &vz, dt); /* and offline, the same push */
                 player_step(player, &g->world, vx, vz, dt);

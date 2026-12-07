@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "block.h"
+#include "boss.h" /* PLAY-10 */
 #include "dye.h"
 #include "item.h"
 
@@ -151,6 +152,8 @@ int breed_step(Creatures *cs, const World *w, float dt)
 
 float breed_scale(const Creature *c)
 {
+    if (c->kind == CREATURE_BRUTE)
+        return BOSS_SCALE; /* PLAY-10: the boss, bigger */
     return breed_farm(c->kind) && breed_baby(c) ? BREED_BABY_SCALE : 1.0f;
 }
 

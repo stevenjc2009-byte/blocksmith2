@@ -54,5 +54,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_kit_texel(tile, x, y);
     if (tile >= TILE_BUILD_FIRST && tile < TILE_BUILD_END) /* BUILD-5 */
         return blocktex_build_texel(tile, x, y);
+    if (tile >= TILE_BREW_FIRST && tile < TILE_BREW_END) /* PLAY-8 */
+        return blocktex_brew_texel(tile, x, y);
     return spare_texel(x, y);
 }

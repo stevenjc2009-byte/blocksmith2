@@ -18,6 +18,9 @@ typedef struct {
     float axes[3]; /* 1 for the ways the fog counts */
     float dip;     /* LIGHT-2: how far the torch light has sunk this frame, 0 (steady) .. 0.1 */
     float deep;    /* LIGHT-7: 0 near the surface .. 1 deep down; the cave's floor light halves */
+    float night;   /* PLAY-8: night sight, 0 (none) .. 1: the floor light raised to POTION_NIGHT_FLOOR */
+    float held;    /* LIGHT-10: the light in the player's hand, 0 (none) .. 1 (shade_held()) */
+    float held_at[3]; /* LIGHT-10: where that light is, in blocks */
 } Shade;
 
 /* How a mesh's numbers are scaled: whole numbers for a packed mesh
@@ -44,6 +47,7 @@ typedef struct {
 typedef struct {
     Mat4 mvp;
     float posoff[4], packk[4], lightk[4], lightd[4], cavek[4], warmk[4], fogk[4];
+    float heldoff[4], heldk[4]; /* LIGHT-10 */
 } ShadeUni;
 
 void shade_light(Shade *s, float r, float g, float b);
@@ -60,6 +64,25 @@ float shade_deep(float eye_y);
 
 /* The torch dip and the depth for the draws after (both 0 is the old look). */
 void shade_look(Shade *s, float dip, float deep);
+
+/* PLAY-8: night sight for the draws after (potion.h's potion_night(); 0 is
+ * the old look): every vertex at least lerp(the cave floor,
+ * POTION_NIGHT_FLOOR, night) bright. The picture only: no light level a
+ * monster or plant reads changes. */
+void shade_night(Shade *s, float night);
+
+/* LIGHT-10: a light-giving block held at (x, y, z) (the eye) for the draws
+ * after: the torch light there SHADE_HELD_PEAK * glow, falling off with the
+ * square of the distance to none at SHADE_HELD_REACH blocks; a placed
+ * torch's brighter light still wins. glow 0 is the old look. */
+#define SHADE_HELD_PEAK 0.8f
+#define SHADE_HELD_REACH 8.0f
+void shade_held(Shade *s, float glow, float x, float y, float z);
+
+/* LIGHT-10: how much light `block` gives held: 1 for a torch, a lantern, a
+ * jack o'lantern, a lit lamp or a glow crystal (block_emits_light()), 0 for
+ * anything else (lava and a rift cannot be held). */
+float shade_held_glow(int block);
 
 /* Fog as gpu_set_fog_under()'s (all_ways) or gpu_set_fog()'s; end not past
  * start is none. The eye goes on the nearest 128th of a block (coarser past

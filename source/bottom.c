@@ -2,6 +2,7 @@
 #include "netchat.h"
 
 #include "anvil_ui.h"
+#include "brew_ui.h"
 #include "armor.h"
 #include "buildui.h"
 
@@ -89,7 +90,8 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
     }
     if (bp->chest != NULL && bp->chest->open) { /* row 5-09 */
         if (enchant_ui_touch(bp->chest, bp->boxes, bp->survival, x, y) || /* sto- */
-            anvil_ui_touch(bp->chest, bp->boxes, bp->survival, x, y))     /* PLAY-9 */
+            anvil_ui_touch(bp->chest, bp->boxes, bp->survival, x, y) ||   /* PLAY-9 */
+            brew_ui_touch(bp->chest, bp->boxes, x, y))                    /* PLAY-8 */
             return BOTTOM_NONE;
         if (!craft_tab_hit(x, y) && bp->box_wait && bp->box_wait(bp->chest)) { /* mp-: its slots not come */
             if (chest_close_hit(x, y))
@@ -166,6 +168,7 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
                 chest_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->bag, bp->atlas);
                 enchant_ui_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->survival, bp->atlas);
                 anvil_ui_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->survival, bp->atlas); /* PLAY-9 */
+                brew_ui_draw_bgr8(buf, w, h, bp->chest, bp->boxes, bp->atlas); /* PLAY-8 */
             }
         }
         trade_ui_draw_bgr8(buf, w, h, trade_ui_get(), bp->hotbar, bp->bag, bp->rules->mode == GAMEMODE_CREATIVE,

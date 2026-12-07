@@ -19,7 +19,11 @@ typedef struct {
  * starts the flash over; a rise (a heal, a respawn) does not. Start it zeroed. */
 void hurtflash_step(HurtFlash *f, int health, float dt);
 
-/* How strong the flash is now, 0 (none) .. 1 (just hurt). */
+/* How strong the flash is now, 0 (none) .. 1 (just hurt). LIGHT-19's
+ * second half: at HURTFLASH_LOW_HALVES health or less (two hearts), alive,
+ * never under HURTFLASH_LOW_LEVEL, so a dim red edge stays until healed. */
+#define HURTFLASH_LOW_HALVES 4
+#define HURTFLASH_LOW_LEVEL 0.35f
 float hurtflash_level(const HurtFlash *f);
 
 /* Lay the flash of strength `level` over the w x h BGR8 picture (400 x 240,

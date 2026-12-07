@@ -3,6 +3,7 @@
 #include "camera.h"
 #include "item.h"
 #include "item_bottle.h"
+#include "potion.h"
 #include "sfx.h"
 #include "sound.h"
 #include "survive_bottle.h"
@@ -14,6 +15,10 @@ bool survive_bottle_use(const SurviveParts *sp, Dropped *d)
     float f[3];
     RayHit hit;
 
+    if (potion_drink(potion_live(), sp->survival, sp->hotbar, sp->rules)) { /* PLAY-8: a potion is drunk */
+        sound_play(SFX_EAT, 0.8f);
+        return true;
+    }
     if (hotbar_block(sp->hotbar) != ITEM_GLASS_BOTTLE)
         return false;
     camera_forward(sp->cam, f);

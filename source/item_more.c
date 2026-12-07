@@ -26,6 +26,10 @@ int item_more_tile(int id)
     case ITEM_ZOOM_LENS:     return TILE_ZOOM_LENS;     /* ITM-14 */
     case ITEM_GLASS_BOTTLE:  return TILE_GLASS_BOTTLE;  /* ITM-20 */
     case ITEM_WATER_BOTTLE:  return TILE_WATER_BOTTLE;
+    case ITEM_POTION_HEAL:   return TILE_POTION_HEAL;   /* PLAY-8 */
+    case ITEM_POTION_SPEED:  return TILE_POTION_SPEED;
+    case ITEM_POTION_NIGHT:  return TILE_POTION_NIGHT;
+    case ITEM_DARK_HEART:    return TILE_DARK_HEART;    /* PLAY-10 */
     default:               return crop_item_tile(id) >= 0 ? crop_item_tile(id) : tool_more_tile(id); /* PLAY-7; ITM-13; -1 for the rest */
     }
 }

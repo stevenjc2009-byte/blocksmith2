@@ -20,6 +20,10 @@ int main(void)
     test_flicker();
     test_deepcave();
     test_hurtflash();
+    test_lightning();
+    test_specks();
+    test_ripple();
+    test_held_light();
     test_blobshadow();
     test_mesh();
     test_look();
@@ -223,6 +227,8 @@ int main(void)
     test_shears();
     test_ench_play();
     test_anvil();
+    test_brew();
+    test_boss();
     test_ao();
     test_sky();
     test_light();

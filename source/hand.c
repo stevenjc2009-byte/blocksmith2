@@ -18,19 +18,23 @@
 #include "place.h"
 #include "rail.h"
 #include "raycast.h"
+#include "ripple.h"
 #include "shape.h"
 #include "shape_world.h"
 #include "sfx.h"
 #include "sound.h"
+#include "specks.h"
 
 static Particles s_bits;
+static Ripples s_rip; /* LIGHT-14 */
+static Specks s_specks; /* LIGHT-17 */
 static Held s_held;
 static bool s_started;
 /* The bits' and the held block's vertices, in linear memory for the GPU.
  * Written each frame before their draw, into the set no frame the GPU may
  * still draw reads (OPT-3, gpu_pipe.h). Made on first
  * use; with no memory for them nothing is drawn but breaking still works. */
-static PackedVertex *s_bit_verts; /* OPT-12: PARTICLES_MAX faces, both spots */
+static PackedVertex *s_bit_verts; /* OPT-12: PARTICLES_MAX + SPECKS_MAX faces, both spots */
 static FrameMem s_bit_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
 static MeshVertex *s_held_verts; /* HELD_VERTS_MAX */
 static FrameMem s_held_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
@@ -45,6 +49,8 @@ static void start(void)
     if (s_started)
         return;
     particles_init(&s_bits);
+    ripples_init(&s_rip, 14u);
+    specks_init(&s_specks);
     held_init(&s_held);
     s_started = true;
 }
@@ -99,6 +105,12 @@ void hand_splash(const World *w, float x, float y, float z)
     int bx = (int)floorf(x), by = (int)floorf(y), bz = (int)floorf(z);
 
     particles_splash(&s_bits, x, y, z, light_world_t(w, bx, by, bz)); /* overnight 11-30: torch and sky */
+}
+
+void hand_rain(const World *w, float strength, float x, float z, float dt)
+{
+    start();
+    ripples_step(&s_rip, &s_bits, w, strength, x, z, dt);
 }
 
 void hand_ink(const World *w, float x, float y, float z)
@@ -168,6 +180,26 @@ void hand_step(const World *w, float dt)
     s_lit_age += dt;
 }
 
+/* LIGHT-17: the eye's light for the specks, worked out every
+ * HAND_LIGHT_REFRESH seconds or when the eye's cell changes. */
+void hand_air(const World *w, bool underworld, float x, float y, float z, float dt)
+{
+    static float s_t, s_age = HAND_LIGHT_REFRESH;
+    static int s_at[3];
+    int c[3] = { (int)floorf(x), (int)floorf(y), (int)floorf(z) };
+
+    start();
+    s_age += dt;
+    if (s_age >= HAND_LIGHT_REFRESH || c[0] != s_at[0] || c[1] != s_at[1] || c[2] != s_at[2]) {
+        s_t = light_world_t(w, c[0], c[1], c[2]);
+        s_at[0] = c[0];
+        s_at[1] = c[1];
+        s_at[2] = c[2];
+        s_age = 0.0f;
+    }
+    specks_step(&s_specks, specks_here(underworld, light_t_sky(s_t)), underworld, x, y, z, s_t, dt);
+}
+
 /* The held block's torch light: the light of the eye's cell. */
 static float eye_light(const World *w, const Camera *cam)
 {
@@ -190,7 +222,7 @@ void hand_draw_bits(const Camera *cam, const Mat4 *mvp)
     int i, n = 0;
 
     start();
-    s_bit_verts = gpu_frame_mem(&s_bit_verts_mem, PARTICLES_MAX * MESH_QUAD_VERTS * sizeof *s_bit_verts);
+    s_bit_verts = gpu_frame_mem(&s_bit_verts_mem, (PARTICLES_MAX + SPECKS_MAX) * MESH_QUAD_VERTS * sizeof *s_bit_verts);
     if (!s_bit_verts)
         return;
     for (i = 0; i < PACK_SPOTS; i++) {
@@ -200,6 +232,7 @@ void hand_draw_bits(const Camera *cam, const Mat4 *mvp)
 
         pack_spot(&s, cam->x, cam->y, cam->z, i);
         f = particles_pack(&s_bits, cam, &s, v);
+        f += particles_pack(&s_specks.ps, cam, &s, v + f * MESH_QUAD_VERTS); /* LIGHT-17 */
         gpu_draw_spot(v, f, &s, mvp);
         n += f;
     }

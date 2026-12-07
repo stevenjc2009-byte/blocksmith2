@@ -8,6 +8,7 @@
 #include "frame.h"
 #include "gpu.h"
 #include "gpu_pipe.h"
+#include "gpu_shade.h"
 #include "hand.h"
 #include "heldpose.h"
 #include "held.h"
@@ -99,6 +100,8 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     mat4_mul(&mvp, wp, &view);
     gpu_frame_begin();
     skydraw(daytime, weather, sp->world, &at, wp, &mvp, view_ring);
+    /* LIGHT-10: a torch in the hand lights round the player (not the sky) */
+    gpu_set_held(shade_held_glow(hotbar_block(sp->hotbar)), sp->cam->x, sp->cam->y, sp->cam->z);
     meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);
@@ -110,8 +113,11 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     meshes_draw_water(&mvp, at.x, at.z); /* see-through: after all it may show; far first from the camera */
     if (photo || camview_third(s->camera))
         gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f); /* left off, as the held block's draw leaves it */
-    else
+    else {
+        gpu_set_held(0.0f, 0.0f, 0.0f, 0.0f); /* LIGHT-10: the hand has its own light (hand_light()) */
         hand_draw_held(sp->world, sp->cam, proj, hotbar_block(sp->hotbar));
+    }
+    gpu_set_held(0.0f, 0.0f, 0.0f, 0.0f); /* the name tags and crosshair: as before */
     remote_draw_tags(&at, &mvp); /* row 9-16: over everything */
     if (!photo && camview_crosshair(s->camera))
         frame_crosshair(); /* OPT-6: by the GPU, over everything, the frame's last */
@@ -122,7 +128,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     if (photo)
         photo_capture(&s->photo);
     else {
-        frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: only for 0.3 s after a hit */
+        frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: 0.3 s after a hit, and steady at 2 hearts or less */
         if (camview_crosshair(s->camera))
             frame_banner(); /* only while an achievement's banner shows */
     }

@@ -134,6 +134,7 @@ static const Part k_squid[CREATURE_SQUID_PARTS] = {
 };
 static const float k_squid_tint[3] = { 0.30f, 0.40f, 0.50f };
 static const float k_shorn_tint[3] = { 0.95f, 0.72f, 0.66f }; /* PLAY-6: a shorn sheep */
+static const float k_brute_tint[3] = { 0.72f, 0.22f, 0.20f }; /* PLAY-10: the underworld's brute */
 
 /* Each kind's boxes, and how many; sq-: and a tint, or NULL. */
 static const struct {
@@ -223,6 +224,12 @@ int creature_pieces(const Creature *c, CreaturePiece out[CREATURE_PIECES_MAX])
         return creature_pieces_pet(c, out);
     if (c->kind == CREATURE_VILLAGER) /* vil- */
         return creature_pieces_vill(c, out);
+    if (c->kind == CREATURE_BRUTE) { /* PLAY-10: a ghoul, dark red (and bigger: breed_scale()) */
+        out[0].model = CREATURE_GHOUL;
+        for (k = 0; k < 3; k++)
+            out[0].tint[k] = k_brute_tint[k];
+        return 1;
+    }
     if (c->kind < 0 || c->kind >= CREATURE_KINDS || k_kind[c->kind].part == NULL)
         return 0;
     out[0].model = c->kind;

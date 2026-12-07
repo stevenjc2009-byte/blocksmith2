@@ -53,6 +53,17 @@ typedef struct {
  * CLOUD_PERIOD cells. */
 bool cloud_at(int i, int j);
 
+/* LIGHT-16: cloud shadows. How much of the sky right over (px, pz), in the
+ * pattern (before the drift, as cloud_cells()), is cloud: 0 (clear) .. 1,
+ * blended between the four nearest cells' middles so a cloud's edge
+ * passes over the player in a fade, not a jump. cloud_shadow() is what the
+ * sky's light is multiplied by there: 1 under a clear sky, 1 - CLOUD_SHADOW
+ * under a whole cloud. skydraw.c applies it once a frame to the sky light
+ * only (torch light is untouched; nothing is rebuilt). */
+#define CLOUD_SHADOW 0.15f
+float cloud_cover(float px, float pz);
+float cloud_shadow(float px, float pz);
+
 /* How far east (+x, in blocks) the pattern has drifted at time of day t
  * (0 .. 1, sky.h): 0 at t = 0, one whole period at t = 1. */
 float cloud_shift(float t);

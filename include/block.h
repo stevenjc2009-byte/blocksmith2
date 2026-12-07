@@ -374,7 +374,8 @@ static inline bool block_is_rail(int block)
 static inline bool block_holds(int block)
 {
     return block_is_chest(block) || block_is_furnace(block) || block == BLOCK_BARREL ||
-           block == BLOCK_ENCHANT_TABLE || block == BLOCK_ANVIL || block == BLOCK_HOPPER || block == BLOCK_DROPPER;
+           block == BLOCK_ENCHANT_TABLE || block == BLOCK_ANVIL || block == BLOCK_BREWING_STAND || block == BLOCK_HOPPER ||
+           block == BLOCK_DROPPER;
 }
 
 /* The block a player looking yaw radians round (camera.h: 0 north, -z;

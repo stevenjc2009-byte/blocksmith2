@@ -21,7 +21,7 @@ bool save_achieve_ok(const uint8_t *in, long n)
 {
     uint32_t count = n == (long)SAVE_ACHIEVE_SIZE ? get32(in + 8) : 0;
 
-    return (count == ACHIEVE_COUNT || count == ACHIEVE_COUNT_V1) &&
+    return (count == ACHIEVE_COUNT || count == ACHIEVE_COUNT_V1 || count == ACHIEVE_COUNT_V2) && /* PLAY-10: V2 */
            (get32(in + 12) & ~((1u << count) - 1u)) == 0 && /* no bit past this file's last goal */
            sealed_as(in, SAVE_ACHIEVE_SIZE, "BS2G", ACHIEVE_VERSION);
 }

@@ -2,6 +2,7 @@
 
 #include "achieve.h"
 #include "blk.h"
+#include "boss.h"
 #include "breed.h"
 #include "crops.h"
 #include "block.h"
@@ -11,6 +12,7 @@
 #include "item.h"
 #include "item_more.h"
 #include "mech.h"
+#include "potion.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -153,6 +155,7 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
         ch->table = block == BLOCK_ENCHANT_TABLE;
         ch->anvil = block == BLOCK_ANVIL; /* PLAY-9 */
         ch->other = block == BLOCK_HOPPER || block == BLOCK_DROPPER ? block : 0; /* BUILD-6 */
+        ch->brew = block == BLOCK_BREWING_STAND; /* PLAY-8 */
     }
     return true;
 }
@@ -218,6 +221,7 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
     if (got != CREATURE_HIT_KILLED) /* row 7-06, in either mode */
         return;
     stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
+    boss_killed(d, c, r); /* PLAY-10: the brute's heart and its achievement */
     if (r->mode == GAMEMODE_SURVIVAL && !breed_baby(c)) { /* PLAY-6: a baby drops nothing */
         int extra = breed_extra_count(c, c->rng); /* itm-: wool (PLAY-6: its colour), leather */
         int egg, egg_id;
@@ -342,6 +346,7 @@ void use_respawn(Hotbar *hb, Bag *bag, Survival *s, const GameRules *r, float y)
         item_lose_all(hb, bag);
     survival_respawn(s, y);
     mech_respawned(mech_live()); /* MECH-30 */
+    potion_clear(potion_live()); /* PLAY-8: a death ends every potion */
     if (r->death == DEATH_NORMAL)
         s->xp_level = s->xp_points = 0; /* sto-: and the experience */
 }

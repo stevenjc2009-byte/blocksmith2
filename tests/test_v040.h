@@ -13,6 +13,10 @@ void test_stars(void);
 void test_flicker(void);
 void test_deepcave(void);
 void test_hurtflash(void);
+void test_lightning(void); /* LIGHT-5 */
+void test_specks(void); /* LIGHT-17 */
+void test_ripple(void); /* LIGHT-14 */
+void test_held_light(void); /* LIGHT-10 */
 void test_blobshadow(void);
 void test_world_held(void); /* bugs-2: a chunk whose save failed is kept in memory */
 void test_drop_dim(void); /* bugs-1: drops wait per world across a crossing */
@@ -48,5 +52,7 @@ void test_breed(void); /* PLAY-6 */
 void test_shears(void); /* ITM-1 */
 void test_ench_play(void); /* PLAY-9 */
 void test_anvil(void);
+void test_brew(void); /* PLAY-8 */
+void test_boss(void); /* PLAY-10 */
 
 #endif

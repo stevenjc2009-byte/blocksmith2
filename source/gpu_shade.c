@@ -1,8 +1,11 @@
 #include <math.h>
 
+#include "block.h"
+#include "block_ore.h"
 #include "gpu_shade.h"
 #include "light.h"
 #include "mesh_pack.h"
+#include "potion.h"
 
 /* OPT-9 (12-02): the vertex shader's uniforms (gpu_shade.h). */
 
@@ -35,6 +38,38 @@ void shade_look(Shade *s, float dip, float deep)
 {
     s->dip = dip;
     s->deep = deep;
+}
+
+void shade_night(Shade *s, float night)
+{
+    s->night = night < 0.0f ? 0.0f : night > 1.0f ? 1.0f : night;
+}
+
+void shade_held(Shade *s, float glow, float x, float y, float z)
+{
+    s->held = glow < 0.0f ? 0.0f : glow > 1.0f ? 1.0f : glow;
+    s->held_at[0] = x;
+    s->held_at[1] = y;
+    s->held_at[2] = z;
+}
+
+float shade_held_glow(int block)
+{
+    return block_emits_light(block) && !block_is_lava(block) && block != BLOCK_RIFT ? 1.0f : 0.0f;
+}
+
+/* LIGHT-10: heldoff from (dx, dy, dz) (the eye less the hand's light, in
+ * the mesh's steps, already turned) and heldk; all 0 with nothing held. */
+static void held_uni(const Shade *s, float step, float dx, float dy, float dz, ShadeUni *out)
+{
+    float peak = SHADE_HELD_PEAK * s->held, k = s->held > 0.0f ? sqrtf(peak) * step / SHADE_HELD_REACH : 0.0f;
+
+    out->heldoff[0] = s->held > 0.0f ? dx : 0.0f;
+    out->heldoff[1] = s->held > 0.0f ? dy : 0.0f;
+    out->heldoff[2] = s->held > 0.0f ? dz : 0.0f;
+    out->heldoff[3] = 0.0f;
+    out->heldk[0] = out->heldk[1] = out->heldk[2] = k;
+    out->heldk[3] = peak;
 }
 
 /* v on the nearest 128th, or the finest step (128th, 64th, ...) whose count
@@ -88,7 +123,9 @@ void shade_place(const Shade *s, const ShadeMesh *m, ShadeUni *out)
 void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUni *out)
 {
     int r, k;
+    float cave = LIGHT_CAVE * (1.0f - 0.5f * s->deep);
 
+    cave += (POTION_NIGHT_FLOOR - cave) * s->night; /* PLAY-8: night sight */
     /* Positions are from the eye, in the mesh's steps (posoff): the matrix
      * scales by the step and moves back by the eye, then mvp. */
     for (r = 0; r < 4; r++) {
@@ -101,7 +138,7 @@ void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUn
     for (k = 0; k < 3; k++) {
         out->lightk[k] = s->light[k] * m->rgb;
         out->lightd[k] = out->lightk[k] * -(1.0f / 64.0f);
-        out->cavek[k] = LIGHT_CAVE * (1.0f - 0.5f * s->deep) * m->rgb;
+        out->cavek[k] = cave * m->rgb;
         out->warmk[k] = k_warm[k] * (1.0f - s->dip) * m->rgb;
         out->fogk[k] = s->axes[k] * m->step * s->slope;
     }
@@ -115,11 +152,13 @@ void shade_uniforms(const Shade *s, const ShadeMesh *m, const Mat4 *mvp, ShadeUn
     out->lightk[3] = s->slope > 0.0f ? 1.0f + s->start * s->slope : 2.0f;
     out->lightd[3] = -1.0f;
     out->cavek[3] = out->warmk[3] = out->fogk[3] = 0.0f;
+    held_uni(s, m->step, (s->eye[0] - s->held_at[0]) / m->step, (s->eye[1] - s->held_at[1]) / m->step,
+             (s->eye[2] - s->held_at[2]) / m->step, out);
 }
 
 void shade_turned(const Shade *s, const ShadeTurned *m, const Mat4 *mvp, ShadeUni *out)
 {
-    float dx = m->at[0] - s->eye[0], dz = m->at[2] - s->eye[2];
+    float dx = m->at[0] - s->eye[0], dz = m->at[2] - s->eye[2], hx, hz;
     ShadeMesh flat;
     int r, k;
 
@@ -137,6 +176,11 @@ void shade_turned(const Shade *s, const ShadeTurned *m, const Mat4 *mvp, ShadeUn
     out->posoff[0] = (dx * m->cs + dz * m->sn) / m->step;
     out->posoff[1] = (m->at[1] - s->eye[1]) / m->step;
     out->posoff[2] = (dz * m->cs - dx * m->sn) / m->step;
+    /* LIGHT-10: from the eye to the hand's light, turned the same */
+    hx = s->eye[0] - s->held_at[0];
+    hz = s->eye[2] - s->held_at[2];
+    held_uni(s, m->step, (hx * m->cs + hz * m->sn) / m->step, (s->eye[1] - s->held_at[1]) / m->step,
+             (hz * m->cs - hx * m->sn) / m->step, out);
     out->packk[1] = m->t;
     out->packk[2] = m->t * 0.5f;
     for (k = 0; k < 3; k++) {
