@@ -3,6 +3,7 @@
 #include "mech.h"
 
 #include "mech_rules.h"
+#include "stats.h"
 
 static Mech s_live;
 
@@ -106,8 +107,10 @@ void mech_frame(Mech *m, Survival *s, const GameRules *r, float vy, bool on_grou
     float extra = m->exert;
 
     mech_step(m, dt);
-    if (m->was_ground && !on_ground && vy > 0.0f) /* left the ground rising: a jump */
+    if (m->was_ground && !on_ground && vy > 0.0f) { /* left the ground rising: a jump */
         extra += MECH_JUMP_S;
+        stats_bump(STATS_JUMPS, 1); /* MECH-24 */
+    }
     m->was_ground = on_ground;
     m->falling = !on_ground && !in_water && vy < -MECH_FALL_SPEED;
     if (in_water && dt > 0.0f)

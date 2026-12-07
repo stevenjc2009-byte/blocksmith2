@@ -10,7 +10,8 @@
 
 /* achievements.dat (roadmap row 7-07): which of the world's achievements
  * (achieve.h) have been earned, next to its world.dat. Its mark "BS2G"
- * (no other file has it), version 1, how many goals (ACHIEVE_COUNT), a
+ * (no other file has it), version 1, how many goals (ACHIEVE_COUNT; a file with the
+ * older ACHIEVE_COUNT_V1 still reads, MECH-26), a
  * bit for each goal earned (4 bytes, goal 0 the lowest bit), and a CRC-32
  * at the end, as the other files. It is written with every save, packed
  * into the job with the other files (save_achieve_job_add()) and written

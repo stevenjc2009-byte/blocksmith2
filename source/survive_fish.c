@@ -11,6 +11,7 @@
 #include "sfx.h"
 #include "sound.h"
 #include "survive_fish.h"
+#include "stats.h"
 #include "survive_world.h"
 #include "xp.h"
 
@@ -47,6 +48,8 @@ bool survive_fish_use(const SurviveParts *sp, Dropped *d)
     id = fish_reel(&s_sw->fish, &n);
     if (survival)
         hotbar_take(sp->hotbar); /* the rod wears a use */
+    if (id != BLOCK_AIR)
+        stats_bump(STATS_FISH, 1); /* MECH-24 */
     if (id != BLOCK_AIR && survival) {
         dropped_pop(d, sp->player->x, sp->player->y + 0.5f, sp->player->z, id, n);
         xp_add(sp->survival, XP_FISH);

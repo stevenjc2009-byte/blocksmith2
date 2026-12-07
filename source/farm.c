@@ -9,6 +9,7 @@
 #include "melon.h"
 #include "monster.h"
 #include "sapling.h"
+#include "stats.h"
 #include "tool.h"
 
 /* A hash of the world's seed and a place, its bits well mixed. */
@@ -189,6 +190,8 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                     next(&f->rng) % FARM_DRY_ODDS != 0)
                     continue; /* dry or dark: slower (MECH-15) */
                 world_set(w, at[0], at[1], at[2], b[i] + 1);
+                if (b[i] + 1 == BLOCK_WHEAT_RIPE)
+                    stats_bump(STATS_CROPS, 1); /* MECH-24 */
                 return true;
             }
         }

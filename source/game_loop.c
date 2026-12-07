@@ -131,8 +131,10 @@ GameEnd game_loop(Game *g)
         cam->y = player->y + sneak_eye(sneak && !survive_riding());
         cam->z = player->z;
         mech_noise(mech_live(), run, sneak && !survive_riding()); /* MECH-7 */
-        if (!g->net)
+        if (!g->net) {
             stats_frame(dt, player->x, player->z, survive_riding()); /* row 7-06 (stats.h) */
+            stats_altitude(player->y); /* MECH-24 */
+        }
         view = vauto_view(&g->vauto, g->settings.view, STREAM_VIEW_MIN);
         /* New chunks and meshes round where the player now is, 7 ms a frame (fps-). */
         if (!meshes_stream(&g->world, block_to_chunk((int)floorf(player->x)),

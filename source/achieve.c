@@ -5,6 +5,7 @@
 #include "bed.h"
 #include "block.h"
 #include "item.h"
+#include "sky.h"
 #include "tool.h"
 #include "vehicle.h"
 
@@ -17,6 +18,8 @@ static const char *const s_names[ACHIEVE_COUNT] = {
     "HOT STUFF",     "LIGHT IT UP",    "A BITE TO EAT", "FRESH MEAT",        "MONSTER HUNTER",
     "GREEN THUMB",   "SWEET DREAMS",   "SURVIVE THE NIGHT", "SET SAIL",      "ON A RAIL",
     "SIGN HERE",     "LONG WALK",      "DEEP DIGGER",
+    "ENCHANTER",     "FISHER",         "TRADER",       "DOWN BELOW",         "MASTER COOK",
+    "SURVIVOR",
 };
 
 /* At most 30 letters each: the page's column for them is 180 pixels. */
@@ -39,6 +42,12 @@ static const char *const s_hows[ACHIEVE_COUNT] = {
     "WRITE ON A SIGN",
     "WALK 1000 BLOCKS",
     "BREAK 1000 BLOCKS",
+    "ENCHANT SOMETHING",
+    "CATCH A FISH",
+    "TRADE WITH A VILLAGER",
+    "REACH THE UNDERWORLD",
+    "COOK 20 THINGS IN A FURNACE",
+    "PLAY THROUGH 10 DAYS",
 };
 
 void achieve_init(Achieve *a)
@@ -155,6 +164,14 @@ static uint32_t stat_goals(const Stats *st)
         m |= 1u << ACHIEVE_WALK;
     if (st->n[STATS_BROKEN] >= ACHIEVE_DIG_BLOCKS)
         m |= 1u << ACHIEVE_DIG;
+    if (st->n[STATS_FISH] > 0)
+        m |= 1u << ACHIEVE_FISH;
+    if (st->n[STATS_TRADES] > 0)
+        m |= 1u << ACHIEVE_TRADE;
+    if (st->n[STATS_COOKED] >= ACHIEVE_COOK_ITEMS)
+        m |= 1u << ACHIEVE_COOKER;
+    if (st->n[STATS_TIME] >= (uint32_t)(ACHIEVE_DAYS_N * SKY_DAY_SECONDS))
+        m |= 1u << ACHIEVE_DAYS;
     return m;
 }
 

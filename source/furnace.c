@@ -8,6 +8,7 @@
 #include "item_more.h"
 #include "recipe.h"
 #include "shape.h"
+#include "stats.h"
 #include "tool.h"
 
 /* A furnace's fire and cooking (furnace.h). */
@@ -140,6 +141,7 @@ static void cook_one(Box *b)
         b->count[FURNACE_OUT]++;
     }
     achieve_earn(achieve_live(), ACHIEVE_COOK); /* row 7-07 */
+    stats_bump(STATS_COOKED, 1); /* MECH-24 */
 }
 
 static void step(Box *b, int ms)

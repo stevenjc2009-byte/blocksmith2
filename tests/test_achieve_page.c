@@ -11,7 +11,7 @@
 /* Row 7-07: the achievements' page, the stats page turned over (R or a
  * tap on its title, and back; B or a tap below shuts it; it opens on the
  * stats each time), drawn bright for what is earned and dim for the rest
- * with "N OF 18" in its title; and the banner on the top screen while one
+ * with "N OF 24" in its title; and the banner on the top screen while one
  * shows, nothing drawn otherwise. */
 
 #define BW 320
@@ -36,15 +36,21 @@ static void test_turn_over(void)
     s.row = SETTINGS_STATS;
     settings_press(&s);
     CHECK_EQ_INT(s.stats_page && !s.goals, 1);
-    /* R turns it over, and back; nothing else changes. */
+    /* R turns it over: stats, more stats, achievements, more achievements,
+     * and round; nothing else changes. */
     CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_R), 0);
-    CHECK_EQ_INT(s.stats_page && s.goals, 1);
+    CHECK_EQ_INT(s.stats_page && !s.goals && s.more, 1);
     CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_R), 0);
-    CHECK_EQ_INT(s.stats_page && !s.goals, 1);
+    CHECK_EQ_INT(s.stats_page && s.goals && !s.more, 1);
+    CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_R), 0);
+    CHECK_EQ_INT(s.stats_page && s.goals && s.more, 1);
+    CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_R), 0);
+    CHECK_EQ_INT(s.stats_page && !s.goals && !s.more, 1);
     CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_L | KEYMAP_BIT_A), 0);
-    CHECK_EQ_INT(s.stats_page && !s.goals, 1);
+    CHECK_EQ_INT(s.stats_page && !s.goals && !s.more, 1);
     settings_key(&s, KEYMAP_BIT_R);
-    CHECK_EQ_INT(s.goals, 1);
+    settings_key(&s, KEYMAP_BIT_R);
+    CHECK_EQ_INT(s.goals && !s.more, 1);
     /* B shuts it from either side; it opens on the stats again. */
     CHECK_EQ_INT(settings_key(&s, KEYMAP_BIT_B), 0);
     CHECK_EQ_INT(s.stats_page, 0);
@@ -53,20 +59,21 @@ static void test_turn_over(void)
     CHECK_EQ_INT(s.stats_page && !s.goals, 1);
     /* A tap on the title turns it over, a tap below shuts it. */
     CHECK_EQ_INT(settings_touch(&s, BW / 2, SETTINGS_TITLE_Y + 4), 0);
-    CHECK_EQ_INT(s.stats_page && s.goals, 1);
+    CHECK_EQ_INT(s.stats_page && !s.goals && s.more, 1);
     CHECK_EQ_INT(settings_touch(&s, 5, SETTINGS_STATS_Y0 - 1), 0);
-    CHECK_EQ_INT(s.stats_page && !s.goals, 1);
-    settings_touch(&s, 5, 0);
-    CHECK_EQ_INT(s.goals, 1);
+    CHECK_EQ_INT(s.stats_page && s.goals && !s.more, 1);
+    CHECK_EQ_INT(s.goals && !s.more, 1);
     CHECK_EQ_INT(settings_touch(&s, BW / 2, SETTINGS_STATS_Y0), 0);
     CHECK_EQ_INT(s.stats_page, 0);
     CHECK_EQ_INT(s.music == SETTINGS_VOLUME_MAX && s.view == STREAM_VIEW_DEFAULT, 1);
     /* SELECT shuts it all; the stats page next opens on the stats. */
     settings_press(&s);
     settings_key(&s, KEYMAP_BIT_R);
-    CHECK_EQ_INT(s.goals, 1);
+    settings_key(&s, KEYMAP_BIT_R);
+    settings_key(&s, KEYMAP_BIT_R);
+    CHECK_EQ_INT(s.goals && s.more, 1);
     settings_toggle(&s);
-    CHECK_EQ_INT(s.open || s.stats_page || s.goals, 0);
+    CHECK_EQ_INT(s.open || s.stats_page || s.goals || s.more, 0);
     settings_toggle(&s);
     s.row = SETTINGS_STATS;
     settings_press(&s);
@@ -74,11 +81,12 @@ static void test_turn_over(void)
 }
 
 /* The page as it should be, by the font and the colours alone. */
-static void reference(const Achieve *a)
+static void reference(const Achieve *a, bool more)
 {
     const unsigned char gold[3] = { SETTINGS_GOLD_R, SETTINGS_GOLD_G, SETTINGS_GOLD_B };
     char title[32];
-    int g, x, y;
+    const char *hint = more ? "R STATS  B BACK" : "R MORE  B BACK";
+    int g, x, y, first = more ? ACHIEVE_PER_PAGE : 0;
 
     fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     if (a == NULL) {
@@ -91,8 +99,8 @@ static void reference(const Achieve *a)
         achieve_count_text(a, n);
         strcpy(title, "ACHIEVEMENTS ");
         strcat(title, n);
-        for (g = 0; g < ACHIEVE_COUNT; g++) {
-            int ty = 28 + 10 * g + 1;
+        for (g = first; g < ACHIEVE_COUNT && g < first + ACHIEVE_PER_PAGE; g++) {
+            int ty = 28 + 10 * (g - first) + 1;
 
             if (achieve_has(a, g)) {
                 for (y = ty + 1; y < ty + 6; y++)
@@ -112,8 +120,8 @@ static void reference(const Achieve *a)
     }
     font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width(title, 2) / 2, SETTINGS_TITLE_Y, title,
                    2, 255, 255, 255);
-    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("R STATS  B BACK", 2) / 2,
-                   SETTINGS_HINT_Y, "R STATS  B BACK", 2, 150, 150, 150);
+    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width(hint, 2) / 2, SETTINGS_HINT_Y, hint, 2,
+                   150, 150, 150);
 }
 
 static void test_page(void)
@@ -133,31 +141,40 @@ static void test_page(void)
     achieve_earn(a, ACHIEVE_TABLE);
     achieve_earn(a, ACHIEVE_DIG);
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(a);
+    reference(a, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
     /* The page at last row's foot, under the hint: nothing past the screen. */
-    CHECK_EQ_INT(28 + 10 * ACHIEVE_COUNT <= 208 && 208 + FONT_H < SETTINGS_HINT_Y, 1);
+    CHECK_EQ_INT(28 + 10 * ACHIEVE_PER_PAGE <= 208 && 208 + FONT_H < SETTINGS_HINT_Y, 1);
+    CHECK_EQ_INT(2 * ACHIEVE_PER_PAGE >= ACHIEVE_COUNT, 1); /* two pages hold every goal */
+    /* The second page, drawn the same way. */
+    s.more = true;
+    settings_draw_bgr8(s_pic, BW, BH, &s);
+    reference(a, true);
+    CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
+    s.more = false;
+    settings_draw_bgr8(s_pic, BW, BH, &s);
+    reference(a, false);
     /* None earned, in a creative world: all dim, and the note. */
     achieve_init(a);
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(a);
+    reference(a, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
     /* Every one earned. */
     a->on = true;
     a->earned = ACHIEVE_ALL;
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(a);
+    reference(a, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
     /* No world open. */
     s.stats = NULL;
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(NULL);
+    reference(NULL, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
     /* Turned back: the stats page, not this one. */
     s.stats = &st;
     s.goals = false;
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(a);
+    reference(a, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic) != 0, 1);
     achieve_init(a);
 }

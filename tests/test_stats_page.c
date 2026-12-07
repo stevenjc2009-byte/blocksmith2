@@ -132,16 +132,17 @@ static void test_open_close(void)
 
 /* The page as it should be: the background, the title, each name and
  * value (or NO WORLD OPEN), the hint, drawn by the font alone. */
-static void reference(const Stats *st)
+static void reference(const Stats *st, bool more)
 {
     char text[STATS_TEXT];
-    int i;
+    const char *hint = more ? "R ACHIEVEMENTS  B BACK" : "R MORE  B BACK";
+    int i, first = more ? SETTINGS_STATS_PER_PAGE : 0;
 
     fb_fill_bgr8(s_ref, BW * BH, SETTINGS_BG_R, SETTINGS_BG_G, SETTINGS_BG_B);
     font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("STATS", 2) / 2, SETTINGS_TITLE_Y,
                    "STATS", 2, 255, 255, 255);
-    for (i = 0; st != NULL && i < STATS_COUNT; i++) {
-        int y = SETTINGS_STATS_Y0 + i * SETTINGS_STATS_H + 2;
+    for (i = first; st != NULL && i < STATS_COUNT && i < first + SETTINGS_STATS_PER_PAGE; i++) {
+        int y = SETTINGS_STATS_Y0 + (i - first) * SETTINGS_STATS_H + 2;
 
         stats_value_text(st, i, text);
         font_draw_bgr8(s_ref, BW, BH, SETTINGS_LABEL_X, y, stats_name(i), 2, 200, 200, 200);
@@ -151,8 +152,8 @@ static void reference(const Stats *st)
     if (st == NULL)
         font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("NO WORLD OPEN", 2) / 2,
                        SETTINGS_STATS_NONE_Y, "NO WORLD OPEN", 2, 255, 255, 255);
-    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width("R ACHIEVEMENTS  B BACK", 2) / 2,
-                   SETTINGS_HINT_Y, "R ACHIEVEMENTS  B BACK", 2, 150, 150, 150); /* row 7-07 */
+    font_draw_bgr8(s_ref, BW, BH, BW / 2 - font_text_width(hint, 2) / 2, SETTINGS_HINT_Y, hint, 2,
+                   150, 150, 150); /* row 7-07, MECH-24 */
 }
 
 /* Lit pixels of colour (r, g, b) in screen rows y0..y1-1, columns x0..x1-1. */
@@ -187,10 +188,10 @@ static void test_draw(void)
     s.stats_page = true;
     s.row = SETTINGS_STATS;
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(&st);
+    reference(&st, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0); /* every pixel */
     /* Each value ends at the right column: lit up to 309, nothing past it. */
-    for (i = 0; i < STATS_COUNT; i++) {
+    for (i = 0; i < SETTINGS_STATS_PER_PAGE; i++) {
         top = SETTINGS_STATS_Y0 + i * SETTINGS_STATS_H + 2;
         CHECK_EQ_INT(lit(s_pic, SETTINGS_STATS_VALUE_X - 2, top, SETTINGS_STATS_VALUE_X, top + 14,
                          255, 255, 255) > 0, 1);
@@ -201,8 +202,24 @@ static void test_draw(void)
         CHECK_EQ_INT(lit(s_pic, 0, top, SETTINGS_LABEL_X, top + 14, 200, 200, 200), 0);
     }
     /* The rows fit between the title and the hint. */
-    top = SETTINGS_STATS_Y0 + (STATS_COUNT - 1) * SETTINGS_STATS_H + 2;
+    top = SETTINGS_STATS_Y0 + (SETTINGS_STATS_PER_PAGE - 1) * SETTINGS_STATS_H + 2;
     CHECK_EQ_INT(top + FONT_H * 2 <= SETTINGS_HINT_Y, 1);
+    CHECK_EQ_INT(2 * SETTINGS_STATS_PER_PAGE >= STATS_COUNT, 1); /* two pages hold every stat */
+    /* The second page: the rest, each at its own row, its own hint. */
+    st.n[STATS_DEEPEST] = 1222u; /* the glyph 1 leaves the last two columns blank */
+    s.more = true;
+    settings_draw_bgr8(s_pic, BW, BH, &s);
+    reference(&st, true);
+    CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
+    for (i = SETTINGS_STATS_PER_PAGE; i < STATS_COUNT; i++) {
+        top = SETTINGS_STATS_Y0 + (i - SETTINGS_STATS_PER_PAGE) * SETTINGS_STATS_H + 2;
+        CHECK_EQ_INT(lit(s_pic, SETTINGS_STATS_VALUE_X - 2, top, SETTINGS_STATS_VALUE_X, top + 14,
+                         255, 255, 255) > 0, 1);
+    }
+    top = SETTINGS_STATS_Y0 + (STATS_COUNT - SETTINGS_STATS_PER_PAGE) * SETTINGS_STATS_H + 2;
+    CHECK_EQ_INT(lit(s_pic, 0, top, BW, SETTINGS_HINT_Y - 2, 200, 200, 200), 0); /* no row 19 */
+    s.more = false;
+    settings_draw_bgr8(s_pic, BW, BH, &s);
     CHECK_EQ_INT(SETTINGS_TITLE_Y + FONT_H * 2 <= SETTINGS_STATS_Y0 + 2, 1);
     /* The numbers change what is drawn. */
     st.n[STATS_PLACED] += 1;
@@ -212,7 +229,7 @@ static void test_draw(void)
     /* No world: NO WORLD OPEN, and no names. */
     s.stats = NULL;
     settings_draw_bgr8(s_pic, BW, BH, &s);
-    reference(NULL);
+    reference(NULL, false);
     CHECK_EQ_INT(memcmp(s_pic, s_ref, sizeof s_pic), 0);
     CHECK_EQ_INT(lit(s_pic, 0, SETTINGS_STATS_NONE_Y, BW, SETTINGS_STATS_NONE_Y + 14, 255, 255,
                      255) > 0, 1);

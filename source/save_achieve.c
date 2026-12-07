@@ -19,8 +19,10 @@ void save_achieve_pack(const Achieve *a, uint8_t out[SAVE_ACHIEVE_SIZE])
 
 bool save_achieve_ok(const uint8_t *in, long n)
 {
-    return n == (long)SAVE_ACHIEVE_SIZE && get32(in + 8) == ACHIEVE_COUNT &&
-           (get32(in + 12) & ~ACHIEVE_ALL) == 0 &&
+    uint32_t count = n == (long)SAVE_ACHIEVE_SIZE ? get32(in + 8) : 0;
+
+    return (count == ACHIEVE_COUNT || count == ACHIEVE_COUNT_V1) &&
+           (get32(in + 12) & ~((1u << count) - 1u)) == 0 && /* no bit past this file's last goal */
            sealed_as(in, SAVE_ACHIEVE_SIZE, "BS2G", ACHIEVE_VERSION);
 }
 

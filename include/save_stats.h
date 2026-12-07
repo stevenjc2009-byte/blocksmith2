@@ -14,12 +14,15 @@
  * the other files. It is written with every save (the SAVE button, the
  * autosave, the lid and HOME, START), packed into the job with the other
  * files (save_stats_job_add()), and read when the world opens (savebg.c).
+ * MECH-24 added eight counts (STATS_COUNT 18); a file with the older ten (SAVE_STATS_SIZE_V1)
+ * still reads, the new ones 0, and the next save writes all 18.
  * A new world, or one saved before row 7-06, has none: its stats start at
  * 0. A file that is missing, short, damaged or of another version also
  * reads as all 0; it never stops a world loading. What is part-way (a
  * second, a block) is not kept. */
 
 #define SAVE_STATS_SIZE (12 + 4 * STATS_COUNT + 4)
+#define SAVE_STATS_SIZE_V1 (12 + 4 * STATS_COUNT_V1 + 4) /* saved before MECH-24: 10 counts, the rest read 0 */
 
 /* st into out. */
 void save_stats_pack(const Stats *st, uint8_t out[SAVE_STATS_SIZE]);

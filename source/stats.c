@@ -3,6 +3,8 @@
 #include <math.h>
 #include <string.h>
 
+#include "terrain.h"
+
 /* The world's stats (stats.h, row 7-06). */
 
 static Stats s_live; /* all 0 until a world's stats.dat is read in */
@@ -10,6 +12,8 @@ static Stats s_live; /* all 0 until a world's stats.dat is read in */
 static const char *const s_names[STATS_COUNT] = {
     "TIME PLAYED", "WALKED",     "RODE",           "BLOCKS BROKEN",   "BLOCKS PLACED",
     "ITEMS CRAFTED", "FOOD EATEN", "ANIMALS KILLED", "MONSTERS KILLED", "DEATHS",
+    "DEEPEST DEPTH", "HIGHEST POINT", "JUMPS", "DAMAGE TAKEN", "FISH CAUGHT",
+    "CROPS GROWN", "TRADES MADE", "ITEMS COOKED",
 };
 
 void stats_init(Stats *st)
@@ -31,6 +35,16 @@ static void whole(Stats *st, int which, float *part)
 
     *part -= (float)n;
     stats_add(st, which, n);
+}
+
+void stats_height(Stats *st, float y)
+{
+    int h = (int)floorf(y);
+
+    if (h > 0 && (uint32_t)h > st->n[STATS_HIGHEST])
+        st->n[STATS_HIGHEST] = (uint32_t)h;
+    if (h < TERRAIN_SEA && (uint32_t)(TERRAIN_SEA - h) > st->n[STATS_DEEPEST])
+        st->n[STATS_DEEPEST] = (uint32_t)(TERRAIN_SEA - h);
 }
 
 void stats_time(Stats *st, float dt)
@@ -62,6 +76,11 @@ void stats_move(Stats *st, float x, float z, bool riding)
 Stats *stats_live(void)
 {
     return &s_live;
+}
+
+void stats_altitude(float y)
+{
+    stats_height(&s_live, y);
 }
 
 void stats_bump(int which, uint32_t by)

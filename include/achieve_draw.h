@@ -14,7 +14,8 @@
  * it at HOW_X. Earned ones are bright (a gold mark, a gold name, white
  * words), the rest dim. In a world that earns none (creative) a line
  * under them says so. With no world (a NULL Achieve) it says NO WORLD
- * OPEN. The hint "R STATS  B BACK" is at the foot.
+ * OPEN. The hint at the foot says what R does: "R MORE  B BACK" on the first of its
+ * two pages, "R STATS  B BACK" on the second (MECH-26: ACHIEVE_PER_PAGE goals a page).
  *
  * The banner goes on the top screen while a goal's banner shows
  * (achieve.h): a box at the top middle, "ACHIEVEMENT" in gold over the
@@ -22,6 +23,7 @@
 
 #define ACHIEVE_PAGE_Y0 28 /* row i's top is Y0 + i * H; its words 1 lower */
 #define ACHIEVE_PAGE_H 10
+#define ACHIEVE_PER_PAGE 12
 #define ACHIEVE_MARK_X 6   /* a MARK x MARK square */
 #define ACHIEVE_MARK 5
 #define ACHIEVE_NAME_X 14
@@ -34,8 +36,8 @@
 #define ACHIEVE_BANNER_GAP 4  /* between its two lines */
 
 /* The page over the whole w x h picture (320 x 240), after the settings
- * screen's background is filled; a NULL: no world. */
-void achieve_page_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a);
+ * screen's background is filled; a NULL: no world. `more`: the second page. */
+void achieve_page_draw_bgr8(unsigned char *buf, int w, int h, const Achieve *a, bool more);
 
 /* The banner, if one shows, into the top screen's w x h picture (400 x
  * 240); nothing else is touched. */

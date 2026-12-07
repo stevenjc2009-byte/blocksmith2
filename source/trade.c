@@ -5,6 +5,7 @@
 #include "block.h"
 #include "item.h"
 #include "picker.h"
+#include "stats.h"
 #include "tool.h"
 #include "vill.h"
 
@@ -111,8 +112,13 @@ int trade_make(Hotbar *hb, Bag *bag, bool creative, const TradeOffer *o)
 
     if (!trade_can(hb, bag, creative, o))
         return TRADE_SHORT;
-    if (creative)
-        return give_creative(hb, bag, o->goods);
+    if (creative) {
+        int r = give_creative(hb, bag, o->goods);
+
+        if (r == TRADE_DONE)
+            stats_bump(STATS_TRADES, 1); /* MECH-24 */
+        return r;
+    }
     try_hb = *hb;
     try_bag = *bag;
     take(&try_hb, &try_bag, o->cost, o->cost_n);
@@ -121,5 +127,6 @@ int trade_make(Hotbar *hb, Bag *bag, bool creative, const TradeOffer *o)
         return TRADE_FULL;
     *hb = try_hb;
     *bag = try_bag;
+    stats_bump(STATS_TRADES, 1); /* MECH-24 */
     return TRADE_DONE;
 }

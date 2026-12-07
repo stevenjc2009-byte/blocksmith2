@@ -31,6 +31,12 @@
  *   SIGN HERE           write words on a sign (sign_write())
  *   LONG WALK           walk ACHIEVE_WALK_BLOCKS (the WALKED stat)
  *   DEEP DIGGER         break ACHIEVE_DIG_BLOCKS (the BLOCKS BROKEN stat)
+ *   ENCHANTER           MECH-26: enchant a tool or armour (enchant_ui.c)
+ *   FISHER              catch a fish (the FISH CAUGHT stat)
+ *   TRADER              trade with a villager (the TRADES MADE stat)
+ *   DOWN BELOW          reach the underworld (survive_play.c)
+ *   MASTER COOK         cook ACHIEVE_COOK_ITEMS things in a furnace (the ITEMS COOKED stat)
+ *   SURVIVOR            play through ACHIEVE_DAYS days of the sky's clock (the TIME PLAYED stat)
  *
  * The game's places that do a goal's thing call achieve_earn() (or
  * achieve_broke(), achieve_placed(), achieve_crafted()) on achieve_live();
@@ -59,8 +65,18 @@ enum {
     ACHIEVE_SIGN,
     ACHIEVE_WALK,
     ACHIEVE_DIG,
+    ACHIEVE_ENCHANT, /* MECH-26, from here: appended, so older achievements.dat files read on */
+    ACHIEVE_FISH,
+    ACHIEVE_TRADE,
+    ACHIEVE_UNDER,
+    ACHIEVE_COOKER,
+    ACHIEVE_DAYS,
     ACHIEVE_COUNT
 };
+
+#define ACHIEVE_COUNT_V1 18 /* the goals before MECH-26: achievements.dat saved then has this count */
+#define ACHIEVE_COOK_ITEMS 20u
+#define ACHIEVE_DAYS_N 10u /* of SKY_DAY_SECONDS each */
 
 #define ACHIEVE_NONE (-1)
 #define ACHIEVE_ALL ((1u << ACHIEVE_COUNT) - 1u) /* every goal's bit */
@@ -68,7 +84,7 @@ enum {
 #define ACHIEVE_DIG_BLOCKS 1000u
 #define ACHIEVE_BANNER_SECS 3.0f
 #define ACHIEVE_DAY_END 0.5f /* sunset (sky.h): before it, the sun is up */
-#define ACHIEVE_TEXT 12      /* "18 OF 18", with its end */
+#define ACHIEVE_TEXT 12      /* "24 OF 24", with its end */
 
 typedef struct {
     uint32_t earned;   /* bit i: goal i earned in this world (kept) */

@@ -20,20 +20,32 @@ void save_stats_pack(const Stats *st, uint8_t out[SAVE_STATS_SIZE])
     seal_as(out, SAVE_STATS_SIZE, "BS2T", STATS_VERSION);
 }
 
+/* How many counts the file holds if it is a whole one (this game's or MECH-24's older
+ * ten), else 0. */
+static int counts(const uint8_t *in, long n)
+{
+    if (n == (long)SAVE_STATS_SIZE && get32(in + 8) == STATS_COUNT &&
+        sealed_as(in, SAVE_STATS_SIZE, "BS2T", STATS_VERSION))
+        return STATS_COUNT;
+    if (n == (long)SAVE_STATS_SIZE_V1 && get32(in + 8) == STATS_COUNT_V1 &&
+        sealed_as(in, SAVE_STATS_SIZE_V1, "BS2T", STATS_VERSION))
+        return STATS_COUNT_V1;
+    return 0;
+}
+
 bool save_stats_ok(const uint8_t *in, long n)
 {
-    return n == (long)SAVE_STATS_SIZE && get32(in + 8) == STATS_COUNT &&
-           sealed_as(in, SAVE_STATS_SIZE, "BS2T", STATS_VERSION);
+    return counts(in, n) > 0;
 }
 
 bool save_stats_unpack(const uint8_t *in, long n, Stats *st)
 {
-    int i;
+    int i, k = counts(in, n);
 
     stats_init(st);
-    if (!save_stats_ok(in, n))
+    if (k == 0)
         return false;
-    for (i = 0; i < STATS_COUNT; i++)
+    for (i = 0; i < k; i++)
         st->n[i] = get32(in + 12 + 4 * i);
     return true;
 }

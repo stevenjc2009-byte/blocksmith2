@@ -140,8 +140,9 @@ static void stats_page(unsigned char *buf, int w, int h, const Settings *s)
     int i;
 
     centred(buf, w, h, w / 2, SETTINGS_TITLE_Y, "STATS", 255, 255, 255);
-    for (i = 0; s->stats != NULL && i < STATS_COUNT; i++) {
-        int ty = SETTINGS_STATS_Y0 + i * SETTINGS_STATS_H + 2;
+    for (i = s->more ? SETTINGS_STATS_PER_PAGE : 0; s->stats != NULL && i < STATS_COUNT &&
+                                                   i < (s->more ? 2 : 1) * SETTINGS_STATS_PER_PAGE; i++) {
+        int ty = SETTINGS_STATS_Y0 + (i - (s->more ? SETTINGS_STATS_PER_PAGE : 0)) * SETTINGS_STATS_H + 2;
 
         stats_value_text(s->stats, i, text);
         font_draw_bgr8(buf, w, h, SETTINGS_LABEL_X, ty, stats_name(i), TEXT_SCALE, NAME_GREY,
@@ -151,8 +152,8 @@ static void stats_page(unsigned char *buf, int w, int h, const Settings *s)
     }
     if (s->stats == NULL)
         centred(buf, w, h, w / 2, SETTINGS_STATS_NONE_Y, "NO WORLD OPEN", 255, 255, 255);
-    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, "R ACHIEVEMENTS  B BACK", HINT_GREY, HINT_GREY,
-            HINT_GREY); /* row 7-07: R turns the page over */
+    centred(buf, w, h, w / 2, SETTINGS_HINT_Y, s->more ? "R ACHIEVEMENTS  B BACK" : "R MORE  B BACK",
+            HINT_GREY, HINT_GREY, HINT_GREY); /* row 7-07, MECH-24: R turns the page */
 }
 
 /* Row 7-12: BUILT-IN, each pack, MAKE TEMPLATE, the chosen row gold on
@@ -192,7 +193,7 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s)
     if (s->controls)
         controls(buf, w, h, s);
     else if (s->stats_page && s->goals) /* row 7-07: no world's stats, no world */
-        achieve_page_draw_bgr8(buf, w, h, s->stats != NULL ? achieve_live() : NULL);
+        achieve_page_draw_bgr8(buf, w, h, s->stats != NULL ? achieve_live() : NULL, s->more);
     else if (s->stats_page)
         stats_page(buf, w, h, s);
     else if (s->pack_page)

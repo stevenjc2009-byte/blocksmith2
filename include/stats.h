@@ -18,6 +18,15 @@
  *   ANIMALS KILLED  animals R killed (use_hit())
  *   MONSTERS KILLED monsters R killed (use_hit())
  *   DEATHS          times the player's health ran out (survival.c)
+ *   DEEPEST DEPTH   MECH-24: the most blocks they have been below the sea's top
+ *                   (TERRAIN_SEA), 0 if never (a most, not a total: stats_height())
+ *   HIGHEST POINT   MECH-24: the highest height their feet have been at
+ *   JUMPS           MECH-24: times they left the ground rising (mech.c)
+ *   DAMAGE TAKEN    MECH-24: half hearts lost to hurt, falls and starving (survival.c)
+ *   FISH CAUGHT     MECH-24: catches reeled in (survive_fish.c)
+ *   CROPS GROWN     MECH-24: wheat that ripened while the player was near (farm.c)
+ *   TRADES MADE     MECH-24: trades done with a villager (trade.c)
+ *   ITEMS COOKED    MECH-24: items a furnace finished (furnace.c)
  *
  * Distances are across the ground only (up and down do not count), each
  * frame's added up with what was not yet a whole block, so slow walking
@@ -37,8 +46,18 @@ enum {
     STATS_ANIMALS,
     STATS_MONSTERS,
     STATS_DEATHS,
+    STATS_DEEPEST, /* MECH-24, from here: appended, so older stats.dat files read on */
+    STATS_HIGHEST,
+    STATS_JUMPS,
+    STATS_DAMAGE,
+    STATS_FISH,
+    STATS_CROPS,
+    STATS_TRADES,
+    STATS_COOKED,
     STATS_COUNT
 };
+
+#define STATS_COUNT_V1 10 /* the stats before MECH-24: stats.dat saved then has this many */
 
 #define STATS_JUMP_MAX 8.0f /* blocks in one frame: more is not walking */
 #define STATS_TEXT 12       /* a value in words, with its end */
@@ -57,6 +76,13 @@ void stats_init(Stats *st);
 /* Count `by` more of stat which (STATS_TIME ..), stopping at UINT32_MAX.
  * Nothing for a stat that is not one. */
 void stats_add(Stats *st, int which, uint32_t by);
+
+/* MECH-24: the player's feet are at height y: DEEPEST DEPTH and HIGHEST POINT
+ * are the most seen (a most, not a count). */
+void stats_height(Stats *st, float y);
+
+/* stats_height() of the game's own. */
+void stats_altitude(float y);
 
 /* dt more seconds played. */
 void stats_time(Stats *st, float dt);

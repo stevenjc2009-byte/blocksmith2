@@ -97,8 +97,11 @@ enum {
  * ending at STATS_VALUE_X, a row each from STATS_Y0, STATS_H apart (the
  * text 2 lower); NO WORLD OPEN at STATS_NONE_Y with no world's stats. A B
  * or a tap below its title shuts it. R, or a tap on its title (above
- * STATS_Y0), turns it over to the world's achievements and back (row 7-07,
- * achieve_draw.h). */
+ * STATS_Y0), turns the page: MECH-24 made 18 stats and 24 goals, more than a page holds, so
+ * each has two (STATS_PER_PAGE stats on the first, then the rest; ACHIEVE_PER_PAGE goals),
+ * and R goes stats, more stats, achievements, more achievements, and round (settings_turn();
+ * row 7-07, achieve_draw.h). */
+#define SETTINGS_STATS_PER_PAGE 10
 #define SETTINGS_STATS_Y0 30
 #define SETTINGS_STATS_H 18
 #define SETTINGS_STATS_VALUE_X 310
@@ -162,6 +165,7 @@ typedef struct {
     bool controls;  /* the controls page is up over it */
     bool stats_page; /* the stats page is up over it (row 7-06) */
     bool goals;      /* ...turned over to the achievements (row 7-07) */
+    bool more;       /* ...on its second page (MECH-24) */
     bool pack_page; /* the textures page is up over it (row 7-12) */
     int row;        /* the chosen row, SETTINGS_VIEW .. SETTINGS_TEXTURES */
     int view;       /* STREAM_VIEW_MIN .. view_max (STREAM_VIEW_MAX, up to _MAX_NEW with bigmem) */
@@ -242,6 +246,9 @@ void settings_toggle(Settings *s);
  * happens; with the textures page up (row 7-12) the keys are
  * settings_pack_key()'s. True if a button changed. */
 bool settings_key(Settings *s, uint32_t down);
+
+/* The stats page turns (MECH-24): stats, more stats, achievements, more achievements, stats. */
+void settings_turn(Settings *s);
 
 /* A touch on the controls page: while an action waits it only stops the
  * wait; on an action's row it chooses it and starts it waiting; on RESET

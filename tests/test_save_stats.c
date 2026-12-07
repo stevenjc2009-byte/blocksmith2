@@ -48,7 +48,8 @@ static void test_pack(void)
     Stats a, b;
     int i;
 
-    CHECK_EQ_INT(SAVE_STATS_SIZE, 56); /* mark, version, count, 10 stats, CRC */
+    CHECK_EQ_INT(SAVE_STATS_SIZE, 88); /* mark, version, count, 18 stats, CRC */
+    CHECK_EQ_INT(SAVE_STATS_SIZE_V1, 56); /* the first ten-stat file */
     fill(&a);
     save_stats_pack(&a, s_buf);
     CHECK_EQ_INT(memcmp(s_buf, "BS2T", 4), 0);
