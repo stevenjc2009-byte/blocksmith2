@@ -75,6 +75,12 @@ void skydraw(float t, const Weather *weather, const World *world, const Camera *
         GSPGPU_FlushDataCache(s_quads, SKY_QUADS_MAX * sizeof *s_quads);
         gpu_draw_sky(s_quads, n, &sky); /* no fog yet: gpu_frame_begin() */
     }
+    if (!under && plan.clouds) { /* LIGHT-16: a cloud overhead dims the sky's light a little */
+        float shadow = cloud_shadow(cam->x - cloud_shift(t), cam->z);
+
+        for (i = 0; i < 3; i++)
+            look.light_rgb[i] *= shadow;
+    }
     if (under) /* overnight 11-30: water: blue-green, dimmed by the depth */
         gpu_set_light_rgb(look.light_rgb[0] * dim * WATER_TINT_R,
                           look.light_rgb[1] * dim * WATER_TINT_G,

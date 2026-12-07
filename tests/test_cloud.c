@@ -237,8 +237,57 @@ static void test_layer(void)
     CHECK_EQ_INT(CLOUD_FOG_START > 0.0f && CLOUD_FOG_START < CLOUD_RADIUS, 1);
 }
 
+/* LIGHT-16: the shadow under a cloud: whole in the middle of a cloud a
+ * cell wide all round, none under a clear one, half between a cloud cell's
+ * middle and a clear one's beside it, fading the right way between. */
+static void test_shadow(void)
+{
+    int i, j, full = 0, none = 0, edge = 0, s;
+    float c = (float)CLOUD_CELL, lo = 2.0f, hi = -1.0f;
+
+    for (j = 1; j < CLOUD_PERIOD - 1; j++)
+        for (i = 1; i < CLOUD_PERIOD - 1; i++) {
+            float mx = ((float)i + 0.5f) * c, mz = ((float)j + 0.5f) * c;
+
+            if (cloud_at(i, j) && !full) {
+                full = 1;
+                CHECK_NEAR(cloud_cover(mx, mz), 1.0f, 0.001f);
+                CHECK_NEAR(cloud_shadow(mx, mz), 1.0f - CLOUD_SHADOW, 0.001f);
+            }
+            if (!cloud_at(i, j) && !none) {
+                none = 1;
+                CHECK_NEAR(cloud_cover(mx, mz), 0.0f, 0.001f);
+                CHECK_NEAR(cloud_shadow(mx, mz), 1.0f, 0.001f);
+            }
+            if (cloud_at(i, j) && !cloud_at(i + 1, j) && !edge) {
+                float last = 2.0f;
+
+                edge = 1;
+                CHECK_NEAR(cloud_cover(mx + 0.5f * c, mz), 0.5f, 0.001f);
+                for (s = 0; s <= 12; s++) { /* from the cloud's middle to the clear one's: less and less */
+                    float v = cloud_cover(mx + c * (float)s / 12.0f, mz);
+
+                    CHECK_EQ_INT(v < last, 1);
+                    last = v;
+                }
+                CHECK_NEAR(last, 0.0f, 0.001f);
+            }
+        }
+    CHECK_EQ_INT(full + none + edge, 3);
+    for (j = -40; j < 40; j++) /* only ever dims, never by more than CLOUD_SHADOW */
+        for (i = -40; i < 40; i++) {
+            float v = cloud_shadow((float)i * 7.3f, (float)j * 5.1f);
+
+            lo = v < lo ? v : lo;
+            hi = v > hi ? v : hi;
+        }
+    CHECK_EQ_INT(lo >= 1.0f - CLOUD_SHADOW - 0.001f && hi <= 1.001f && lo < hi, 1);
+    CHECK_EQ_INT(CLOUD_SHADOW > 0.0f && CLOUD_SHADOW <= 0.25f, 1);
+}
+
 void test_cloud(void)
 {
+    test_shadow();
     test_pattern();
     test_shift();
     test_build();

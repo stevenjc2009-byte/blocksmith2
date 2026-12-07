@@ -60,6 +60,21 @@ bool cloud_at(int i, int j)
     return s_rows[b][a >> 5] >> (a & 31) & 1u;
 }
 
+float cloud_cover(float px, float pz)
+{
+    float u = px / (float)CLOUD_CELL - 0.5f, v = pz / (float)CLOUD_CELL - 0.5f;
+    float fu = floorf(u), fv = floorf(v), a = u - fu, b = v - fv;
+    int i = (int)fu, j = (int)fv;
+
+    return (1.0f - b) * ((1.0f - a) * (float)cloud_at(i, j) + a * (float)cloud_at(i + 1, j)) +
+           b * ((1.0f - a) * (float)cloud_at(i, j + 1) + a * (float)cloud_at(i + 1, j + 1));
+}
+
+float cloud_shadow(float px, float pz)
+{
+    return 1.0f - CLOUD_SHADOW * cloud_cover(px, pz);
+}
+
 float cloud_shift(float t)
 {
     return t * (float)(CLOUD_PERIOD * CLOUD_CELL);
