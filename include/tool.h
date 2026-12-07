@@ -34,6 +34,7 @@ enum { TOOL_NONE, TOOL_PICKAXE, TOOL_AXE, TOOL_SHOVEL, TOOL_HOE, TOOL_SWORD };
 #define TOOL_IRON_SPEED 6
 #define TOOL_LEVEL_MAX 2 /* row 6-07: upgraded twice at most */
 #define TOOL_ROD_USES 64 /* sto-: a fishing rod (fish.h), a tool of no kind */
+#define TOOL_FLINT_STEEL_USES 64 /* PLAY-3: flint and steel (fire.h), a tool of no kind, as Minecraft's */
 /* swd- group: the wood and stone swords, TOOL_WOOD_USES and TOOL_STONE_USES
  * uses as Minecraft's, made of two planks or cobblestone on a stick
  * (recipe.c). A sword digs nothing faster but a cobweb (tool_sword_web()),

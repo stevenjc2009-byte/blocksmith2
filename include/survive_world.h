@@ -6,6 +6,7 @@
 #include "arrow.h"
 #include "dropped.h"
 #include "fish.h"
+#include "fire.h"
 #include "mine.h"
 
 /* mp-: what one world's play leaves behind in survive.c and
@@ -23,14 +24,18 @@ typedef struct {
     Mine mine;
     Fish fish;
     Arrows arrows; /* PLAY-2: the bow's, in the air */
+    Fires fires;   /* PLAY-3: the blocks burning (fire.h) */
+    float burning, burn_wait; /* PLAY-3: the player's burn, to fire_player_burn() */
     float lava_wait; /* to lava's next burn (lava.h) */
     bool crack_lit;  /* the cracks' light worked out (survive.c) */
 } SurviveWorld;
 
 extern SurviveWorld g_survive_world;
 
+/* PLAY-3: and puts out every fire, the player's too. */
 /* Exchange the drops lying about with those of the other world (the rift
- * crossed): each world's wait, kept, while the player is in the other. */
+ * crossed): each world's wait, kept, while the player is in the other.
+ * PLAY-3: every fire is put out, the player's too. */
 void survive_world_swap_drops(void);
 
 /* All of it as at a new world's start: before the world's files are read

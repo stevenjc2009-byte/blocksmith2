@@ -104,6 +104,11 @@ uint32_t blocktex_armor_texel(int tile, int x, int y);
 uint32_t blocktex_bow_texel(int tile, int x, int y);
 int blocktex_bow_rows_ok(void);
 
+/* PLAY-3: flint and steel and the flames, TILE_FIRE_FIRST .. TILE_FIRE_END - 1, source/blocktex_fire.c;
+ * rows_ok: every row of its pictures is 16 wide. */
+uint32_t blocktex_fire_texel(int tile, int x, int y);
+int blocktex_fire_rows_ok(void);
+
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
 /* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */

@@ -150,4 +150,5 @@ enum {
 #define BLOB_SHADOW_ALPHA_OUT 0x80
 
 #include "item_more_tiles.h" /* the v0.4.0 item picks' icons, spare tiles from +88 */
+#include "fire_tiles.h" /* PLAY-3: flint and steel and the flames, spare tiles from +73 */
 #endif

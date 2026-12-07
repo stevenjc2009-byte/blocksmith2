@@ -46,5 +46,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_armor_texel(tile, x, y);
     if (tile >= TILE_BOW_FIRST && tile < TILE_BOW_END) /* PLAY-2 */
         return blocktex_bow_texel(tile, x, y);
+    if (tile >= TILE_FIRE_FIRST && tile < TILE_FIRE_END) /* PLAY-3 */
+        return blocktex_fire_texel(tile, x, y);
     return spare_texel(x, y);
 }

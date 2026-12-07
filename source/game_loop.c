@@ -17,6 +17,8 @@
 #include "savebg.h"
 #include "sky.h"
 #include "sneak.h"
+#include "survive_world.h" /* PLAY-3: the fires */
+#include "under.h" /* PLAY-3: UNDER_OVER, the only world it rains in */
 #include "stats.h"
 #include "remoteplayer_draw.h"
 #include "survive_chat.h"
@@ -180,6 +182,10 @@ GameEnd game_loop(Game *g)
                 break; /* out of memory for a mesh */
             if (!meshes_water_changed(&g->world, g->circ.changed, circuit_update(&g->circ, &g->world, dt)))
                 break; /* circ-: as the water's */
+            if (!meshes_water_changed(&g->world, g_survive_world.fires.changed,
+                                      fire_update(&g_survive_world.fires, &g->world,
+                                                  g->weather.raining && g->world.dim == UNDER_OVER, dt)))
+                break; /* PLAY-3: the blocks burned away, as the water's */
             if (save_due(osGetTime(), saved_at) ||
                 (g->saving && save_pend_due(save_here(&g->save)) && osGetTime() - saved_at >= 10000)) {
                 wanted = true; /* OPT-14b: or the chunks put away since past their cap: an early autosave */

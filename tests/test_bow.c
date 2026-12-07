@@ -57,7 +57,7 @@ static void bow_t_items(void)
     int i, t;
 
     CHECK_EQ_INT(ITEM_BOW > ITEM_ARMOR_END - 1 && ITEM_ARROW == ITEM_BOW + 1 &&
-                 ITEM_FLINT == ITEM_ARROW + 1 && ITEM_END == ITEM_FLINT + 1, 1);
+                 ITEM_FLINT == ITEM_ARROW + 1 && ITEM_END > ITEM_FLINT, 1); /* PLAY-3: flint and steel after it */
     for (i = ITEM_BOW; i <= ITEM_FLINT; i++) {
         CHECK_EQ_INT(item_is(i), 1);
         CHECK_EQ_INT(item_tile(i), i == ITEM_FLINT ? TILE_BOW_FIRST + 3 : TILE_BOW_FIRST + (i - ITEM_BOW)); /* tile +2 was the feather: ITM-22's own now */

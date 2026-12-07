@@ -29,7 +29,7 @@ static bool plain(int id)
 bool tool_is(int id)
 {
     return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES) ||
-           id == ITEM_FISHING_ROD || ench_kind(id) != ENCH_NONE || /* sto- */
+           id == ITEM_FISHING_ROD || id == ITEM_FLINT_STEEL || ench_kind(id) != ENCH_NONE || /* sto-; PLAY-3 */
            id == ITEM_IRON_PICKAXE || /* cav- group */
            tool_more_is(id); /* ITM-13: iron, gold and diamond axes, shovels, hoes */
 }
@@ -143,6 +143,8 @@ int tool_uses(int id)
         return 0;
     if (id == ITEM_FISHING_ROD) /* sto- */
         return TOOL_ROD_USES;
+    if (id == ITEM_FLINT_STEEL) /* PLAY-3 */
+        return TOOL_FLINT_STEEL_USES;
     if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
         return TOOL_IRON_USES;
     if (tool_more_is(id)) /* ITM-13 */

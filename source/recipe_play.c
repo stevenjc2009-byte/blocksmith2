@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "item.h"
+#include "tool.h"
 
 /* The PLAY- group's recipes (recipe.h): the armor, then (PLAY-2) the bow
  * and arrows. Inside the blk- group's, after the v0.4.0 blocks' and before
@@ -27,6 +28,8 @@ static const Recipe RECIPES_PLAY[] = {
     { 3, 3, { A, ITEM_STICK, ITEM_STRING, ITEM_STICK, A, ITEM_STRING, A, ITEM_STICK, ITEM_STRING }, ITEM_BOW, 1 },
     /* four arrows: a flint over a stick over a feather */
     { 1, 3, { ITEM_FLINT, ITEM_STICK, ITEM_FEATHER }, ITEM_ARROW, 4 },
+    /* PLAY-3: flint and steel: an iron ingot beside a flint (either side: a shape matches turned too) */
+    { 2, 1, { ITEM_IRON_INGOT, ITEM_FLINT }, ITEM_FLINT_STEEL, TOOL_FLINT_STEEL_USES },
 };
 
 #undef ARMOR

@@ -5,20 +5,26 @@
 #include "armor.h"
 #include "gpu.h"
 #include "gpu_pipe.h"
+#include "fire.h"
 #include "hand.h"
 #include "item.h"
+#include "lava.h"
 #include "light.h"
+#include "player.h"
+#include "raycast.h"
 #include "sfx.h"
 #include "sound.h"
 #include "survive_play.h"
+#include "survival.h"
 #include "survive_world.h"
 #include "xp.h"
 
-/* Armor and the bow in the game (survive_play.h). */
+/* Armor, the bow and fire in the game (survive_play.h). */
 
 static SurviveWorld *const s_sw = &g_survive_world; /* the arrows, reset a world */
 static MeshVertex *s_verts; /* ARROW_VERTS_MAX, linear memory, made on first use */
 static FrameMem s_verts_mem; /* OPT-3: two sets with OVERLAP (gpu_pipe.h) */
+static FrameMem s_fire_mem;  /* PLAY-3: the flames' (FIRE_VERTS_MAX), the same way */
 
 bool survive_play_use(const SurviveParts *sp, bool online)
 {
@@ -28,6 +34,16 @@ bool survive_play_use(const SurviveParts *sp, bool online)
     if (armor_wear(armor_live(), sp->hotbar, sp->rules)) { /* PLAY-1: armor goes on */
         sound_play(SFX_PLACE, 0.8f);
         return true;
+    }
+    if (hotbar_block(sp->hotbar) == ITEM_FLINT_STEEL) { /* PLAY-3: lights what L points at */
+        RayHit h;
+
+        if (!online && hand_looked_at(sp->world, sp->cam, &h) &&
+            fire_strike(&s_sw->fires, sp->world, sp->hotbar, sp->rules, h.x, h.y, h.z)) {
+            hand_dig();
+            sound_play(SFX_PLACE, 0.5f);
+        }
+        return true; /* on a server the blocks are the server's: only held */
     }
     if (hotbar_block(sp->hotbar) != ITEM_BOW)
         return false;
@@ -51,6 +67,34 @@ void survive_play_step(const SurviveParts *sp, float dt)
         sound_play(SFX_HIT, 0.8f);
     if (xp > 0)
         xp_add(sp->survival, xp);
+    {
+        const Player *p = sp->player; /* PLAY-3: fire or lava catches, water puts out */
+        bool touch = fire_touching(&s_sw->fires, p->x - PLAYER_HALF, p->y, p->z - PLAYER_HALF, p->x + PLAYER_HALF,
+                                   p->y + PLAYER_HEIGHT, p->z + PLAYER_HALF) ||
+                     lava_touching(sp->world, p);
+
+        survival_hurt(sp->survival, sp->rules,
+                      fire_player_burn(&s_sw->burning, &s_sw->burn_wait, touch, player_in_water(sp->world, p, NULL), dt));
+    }
+    fire_mobs(&s_sw->fires, sp->world, survive_animals(), &s_sw->dropped, sp->rules, dt);
+}
+
+/* PLAY-3: the flames, at full light. */
+static void draw_fires(const Camera *cam, const Mat4 *mvp)
+{
+    MeshVertex *v;
+    int n;
+
+    if (s_sw->fires.n < 1)
+        return;
+    v = gpu_frame_mem(&s_fire_mem, FIRE_VERTS_MAX * sizeof *v);
+    if (!v)
+        return; /* no memory: they burn, unseen */
+    n = fire_build(&s_sw->fires, cam, v);
+    if (n > 0) {
+        GSPGPU_FlushDataCache(v, n * sizeof *v);
+        gpu_draw(v, n, mvp);
+    }
 }
 
 void survive_play_draw(const SurviveParts *sp, const Mat4 *mvp)
@@ -58,6 +102,7 @@ void survive_play_draw(const SurviveParts *sp, const Mat4 *mvp)
     float t;
     int n;
 
+    draw_fires(sp->cam, mvp);
     if (arrows_live(&s_sw->arrows) < 1)
         return;
     s_verts = gpu_frame_mem(&s_verts_mem, ARROW_VERTS_MAX * sizeof *s_verts);
@@ -75,5 +120,6 @@ void survive_play_draw(const SurviveParts *sp, const Mat4 *mvp)
 void survive_play_exit(void)
 {
     gpu_frame_mem_free(&s_verts_mem);
+    gpu_frame_mem_free(&s_fire_mem);
     s_verts = NULL;
 }

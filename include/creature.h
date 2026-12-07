@@ -144,6 +144,7 @@ typedef struct {
     uint8_t collar;      /* pets-: its collar's dye, 0..15 in the wool's order; saved (vil-: a villager's job) */
     uint8_t owner;       /* pets-: the player (0..15) it follows; saved (vil-: a villager's house, vill.h) */
     int16_t foe;         /* pets-: 1 + the index of the monster a wolf is going for, 0 none; not saved */
+    float burn;          /* PLAY-3: seconds it burns on (fire.h); not saved, as harm is not */
 } Creature;
 
 #define CREATURE_PET_TAMED 1   /* pets-: it has an owner */

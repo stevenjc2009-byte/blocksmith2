@@ -169,6 +169,7 @@ enum {
     ITEM_BOW = ITEM_ARMOR_END,
     ITEM_ARROW,
     ITEM_FLINT,
+    ITEM_FLINT_STEEL, /* PLAY-3 (fire.h): an iron ingot and a flint; lights a flammable block. A tool of no kind */
     ITEM_END
 };
 

@@ -40,5 +40,7 @@ void test_sprint(void); /* PLAY-5 */
 void test_armor(void); /* PLAY-1 */
 void test_armor_bk(void); /* PLAY-1: armor.dat in a backup */
 void test_bow(void); /* PLAY-2 */
+void test_fire(void); /* PLAY-3 */
+void test_fire_hurt(void); /* PLAY-3 */
 
 #endif

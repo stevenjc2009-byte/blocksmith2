@@ -21,6 +21,8 @@ void survive_world_reset(void)
     achieve_init(achieve_live());
     armor_init(armor_live()); /* PLAY-1: nothing worn in a new world */
     arrows_init(&sw->arrows); /* PLAY-2: none in the air */
+    fires_init(&sw->fires); /* PLAY-3: nothing burning, the player not on fire */
+    sw->burning = sw->burn_wait = 0.0f;
 }
 
 void survive_world_swap_drops(void)
@@ -30,4 +32,6 @@ void survive_world_swap_drops(void)
 
     sw->dropped = sw->other_drops;
     sw->other_drops = t;
+    fires_init(&sw->fires); /* PLAY-3: the fire left behind is put out (its cells are the other world's) */
+    sw->burning = sw->burn_wait = 0.0f;
 }
