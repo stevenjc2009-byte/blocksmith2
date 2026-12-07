@@ -1,0 +1,30 @@
+#include "item_more.h"
+
+#include <stddef.h>
+
+#include "block.h"
+
+/* The v0.4.0 item picks' recipes (item_more.h), chained in by
+ * recipe_more.c: after the blocks' own, before the dyes', so no index
+ * counted from the end moves. */
+
+#define GN ITEM_GOLD_NUGGET
+
+static const Recipe RECIPES_ITEM[] = {
+    { 1, 1, { ITEM_GOLD_INGOT }, ITEM_GOLD_NUGGET, 9 }, /* ITM-23: the iron nugget's twin */
+    { 3, 3, { GN, GN, GN, GN, GN, GN, GN, GN, GN }, ITEM_GOLD_INGOT, 1 },
+};
+
+#undef GN
+
+#define COUNT ((int)(sizeof RECIPES_ITEM / sizeof RECIPES_ITEM[0]))
+
+int recipe_item_count(void)
+{
+    return COUNT;
+}
+
+const Recipe *recipe_item_at(int i)
+{
+    return i >= 0 && i < COUNT ? &RECIPES_ITEM[i] : NULL;
+}

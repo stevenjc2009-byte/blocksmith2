@@ -4,6 +4,7 @@
 
 #include "block.h"
 #include "item.h"
+#include "item_more.h"
 
 /* The v0.4.0 blocks' recipes (recipe.h): after the blk- group's own and
  * before the dyes, so no index counted from either end moves. */
@@ -39,10 +40,12 @@ static const Recipe RECIPES_MORE[] = {
 
 int recipe_more_count(void)
 {
-    return COUNT;
+    return COUNT + recipe_item_count(); /* the v0.4.0 item picks' (recipe_item.c) after them */
 }
 
 const Recipe *recipe_more_at(int i)
 {
-    return i >= 0 && i < COUNT ? &RECIPES_MORE[i] : NULL;
+    if (i >= COUNT)
+        return recipe_item_at(i - COUNT);
+    return i >= 0 ? &RECIPES_MORE[i] : NULL;
 }

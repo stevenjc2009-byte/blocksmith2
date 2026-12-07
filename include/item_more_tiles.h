@@ -1,0 +1,13 @@
+#ifndef ITEM_MORE_TILES_H
+#define ITEM_MORE_TILES_H
+/* The v0.4.0 item picks' icons (item_more.h): spare tiles of page 2 from
+ * TILE_SPARE_FIRST + 88, drawn in code (blocktex_item_more.c and
+ * blocktex_item_more2.c). Included by blocktex_spare.h. The room is up to
+ * TILE_CIRC_FIRST (the circ- group's tiles start there). */
+#define TILE_IM_FIRST (TILE_SPARE_FIRST + 88)
+enum {
+    TILE_GOLD_NUGGET = TILE_IM_FIRST, /* ITM-23 */
+    TILE_IM_END
+};
+_Static_assert(TILE_IM_END <= TILE_SPARE_FIRST + 120, "the item picks' tiles run into the circ- group's");
+#endif

@@ -5,6 +5,7 @@
 #include "blocktex.h"
 #include "hotbar.h"
 #include "item.h"
+#include "item_more.h"
 #include "tool.h"
 #include "test.h"
 
@@ -85,6 +86,7 @@ static void test_ids(void)
                                     : id == ITEM_COCOA_BEANS ? TILE_COCOA
                                     : id == ITEM_LAPIS_LAZULI ? TILE_LAPIS
                                     : id >= ITEM_DYE_WHITE && id < ITEM_DYE_END ? TILE_DYE /* one, tinted */
+                                    : item_more_is(id) ? item_more_tile(id) /* the v0.4.0 item picks (test_item_more.c) */
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

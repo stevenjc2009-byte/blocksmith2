@@ -134,7 +134,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_MELON_SLICE); /* mel-: the melon slice, after the seeds, after the emerald */
+    CHECK_EQ_INT(hb.block[3], ITEM_END - 1); /* the last item there is (once the melon slice; the item picks come after) */
 }
 
 void test_picker_items(void)

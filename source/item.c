@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "bucket.h"
 #include "dye.h"
+#include "item_more.h"
 #include "melon.h"
 #include "tool.h"
 
@@ -100,7 +101,7 @@ int item_tile(int id)
     case ITEM_PUMPKIN_SEEDS: return TILE_PUMPKIN_SEEDS; /* mel- */
     case ITEM_MELON_SEEDS:   return TILE_MELON_SEEDS;
     case ITEM_MELON_SLICE:   return TILE_MELON_SLICE;
-    default:               return -1;
+    default:               return item_more_tile(id); /* the v0.4.0 item picks; -1 for the rest */
     }
 }
 
