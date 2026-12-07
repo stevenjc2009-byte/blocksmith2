@@ -42,6 +42,7 @@ int main(void)
     test_buildtools();
     test_buildtools_ui();
     test_build_undo();
+    test_build_shapes();
     test_picker_items();
     test_item();
     test_survival();

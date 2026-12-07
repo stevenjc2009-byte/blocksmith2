@@ -12,11 +12,12 @@
 static const BuildReq s_btn[BUILDUI_PAGES][2][BUILDUI_COLS] = {
     { { BREQ_MARK_A, BREQ_MARK_B, BREQ_LINE, BREQ_CLEAR },
       { BREQ_FILL, BREQ_WALL, BREQ_COPY, BREQ_PASTE } },
-    { { BREQ_UNDO, BREQ_NONE, BREQ_NONE, BREQ_NONE },
-      { BREQ_NONE, BREQ_NONE, BREQ_NONE, BREQ_NONE } },
+    { { BREQ_UNDO, BREQ_SPHERE, BREQ_HOLLOW, BREQ_CIRCLE },
+      { BREQ_REPLACE, BREQ_MIRROR, BREQ_NONE, BREQ_NONE } },
 };
 static const char *const s_name[BREQ_COUNT] = { "", "MARK A", "MARK B", "FILL", "WALL",
-                                                "LINE", "COPY", "PASTE", "CLEAR", "UNDO" };
+                                                "LINE", "COPY", "PASTE", "CLEAR", "UNDO",
+                                                "SPHERE", "HOLLOW", "CIRCLE", "REPLACE", "MIRROR" };
 
 bool buildui_tab_hit(int x, int y)
 {

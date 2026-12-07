@@ -35,6 +35,11 @@ typedef enum {
     BREQ_PASTE,
     BREQ_CLEAR,
     BREQ_UNDO, /* BUILD-1 */
+    BREQ_SPHERE, /* BUILD-3 */
+    BREQ_HOLLOW,
+    BREQ_CIRCLE,
+    BREQ_REPLACE,
+    BREQ_MIRROR,
     BREQ_COUNT /* one past the last */
 } BuildReq;
 
@@ -48,15 +53,29 @@ typedef enum {
     BNOTE_EMPTY_CLIP, /* "NOTHING COPIED YET" */
     BNOTE_COPIED,     /* "COPIED n BLOCKS" */
     BNOTE_MARKED,     /* "MARKED A" or "MARKED B" (note_n 0, 1) */
-    BNOTE_NO_UNDO     /* "NOTHING TO UNDO" (BUILD-1) */
+    BNOTE_NO_UNDO,    /* "NOTHING TO UNDO" (BUILD-1) */
+    BNOTE_MIRRORED    /* "MIRRORED FRONT TO BACK" (BUILD-3) */
 } BuildNote;
 
-typedef enum { BOP_NONE, BOP_FILL, BOP_WALL, BOP_LINE, BOP_PASTE, BOP_UNDO } BuildOp;
+typedef enum {
+    BOP_NONE,
+    BOP_FILL,
+    BOP_WALL,
+    BOP_LINE,
+    BOP_PASTE,
+    BOP_UNDO,
+    BOP_SPHERE, /* BUILD-3 */
+    BOP_HOLLOW,
+    BOP_CIRCLE,
+    BOP_REPLACE
+} BuildOp;
 
-/* The block under the crosshair, if one is in reach. */
+/* The block under the crosshair, if one is in reach; axis (0 x, 2 z) the
+ * one the player faces more along (BUILD-3's MIRROR). */
 typedef struct {
     bool hit;
     int x, y, z;
+    int axis;
 } BuildAim;
 
 /* An edit under way: cells pos of total done. FILL, WALL and PASTE walk the
@@ -68,6 +87,8 @@ typedef struct {
     int a[3], b[3];
     int block;
     int pos, total;
+    int r;    /* BUILD-3: a sphere's or circle's radius (its centre a) */
+    int from; /* BUILD-3: the block REPLACE takes away */
 } BuildJob;
 
 /* BUILD-1, undo: every cell a tool's edit really changed keeps what was
@@ -157,6 +178,28 @@ void build_undo_end(Build *bd);
 bool build_undo_start(Build *bd, const World *w);
 int build_undo_put(Build *bd, World *w, int pos, int out[3]);
 void build_undo_done(Build *bd);
+
+/* BUILD-3 (build_shapes.c): SPHERE, HOLLOW and CIRCLE are centred on
+ * mark A, their radius the distance to mark B rounded (a circle's across
+ * the ground only: flat, at A's height). A cell is in the ball when its
+ * distance from the centre is at most r + 1/2; HOLLOW keeps the cells in
+ * it with a face on a cell outside, a CIRCLE the ring of its disc's cells
+ * with a side on a cell outside: neither has a gap. REPLACE makes the
+ * marked box's cells of the aimed block's kind the held block. MIRROR
+ * flips the clipboard front to back, along the axis the player faces.
+ * Each is refused, as FILL is, over BUILD_MAX_BLOCKS cells (the shape's
+ * box), and only in creative. The radius of a and b (flat: y left out). */
+int build_radius(const int a[3], const int b[3], bool flat);
+
+/* Start the shape job op (BOP_SPHERE ..) round the marks; false (note
+ * set) when refused. */
+bool build_shape_start(Build *bd, const World *w, BuildOp op, int held);
+
+/* Is cell c (world) one the job writes? For a shape only. */
+bool build_shape_has(const BuildJob *j, const int c[3]);
+
+/* Flip the clipboard along axis 0 (x) or 2 (z). */
+void build_mirror(Build *bd, int axis);
 
 /* Age the note. */
 void build_tick(Build *bd, float dt);

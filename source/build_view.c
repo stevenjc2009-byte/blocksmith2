@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <math.h>
 
 #include "block.h"
 #include "blocktex.h"
@@ -63,7 +64,7 @@ bool build_view_frame(const SurviveParts *sp, float dt)
         return true;
     build_tick(bd, dt);
     if (bd->req != BREQ_NONE) {
-        BuildAim aim = { false, 0, 0, 0 };
+        BuildAim aim = { false, 0, 0, 0, 0 };
         RayHit hit;
 
         if (hand_looked_at(sp->world, sp->cam, &hit)) {
@@ -72,6 +73,7 @@ bool build_view_frame(const SurviveParts *sp, float dt)
             aim.y = hit.y;
             aim.z = hit.z;
         }
+        aim.axis = fabsf(sinf(sp->cam->yaw)) > fabsf(cosf(sp->cam->yaw)) ? 0 : 2; /* BUILD-3: MIRROR */
         build_act(bd, sp->world, sp->rules->mode, aim, hotbar_block(sp->hotbar));
     }
     if (s_waiting < BUILD_VIEW_HOLD) {

@@ -23,7 +23,7 @@ static void fresh(void)
 
 static void act(BuildReq req, int held, const int at[3])
 {
-    BuildAim aim = { at != NULL, at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0 };
+    BuildAim aim = { at != NULL, at ? at[0] : 0, at ? at[1] : 0, at ? at[2] : 0, 0 };
 
     s_b.req = req;
     build_act(&s_b, &s_w, GAMEMODE_CREATIVE, aim, held);
@@ -211,7 +211,7 @@ static void bu_dimension(void)
     act(BREQ_FILL, BLOCK_GLASS, NULL);
     run();
     s_b.req = BREQ_UNDO;
-    build_act(&s_b, &s_w, GAMEMODE_SURVIVAL, (BuildAim){ false, 0, 0, 0 }, 0);
+    build_act(&s_b, &s_w, GAMEMODE_SURVIVAL, (BuildAim){ false, 0, 0, 0, 0 }, 0);
     CHECK_EQ_INT(build_busy(&s_b), 0);
     CHECK_EQ_INT(build_undo_steps(&s_b), 1);
     { char t[32]; s_b.note = BNOTE_NO_UNDO; build_note_text(&s_b, t); CHECK_EQ_INT(strcmp(t, "NOTHING TO UNDO"), 0); }

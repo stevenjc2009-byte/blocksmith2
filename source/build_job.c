@@ -84,6 +84,10 @@ int build_step(Build *bd, World *w, int out[BUILD_BATCH][3])
         cell_of(j->pos, dim, c);
         for (k = 0; k < 3; k++)
             c[k] += j->lo[k];
+        if ((j->op == BOP_SPHERE || j->op == BOP_HOLLOW || j->op == BOP_CIRCLE) && !build_shape_has(j, c))
+            continue; /* BUILD-3: outside the shape */
+        if (j->op == BOP_REPLACE && world_get(w, c[0], c[1], c[2]) != j->from)
+            continue; /* BUILD-3: not the block replaced */
         if (j->op == BOP_WALL && c[0] != j->lo[0] && c[0] != j->hi[0] && c[2] != j->lo[2] &&
             c[2] != j->hi[2])
             continue; /* inside: not a wall */

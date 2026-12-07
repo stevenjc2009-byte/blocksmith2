@@ -90,6 +90,9 @@ void build_note_text(const Build *bd, char out[32])
     case BNOTE_NO_UNDO:
         snprintf(out, 32, "NOTHING TO UNDO");
         break;
+    case BNOTE_MIRRORED:
+        snprintf(out, 32, "MIRRORED FRONT TO BACK");
+        break;
     default:
         break;
     }
@@ -194,6 +197,23 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
             note(bd, BNOTE_NO_UNDO, 0);
         return;
     }
+    if (req == BREQ_MIRROR) {
+        if (!bd->has_clip) {
+            note(bd, BNOTE_EMPTY_CLIP, 0);
+        } else {
+            build_mirror(bd, aim.axis == 2 ? 2 : 0);
+            note(bd, BNOTE_MIRRORED, 0);
+        }
+        return;
+    }
+    if (req == BREQ_SPHERE || req == BREQ_HOLLOW || req == BREQ_CIRCLE) {
+        if (!placeable(held))
+            note(bd, BNOTE_NEED_BLOCK, 0);
+        else
+            build_shape_start(bd, w, req == BREQ_SPHERE ? BOP_SPHERE : req == BREQ_HOLLOW ? BOP_HOLLOW : BOP_CIRCLE,
+                              held);
+        return;
+    }
     if (req == BREQ_PASTE) {
         if (!bd->has_clip)
             note(bd, BNOTE_EMPTY_CLIP, 0);
@@ -217,6 +237,14 @@ void build_act(Build *bd, const World *w, GameMode mode, BuildAim aim, int held)
         note(bd, BNOTE_NEED_BLOCK, 0);
     } else if (req == BREQ_LINE) {
         start_line(bd, w, held);
+    } else if (req == BREQ_REPLACE) {
+        if (!aim.hit) {
+            note(bd, BNOTE_NO_AIM, 0);
+            return;
+        }
+        start_box(bd, w, BOP_FILL, lo, hi, held);
+        bd->job.op = BOP_REPLACE;
+        bd->job.from = world_get(w, aim.x, aim.y, aim.z);
     } else {
         start_box(bd, w, req == BREQ_WALL ? BOP_WALL : BOP_FILL, lo, hi, held);
     }

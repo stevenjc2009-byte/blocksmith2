@@ -33,7 +33,7 @@ static void fresh(void)
 
 static void mark(const int a[3], const int b[3])
 {
-    BuildAim aim = { true, a[0], a[1], a[2] };
+    BuildAim aim = { true, a[0], a[1], a[2], 0 };
 
     s_b.req = BREQ_MARK_A;
     build_act(&s_b, &s_w, GAMEMODE_CREATIVE, aim, BLOCK_STONE);
@@ -49,7 +49,7 @@ static void mark(const int a[3], const int b[3])
  * *steps if given. */
 static int press(BuildReq req, int held, const int aim_at[3], int *steps)
 {
-    BuildAim aim = { aim_at != NULL, 0, 0, 0 };
+    BuildAim aim = { aim_at != NULL, 0, 0, 0, 0 };
     int total = 0, n = 0;
 
     if (aim_at) {
@@ -287,16 +287,16 @@ static void bt_cap_and_refusals(void)
     /* BUSY while a job runs, and the note fades. */
     mark(a, b);
     s_b.req = BREQ_FILL;
-    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0 }, BLOCK_STONE);
+    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0, 0 }, BLOCK_STONE);
     CHECK_EQ_INT(build_busy(&s_b), 1);
     s_b.req = BREQ_WALL;
-    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0 }, BLOCK_STONE);
+    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0, 0 }, BLOCK_STONE);
     CHECK_EQ_INT(s_b.note, BNOTE_BUSY);
     build_tick(&s_b, BUILD_NOTE_SECS + 0.1f);
     CHECK_EQ_INT(s_b.note, BNOTE_NONE);
     /* CLEAR drops the marks. */
     s_b.req = BREQ_CLEAR;
-    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0 }, BLOCK_STONE);
+    build_act(&s_b, &s_w, GAMEMODE_CREATIVE, (BuildAim){ false, 0, 0, 0, 0 }, BLOCK_STONE);
     CHECK_EQ_INT(s_b.has_a || s_b.has_b, 0);
 }
 
@@ -310,7 +310,7 @@ static void bt_survival(void)
     mark(a, b); /* marked in a creative world, then the rules say survival */
     for (r = BREQ_MARK_A; r < BREQ_COUNT; r++) { /* every request, the new ones too */
         s_b.req = r;
-        build_act(&s_b, &s_w, GAMEMODE_SURVIVAL, (BuildAim){ true, 9, 9, 9 }, BLOCK_STONE);
+        build_act(&s_b, &s_w, GAMEMODE_SURVIVAL, (BuildAim){ true, 9, 9, 9, 0 }, BLOCK_STONE);
         busy += build_busy(&s_b);
         CHECK_EQ_INT(s_b.req, BREQ_NONE);
     }

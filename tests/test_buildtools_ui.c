@@ -50,6 +50,13 @@ static void bt_panel(void)
     CHECK_EQ_INT(s_b.req, BREQ_UNDO);
     CHECK_EQ_INT(buildui_button_at(1, BUILDUI_X0 + 2, BUILDUI_Y0 + 2), BREQ_UNDO);
     CHECK_EQ_INT(buildui_button_at(0, BUILDUI_X0 + 2, BUILDUI_Y0 + 2), BREQ_MARK_A);
+    { /* BUILD-3: the shapes on page 1 */
+        static const BuildReq p1[6] = { BREQ_UNDO, BREQ_SPHERE, BREQ_HOLLOW, BREQ_CIRCLE, BREQ_REPLACE, BREQ_MIRROR };
+
+        for (i = 0; i < 6; i++)
+            CHECK_EQ_INT(buildui_button_at(1, BUILDUI_X0 + (i % 4) * (BUILDUI_BTN_W + BUILDUI_GAP) + 3,
+                                           BUILDUI_Y0 + (i / 4) * (BUILDUI_BTN_H + BUILDUI_GAP) + 3), p1[i]);
+    }
     CHECK_EQ_INT(buildui_touch(&s_b, GAMEMODE_CREATIVE, false, BUILDUI_MORE_X + 3, BUILDUI_MORE_Y + 3), 1);
     CHECK_EQ_INT(s_b.page, 0);
     /* The MORE button clears the marks line (two marks of at most 15

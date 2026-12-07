@@ -88,6 +88,7 @@ void test_picker(void);
 void test_buildtools(void); /* row 9-12: the creative build tools */
 void test_buildtools_ui(void); /* row 9-12: the TOOLS panel and its wiring */
 void test_build_undo(void); /* BUILD-1: undo for the build tools */
+void test_build_shapes(void); /* BUILD-3: sphere, circle, replace, mirror */
 void test_picker_items(void); /* row 9-06: every item in the creative picker */
 void test_item(void);
 void test_survival(void);
