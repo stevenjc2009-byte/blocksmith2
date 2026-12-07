@@ -16,6 +16,7 @@
 #include "save.h"
 #include "save_io.h"
 #include "save_job.h"
+#include "save_region.h"
 #include "test.h"
 #include "weather.h"
 #include "world.h"
@@ -140,12 +141,18 @@ void test_save_cost(void)
     printf("save cost, %d chunks: %d files, %ld bytes (%ld KB on a 32 KB-cluster card), "
            "%ld file ops, %lld bytes written, %.1f ms\n",
            SIDE * SIDE, files, bytes, on_card / 1024, ops(), g_save_cost.wrote, ms);
+    /* v0.3.1: 258 files, 777 file ops. Now a region file per 16 chunks,
+     * written once each (4 ops), and world.dat and settings.dat. */
+    CHECK_EQ_INT(files <= SIDE * SIDE / SAVE_REGION_SLOTS + 4, 1);
+    CHECK_EQ_INT(ops() <= (SIDE * SIDE / SAVE_REGION_SLOTS) * 4 + 3 * 3, 1);
 
     /* One block changed. */
     world_set(&s_w, 3, 101, 3, BLOCK_DIRT);
     ms = save_now();
     printf("save cost, one block: %ld file ops, %lld bytes written, %.2f ms\n", ops(),
            g_save_cost.wrote, ms);
+    /* v0.3.1: 12 ops. Now one region file instead of one chunk file. */
+    CHECK_EQ_INT(ops() <= 13, 1);
 
     /* Opened again and every chunk read back. */
     save_world_close(&s_sw);
@@ -161,5 +168,18 @@ void test_save_cost(void)
     CHECK_EQ_INT(save_chunk_read(&s_sw, &s_c, 0, 0) && s_c.blocks[101][3][3] == BLOCK_DIRT, 1);
     printf("save cost, load: %ld file ops, %lld bytes read, %.1f ms for %d chunks\n", ops(),
            g_save_cost.read, ms, SIDE * SIDE);
+
+    /* A row of 4 changed chunks put away (walked off): each written as it
+     * goes, on the game's thread (the store, not a job). */
+    for (cx = 0; cx < 4; cx++)
+        world_set(&s_w, cx * CHUNK_SIZE + 2, 102, 2, BLOCK_DIRT);
+    memset(&g_save_cost, 0, sizeof g_save_cost);
+    ms = now_ms();
+    for (cx = 0; cx < 4; cx++)
+        world_unload(&s_w, cx, 0);
+    ms = now_ms() - ms;
+    CHECK_EQ_INT(s_w.lost, 0);
+    printf("save cost, 4 changed chunks unloaded: %ld file ops, %lld bytes written, %.2f ms\n",
+           ops(), g_save_cost.wrote, ms);
     save_world_close(&s_sw);
 }
