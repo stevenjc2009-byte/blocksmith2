@@ -155,6 +155,10 @@ enum {
     ITEM_PUFFERFISH,   /* ITM-12: the small puffer fish: raw only */
     ITEM_MILK_BUCKET,  /* ITM-6: an empty bucket milks a cow; drinking it gives the bucket back */
     ITEM_CLOCK,        /* ITM-3: shows the time of day on the bottom screen while held */
+    /* ITM-13: iron, gold, diamond: the axes, the shovels, the hoes (tool_more.h) */
+    ITEM_IRON_AXE, ITEM_GOLD_AXE, ITEM_DIAMOND_AXE,
+    ITEM_IRON_SHOVEL, ITEM_GOLD_SHOVEL, ITEM_DIAMOND_SHOVEL,
+    ITEM_IRON_HOE, ITEM_GOLD_HOE, ITEM_DIAMOND_HOE,
     ITEM_END
 };
 

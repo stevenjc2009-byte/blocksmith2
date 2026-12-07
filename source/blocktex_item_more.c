@@ -30,6 +30,8 @@ uint32_t blocktex_item_more_texel(int tile, int x, int y)
 
     if (tile < TILE_IM_FIRST || tile >= TILE_IM_END || x < 0 || x > 15 || y < 0 || y > 15)
         return CLEAR;
+    if (tile >= TILE_IRON_AXE && tile <= TILE_DIAMOND_HOE) /* ITM-13: the metal tools, drawn as the older ones */
+        return blocktex_tool_texel((tile - TILE_IRON_AXE) / 3, 2 + (tile - TILE_IRON_AXE) % 3, x, y);
     a = item_art_a(tile);
     if (a == NULL)
         a = item_art_b(tile);

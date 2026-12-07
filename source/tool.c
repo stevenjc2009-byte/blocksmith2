@@ -8,6 +8,7 @@
 #include "enchant.h"
 #include "item.h"
 #include "shape.h"
+#include "tool_more.h"
 
 /* Row 6-07: the plain tools in the order their upgrades' ids lie
  * (item.h's ITEM_TOOL_UP1 and ITEM_TOOL_UP2 ranges). */
@@ -29,7 +30,8 @@ bool tool_is(int id)
 {
     return plain(id) || (id >= ITEM_TOOL_UP1 && id < ITEM_TOOL_UP2 + ITEM_TOOL_BASES) ||
            id == ITEM_FISHING_ROD || ench_kind(id) != ENCH_NONE || /* sto- */
-           id == ITEM_IRON_PICKAXE; /* cav- group */
+           id == ITEM_IRON_PICKAXE || /* cav- group */
+           tool_more_is(id); /* ITM-13: iron, gold and diamond axes, shovels, hoes */
 }
 
 int tool_variant(int id)
@@ -78,6 +80,8 @@ int tool_upgrade(int id)
 
 int tool_kind(int id)
 {
+    if (tool_more_is(id)) /* ITM-13 */
+        return tool_more_kind(id);
     switch (tool_base(id)) {
     case ITEM_WOOD_PICKAXE:
     case ITEM_STONE_PICKAXE:
@@ -115,7 +119,7 @@ bool tool_wooden(int id)
 {
     int b = tool_base(id);
 
-    return tool_is(id) && !stone(id) && b != ITEM_IRON_PICKAXE && /* cav- group: iron does not burn (swd-: enchanted either) */
+    return tool_is(id) && !stone(id) && b != ITEM_IRON_PICKAXE && !tool_more_is(id) && /* ITM-13: metal; cav- group: iron does not burn (swd-: enchanted either) */
            !(b >= ITEM_IRON_SWORD && b <= ITEM_DIAMOND_SWORD); /* nor the swords of row 9-08 */
 }
 
@@ -127,6 +131,8 @@ int tool_speed(int id)
         return 1;
     if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
         return TOOL_IRON_SPEED + ench_speed(id);
+    if (tool_more_is(id)) /* ITM-13: iron, gold or diamond, never enchanted */
+        return tool_more_speed(id);
     base = stone(id) ? TOOL_STONE_SPEED : TOOL_WOOD_SPEED;
     return base * (2 + tool_level(id)) / 2 + ench_speed(id); /* sto-: Efficiency */
 }
@@ -139,6 +145,8 @@ int tool_uses(int id)
         return TOOL_ROD_USES;
     if (tool_base(id) == ITEM_IRON_PICKAXE) /* cav- group; swd-: enchanted too */
         return TOOL_IRON_USES;
+    if (tool_more_is(id)) /* ITM-13 */
+        return tool_more_uses(id);
     switch (tool_base(id)) { /* row 9-08 */
     case ITEM_IRON_SWORD:    return TOOL_IRON_SWORD_USES;
     case ITEM_GOLD_SWORD:    return TOOL_GOLD_SWORD_USES;

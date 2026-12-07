@@ -2,6 +2,7 @@
 
 #include "blocktex.h"
 #include "creature.h"
+#include "tool_more.h"
 
 bool item_more_is(int id)
 {
@@ -21,7 +22,7 @@ int item_more_tile(int id)
     case ITEM_PUFFERFISH:    return TILE_PUFFERFISH;
     case ITEM_MILK_BUCKET:   return TILE_MILK_BUCKET;   /* ITM-6 */
     case ITEM_CLOCK:         return TILE_CLOCK;         /* ITM-3 */
-    default:               return -1;
+    default:               return tool_more_tile(id); /* ITM-13; -1 for the rest */
     }
 }
 

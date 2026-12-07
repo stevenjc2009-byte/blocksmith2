@@ -7,6 +7,7 @@ void test_item_more2(void); /* the drops: feather, egg */
 void test_item_more3(void); /* the foods: golden apple, cookie, fish */
 void test_item_more4(void); /* the milk bucket */
 void test_item_more5(void); /* the clock */
+void test_item_more6(void); /* the iron, gold and diamond axes, shovels and hoes */
 
 /* test_item_more.c's helpers, for the other files: what the grid makes (and
  * how many); a grid of `fill` with cell `mid` (or -1) holding `in`; is the

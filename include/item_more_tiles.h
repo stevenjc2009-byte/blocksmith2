@@ -16,6 +16,10 @@ enum {
     TILE_PUFFERFISH,
     TILE_MILK_BUCKET,                 /* ITM-6 */
     TILE_CLOCK,                       /* ITM-3 */
+    TILE_IRON_AXE,                    /* ITM-13: nine in a row, as item.h's ids */
+    TILE_GOLD_AXE, TILE_DIAMOND_AXE,
+    TILE_IRON_SHOVEL, TILE_GOLD_SHOVEL, TILE_DIAMOND_SHOVEL,
+    TILE_IRON_HOE, TILE_GOLD_HOE, TILE_DIAMOND_HOE,
     TILE_IM_END
 };
 _Static_assert(TILE_IM_END <= TILE_SPARE_FIRST + 120, "the item picks' tiles run into the circ- group's");

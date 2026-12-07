@@ -9,6 +9,7 @@
 #include "item_more.h"
 #include "melon.h"
 #include "tool.h"
+#include "tool_more.h"
 
 bool item_is(int id)
 {
@@ -51,6 +52,8 @@ int item_tile(int id)
 {
     int b = tool_base(id); /* an upgraded tool looks like its plain one (row 6-07) */
 
+    if (tool_more_is(id)) /* ITM-13: a tool, but its tile is in the item picks' */
+        return tool_more_tile(id);
     if (id == ITEM_FISHING_ROD) /* sto-: a tool of no kind, not in the tools' order */
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
