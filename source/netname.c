@@ -58,7 +58,7 @@ void netname_unique(const char *typed, NetNameTaken taken, void *ctx, char out[N
     int k;
 
     netname_clean(typed, base);
-    strcpy(out, base);
+    snprintf(out, NET_NAME_MAX + 1, "%s", base); /* CODE-2: never past its end */
     for (k = 2; taken && taken(ctx, out) && k < 1000; k++) {
         char num[8];
         int len = snprintf(num, sizeof num, "%d", k), keep = (int)strlen(base);

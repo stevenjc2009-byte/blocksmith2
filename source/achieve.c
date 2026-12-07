@@ -1,5 +1,6 @@
 #include "achieve.h"
 
+#include <stdio.h>
 #include <string.h>
 
 #include "bed.h"
@@ -226,9 +227,9 @@ void achieve_count_text(const Achieve *a, char text[ACHIEVE_TEXT])
 
     stats_number_text((uint32_t)achieve_count(a), n);
     stats_number_text(ACHIEVE_COUNT, all);
-    strcpy(text, n);
-    strcat(text, " OF ");
-    strcat(text, all);
+    /* CODE-2: never past its end; up to 999 (3 digits) fits ACHIEVE_TEXT */
+    _Static_assert(ACHIEVE_COUNT <= 999 && ACHIEVE_TEXT >= 3 + 4 + 3 + 1, "achieve_count_text");
+    snprintf(text, ACHIEVE_TEXT, "%.3s OF %.3s", n, all);
 }
 
 Achieve *achieve_live(void)
