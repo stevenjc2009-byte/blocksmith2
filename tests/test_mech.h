@@ -17,6 +17,7 @@ void test_mech_fish(void); /* MECH-16 (test_mech_fish.c) */
 void test_mech_pets(void); /* MECH-29 (test_mech_pets.c) */
 void test_mech_death(void); /* MECH-10 (test_mech_death.c) */
 void test_mech_stats(void); /* MECH-24, MECH-26 (test_mech_stats.c) */
+void test_mech_sell(void); /* MECH-19 (test_mech_sell.c) */
 void test_mech_food(void); /* MECH-13, MECH-14 (test_mech_food.c) */
 
 #endif

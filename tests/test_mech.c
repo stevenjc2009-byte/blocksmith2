@@ -10,6 +10,7 @@ void test_mech(void)
     test_mech_pets();
     test_mech_death();
     test_mech_food();
+    test_mech_sell();
     test_mech_stats();
     test_mech_cook();
     test_mech_exert();

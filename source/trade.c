@@ -34,6 +34,27 @@ static const TradeOffer k_offers[VILL_JOBS][TRADE_MAX] = {
       { ITEM_EMERALD, 1, ITEM_COOKED_PORK, 5 } },
 };
 
+/* MECH-19: what a villager takes for a cost besides the cost itself. The grower's wheat
+ * is as good as a melon's slices or a pumpkin; the herder's chicken as any raw meat. One
+ * for one: the offer's own count is the rate. */
+static const int k_crops[] = { ITEM_WHEAT, ITEM_MELON_SLICE, BLOCK_PUMPKIN };
+static const int k_meats[] = { ITEM_RAW_CHICKEN, ITEM_RAW_PORK, ITEM_RAW_BEEF, ITEM_RAW_MUTTON };
+
+/* The ids that pay for `cost` (the first is the cost itself): all of one list, or just it. */
+static int paying(int cost, const int **ids)
+{
+    if (cost == k_crops[0]) {
+        *ids = k_crops;
+        return (int)(sizeof k_crops / sizeof k_crops[0]);
+    }
+    if (cost == k_meats[0]) {
+        *ids = k_meats;
+        return (int)(sizeof k_meats / sizeof k_meats[0]);
+    }
+    *ids = NULL; /* just the cost itself */
+    return 1;
+}
+
 const TradeOffer *trade_offers(int job, int *n)
 {
     if (job < 0 || job >= VILL_JOBS) {
@@ -55,9 +76,22 @@ int trade_have(const Hotbar *hb, const Bag *bag, int id)
     return n;
 }
 
+/* How many of what pays for cost the hotbar and bag hold. */
+static int held(const Hotbar *hb, const Bag *bag, int cost)
+{
+    const int *ids;
+    int k, n = paying(cost, &ids), have = 0;
+
+    if (n == 1)
+        return trade_have(hb, bag, cost);
+    for (k = 0; k < n; k++)
+        have += trade_have(hb, bag, ids[k]);
+    return have;
+}
+
 bool trade_can(const Hotbar *hb, const Bag *bag, bool creative, const TradeOffer *o)
 {
-    return trade_have(hb, bag, o->cost) >= (creative ? 1 : o->cost_n);
+    return held(hb, bag, o->cost) >= (creative ? 1 : o->cost_n);
 }
 
 /* Take n of id, the bag's slots first, then the hotbar's (there are enough). */
@@ -79,6 +113,24 @@ static void take(Hotbar *hb, Bag *bag, int id, int n)
             *block = BLOCK_AIR;
             *count = 0;
         }
+    }
+}
+
+/* Take n of what pays for cost: the cost itself first, then the rest in their order. */
+static void take_cost(Hotbar *hb, Bag *bag, int cost, int n)
+{
+    const int *ids;
+    int k, m = paying(cost, &ids);
+
+    if (m == 1) {
+        take(hb, bag, cost, n);
+        return;
+    }
+    for (k = 0; k < m && n > 0; k++) {
+        int have = trade_have(hb, bag, ids[k]), use = have < n ? have : n;
+
+        take(hb, bag, ids[k], use);
+        n -= use;
     }
 }
 
@@ -121,7 +173,7 @@ int trade_make(Hotbar *hb, Bag *bag, bool creative, const TradeOffer *o)
     }
     try_hb = *hb;
     try_bag = *bag;
-    take(&try_hb, &try_bag, o->cost, o->cost_n);
+    take_cost(&try_hb, &try_bag, o->cost, o->cost_n);
     n = tool_is(o->goods) ? tool_uses(o->goods) : o->goods_n;
     if (item_give_n(&try_hb, &try_bag, o->goods, n) < n)
         return TRADE_FULL;
