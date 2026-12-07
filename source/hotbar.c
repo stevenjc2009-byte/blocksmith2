@@ -84,6 +84,17 @@ bool hotbar_tap(Hotbar *hb, int x, int y)
     return true;
 }
 
+bool hotbar_slide(Hotbar *hb, int x, int y)
+{
+    int s = hotbar_slot_at(x, HOTBAR_Y0);
+    int was = hb->chosen;
+
+    if (s < 0 || y < HOTBAR_Y0 - HOTBAR_SLIDE_UP || y >= HOTBAR_Y0 + HOTBAR_PITCH)
+        return false;
+    hb->chosen = s;
+    return s != was;
+}
+
 bool hotbar_keys(Hotbar *hb, uint32_t down)
 {
     int by = ((down & KEYMAP_BIT_ZR) != 0) - ((down & KEYMAP_BIT_ZL) != 0);

@@ -114,6 +114,8 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y)
     return BOTTOM_NONE;
 }
 
+static bool s_slide; /* FEAT-4: the finger went down on the hotbar, nothing open */
+
 BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y)
 {
     if (bottom_dead(bp))
@@ -131,12 +133,18 @@ BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y
         if (!bottom_dead(bp) && maptouch_input(bp->map, down, held, x, y))
             return BOTTOM_NONE;
     }
-    if (down)
+    if (down) {
+        s_slide = !bottom_dead(bp) && !others_open(bp) && hotbar_slot_at(x, y) >= 0; /* FEAT-4 */
         return bottom_touch(bp, x, y);
-    if (held)
+    }
+    if (held) {
         craft_move(bp->craft, x, y);
-    else
+        if (s_slide && !others_open(bp))
+            hotbar_slide(bp->hotbar, x, y);
+    } else {
         craft_release(bp->craft, bp->hotbar);
+        s_slide = false;
+    }
     return BOTTOM_NONE;
 }
 

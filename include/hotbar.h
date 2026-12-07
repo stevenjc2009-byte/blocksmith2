@@ -55,6 +55,12 @@ int hotbar_slot_at(int x, int y);
 /* A tap at (x, y): chooses the slot there, if any. True if it hit one. */
 bool hotbar_tap(Hotbar *hb, int x, int y);
 
+/* FEAT-4: a finger put down on the hotbar and slid along it chooses the
+ * slot it is over, while it is no higher than HOTBAR_SLIDE_UP over the
+ * slots' top (a thumb drifts). True if the chosen slot changed. */
+#define HOTBAR_SLIDE_UP 20
+bool hotbar_slide(Hotbar *hb, int x, int y);
+
 /* Row 7-13: the keys pressed this frame as the game reads them
  * (keymap_apply()): PREVIOUS SLOT (KEYMAP_BIT_ZL) chooses the slot left of
  * the chosen one, NEXT SLOT (KEYMAP_BIT_ZR) the one right of it, round
