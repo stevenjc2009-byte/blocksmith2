@@ -53,8 +53,8 @@ void survive_play_step(const SurviveParts *sp, float dt)
      * survive.c is full: it runs on a server too. */
     mech_frame(mech_live(), sp->survival, sp->rules, sp->player->vy, sp->player->on_ground,
                player_in_water(sp->world, sp->player, NULL), dt);
-    mech_death_watch(mech_live(), sp->survival != NULL && survival_dead(sp->survival), sp->player->x,
-                     sp->player->y, sp->player->z); /* MECH-10 */
+    mech_death_watch(mech_live(), sp->survival != NULL && survival_dead(sp->survival), sp->world->dim,
+                     sp->player->x, sp->player->y, sp->player->z); /* MECH-10 */
     if (arrows_step(&s_sw->arrows, sp->world, survive_animals(), &s_sw->dropped, sp->rules, dt, &xp) > 0)
         sound_play(SFX_HIT, 0.8f);
     if (xp > 0)

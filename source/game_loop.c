@@ -207,7 +207,7 @@ GameEnd game_loop(Game *g)
 
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
-        maptab_mark(&g->map, mech_live()->has_death, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
+        maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */

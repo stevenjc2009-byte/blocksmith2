@@ -1,9 +1,12 @@
+#include <stdint.h>
 #include <string.h>
 
 #include "test.h"
 #include "test_mech.h"
 
+#include "bottom.h"
 #include "deathui.h"
+#include "hud.h"
 #include "maptab.h"
 #include "mech.h"
 
@@ -28,23 +31,25 @@ static void watch(void)
 
     mech_init(&m);
     CHECK_EQ_INT(m.has_death, 0);
-    mech_death_watch(&m, false, 5.5f, 64.0f, 5.5f);
+    mech_death_watch(&m, false, 0, 5.5f, 64.0f, 5.5f);
     CHECK_EQ_INT(m.has_death, 0); /* alive: nothing */
-    mech_death_watch(&m, true, -3.5f, 40.2f, 7.9f);
+    mech_death_watch(&m, true, 1, -3.5f, 40.2f, 7.9f);
     CHECK_EQ_INT(m.has_death, 1);
     CHECK_EQ_INT(m.death_x, -4); /* the cell it was in: floors */
     CHECK_EQ_INT(m.death_y, 40);
     CHECK_EQ_INT(m.death_z, 7);
-    mech_death_watch(&m, true, 20.0f, 10.0f, 20.0f); /* still dead, the body falls: the first spot stays */
+    CHECK_EQ_INT(m.death_dim, 1); /* the underworld */
+    mech_death_watch(&m, true, 0, 20.0f, 10.0f, 20.0f); /* still dead, the body falls: the first spot stays */
     CHECK_EQ_INT(m.death_x, -4);
     CHECK_EQ_INT(m.death_y, 40);
-    mech_death_watch(&m, false, 0.5f, 64.0f, 0.5f); /* respawned: the marker stays */
+    mech_death_watch(&m, false, 0, 0.5f, 64.0f, 0.5f); /* respawned: the marker stays */
     CHECK_EQ_INT(m.has_death, 1);
     CHECK_EQ_INT(m.death_x, -4);
-    mech_death_watch(&m, true, 1.5f, 30.0f, 2.5f); /* dies again: the new spot */
+    mech_death_watch(&m, true, 0, 1.5f, 30.0f, 2.5f); /* dies again: the new spot */
     CHECK_EQ_INT(m.death_x, 1);
     CHECK_EQ_INT(m.death_y, 30);
     CHECK_EQ_INT(m.death_z, 2);
+    CHECK_EQ_INT(m.death_dim, 0);
     mech_init(&m);
     CHECK_EQ_INT(m.has_death, 0); /* a new world has none */
 }
@@ -129,9 +134,57 @@ static void screen(void)
     CHECK_EQ_INT(lit(DEATHUI_BUTTON_Y, BH), below);
 }
 
+/* The bottom screen, dead, with a death on record: the coordinates are on it. */
+static void bottom(void)
+{
+    static uint32_t atlas[1];
+    Settings st;
+    GameRules rules = { GAMEMODE_SURVIVAL, DEATH_NORMAL };
+    Hotbar hb;
+    Bag bag;
+    Picker pk;
+    Survival sv;
+    Craft cr;
+    Chest ch;
+    Boxes bx;
+    BottomParts bp;
+    int with, without;
+
+    settings_init(&st);
+    hotbar_init(&hb);
+    bag_init(&bag);
+    picker_init(&pk);
+    survival_init(&sv, 64.0f);
+    craft_init(&cr);
+    chest_init(&ch);
+    box_init(&bx);
+    memset(&bp, 0, sizeof bp);
+    bp.settings = &st;
+    bp.rules = &rules;
+    bp.hotbar = &hb;
+    bp.bag = &bag;
+    bp.picker = &pk;
+    bp.survival = &sv;
+    bp.craft = &cr;
+    bp.chest = &ch;
+    bp.boxes = &bx;
+    bp.atlas = atlas;
+    sv.health = 0;
+    mech_init(mech_live());
+    bottom_draw_bgr8(s_pic, BW, BH, &bp, SAVEUI_NONE, 0);
+    without = lit(DEATHUI_COORDS_Y, DEATHUI_COORDS_Y + 14);
+    CHECK_EQ_INT(without, 0); /* no death on record (a world with one it has not seen): none written */
+    mech_death_watch(mech_live(), true, 0, 12.5f, 63.0f, -39.5f);
+    bottom_draw_bgr8(s_pic, BW, BH, &bp, SAVEUI_NONE, 0);
+    with = lit(DEATHUI_COORDS_Y, DEATHUI_COORDS_Y + 14);
+    CHECK_EQ_INT(with > 30, 1);
+    mech_init(mech_live());
+}
+
 void test_mech_death(void)
 {
     watch();
     marker();
     screen();
+    bottom();
 }

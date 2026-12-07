@@ -43,7 +43,8 @@ typedef struct {
     bool sneaking; /* MECH-7: sneaking now */
     bool rain;     /* MECH-16: it is raining (game_loop.c says so each frame) */
     bool has_death, was_dead; /* MECH-10: a death is on record; the last frame was dead */
-    int death_x, death_y, death_z; /* MECH-10: the block the player last died in */
+    int death_x, death_y, death_z; /* MECH-10: the block the player last died in... */
+    int death_dim;                 /* ...and the dimension (world.h dim) it was in */
 } Mech;
 
 /* Nothing running. */
@@ -104,7 +105,8 @@ void mech_rain(Mech *m, bool raining);
 
 /* MECH-10: each frame, dead or not, with the feet at (x, y, z): the first frame
  * of a death writes down the block they were in (the map marks it, the death
- * screen says it); it stays after respawning, till the next death. */
-void mech_death_watch(Mech *m, bool dead, float x, float y, float z);
+ * screen says it, the map marks it only in dimension `dim`, where it was); it
+ * stays after respawning, till the next death. */
+void mech_death_watch(Mech *m, bool dead, int dim, float x, float y, float z);
 
 #endif

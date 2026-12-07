@@ -24,7 +24,7 @@ void mech_init(Mech *m)
     m->sneaking = false;
     m->rain = false;
     m->has_death = m->was_dead = false;
-    m->death_x = m->death_y = m->death_z = 0;
+    m->death_x = m->death_y = m->death_z = m->death_dim = 0;
 }
 
 Mech *mech_live(void)
@@ -57,13 +57,14 @@ void mech_rain(Mech *m, bool raining)
     m->rain = raining;
 }
 
-void mech_death_watch(Mech *m, bool dead, float x, float y, float z)
+void mech_death_watch(Mech *m, bool dead, int dim, float x, float y, float z)
 {
     if (dead && !m->was_dead) {
         m->has_death = true;
         m->death_x = (int)floorf(x);
         m->death_y = (int)floorf(y);
         m->death_z = (int)floorf(z);
+        m->death_dim = dim;
     }
     m->was_dead = dead;
 }
