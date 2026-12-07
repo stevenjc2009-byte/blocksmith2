@@ -32,7 +32,7 @@ static void ride(int n, float up, float right)
 static void wild_t_ride(void)
 {
     Creature *c;
-    float was, cy;
+    float was, cy, top;
     int k;
 
     wild_floor(BLOCK_STONE, BIOME_PLAINS);
@@ -68,8 +68,12 @@ static void wild_t_ride(void)
     c->saddled = c->ridden = true;
     world_set(&s_w, -7, L + 1, -9, BLOCK_STONE);
     world_set(&s_w, -7, L + 2, -9, BLOCK_STONE);
-    ride(60, 1.0f, 0.0f);
+    for (k = 0, top = c->y; k < 60; k++) { /* it never jumps at it either */
+        ride(1, 1.0f, 0.0f);
+        top = c->y > top ? c->y : top;
+    }
     CHECK_EQ_INT(c->x < -7.0f, 1);
+    CHECK_EQ_INT(top < L + 1.1f, 1);
     /* Ridden, it does not wander off of itself. */
     c = wild_put(0, CREATURE_HORSE, 10.5f, L + 1.0f, 10.5f);
     c->ridden = true;
