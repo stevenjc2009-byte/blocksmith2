@@ -17,33 +17,46 @@
  * rifts joined, its chests, signs and creatures, and who was below when
  * it was saved). The time and the weather are the world above's. */
 
-#define UNDER_MAGIC 0x44325342u /* "BS2D" */
+#define UNDER_MAGIC 0x44325342u /* "BS2D": before DIM-1, a 52-byte link */
+#define DIM_MAGIC 0x45325342u   /* "BS2E": DIM-1, the link as a blob (its length first) */
+
+/* DIM-1: each dimension but home has its folder (dim.h's row), as under/. */
+static void dim_path(char *path, size_t n, const Server *s, int k, const char *name)
+{
+    snprintf(path, n, "%s/%s/%s", s->cfg.dir, dim_info(k)->folder, name);
+}
 
 bool srv_dims_init(Server *s)
 {
     char path[260];
-    int k;
+    int k, j;
 
-    snprintf(path, sizeof path, "%s/under", s->cfg.dir);
-    if (!srv_mkdir(path))
-        return false;
-    for (k = 0; k < 2; k++) {
+    for (k = 1; k < DIM_COUNT; k++) {
+        snprintf(path, sizeof path, "%s/%s", s->cfg.dir, dim_info(k)->folder);
+        if (!srv_mkdir(path))
+            return false;
+    }
+    for (k = 0; k < DIM_COUNT; k++) {
         SrvDim *d = &s->dim[k];
 
         d->s = s;
         d->dim = k;
-        snprintf(path, sizeof path, k == UNDER_OVER ? "%s/regions" : "%s/under/regions", s->cfg.dir);
+        if (k == DIM_HOME)
+            snprintf(path, sizeof path, "%s/regions", s->cfg.dir);
+        else
+            dim_path(path, sizeof path, s, k, "regions");
         if (!srv_edits_init(&d->edits, path)) {
-            srv_edits_free(&s->dim[0].edits);
+            for (j = 0; j < k; j++)
+                srv_edits_free(&s->dim[j].edits);
             return false;
         }
     }
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < DIM_COUNT; k++) {
         creatures_init(&s->dim[k].cs);
         world_init(&s->dim[k].world, s->cfg.seed);
         s->dim[k].world.dim = k; /* not under_switch(): the sky light's switch is the game's */
     }
-    s->link.dim = UNDER_OVER;
+    s->link.dim = DIM_HOME;
     return true;
 }
 
@@ -51,7 +64,7 @@ void srv_dims_free(Server *s)
 {
     int k;
 
-    for (k = 0; k < 2; k++) {
+    for (k = 0; k < DIM_COUNT; k++) {
         world_release(&s->dim[k].world);
         srv_edits_free(&s->dim[k].edits);
     }
@@ -59,7 +72,7 @@ void srv_dims_free(Server *s)
 
 SrvDim *srv_dim(Server *s, const SrvConn *c)
 {
-    return &s->dim[c->dim == UNDER_BELOW ? UNDER_BELOW : UNDER_OVER];
+    return &s->dim[dim_ok(c->dim) ? c->dim : DIM_HOME];
 }
 
 bool srv_in(const SrvConn *c, const SrvDim *d)
@@ -95,12 +108,14 @@ static void blob(NetW *w, const uint8_t *p, size_t n)
     netw_bytes(w, p, (int)n);
 }
 
-bool srv_under_write(Server *s)
+/* Dimension k's world.dat: the link (read back from the underworld's
+ * only), its chests, signs and creatures, and who was in it. */
+static bool dim_write(Server *s, int k)
 {
-    SrvDim *d = &s->dim[UNDER_BELOW];
+    SrvDim *d = &s->dim[k];
     size_t nb = save_boxes_size(&d->world.boxes), ns = save_signs_size(&d->world.signs),
            nc = save_creatures_size(&d->cs);
-    long cap = 64 + UNDER_DAT_SIZE + (long)(nb + ns + nc) + (long)s->seen_n * NET_ID_BYTES;
+    long cap = 68 + UNDER_DAT_SIZE + (long)(nb + ns + nc) + (long)s->seen_n * NET_ID_BYTES;
     uint8_t *buf = malloc((size_t)cap), *tmp = malloc(nb + ns + nc + 1), link[UNDER_DAT_SIZE];
     char path[260];
     uint32_t below = 0;
@@ -114,23 +129,33 @@ bool srv_under_write(Server *s)
         return false;
     }
     netw_init(&w, buf, (int)cap);
-    netw_u32(&w, UNDER_MAGIC);
+    netw_u32(&w, DIM_MAGIC);
     under_link_pack(&s->link, link);
-    netw_bytes(&w, link, UNDER_DAT_SIZE);
+    blob(&w, link, UNDER_DAT_SIZE);
     blob(&w, tmp, save_boxes_pack(&d->world.boxes, tmp));
     blob(&w, tmp, save_signs_pack(&d->world.signs, tmp));
     blob(&w, tmp, save_creatures_pack(&d->cs, tmp));
     for (i = 0; i < s->seen_n; i++)
-        below += s->seen[i].dim == UNDER_BELOW;
+        below += s->seen[i].dim == k;
     netw_u32(&w, below);
     for (i = 0; i < s->seen_n; i++)
-        if (s->seen[i].dim == UNDER_BELOW)
+        if (s->seen[i].dim == k)
             netw_bytes(&w, s->seen[i].id, NET_ID_BYTES);
     netw_u32(&w, save_crc32(buf, (size_t)w.n));
-    snprintf(path, sizeof path, "%s/under/world.dat", s->cfg.dir);
+    dim_path(path, sizeof path, s, k, "world.dat");
     ok = !w.err && srv_write_file(path, buf, w.n);
     free(buf);
     free(tmp);
+    return ok;
+}
+
+bool srv_under_write(Server *s)
+{
+    int k;
+    bool ok = true;
+
+    for (k = 1; k < DIM_COUNT; k++)
+        ok = dim_write(s, k) && ok;
     return ok;
 }
 
@@ -149,33 +174,40 @@ static const uint8_t *get_blob(NetR *r, long *n)
     return p;
 }
 
-/* under/world.dat into s (after srv_world_read(): the players are known).
- * False only if it is there and damaged. */
-static bool under_read(Server *s)
+/* Dimension k's world.dat (under/world.dat for the underworld) into s
+ * (after srv_world_read(): the players are known). Before DIM-1 ("BS2D")
+ * its link was 52 bytes. False only if it is there and damaged. */
+static bool dim_read(Server *s, int k)
 {
-    SrvDim *d = &s->dim[UNDER_BELOW];
+    SrvDim *d = &s->dim[k];
     char path[260];
-    long n, bn, sn, cn;
-    uint8_t *data, link[UNDER_DAT_SIZE];
-    const uint8_t *bp, *sp, *cp;
-    uint32_t below, i;
+    long n, bn, sn, cn, ln = 0;
+    uint8_t *data, link[UNDER_DAT_V1_SIZE];
+    const uint8_t *bp, *sp, *cp, *lp = NULL;
+    uint32_t below, i, magic;
     NetR r;
 
-    snprintf(path, sizeof path, "%s/under/world.dat", s->cfg.dir);
+    dim_path(path, sizeof path, s, k, "world.dat");
     data = srv_read_file(path, &n);
     if (!data)
         return true; /* never saved: no one has been below */
     netr_init(&r, data, n >= 4 ? (int)(n - 4) : 0);
     if (n < 8 || save_crc32(data, (size_t)(n - 4)) !=
                      (uint32_t)(data[n - 4] | data[n - 3] << 8 | data[n - 2] << 16 | (uint32_t)data[n - 1] << 24) ||
-        netr_u32(&r) != UNDER_MAGIC) {
+        ((magic = netr_u32(&r)) != DIM_MAGIC && magic != UNDER_MAGIC)) {
         free(data);
         fprintf(stderr, "bs2server: %s is damaged\n", path);
         return false;
     }
-    netr_bytes(&r, link, UNDER_DAT_SIZE);
-    if (!r.err)
-        under_link_unpack(link, UNDER_DAT_SIZE, &s->link);
+    if (magic == UNDER_MAGIC) {
+        netr_bytes(&r, link, UNDER_DAT_V1_SIZE);
+        lp = link;
+        ln = UNDER_DAT_V1_SIZE;
+    } else {
+        lp = get_blob(&r, &ln);
+    }
+    if (!r.err && lp && k == DIM_UNDER) /* the link: the underworld's file's */
+        under_link_unpack(lp, ln, &s->link);
     bp = get_blob(&r, &bn);
     sp = get_blob(&r, &sn);
     cp = get_blob(&r, &cn);
@@ -192,7 +224,7 @@ static bool under_read(Server *s)
 
         netr_bytes(&r, id, NET_ID_BYTES);
         if (!r.err && (p = srv_seen(s, id, false)) != NULL)
-            p->dim = UNDER_BELOW;
+            p->dim = (uint8_t)k;
     }
     free(data);
     return true;
@@ -202,9 +234,10 @@ bool srv_dims_open(Server *s)
 {
     int k;
 
-    if (!under_read(s))
-        return false;
-    for (k = 0; k < 2; k++) {
+    for (k = 1; k < DIM_COUNT; k++)
+        if (!dim_read(s, k))
+            return false;
+    for (k = 0; k < DIM_COUNT; k++) {
         SrvDim *d = &s->dim[k];
 
         d->world.seed = s->cfg.seed;
@@ -266,7 +299,7 @@ static void cross(Server *s, SrvConn *c, int dim, const float pos[3])
     say_dim(c);
     srv_sim_load(&s->dim[dim]);
     srv_send_square(s, c);
-    srv_log(s, "%s went %s", c->name, dim == UNDER_BELOW ? "below" : "above");
+    srv_log(s, "%s went %s", c->name, dim == DIM_UNDER ? "below" : dim == DIM_HOME ? "above" : dim_info(dim)->name);
 }
 
 void srv_under_step(Server *s, float dt)
@@ -285,8 +318,8 @@ void srv_under_step(Server *s, float dt)
         if (!under_timer_step(&c->rift, !c->dead && under_in_rift(&from->world, c->x, c->y, c->z), dt) ||
             !under_gate_at(&from->world, c->x, c->y, c->z, &g))
             continue;
-        to = &s->dim[c->dim == UNDER_BELOW ? UNDER_OVER : UNDER_BELOW];
-        under_arrive_link(&to->world, &s->link, &g, pos);
+        to = &s->dim[c->dim == DIM_HOME ? DIM_UNDER : DIM_HOME];
+        under_arrive_link(&to->world, &s->link, c->dim, &g, pos);
         cross(s, c, to->dim, pos);
     }
 }
@@ -302,13 +335,13 @@ bool srv_under_msg(Server *s, SrvConn *c, const uint8_t *p, int n)
             c->crossing = false; /* it has the new world: what it says now is for it */
         return true;
     }
-    if (c->dead && c->dim == UNDER_BELOW && m.dim == UNDER_OVER) { /* dead below: up, to respawn */
+    if (c->dead && c->dim != DIM_HOME && m.dim == DIM_HOME) { /* dead below: up, to respawn */
         float pos[3];
 
         pos[0] = (float)s->spawn_x + 0.5f;
         pos[1] = (float)srv_spawn_y(s, s->spawn_x, s->spawn_z);
         pos[2] = (float)s->spawn_z + 0.5f;
-        cross(s, c, UNDER_OVER, pos);
+        cross(s, c, DIM_HOME, pos);
     }
     return true;
 }

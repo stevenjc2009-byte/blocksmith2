@@ -47,15 +47,15 @@ static void crossing(void)
     CHECK_EQ_INT(under_gate_at(&s_w, 1.0f, 70.0f, 0.5f, &g) && same(&g, &home), 1);
     CHECK_EQ_INT(under_gate_at(&s_w, 5.0f, 70.0f, 0.5f, &g), 0); /* not in it */
     /* Down. */
-    CHECK_EQ_INT(under_switch(&s_w, NULL), 1);
+    CHECK_EQ_INT(under_switch(&s_w, NULL, UNDER_BELOW), 1);
     CHECK_EQ_INT(s_w.dim, UNDER_BELOW);
     for (i = 0; i < WORLD_SLOTS * WORLD_SLOTS; i++)
         loaded += s_w.slots[i / WORLD_SLOTS][i % WORLD_SLOTS].loaded;
     CHECK_EQ_INT(loaded, 0); /* every chunk put away */
     under_arrive(&s_w, &home, pos);
     CHECK_EQ_INT(s_w.dim, UNDER_BELOW);
-    CHECK_EQ_INT(under_link()->linked && same(&under_link()->over, &home), 1);
-    below = under_link()->below;
+    CHECK_EQ_INT(under_link()->pair[UNDER_BELOW].linked && same(&under_link()->pair[UNDER_BELOW].over, &home), 1);
+    below = under_link()->pair[UNDER_BELOW].below;
     CHECK_EQ_INT(below.at[0] == 0 && below.at[2] == 0, 1); /* under the rift left */
     CHECK_EQ_INT(below.at[1] > UNDER_LAVA_Y && below.at[1] + UNDER_GATE_H < UNDER_CEIL_BOTTOM, 1);
     CHECK_EQ_INT(under_in_rift(&s_w, pos[0], pos[1], pos[2]), 1);
@@ -63,7 +63,7 @@ static void crossing(void)
     CHECK_EQ_INT(under_gate_at(&s_w, pos[0], pos[1], pos[2], &g) && same(&g, &below), 1);
     /* And home (REQUIRED: the return must land in the world above, at the
      * rift the player went down by). */
-    CHECK_EQ_INT(under_switch(&s_w, NULL), 1);
+    CHECK_EQ_INT(under_switch(&s_w, NULL, UNDER_OVER), 1);
     under_arrive(&s_w, &g, pos);
     CHECK_EQ_INT(s_w.dim, UNDER_OVER);
     CHECK_EQ_INT(world_get(&s_w, 8, 110, 8), BLOCK_AIR); /* the sky, not the underworld's rock */
@@ -72,9 +72,9 @@ static void crossing(void)
     CHECK_NEAR(pos[2], 0.5f, 0.001f);
     CHECK_EQ_INT(under_in_rift(&s_w, pos[0], pos[1], pos[2]), 1); /* rebuilt: the store kept nothing */
     /* Down by the same rift: the same one below. */
-    under_switch(&s_w, NULL);
+    under_switch(&s_w, NULL, UNDER_BELOW);
     under_arrive(&s_w, &home, pos);
-    CHECK_EQ_INT(same(&under_link()->below, &below), 1);
+    CHECK_EQ_INT(same(&under_link()->pair[UNDER_BELOW].below, &below), 1);
     /* Home with a rift built below elsewhere: still the one gone down by. */
     {
         UnderGate other = { { 40, 60, 40 }, 1 };
@@ -82,9 +82,9 @@ static void crossing(void)
         for (i = -1; i <= 1; i++)
             world_load(&s_w, 2 + i, 2);
         under_gate_build(&s_w, &other);
-        under_switch(&s_w, NULL);
+        under_switch(&s_w, NULL, UNDER_OVER);
         under_arrive(&s_w, &other, pos);
-        CHECK_EQ_INT(s_w.dim == UNDER_OVER && same(&under_link()->over, &home), 1);
+        CHECK_EQ_INT(s_w.dim == UNDER_OVER && same(&under_link()->pair[UNDER_BELOW].over, &home), 1);
         CHECK_NEAR(pos[0], 1.0f, 0.001f);
         CHECK_NEAR(pos[2], 0.5f, 0.001f);
     }
@@ -143,7 +143,7 @@ static void saving(void)
     info_write();
     /* Down: the world above saved in its folder, the underworld in under/. */
     CHECK_EQ_INT(under_gate_at(&s_w, 1.0f, 70.0f, 0.5f, &g), 1);
-    CHECK_EQ_INT(under_switch(&s_w, &s_sw), 1);
+    CHECK_EQ_INT(under_switch(&s_w, &s_sw, UNDER_BELOW), 1);
     CHECK_EQ_INT(s_sw.chunks != NULL && is_dir(W1 "/under"), 1);
     under_arrive(&s_w, &g, pos);
     world_set(&s_w, 3, 90, 3, BLOCK_EMBERGLOW);
@@ -165,7 +165,7 @@ static void saving(void)
     CHECK_EQ_INT(save_world_open(&s_sw, ROOT, 1, false), 1);
     CHECK_EQ_INT(under_open(&s_w, &s_sw), 1);
     CHECK_EQ_INT(s_w.dim == UNDER_BELOW && s_sw.chunks != NULL, 1);
-    CHECK_EQ_INT(under_link()->linked && same(&under_link()->over, &home), 1);
+    CHECK_EQ_INT(under_link()->pair[UNDER_BELOW].linked && same(&under_link()->pair[UNDER_BELOW].over, &home), 1);
     world_set_store(&s_w, &save_here(&s_sw)->store);
     world_load(&s_w, 0, 0);
     CHECK_EQ_INT(world_get(&s_w, 3, 90, 3), BLOCK_EMBERGLOW);
@@ -206,13 +206,15 @@ static void saving(void)
 /* under.dat packs and unpacks; only a whole one reads. */
 static void packing(void)
 {
-    UnderLink a = { UNDER_BELOW, true, { { -300, 64, 12 }, 1 }, { { -301, 30, 9 }, 0 } }, b;
+    UnderLink a = { UNDER_BELOW, { [UNDER_BELOW] = { true, { { -300, 64, 12 }, 1 }, { { -301, 30, 9 }, 0 } } } }, b;
     uint8_t buf[UNDER_DAT_SIZE];
 
     under_link_pack(&a, buf);
     memset(&b, 0, sizeof b);
     CHECK_EQ_INT(under_link_unpack(buf, UNDER_DAT_SIZE, &b), 1);
-    CHECK_EQ_INT(b.dim == a.dim && b.linked && same(&a.over, &b.over) && same(&a.below, &b.below), 1);
+    CHECK_EQ_INT(b.dim == a.dim && b.pair[UNDER_BELOW].linked && same(&a.pair[UNDER_BELOW].over, &b.pair[UNDER_BELOW].over) &&
+                     same(&a.pair[UNDER_BELOW].below, &b.pair[UNDER_BELOW].below),
+                 1);
     CHECK_EQ_INT(under_link_unpack(buf, UNDER_DAT_SIZE - 1, &b), 0);
     buf[8] = 7; /* a world that is not there */
     CHECK_EQ_INT(under_link_unpack(buf, UNDER_DAT_SIZE, &b), 0);

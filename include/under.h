@@ -5,6 +5,7 @@
 #include <stdint.h>
 
 #include "chunk.h"
+#include "dim.h"
 #include "sky.h"
 
 /* und- group (row 9-21): the underworld, a second world under the first
@@ -13,7 +14,7 @@
  * under_gen_chunk() there, not world_gen_chunk(). Pure C, no 3DS calls, so
  * the PC tests run it. */
 
-enum { UNDER_OVER, UNDER_BELOW }; /* World.dim */
+enum { UNDER_OVER = DIM_HOME, UNDER_BELOW = DIM_UNDER }; /* World.dim (DIM-1: rows of dim.h's table) */
 
 /* The underworld's ground, by height: rock up to UNDER_FLOOR_TOP (y 0 is
  * never dug, world_break()), caverns between, a lava sea filling every
@@ -31,9 +32,10 @@ enum { UNDER_OVER, UNDER_BELOW }; /* World.dim */
 #define UNDER_VAULT_ONE_IN 4
 void under_gen_chunk(Chunk *c, uint32_t seed, int cx, int cz);
 
-/* What the sky part of a frame draws (skydraw.c). Over: sky_look() at t,
- * then weather_sky() for the rain's strength, with the sun and moon,
- * clouds and rain. Below: one dim red look for any t and any weather (no
+/* What the sky part of a frame draws (skydraw.c). A dimension with the
+ * day (dim.h): sky_look() at t, then weather_sky() for the rain's
+ * strength, with the sun and moon, clouds and rain. Any other (the
+ * underworld's dim red): its row's one look for any t and any weather (no
  * day cycle), and no sky squares, clouds, rain or snow. */
 typedef struct {
     SkyLook look;

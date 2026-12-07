@@ -1,0 +1,49 @@
+#ifndef DIM_H
+#define DIM_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "chunk.h"
+
+/* DIM-1: the dimensions, one row of a table each, instead of a two-value
+ * World.dim special-cased where it mattered. A World's dim is the row's
+ * index. Home (the world the player starts in) is row 0; every other one
+ * is reached from home by a rift and leads back home (under_link.h). A new
+ * dimension is a row here plus a generator. Pure C, no 3DS calls, so the
+ * PC tests run it. */
+
+enum {
+    DIM_HOME,  /* the world above: its own generator, biomes, the day */
+    DIM_UNDER, /* the underworld (under.h) */
+    DIM_COUNT
+};
+
+/* Chunk (cx, cz) of a dimension for seed into c (every block; biomes 0). */
+typedef void (*DimGen)(Chunk *c, uint32_t seed, int cx, int cz);
+
+typedef struct {
+    const char *name;   /* the player's name for it */
+    const char *folder; /* its files' folder inside the world's; NULL: the world's own */
+    DimGen gen;         /* NULL: world_gen_chunk() and the biomes (home) */
+    bool day;           /* the day's sky (sky_look()), its weather, clouds, sun and moon */
+    /* not day: one look for any time and weather (under_sky()) */
+    uint32_t clear;     /* the haze's colour, 0xRRGGBBAA */
+    float light;        /* the world's brightness */
+    float tint[3];      /* the light's colour, times light */
+    float fog;          /* the fog starts this share of the way out */
+    bool sky_light;     /* the sky lights cells from above; false: every cell LIGHT_SKY (a haze) */
+    bool specks;        /* the air's drifting specks everywhere, not only in caves (hand_air()) */
+    /* A new rift's floor (under_link.c): the first floor from gate_lo up
+     * to gate_hi; gate_lo < 0: the first from the top of the world down.
+     * None: gate_else. */
+    int gate_lo, gate_hi, gate_else;
+} DimInfo;
+
+/* Is dim a row of the table? */
+bool dim_ok(int dim);
+
+/* Row dim (home's for one that is not a row). */
+const DimInfo *dim_info(int dim);
+
+#endif

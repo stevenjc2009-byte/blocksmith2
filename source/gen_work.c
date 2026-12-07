@@ -190,8 +190,8 @@ void gen_work_make(GenWork *q, GenWorkJob *j)
     bool stop = false;
 
     memset(&j->chunk, 0, sizeof j->chunk);
-    if (j->dim == UNDER_BELOW) {
-        under_gen_chunk(&j->chunk, j->seed, j->cx, j->cz);
+    if (dim_info(j->dim)->gen != NULL) { /* DIM-1: a dimension's own ground */
+        dim_info(j->dim)->gen(&j->chunk, j->seed, j->cx, j->cz);
         j->made = true;
     } else {
         while (!(stop = __atomic_load_n(&q->stop, __ATOMIC_ACQUIRE)) &&

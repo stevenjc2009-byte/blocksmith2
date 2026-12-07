@@ -238,7 +238,7 @@ static void claims_line(Server *s, char *line)
         return;
     if (!strcmp(kind, "C") && sscanf(line, "%*s %39s %d %lld %lld %n", a, &dim, &cx, &cz, &at) == 4 && at > 0 &&
         (name = line + at)[0] &&
-        strlen(a) == 2 * NET_ID_BYTES && srv_unhex(a, ida) && (dim == UNDER_OVER || dim == UNDER_BELOW) &&
+        strlen(a) == 2 * NET_ID_BYTES && srv_unhex(a, ida) && dim_ok(dim) &&
         cx > -(1LL << 26) && cx < (1LL << 26) && cz > -(1LL << 26) && cz < (1LL << 26) &&
         claim_index(s, dim, (int32_t)cx, (int32_t)cz) < 0 && s->ex.claims_n < SRV_CLAIMS_MAX) {
         SrvClaim *cl = &s->ex.claims[s->ex.claims_n++];

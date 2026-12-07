@@ -2,6 +2,7 @@
 
 #include "net_msg.h"
 #include "net_msg_in.h"
+#include "dim.h" /* DIM-1: DIM_COUNT */
 
 /* mp-: the multiplayer messages, part three (net_msg.h): v8's player hit
  * (MP-1) and waypoints (UI-1). */
@@ -32,7 +33,7 @@ bool net_get_pvp(const uint8_t *p, int n, unsigned *slot)
 static bool mark_ok(const NetMark *m)
 {
     return m->index < NET_MARK_MAX && m->flags <= (NET_MARK_LIVE | NET_MARK_SHARED) &&
-           m->color < NET_MARK_COLORS && m->dim <= 1 && m->x > -(1 << 25) && m->x < (1 << 25) &&
+           m->color < NET_MARK_COLORS && m->dim < DIM_COUNT && m->x > -(1 << 25) && m->x < (1 << 25) &&
            m->z > -(1 << 25) && m->z < (1 << 25);
 }
 

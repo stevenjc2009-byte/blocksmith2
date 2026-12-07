@@ -1,5 +1,6 @@
 #include "net_msg.h"
 #include "net_msg_in.h"
+#include "dim.h" /* DIM-1: DIM_COUNT */
 
 #include <math.h>
 #include <string.h>
@@ -369,7 +370,7 @@ bool net_get_welcome(const uint8_t *p, int n, NetWelcome *m)
     netr_str(&r, m->motd, NET_MOTD_MAX);
     m->dim = (uint8_t)netr_u8(&r);
     if (!r.err && (m->slot >= NET_SLOTS || m->mode > 1 || m->view < 1 || m->view > 16 || m->raining > 1 ||
-                   m->dim > 1))
+                   m->dim >= DIM_COUNT))
         r.err = true;
     return !r.err;
 }

@@ -376,8 +376,9 @@ bool srv_save(Server *s)
     for (i = 0; i < NET_SLOTS; i++)
         if (s->player[i])
             srv_keep(s, s->player[i]);
-    ok = srv_edits_save(&s->dim[UNDER_OVER].edits);
-    ok = srv_edits_save(&s->dim[UNDER_BELOW].edits) && ok;
+    ok = true;
+    for (i = 0; i < DIM_COUNT; i++) /* DIM-1 */
+        ok = srv_edits_save(&s->dim[i].edits) && ok;
     ok = srv_world_write(s) && ok;
     ok = srv_under_write(s) && ok; /* und- */
     ok = srv_more_save(s) && ok; /* MP-2: homes.txt */

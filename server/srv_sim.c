@@ -28,8 +28,8 @@ static bool store_load(void *ctx, Chunk *c, int cx, int cz)
 
     if (!ch || ch->n == 0)
         return false; /* world_load() makes it from the seed */
-    if (d->dim == UNDER_BELOW)
-        under_gen_chunk(c, d->world.seed, cx, cz);
+    if (dim_info(d->dim)->gen != NULL) /* DIM-1: a dimension's own ground */
+        dim_info(d->dim)->gen(c, d->world.seed, cx, cz);
     else
         world_gen_chunk(c, d->world.seed, cx, cz);
     srv_edits_apply(&d->edits, c, cx, cz);
@@ -329,7 +329,7 @@ void srv_sim_step(Server *s, float dt)
         if (c->tokens > SRV_EDIT_BURST)
             c->tokens = SRV_EDIT_BURST;
     }
-    dim_step(&s->dim[UNDER_OVER], look.light, dt);
-    dim_step(&s->dim[UNDER_BELOW], look.light, dt);
+    for (i = 0; i < DIM_COUNT; i++) /* DIM-1 */
+        dim_step(&s->dim[i], look.light, dt);
     srv_under_step(s, dt); /* und-: a player long enough in a lit rift goes across */
 }

@@ -236,7 +236,7 @@ typedef struct SrvDim {
 
 typedef struct Server {
     SrvConfig cfg;
-    SrvDim dim[2]; /* und-: [UNDER_OVER], [UNDER_BELOW] */
+    SrvDim dim[DIM_COUNT]; /* und-: [UNDER_OVER], [UNDER_BELOW]; DIM-1: a row each (dim.h) */
     UnderLink link; /* und-: the pair of rifts joined (under_link.h), one for the server */
     Weather weather;
     float daytime;

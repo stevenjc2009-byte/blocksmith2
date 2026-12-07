@@ -1,0 +1,47 @@
+#include "dim.h"
+
+#include "under.h"
+#include "under_portal.h"
+#include "world.h"
+
+/* DIM-1: the dimension table (dim.h). The underworld's row holds what
+ * under_sky.c, light_sky_world.c, world.c and under_link.c said of it
+ * before the table. */
+
+static const DimInfo k_dims[DIM_COUNT] = {
+    [DIM_HOME] = {
+        .name = "Overworld",
+        .folder = NULL,
+        .gen = NULL,
+        .day = true,
+        .fog = SKY_FOG_START,
+        .sky_light = true,
+        .gate_lo = -1,
+        .gate_else = WORLD_HEIGHT / 2,
+    },
+    [DIM_UNDER] = {
+        .name = "Underworld",
+        .folder = "under",
+        .gen = under_gen_chunk,
+        .day = false,
+        .clear = 0x3C100CFFu, /* dark red */
+        .light = 0.62f,
+        .tint = { 0.62f * 1.0f, 0.62f * 0.55f, 0.62f * 0.45f },
+        .fog = 0.25f, /* the haze starts a quarter of the way out */
+        .sky_light = false,
+        .specks = true,
+        .gate_lo = UNDER_LAVA_Y + 3, /* the first cavern floor over the lava sea */
+        .gate_hi = UNDER_CEIL_BOTTOM - UNDER_GATE_H - 4,
+        .gate_else = UNDER_LAVA_Y + 6, /* in rock */
+    },
+};
+
+bool dim_ok(int dim)
+{
+    return dim >= 0 && dim < DIM_COUNT;
+}
+
+const DimInfo *dim_info(int dim)
+{
+    return &k_dims[dim_ok(dim) ? dim : DIM_HOME];
+}

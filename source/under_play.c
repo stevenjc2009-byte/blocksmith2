@@ -22,10 +22,10 @@
 static UnderTimer s_timer;
 static bool s_timed;
 
-/* To the other world: the one left packed (written on the save thread), every chunk put away, the other's
+/* To dimension dim's world: the one left packed (written on the save thread), every chunk put away, the other's
  * store and files, and what moves with the world (drops, water, meshes)
  * started again. False only if the underworld's folder would not open. */
-static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ)
+static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int dim)
 {
     World *w = sp->world;
     SaveWorld *sw = under_save();
@@ -33,7 +33,7 @@ static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ)
     if (sw != NULL)
         savebg_leave(w, survive_animals(), sw);
     survive_ride_respawn(); /* off any ride: rides stay in their world */
-    if (!under_switch(w, sw))
+    if (!under_switch(w, sw, dim))
         return false;
     if (sw != NULL) {
         savebg_rebind(w, survive_animals(), sw);
@@ -77,7 +77,7 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
         meshes_rebuild_around(sp->world, (int)floorf(p->x), (int)floorf(p->y) + 1, (int)floorf(p->z));
         return false;
     }
-    if (!swap(sp, flow, circ))
+    if (!swap(sp, flow, circ, sp->world->dim == DIM_HOME ? DIM_UNDER : DIM_HOME))
         return false;
     under_arrive(sp->world, &from, pos);
     p->x = pos[0];
@@ -92,9 +92,9 @@ bool under_step(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, float d
 
 bool under_respawn(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int view)
 {
-    if (sp->world->dim == UNDER_BELOW) {
+    if (sp->world->dim != DIM_HOME) {
         survive_spill(sp); /* bugs-1: the death's drops lie where it happened, below */
-        swap(sp, flow, circ);
+        swap(sp, flow, circ, DIM_HOME);
     }
     return survive_respawn_spilled(sp, view);
 }
@@ -103,7 +103,7 @@ bool under_net_cross(const SurviveParts *sp, int dim, const float pos[3])
 {
     Player *p = sp->player;
 
-    if (sp->world->dim != dim && !swap(sp, NULL, NULL))
+    if (sp->world->dim != dim && !swap(sp, NULL, NULL, dim))
         return false;
     p->x = pos[0];
     p->y = pos[1];

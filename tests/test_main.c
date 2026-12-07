@@ -5,6 +5,7 @@
 #include "test_mech.h"
 #include "test_build2.h"
 #include "test_world1.h"
+#include "test_dim1.h"
 
 int g_checks = 0;
 int g_fails = 0;
@@ -360,6 +361,7 @@ int main(void)
     test_wild(); /* WORLD-5 */
     test_dungeon(); /* WORLD-2 */
     test_mushroom(); /* WORLD-1 */
+    test_dim1(); /* the opt/dim1 picks (DIM-1 ..) */
 
     printf("PC tests: %d checks, %d failed\n", g_checks, g_fails);
     if (g_checks == 0) {
