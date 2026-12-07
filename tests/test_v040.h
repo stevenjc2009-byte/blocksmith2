@@ -44,5 +44,6 @@ void test_fire(void); /* PLAY-3 */
 void test_fire_hurt(void); /* PLAY-3 */
 void test_spare_groups(void); /* no two spare tile groups share a tile */
 void test_crops(void); /* PLAY-7 */
+void test_breed(void); /* PLAY-6 */
 
 #endif

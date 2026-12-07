@@ -2,6 +2,7 @@
 
 #include "achieve.h"
 #include "blk.h"
+#include "breed.h"
 #include "crops.h"
 #include "block.h"
 #include "dye.h"
@@ -208,14 +209,14 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
     if (got != CREATURE_HIT_KILLED) /* row 7-06, in either mode */
         return;
     stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
-    if (r->mode == GAMEMODE_SURVIVAL) {
-        int extra = creature_extra_count(c->kind, c->rng); /* itm-: wool, leather */
+    if (r->mode == GAMEMODE_SURVIVAL && !breed_baby(c)) { /* PLAY-6: a baby drops nothing */
+        int extra = breed_extra_count(c, c->rng); /* itm-: wool (PLAY-6: its colour), leather */
         int egg, egg_id;
 
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
                     creature_meat_count(c->rng));
         if (extra > 0)
-            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_extra(c->kind),
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, breed_extra(c),
                         extra);
         egg_id = item_more_drop(c->kind, c->rng, &egg); /* ITM-10 */
         if (egg > 0)

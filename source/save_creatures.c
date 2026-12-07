@@ -2,6 +2,7 @@
 
 #include <math.h>
 
+#include "breed.h"
 #include "pet.h"
 #include "vill.h"
 #include "save_internal.h"
@@ -10,7 +11,8 @@
 
 /* creatures.dat's packing and reading (save_creatures.h). */
 
-#define CREATURES_VERSION 2u /* pets-: the 2 spare bytes of an animal hold its pet state */
+#define CREATURES_VERSION 3u /* PLAY-6: a farm animal's 2 spare bytes hold its wool and growing */
+#define CREATURES_VERSION_2 2u /* pets-: the 2 spare bytes of an animal hold its pet state; still read */
 #define CREATURES_VERSION_1 1u /* before pets-: still read, the spare bytes 0 */
 #define TURN_MAX 6.2831853f /* yaw and aim: -pi..pi once it has turned, 0..2 pi as made */
 
@@ -66,6 +68,8 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
         } else if (c->kind == CREATURE_VILLAGER) { /* vil-: bit 2, its job (high 4 bits); its house */
             p[2] = (uint8_t)(4 | ((c->collar & 15) << 4));
             p[3] = c->owner;
+        } else if (breed_farm(c->kind)) { /* PLAY-6 */
+            breed_pack(c, p + 2);
         }
         put_float(p + 4, c->x);
         put_float(p + 8, c->y);
@@ -95,6 +99,8 @@ size_t save_creatures_pack(const Creatures *cs, uint8_t *out)
  * house under VILLAGE_MAX_BUILD. Version 1 had no pets: both 0. */
 static bool pet_bytes_ok(uint32_t version, int kind, uint8_t flags, uint8_t owner)
 {
+    if (version == CREATURES_VERSION && breed_farm(kind)) /* PLAY-6: bit 3, shorn, wool; growing */
+        return breed_bytes_ok(kind, flags, owner);
     if (version != CREATURES_VERSION_1 && kind == CREATURE_VILLAGER)
         return (flags & 0x0F) == 4 && ((flags >> 4) < VILL_JOBS || (flags >> 4) == VILL_JOBLESS) && owner < VILLAGE_MAX_BUILD;
     if (version == CREATURES_VERSION_1 || !(flags & 1))
@@ -121,6 +127,7 @@ bool save_creatures_ok(const uint8_t *in, long n)
     regions = get32(regions_at(in, count) - 4);
     if (regions > CREATURE_REGIONS_MAX || n != (long)SAVE_CREATURES_SIZE(count, regions) ||
         !(sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION) ||
+          sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION_2) ||
           sealed_as(in, (size_t)n, "BS2A", CREATURES_VERSION_1)))
         return false;
     for (i = 0; i < count; i++) {
@@ -162,6 +169,8 @@ bool save_creatures_unpack(const uint8_t *in, long n, Creatures *cs)
         } else if (c->kind == CREATURE_VILLAGER) { /* vil-: its job and house */
             c->collar = (uint8_t)(p[2] >> 4);
             c->owner = p[3];
+        } else if (breed_farm(c->kind)) { /* PLAY-6 (version 2 and 1: both 0) */
+            breed_unpack(c, p[2], p[3]);
         }
         c->x = get_float(p + 4);
         c->y = get_float(p + 8);

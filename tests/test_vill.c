@@ -187,7 +187,7 @@ static void vill_save(void)
     pt_at(3, CREATURE_PIG, 6.5f, 3.5f, 13u);
     pt_cs.c[0].pet = VILL_GOING_IN; /* not kept */
     n = save_creatures_pack(&pt_cs, s_buf);
-    CHECK_EQ_INT(get32(s_buf + 4), 2); /* no new version */
+    CHECK_EQ_INT(get32(s_buf + 4), 3); /* no new version for villagers (PLAY-6's 3) */
     CHECK_EQ_INT(save_creatures_unpack(s_buf, (long)n, &s_b), 1);
     CHECK_EQ_INT(vills_live(&s_b), 3);
     c = &s_b.c[0];

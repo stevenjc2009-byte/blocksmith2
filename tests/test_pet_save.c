@@ -63,7 +63,7 @@ static void test_round_trip(void)
     size_t n = pack_five();
     const Creature *c;
 
-    CHECK_EQ_INT(get32(s_buf + 4), 2);
+    CHECK_EQ_INT(get32(s_buf + 4), 3); /* PLAY-6: version 3 */
     CHECK_EQ_INT(save_creatures_ok(s_buf, (long)n), 1);
     CHECK_EQ_INT(save_creatures_unpack(s_buf, (long)n, &s_b), 1);
     CHECK_EQ_INT(creatures_live(&s_b), 5);
@@ -114,9 +114,9 @@ static void test_old_file(void)
     rec(1)[3] = 1;
     reseal_buf(n);
     CHECK_EQ_INT(save_creatures_ok(s_buf, (long)n), 0);
-    /* Version 3 is unknown. */
+    /* Version 4 is unknown (PLAY-6: 3 is read). */
     rec(1)[3] = 0;
-    put32(s_buf + 4, 3u);
+    put32(s_buf + 4, 4u);
     reseal_buf(n);
     CHECK_EQ_INT(save_creatures_ok(s_buf, (long)n), 0);
     /* Version 0 too. */

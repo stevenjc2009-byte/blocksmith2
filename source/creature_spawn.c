@@ -156,6 +156,7 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
         c->half = 0;
         c->hurt = 0.0f;
         c->burn = 0.0f; /* PLAY-3: a place given up may have burned */
+        c->farm = (CreatureFarm){ 0 }; /* PLAY-6: grown, white, woolly */
         at[made][0] = x;
         at[made][1] = z;
         made++;
