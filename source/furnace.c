@@ -158,6 +158,8 @@ static void step(Box *b, int ms)
         b->cook += ms;
         if (b->cook >= need) {
             b->cook -= need; /* what went over counts: as quick at any frame rate */
+            if (b->cook >= need)
+                b->cook = 0; /* a slow thing's time swapped for a quick one: no two at once */
             cook_one(b);
         }
     } else if (b->burn > 0) {

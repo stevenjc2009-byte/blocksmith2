@@ -6,6 +6,7 @@ void test_mech(void);
 void test_mech_grace(void); /* MECH-30 (test_mech_grace.c) */
 void test_mech_exert(void); /* MECH-2, MECH-4 (test_mech_exert.c) */
 void test_mech_rules(void); /* MECH-1, MECH-27 (test_mech_rules.c) */
+void test_mech_srv(void); /* MECH-1/27 on the server (test_mech_srv.c) */
 void test_mech_save(void); /* MECH-1/27 in world.dat, the screen, server.cfg (test_mech_save.c) */
 void test_mech_cook(void); /* MECH-12 (test_mech_cook.c) */
 void test_mech_food(void); /* MECH-13, MECH-14 (test_mech_food.c) */

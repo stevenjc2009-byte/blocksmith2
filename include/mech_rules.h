@@ -3,6 +3,7 @@
 
 #include <stdbool.h>
 
+#include "gamemode.h"
 #include "weather.h"
 
 /* MECH-1 and MECH-27: a world's difficulty and its game rules, kept apart
@@ -52,6 +53,9 @@ void mech_rules_code(char out[4]);
 unsigned mech_rule_cfg(unsigned off, const char *key, const char *value);
 
 void mech_rules_reset(void); /* NORMAL, every rule on */
+/* gamerules_settle(r), and a world that is not survival has no difficulty or rules (the new-world
+ * screen shows them for survival only): mech_rules_reset(). Called as the new-world screen ends. */
+void mech_rules_settle(GameRules *r);
 
 /* Are monsters about at all: not PEACEFUL and the MONSTERS rule on. */
 bool mech_monsters_on(void);

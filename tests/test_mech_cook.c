@@ -47,6 +47,16 @@ void test_mech_cook(void)
     CHECK_EQ_INT(cooked_after(BLOCK_IRON_ORE, 1000, FURNACE_COOK_ORE_MS / 1000 - 1), 0);
     CHECK_EQ_INT(cooked_after(BLOCK_IRON_ORE, 1000, FURNACE_COOK_ORE_MS / 1000), 1);
     CHECK_EQ_INT(cooked_after(BLOCK_COBBLESTONE, 1000, FURNACE_COOK_MS / 1000), 1);
+    /* Ore nearly done, swapped for meat: one is cooked, not two in two steps. */
+    memset(&s_b, 0, sizeof s_b);
+    s_b.block[FURNACE_IN] = ITEM_RAW_PORK;
+    s_b.count[FURNACE_IN] = 3;
+    s_b.block[FURNACE_FUEL] = ITEM_COAL;
+    s_b.count[FURNACE_FUEL] = 1;
+    s_b.cook = FURNACE_COOK_ORE_MS - 1000;
+    furnace_step(&s_b, 1000);
+    furnace_step(&s_b, 1000);
+    CHECK_EQ_INT(s_b.count[FURNACE_OUT], 1);
     /* The arrow fills by the thing's own time, and full is full. */
     memset(&s_b, 0, sizeof s_b);
     s_b.block[FURNACE_IN] = ITEM_RAW_PORK;

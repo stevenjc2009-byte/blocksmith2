@@ -333,7 +333,7 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             if (back && ((down & KEY_B) || tapped == NEWWORLD_BACK))
                 screen = SCREEN_LIST;
             else if ((down & KEY_A) || tapped == NEWWORLD_PLAY) {
-                gamerules_settle(rules);
+                mech_rules_settle(rules); /* MECH-1/27 */
                 return START_NEW;
             } else if ((down & KEY_X) || tapped == NEWWORLD_RANDOM)
                 *seed = seed_random(svcGetSystemTick());

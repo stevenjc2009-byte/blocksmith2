@@ -175,8 +175,29 @@ static void test_words_and_steps(void)
     mech_rules_reset();
 }
 
+static void test_settle(void)
+{
+    GameRules r = { GAMEMODE_SURVIVAL, DEATH_KEEP_ITEMS };
+
+    /* A survival world keeps what the screen set; creative (switched to after setting them) has none. */
+    mech_rules_reset();
+    mech_set_diff(MECH_HARD);
+    mech_set_rules_off(MECH_RULE_WEATHER);
+    mech_rules_settle(&r);
+    CHECK_EQ_INT(mech_diff(), MECH_HARD);
+    CHECK_EQ_INT(mech_rules_off(), MECH_RULE_WEATHER);
+    CHECK_EQ_INT(r.death, DEATH_KEEP_ITEMS);
+    r.mode = GAMEMODE_CREATIVE;
+    mech_rules_settle(&r);
+    CHECK_EQ_INT(mech_diff(), MECH_NORMAL);
+    CHECK_EQ_INT(mech_rules_off(), 0);
+    CHECK_EQ_INT(r.death, DEATH_NORMAL); /* gamerules_settle() still done */
+    mech_rules_reset();
+}
+
 void test_mech_rules(void)
 {
+    test_settle();
     test_hits_and_count();
     test_hunger_weather_time();
     test_words_and_steps();

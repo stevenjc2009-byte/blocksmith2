@@ -85,6 +85,13 @@ void mech_rules_reset(void)
     s_off = 0;
 }
 
+void mech_rules_settle(GameRules *r)
+{
+    gamerules_settle(r);
+    if (r->mode != GAMEMODE_SURVIVAL)
+        mech_rules_reset();
+}
+
 bool mech_monsters_on(void)
 {
     return s_diff != MECH_PEACEFUL && mech_rule_on(MECH_RULE_MONSTERS);
