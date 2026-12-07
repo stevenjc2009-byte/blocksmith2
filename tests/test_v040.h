@@ -20,5 +20,6 @@ void test_more_blk(void); /* the v0.4.0 blocks */
 void test_sprint(void); /* PLAY-5 */
 void test_armor(void); /* PLAY-1 */
 void test_armor_bk(void); /* PLAY-1: armor.dat in a backup */
+void test_bow(void); /* PLAY-2 */
 
 #endif

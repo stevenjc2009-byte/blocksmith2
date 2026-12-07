@@ -134,7 +134,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_ARMOR_END - 1); /* PLAY-1: the last armor piece, after the melon slice, the seeds, the emerald */
+    CHECK_EQ_INT(hb.block[3], ITEM_FLINT); /* PLAY-2: the last item, flint, after the armor, the melon slice, the seeds, the emerald */
 }
 
 void test_picker_items(void)

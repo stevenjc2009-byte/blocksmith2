@@ -86,6 +86,7 @@ static void test_ids(void)
                                     : id == ITEM_LAPIS_LAZULI ? TILE_LAPIS
                                     : id >= ITEM_DYE_WHITE && id < ITEM_DYE_END ? TILE_DYE /* one, tinted */
                                     : id >= ITEM_ARMOR && id < ITEM_ARMOR_END ? TILE_ARMOR_FIRST + (id - ITEM_ARMOR) /* PLAY-1 */
+                                    : id >= ITEM_BOW && id <= ITEM_FLINT ? TILE_BOW_FIRST + (id - ITEM_BOW) /* PLAY-2 */
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

@@ -116,8 +116,8 @@ static void check_draw(void)
             continue; /* the v0.4.0 blocks: drawn in code */
         if (t == TILE_BLOB_SHADOW)
             continue; /* LIGHT-12: drawn in code */
-        if (t >= TILE_ARMOR_FIRST && t < TILE_ARMOR_END)
-            continue; /* PLAY-1: drawn in code */
+        if (t >= TILE_ARMOR_FIRST && t < TILE_BOW_END)
+            continue; /* PLAY-1, PLAY-2: drawn in code */
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)
             continue; /* circ-: drawn in code */
         if (t >= TILE_RIFT && t <= TILE_EMBERGLOW) /* und-: drawn in code */

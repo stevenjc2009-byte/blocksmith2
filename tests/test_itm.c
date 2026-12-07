@@ -174,7 +174,7 @@ static void check_animal_drops(void)
     CHECK_EQ_INT(creature_extra(CREATURE_SHEEP), BLOCK_WOOL_WHITE);
     CHECK_EQ_INT(creature_extra(CREATURE_COW), ITEM_LEATHER);
     CHECK_EQ_INT(creature_extra(CREATURE_PIG), BLOCK_AIR);
-    CHECK_EQ_INT(creature_extra(CREATURE_CHICKEN), BLOCK_AIR);
+    CHECK_EQ_INT(creature_extra(CREATURE_CHICKEN), ITEM_FEATHER); /* PLAY-2: feathers, for arrows */
     CHECK_EQ_INT(creature_extra_count(CREATURE_PIG, 77u), 0);
     for (k = 0; k < 400; k++) {
         int n = creature_extra_count(CREATURE_COW, (uint32_t)k * 7919u + 3u);

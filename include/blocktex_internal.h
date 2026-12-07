@@ -99,6 +99,11 @@ uint32_t blocktex_melon_texel(int tile, int x, int y);
 /* PLAY-1: the armor pieces, TILE_ARMOR_FIRST .. TILE_ARMOR_END - 1, source/blocktex_armor.c. */
 uint32_t blocktex_armor_texel(int tile, int x, int y);
 
+/* PLAY-2: the bow items and the arrow in flight, TILE_BOW_FIRST .. TILE_BOW_END - 1, source/blocktex_bow.c;
+ * rows_ok: every row of its pictures is 16 wide. */
+uint32_t blocktex_bow_texel(int tile, int x, int y);
+int blocktex_bow_rows_ok(void);
+
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */
 /* und- group: TILE_RIFT .. TILE_EMBERGLOW (spare tiles), source/blocktex_under.c. */

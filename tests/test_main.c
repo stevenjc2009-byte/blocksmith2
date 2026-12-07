@@ -208,6 +208,7 @@ int main(void)
     test_sprint();
     test_armor();
     test_armor_bk();
+    test_bow();
     test_ao();
     test_sky();
     test_light();

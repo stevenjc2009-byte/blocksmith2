@@ -144,7 +144,7 @@ int creature_meat(int kind)
     case CREATURE_PIG: return ITEM_RAW_PORK;
     case CREATURE_COW: return ITEM_RAW_BEEF; /* row 6-01f */
     case CREATURE_SHEEP: return ITEM_RAW_MUTTON; /* row 6-01g: its wool is creature_extra()'s */
-    case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h: no feathers (steve) */
+    case CREATURE_CHICKEN: return ITEM_RAW_CHICKEN; /* row 6-01h: its feathers are creature_extra()'s (PLAY-2) */
     case CREATURE_SQUID: return ITEM_INK_SAC; /* sq-: 1 to CREATURE_MEAT_MAX, as Minecraft's */
     default:           return BLOCK_AIR;
     }
@@ -162,6 +162,7 @@ int creature_extra(int kind)
     case CREATURE_SHEEP: return BLOCK_WOOL_WHITE; /* itm- group, as Minecraft's */
     case CREATURE_COW:   return ITEM_LEATHER;
     case CREATURE_GHOUL: return ITEM_BONE; /* pets-: the wolf's taming bone */
+    case CREATURE_CHICKEN: return ITEM_FEATHER; /* PLAY-2: the arrows' (steve asked for them, over row 6-01h) */
     default:             return BLOCK_AIR;
     }
 }
@@ -170,7 +171,7 @@ int creature_extra_count(int kind, uint32_t roll)
 {
     if (kind == CREATURE_SHEEP)
         return 1;
-    if (kind == CREATURE_GHOUL) /* pets-: 0 to 2 */
+    if (kind == CREATURE_GHOUL || kind == CREATURE_CHICKEN) /* pets-: 0 to 2; PLAY-2: a chicken's feathers */
         return (int)(((roll * 0x85EBCA77u) >> 16) % 3);
     if (kind == CREATURE_COW) /* 0 to CREATURE_LEATHER_MAX, not the meat's roll */
         return (int)(((roll * 0x85EBCA77u) >> 16) % (CREATURE_LEATHER_MAX + 1));

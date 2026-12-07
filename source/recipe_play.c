@@ -23,6 +23,10 @@ static const Recipe RECIPES_PLAY[] = {
     ARMOR(ITEM_LEATHER, ITEM_ARMOR + 0, ITEM_ARMOR + 1, ITEM_ARMOR + 2, ITEM_ARMOR + 3),
     ARMOR(ITEM_IRON_INGOT, ITEM_ARMOR + 4, ITEM_ARMOR + 5, ITEM_ARMOR + 6, ITEM_ARMOR + 7),
     ARMOR(ITEM_DIAMOND, ITEM_ARMOR + 8, ITEM_ARMOR + 9, ITEM_ARMOR + 10, ITEM_ARMOR + 11),
+    /* Minecraft's bow: three sticks down the left, three string down the right, the left's middle out. */
+    { 3, 3, { A, ITEM_STICK, ITEM_STRING, ITEM_STICK, A, ITEM_STRING, A, ITEM_STICK, ITEM_STRING }, ITEM_BOW, 1 },
+    /* four arrows: a flint over a stick over a feather */
+    { 1, 3, { ITEM_FLINT, ITEM_STICK, ITEM_FEATHER }, ITEM_ARROW, 4 },
 };
 
 #undef ARMOR

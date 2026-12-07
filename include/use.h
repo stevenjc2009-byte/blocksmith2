@@ -114,6 +114,10 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z);
  * (row 7-06, monster_is()). */
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz);
 
+/* PLAY-2: an arrow hits creature i for half half points, flying along (dx, dz): creature_hit_half(), and a
+ * kill counts and drops as use_hit()'s does. Wears nothing. Returns creature_hit_half()'s answer. */
+int use_shot(Dropped *d, Creatures *cs, const GameRules *r, int i, int half, float dx, float dz);
+
 /* Row 9-08: the sweep. After a hit with a sword (id sword, held when it
  * landed) that landed on creature `target`, each other live creature within
  * USE_SWEEP_RADIUS blocks of it across the ground (and level with it, give

@@ -20,6 +20,7 @@ void survive_world_reset(void)
     stats_init(stats_live());
     achieve_init(achieve_live());
     armor_init(armor_live()); /* PLAY-1: nothing worn in a new world */
+    arrows_init(&sw->arrows); /* PLAY-2: none in the air */
 }
 
 void survive_world_swap_drops(void)

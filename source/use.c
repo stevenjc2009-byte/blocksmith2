@@ -50,6 +50,8 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
         return 0;
     if (tool_sword_web(block, tool)) /* swd-: a cobweb's string */
         drop = ITEM_STRING;
+    if (!silk && item_flint_drops(seed, x, y, z, block)) /* PLAY-2: gravel breaks to flint now and then */
+        drop = ITEM_FLINT;
     if (tool_harvests(block, tool))
         made += pop(d, x, y, z, silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
     if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */
@@ -213,6 +215,15 @@ int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, fl
         ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
     settle(d, cs, r, i, got);
+    return got;
+}
+
+int use_shot(Dropped *d, Creatures *cs, const GameRules *r, int i, int half, float dx, float dz)
+{
+    int got = creature_hit_half(cs, i, half, dx, dz);
+
+    if (got != CREATURE_HIT_NONE)
+        settle(d, cs, r, i, got);
     return got;
 }
 
