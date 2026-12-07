@@ -103,9 +103,14 @@ bool maptouch_input(MapTab *m, bool down, bool held, int px, int py)
         return false;
     }
     if (down) {
+        if (in_rect(px, py, MAP_WP_X, MAP_WP_W)) { /* UI-1: waypoint mode, BUILD off */
+            m->wp = !m->wp;
+            m->build = m->brk = m->touching = m->hover = false;
+            return true;
+        }
         if (in_rect(px, py, MAP_BUILD_X, MAP_BUILD_W)) {
             m->build = !m->build;
-            m->brk = m->touching = m->hover = false;
+            m->brk = m->touching = m->hover = m->wp = false;
             return true;
         }
         if (m->build && in_rect(px, py, MAP_BREAK_X, MAP_BREAK_W)) {
@@ -117,6 +122,12 @@ bool maptouch_input(MapTab *m, bool down, bool held, int px, int py)
             m->hover_x = m->last_x = x;
             m->hover_z = m->last_z = z;
             queue(m, x, z);
+            return true;
+        }
+        if (m->wp && maptouch_cell(m, px, py, &x, &z)) { /* UI-1: the game asks about it */
+            m->wp_ask = true;
+            m->wp_x = x;
+            m->wp_z = z;
             return true;
         }
         return false;

@@ -7,6 +7,7 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "hotbar.h"
+#include "invsort.h"
 #include "saveui.h"
 #include "settings.h"
 #include "test.h"
@@ -198,6 +199,13 @@ static void expect(const Bag *b, const Hotbar *hb, int with_hotbar)
     for (s = 0; s < BAG_SLOTS; s++)
         hotbar_slot_draw_bgr8(s_ref, BW, BH, BAG_X0 + (s % BAG_COLS) * P, BAG_Y0 + (s / BAG_COLS) * P,
                               b->block[s], s_atlas);
+    { /* UI-4: SORT under SAVE, MOVE while a slot is held */
+        const char *word = b->held >= 0 ? "MOVE" : "SORT";
+
+        rect(s_ref, INVSORT_BAG_X, INVSORT_BAG_Y, INVSORT_BAG_W, INVSORT_BAG_H, SAVEUI_R, SAVEUI_G, SAVEUI_B);
+        font_draw_bgr8(s_ref, BW, BH, INVSORT_BAG_X + (INVSORT_BAG_W - font_text_width(word, 2)) / 2,
+                       INVSORT_BAG_Y + (INVSORT_BAG_H - FONT_H * 2) / 2, word, 2, 255, 255, 255);
+    }
     if (b->held >= BAG_SLOTS)
         gold_frame(s_ref, HOTBAR_X0 + (b->held - BAG_SLOTS) * P, HOTBAR_Y0);
     else if (b->held >= 0)

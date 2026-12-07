@@ -45,7 +45,8 @@ static void edit_one(Server *s, SrvConn *c, const NetCell *e)
     bool loaded = world_chunk(w, block_to_chunk(x), block_to_chunk(z)) != NULL;
 
     if (y < 1 || y >= 128 || !block_id_ok(e->block) || !loaded || c->dead || c->tokens < 1.0f ||
-        !cell_reach(c, x, y, z) || (e->block == BLOCK_RIFT && !srv_rift_ok(d, x, y, z))) { /* und-: lit frames only */
+        !cell_reach(c, x, y, z) || (e->block == BLOCK_RIFT && !srv_rift_ok(d, x, y, z)) || /* und-: lit frames only */
+        !srv_claim_may(s, c, x, z)) { /* MP-5: another's land */
         c->refused++;
         s->edits_refused++;
         if (loaded && y >= 0 && y < 128) /* put its cell back as it is */
@@ -81,9 +82,10 @@ void srv_edit(Server *s, SrvConn *c, const NetCell *cells, int n)
         edit_one(s, c, &cells[i]);
 }
 
-static bool box_reach(Server *s, const SrvConn *c, const NetAt *at)
+static bool box_reach(Server *s, SrvConn *c, const NetAt *at)
 {
-    return cell_reach(c, at->x, at->y, at->z) && srv_box_block(world_get(&srv_dim(s, c)->world, at->x, at->y, at->z));
+    return cell_reach(c, at->x, at->y, at->z) && srv_box_block(world_get(&srv_dim(s, c)->world, at->x, at->y, at->z)) &&
+           srv_claim_may(s, c, at->x, at->z); /* MP-5 */
 }
 
 /* mp-: open the box at at: the other half of the double chest open
@@ -197,7 +199,8 @@ void srv_sign_out(Server *s, SrvConn *c, int x, int y, int z)
 static void sign(Server *s, SrvConn *c, const NetSign *m)
 {
     if (c->dead || c->tokens < 1.0f || !cell_reach(c, m->at.x, m->at.y, m->at.z) ||
-        !block_is_sign(world_get(&srv_dim(s, c)->world, m->at.x, m->at.y, m->at.z)))
+        !block_is_sign(world_get(&srv_dim(s, c)->world, m->at.x, m->at.y, m->at.z)) ||
+        !srv_claim_may(s, c, m->at.x, m->at.z)) /* MP-5 */
         return;
     c->tokens -= 1.0f;
     if (sign_write(&srv_dim(s, c)->world.signs, m->at.x, m->at.y, m->at.z, m->text))

@@ -55,6 +55,9 @@
 #define MAP_BTN_H 14
 #define MAP_BTN_Y (MAP_VIEW_Y + MAP_ROWS * MAP_PX - MAP_BTN_H - 2)
 #define MAP_EDIT_MAX 160 /* edits queued between two frames: a full drag across */
+/* UI-1: the MARK button, bottom right: waypoint mode (waypoint.h). */
+#define MAP_WP_W 40
+#define MAP_WP_X (MAP_VIEW_X + MAP_COLS * MAP_PX - MAP_WP_W - 2)
 
 typedef struct {
     bool open;
@@ -72,6 +75,9 @@ typedef struct {
     int qx[MAP_EDIT_MAX], qz[MAP_EDIT_MAX];
     bool mark;       /* MECH-10: a death marker at column (mark_x, mark_z) (maptab_mark()) */
     int mark_x, mark_z;
+    bool wp;         /* UI-1: waypoint mode: a tap asks about a waypoint, */
+    bool wp_ask;     /* ...which the game is still to ask: at column (wp_x, wp_z) */
+    int wp_x, wp_z;
 } MapTab;
 
 /* Shut, nothing seen. */

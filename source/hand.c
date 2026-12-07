@@ -123,6 +123,13 @@ void hand_pet_burst(const World *w, float x, float y, float z, bool ok)
     particles_pet(&s_bits, x, y, z, ok, light_world_t(w, (int)floorf(x), (int)floorf(y), (int)floorf(z)));
 }
 
+void hand_hit_mark(const World *w, float x, float y, float z)
+{
+    int cx = (int)floorf(x), cy = (int)floorf(y), cz = (int)floorf(z);
+
+    particles_burst(&s_bits, cx, cy, cz, BLOCK_WOOL_RED, light_world_t(w, cx, cy, cz));
+}
+
 void hand_dig(void)
 {
     start();

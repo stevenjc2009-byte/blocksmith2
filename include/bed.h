@@ -37,6 +37,13 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z);
  * the real bed). */
 bool bed_use_in(int dim, Survival *s, float *daytime, int x, int y, int z);
 
+/* MP-3: on a server (on: game_net.c) the night is not the player's own:
+ * bed_use() at night makes it their bed and asks to sleep, the time left
+ * alone (false); bed_sleep_asked() is true once after each such ask
+ * (netsleep.h puts them in bed). */
+void bed_shared(bool on);
+bool bed_sleep_asked(void);
+
 /* Respawning (survive.c), the chunks round s's bed loaded: stand p beside
  * the bed, on its first free spot. A spot is a cell beside either half
  * (the half L was pressed on first), on the bed's level, with the body

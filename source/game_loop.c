@@ -33,10 +33,12 @@
 #include "remoteplayer_draw.h"
 #include "survive_chat.h"
 #include "survive_life.h"
+#include "survive_wp.h" /* UI-1 */
 #include "texpack_glue.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
 #include "walk.h"
+#include "waypoint.h" /* UI-1 */
 
 /* A game's frames (game.h), moved out of main.c. On a server (row 9-15,
  * g->net) nothing is saved, the server grows the crops, runs the water
@@ -186,6 +188,11 @@ GameEnd game_loop(Game *g)
                                    touch.px, touch.py);
                 if (!survive_map_edits(sp, &g->map))
                     break; /* out of memory for a mesh */
+                if (g->map.wp_ask) { /* UI-1: a column tapped in waypoint mode */
+                    survive_wp_ask(&g->map, g->world.dim, g->net);
+                    bottom_dirty_force(&bottom); /* OPT-7: the keyboard was over it */
+                    stale = keys_held(); /* keys that shut the keyboard press nothing */
+                }
                 if (tap == BOTTOM_SAVE && !g->net) {
                     wanted = true;
                     saved_at = osGetTime();
@@ -248,6 +255,7 @@ GameEnd game_loop(Game *g)
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
         maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
+        waypoints_live()->dim = (uint8_t)g->world.dim; /* UI-1: this world's waypoints drawn */
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */

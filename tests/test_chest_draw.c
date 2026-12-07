@@ -6,6 +6,7 @@
 #include "blocktex.h"
 #include "chest.h"
 #include "font.h"
+#include "invsort.h"
 #include "item.h"
 #include "saveui.h"
 #include "settings.h"
@@ -158,6 +159,12 @@ static void test_bag_view(void)
 
 /* Held h: the picture is the one with nothing held plus the gold frame
  * round the slot at (x0, y0), and nothing else. */
+/* UI-4: with a slot held the chest's SORT reads MOVE. */
+static void ref_move(void)
+{
+    invsort_button_bgr8(s_ref, BW, BH, INVSORT_CHEST_X, INVSORT_CHEST_Y, INVSORT_CHEST_W, INVSORT_CHEST_H, true);
+}
+
 static int gold_only_at(int h, int x0, int y0)
 {
     int changed;
@@ -169,6 +176,7 @@ static int gold_only_at(int h, int x0, int y0)
     draw();
     changed = unlike_all();
     bag_gold_bgr8(s_ref, BW, BH, x0, y0);
+    ref_move();
     s_c.held = CHEST_NONE;
     return changed > 0 && unlike_all() == 0;
 }
@@ -183,6 +191,8 @@ static void test_chest_held(void)
     s_c.held = CHEST_NONE;
     memcpy(s_ref, s_pic, sizeof s_ref);
     draw();
+    invsort_button_bgr8(s_pic, BW, BH, INVSORT_CHEST_X, INVSORT_CHEST_Y, INVSORT_CHEST_W, INVSORT_CHEST_H,
+                        true); /* UI-4: held, so MOVE */
     CHECK_EQ_INT(unlike_all(), 0);
     s_c.bag_view = true;
     CHECK_EQ_INT(gold_only_at(CHEST_BAG + 13, slot_x(13), slot_y(13)), 1);
@@ -192,6 +202,8 @@ static void test_chest_held(void)
     s_c.held = CHEST_NONE;
     memcpy(s_ref, s_pic, sizeof s_ref);
     draw();
+    invsort_button_bgr8(s_pic, BW, BH, INVSORT_CHEST_X, INVSORT_CHEST_Y, INVSORT_CHEST_W, INVSORT_CHEST_H,
+                        true); /* UI-4: held, so MOVE */
     CHECK_EQ_INT(unlike_all(), 0);
     s_c.bag_view = false;
 }

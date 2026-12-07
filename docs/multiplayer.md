@@ -42,6 +42,8 @@ If you run it again, it updates the program and keeps the world, the settings an
 | `view` | chunks each way that edits are sent, 2 to 16 |
 | `motd` | up to 32 characters |
 | `proxy_protocol` | `on` or `off` (default `off`): read a PROXY header from a local tunnel, see "No port forwarding: playit.gg" |
+| `pvp` | `on` or `off` (default `off`): players can hurt each other with R (survival only). A kill is told to everyone in chat: `BOB WAS KILLED BY ALICE`. |
+| `sleep` | 1 to 100 (default `50`): the percent of players who must be in bed to sleep the night. Players count if they are alive, above and not crossing a rift. L on a bed at night puts you in it; getting up (walking a block away) or dying takes you out. Everyone is told `ALICE IS IN BED (1 OF 2)`; once enough are in bed it is the next morning for all: `THE NIGHT WAS SLEPT AWAY`. The game shows the server's moon too. |
 
 Restart the server to apply changes: `systemctl restart bs2server`.
 
@@ -79,6 +81,36 @@ Type a key, then Enter:
 | `S` | Save now. |
 | `Q` | Save and stop the server. |
 | `P` | Players: slot, name, ping and position, one line each. |
+| `O STEVE` | Make the player on now named STEVE an admin, or, if they are one, no longer. `O` alone lists the admins. Kept in `ops.txt` (by the 3DS's id, not the name: a new name keeps it). |
+
+### Commands in chat
+
+A player types a chat line starting with `/` (sent as `!`) or `!`. The answer goes to them only; nobody else sees the line.
+
+| Command | Who | Does |
+|---|---|---|
+| `!HELP` | anyone | The commands they may use. |
+| `!WHO` | anyone | Who is on. |
+| `!TIME` | anyone | The day and the time of day. |
+| `!SPAWN` | anyone | Back to the world's spawn (not from the underworld). |
+| `!SETHOME`, `!HOME` | anyone | Keep where they stand as their home; go back there (same world only). Kept in `homes.txt`. |
+| `!CLAIM` | anyone | Claim the chunk they stand in (16 by 16 blocks, all its height, in that world). 4 claims each; admins have no limit. |
+| `!UNCLAIM` | owner or admin | Give back the claimed chunk they stand in. |
+| `!LAND` | anyone | Whose the chunk they stand in is, and whether they may build there. |
+| `!TRUST NAME`, `!UNTRUST NAME` | anyone | Let a player who is on build on all their claims; stop that (by name, on or not). |
+| `!DAY`, `!NIGHT` | admin | The morning or the night, forward (never back). Everyone is told who did it. |
+| `!RAIN`, `!CLEAR` | admin | Rain or clear weather, for at least 10 minutes. |
+| `!PVP ON`, `!PVP OFF` | admin | Fighting between players on or off until the server restarts (`server.cfg` sets it at start). |
+| `!KICK NAME` | admin | Kick a player (not themselves). |
+| `!TP NAME` | admin | Go to a player in the same world. |
+
+`!SPAWN`, `!HOME` and `!TP` refuse while the player is dead, riding, or crossing between worlds. Admins are made only from the console (`O`), never in chat, and there are no passwords.
+
+On a claimed chunk only its owner, players they trust and admins may break or place blocks, open chests and furnaces, or write on signs. Anyone else's edit is put back and they are told `THIS LAND IS ALICE'S` (at most every 3 seconds). Claims and trust go by the 3DS's id, so a renamed player keeps them. Explosions, fire and flowing water still reach claimed land. Claims are kept in `claims.txt`.
+
+### Waypoints
+
+On the touch map, MARK turns on waypoint mode; a tap on a column then asks for a name (blank gives `MARK 1` and so on) and, on a server, who sees it: **Only me** or **Everyone**. A tap on one of your own (within 3 blocks) renames it, changes who sees it, or removes it. Each player has 8; up to 24 other players' shared waypoints are drawn as open squares in their colour, yours as filled squares, in the world you are in. In single player only the name is asked and they are kept in the world's `waypoints.dat`. On a server, yours are kept by the server (by the 3DS's id) and sent back when you join, with the others' shared ones; at most 256 are kept in all.
 
 The same lines work from a shell on the box: `bs2server --admin "k 3"`.
 The admin socket listens only on 127.0.0.1, on port+1.
@@ -164,6 +196,7 @@ made-up address in `240.0.0.0/4` that stays the same for that player.
 | 11 | DROP | item, count, position |
 | 12 | SIGN | position, text |
 | 13 | BYE | leaving |
+| 17 | PVP | the slot of the player hit (version 8). Nothing happens unless `pvp = on`, the server is in survival, both are alive in the same world, the target is within reach (9 blocks from the eye to its middle) and the hitter's last hit was 0.4 s ago or more. A hit sends the target a HURT: the hand's damage, knocked away from the hitter. |
 
 ### Server to client
 
@@ -199,6 +232,8 @@ number on the end, so `ALICE` becomes `ALICE2`.
 | Block edits, by region | `regions/` |
 | Seed, time, weather, chests, signs, creatures, and each player's position and bag by id | `world.dat` |
 | Bans | `bans.txt` |
+| Claimed chunks and who is trusted on them | `claims.txt` |
+| Each player's waypoints (UI-1) | `marks.txt` |
 
 ## Client API (for the 3DS side)
 

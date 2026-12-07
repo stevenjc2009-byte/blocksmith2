@@ -52,6 +52,7 @@ bool srv_init(Server *s, const SrvConfig *cfg)
     memset(s, 0, sizeof *s);
     s->cfg = *cfg;
     s->dirty_from = -1;
+    s->ex.pvp = cfg->pvp; /* MP-1 */
     if (!srv_mkdir(cfg->dir) || !srv_dims_init(s))
         return false;
     mech_set_diff((MechDiff)cfg->diff); /* MECH-1/27 */
@@ -72,6 +73,7 @@ bool srv_init(Server *s, const SrvConfig *cfg)
         return false;
     }
     srv_bans_read(s);
+    srv_more_read(s); /* MP-2: ops.txt, homes.txt */
     terrain_find_spawn(s->cfg.seed, &s->spawn_x, &s->spawn_z);
     s->gen_crc = net_gen_crc(s->cfg.seed);
     s->last_tick = -1.0;
@@ -246,7 +248,7 @@ static void pings(Server *s)
     }
 }
 
-static void times(Server *s)
+void srv_times(Server *s)
 {
     int i;
 
@@ -305,13 +307,14 @@ void srv_tick(Server *s, double now)
     }
     if (s->step_left >= SRV_TICK) /* far behind: let the time go */
         s->step_left = 0.0;
+    srv_more_step(s); /* the v0.4.0 picks (srv_more.h) */
     srv_flush_dirty(s);
     if (due(&s->send_left, dt, SRV_SEND_EVERY))
         srv_send_all(s);
     if (due(&s->ping_left, dt, SRV_PING_EVERY))
         pings(s);
     if (due(&s->time_left, dt, SRV_TIME_EVERY))
-        times(s);
+        srv_times(s);
     if (due(&s->save_left, dt, SRV_SAVE_EVERY))
         srv_save(s);
     if (due(&s->rate_left, dt, 1.0)) {
@@ -377,6 +380,9 @@ bool srv_save(Server *s)
     ok = srv_edits_save(&s->dim[UNDER_BELOW].edits) && ok;
     ok = srv_world_write(s) && ok;
     ok = srv_under_write(s) && ok; /* und- */
+    ok = srv_more_save(s) && ok; /* MP-2: homes.txt */
+    ok = srv_claims_save(s) && ok; /* MP-5 */
+    ok = srv_marks_save(s) && ok; /* UI-1 */
     srv_log(s, ok ? "saved" : "SAVE FAILED");
     return ok;
 }

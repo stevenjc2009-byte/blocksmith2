@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "bed.h"
 #include "block.h"
 #include "box.h"
 #include "game_net.h"
@@ -14,12 +15,14 @@
 #include "netbox.h"
 #include "netchat.h"
 #include "netmobs.h"
+#include "netsleep.h"
 #include "netsock.h"
 #include "remoteplayer_draw.h"
 #include "ride.h"
 #include "survive_ride.h"
 #include "survive_vill.h"
 #include "trade_ui.h"
+#include "waypoint.h"
 #include "armor.h"
 #include "use.h"
 #include "world_coords.h"
@@ -41,6 +44,7 @@ static uint8_t s_hits;
 static bool s_was_dead;
 static float s_respawn;      /* seconds left to send NET_F_RESPAWN */
 static float s_last[2];      /* the feet last frame, for NET_F_WALK */
+static NetSleep s_sleep;     /* MP-3: in bed, the server's night */
 static char s_why[NP_REASON];
 static NetRemoteSync s_sync; /* the other players into remote_players() */
 
@@ -98,7 +102,7 @@ static void on_trade(int villager, int offer)
 
 static void take_time(void)
 {
-    *s_daytime = (float)(s_np.nc.daytime & 0xFFFFu) / 65536.0f;
+    *s_daytime = netsleep_daytime(s_np.nc.daytime); /* MP-3: the moon's day kept */
     s_weather->raining = s_np.nc.raining != 0;
     s_weather->strength = (float)s_np.nc.strength / 255.0f;
     s_weather->left = RAIN_FOREVER;
@@ -150,6 +154,8 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_hits = 0;
     s_was_dead = false;
     s_respawn = 0.0f;
+    memset(&s_sleep, 0, sizeof s_sleep);
+    bed_shared(true); /* MP-3: the server's night */
     s_last[0] = sp->player->x;
     s_last[1] = sp->player->z;
     memset(&s_sync, 0, sizeof s_sync);
@@ -221,6 +227,9 @@ static void on_event(void *ctx, const NetEvent *ev)
 
             hand_pet_burst(sp->world, c->x, c->y + creature_height(c->kind) + 0.1f, c->z, tamed);
         }
+        break;
+    case NETC_EV_MARK: /* UI-1: a waypoint of ours told back, or one shared with us */
+        waypoints_heard(waypoints_live(), &s_np.nc.mark_ring[ev->slot % NETC_MARK_RING]);
         break;
     case NETC_EV_DIM: /* und-: the server took us across */
         netbox_reset(&s_box);
@@ -316,6 +325,8 @@ static void send_state(const SurviveParts *sp, bool sneak, uint32_t down, float 
         st.flags |= NET_F_WATER;
     if (dead)
         st.flags |= NET_F_DEAD;
+    if (netsleep_step(&s_sleep, bed_sleep_asked(), p->x, p->z, dead, *s_daytime))
+        st.flags |= NET_F_SLEEP; /* MP-3 */
     if (s_was_dead && !dead)
         s_respawn = RESPAWN_SECS;
     s_was_dead = dead;
@@ -347,28 +358,9 @@ bool game_net_frame(const SurviveParts *sp, bool sneak, uint32_t down, float dt)
     netbox_sync(&s_box, &s_np.nc, sp->chest, &sp->world->boxes);
     netbox_step(&s_box, &sp->world->boxes, dt);
     netchat_step(&s_chat, dt);
+    game_net_pvp(sp, down); /* MP-1 (game_net_pvp.c) */
     send_state(sp, sneak, down, dt);
     return true;
-}
-
-void game_net_spill(const SurviveParts *sp)
-{
-    const Player *p = sp->player;
-    int i;
-
-    if (!s_on || sp->rules->mode != GAMEMODE_SURVIVAL || sp->rules->death != DEATH_NORMAL)
-        return;
-    for (i = 0; i < HOTBAR_SLOTS + BAG_SLOTS + CRAFT_CELLS; i++) {
-        int id = i < HOTBAR_SLOTS ? sp->hotbar->block[i]
-                 : i < HOTBAR_SLOTS + BAG_SLOTS ? sp->bag->block[i - HOTBAR_SLOTS]
-                                                : sp->craft->cell[i - HOTBAR_SLOTS - BAG_SLOTS];
-        int n = i < HOTBAR_SLOTS ? sp->hotbar->count[i]
-                : i < HOTBAR_SLOTS + BAG_SLOTS ? sp->bag->count[i - HOTBAR_SLOTS]
-                                               : sp->craft->count[i - HOTBAR_SLOTS - BAG_SLOTS];
-
-        if (id != BLOCK_AIR && n > 0) /* a tool's uses past 255 go as 255 */
-            netclient_drop(&s_np.nc, id, n > 255 ? 255 : n, p->x, p->y + 0.5f, p->z);
-    }
 }
 
 void game_net_leave(void)
@@ -396,5 +388,6 @@ void game_net_free(void)
         remotes_clear(remote_players());
     }
     netplay_free(&s_np);
+    bed_shared(false);
     s_on = false;
 }

@@ -8,8 +8,9 @@
 # other (a far one must hear nothing); then a kick, a rift lit and crossed
 # (und-: below again after the restart), an edit kept over a
 # restart, and a ban kept over a restart; then a second server behind a
-# fake playit tunnel (PROXY v2 from two fake addresses). Prints bytes a second idle and
-# walking. Every step is bounded: the whole run is about a minute and a
+# fake playit tunnel (PROXY v2 from two fake addresses); then the v0.4.0
+# picks' checks on a third server (MP-1 pvp = on, MP-2 commands, MP-3 sleep, MP-5 claims, UI-1 waypoints). Prints
+# bytes a second idle and walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
 
 cd "$(dirname "$0")/.." || exit 2
@@ -68,6 +69,11 @@ timeout 60 "$BOT" --port "$P" play 3 12 far > "$W/play.log" 2>&1
 check $? "bots play together: moves, digs, chest, lamp, chat seen; far bot told nothing"
 sed -n 's/^bsbot: /      /p' "$W/play.log"
 KEPT=$(sed -n 's/^KEPT //p' "$W/play.log")
+
+# 1b. MP-1: fighting other players is off unless server.cfg says pvp = on
+timeout 30 "$BOT" --port "$P" pvp 41 off > "$W/pvp.log" 2>&1
+check $? "pvp off by default: a bot's hit on another hurts nothing"
+sed -n 's/^bsbot: /      /p' "$W/pvp.log"
 
 # 2. a kick closes the player's socket
 timeout 30 "$BOT" --port "$P" hold 20 KICKME 25 > "$W/kick.log" 2>&1 &
@@ -160,6 +166,58 @@ timeout 30 "$BOT" --port "$T" --proxy 5.6.7.8 hold 34 TUND 1 >> "$W/tunb.log" 2>
 [ $? -eq 3 ]
 check $? "a new bot from the other fake address still joins"
 tadmin q > /dev/null 2>&1
+wait "$SPID"
+
+# 6. the v0.4.0 picks on a server of their own: MP-1 pvp = on
+V=$((P + 20))
+mkdir -p "$W/vworld"
+printf 'seed = 0\npvp = on\nsleep = 100\n' > "$W/vworld/server.cfg"
+"$SRV" --dir "$W/vworld" --port "$V" --for 60 >> "$W/vserver.log" 2>&1 &
+SPID=$!
+i=0
+until "$SRV" --port "$V" --admin p > /dev/null 2>&1; do
+    i=$((i + 1))
+    [ $i -ge 50 ] && { echo "FAIL  pvp server did not start"; FAIL=1; break; }
+    sleep 0.2
+done
+vadmin() { "$SRV" --port "$V" --admin "$1"; }
+timeout 30 "$BOT" --port "$V" pvp 43 on >> "$W/pvp.log" 2>&1
+check $? "pvp = on: a bot's hit on another hurts it"
+tail -1 "$W/pvp.log" | sed -n 's/^bsbot: /      /p'
+
+# MP-2: a command from a player who is no admin is refused; once the
+# console's O makes the bot an admin, its !NIGHT makes it night
+timeout 30 "$BOT" --port "$V" cmd 45 no > "$W/cmd.log" 2>&1
+check $? "!WHO answers; !NIGHT from a player who is no admin is refused"
+sed -n 's/^bsbot: /      /p' "$W/cmd.log"
+timeout 30 "$BOT" --port "$V" cmd 47 op >> "$W/cmd.log" 2>&1 &
+H=$!
+i=0
+until vadmin p | grep -q " CMDA "; do
+    i=$((i + 1))
+    [ $i -ge 50 ] && break
+    sleep 0.05
+done
+vadmin "o CMDA" > /dev/null
+wait $H
+check $? "console O CMDA makes an admin: its !NIGHT makes it night"
+tail -1 "$W/cmd.log" | sed -n 's/^bsbot: /      /p'
+
+# MP-3 (sleep = 100): one of two in bed is told, both sleep the night
+timeout 30 "$BOT" --port "$V" sleep 47 > "$W/sleep.log" 2>&1
+check $? "one of two in bed is told to all; both in bed sleep the night"
+sed -n 's/^bsbot: /      /p' "$W/sleep.log"
+
+# MP-5: a claimed chunk refuses another player's edit
+timeout 30 "$BOT" --port "$V" claim 61 > "$W/claim.log" 2>&1
+check $? "a claimed chunk refuses another player's dig, and says whose it is"
+sed -n 's/^bsbot: /      /p' "$W/claim.log"
+
+# UI-1: a waypoint shared is told to the others; one kept private is not
+timeout 30 "$BOT" --port "$V" mark 63 > "$W/mark.log" 2>&1
+check $? "a waypoint for everyone is told to the other player, a private one is not"
+sed -n 's/^bsbot: /      /p' "$W/mark.log"
+vadmin q > /dev/null 2>&1
 wait "$SPID"
 
 if [ $FAIL -eq 0 ]; then echo "mp-bots: PASS"; else echo "mp-bots: FAIL (logs in $W)"; fi

@@ -19,6 +19,14 @@
  *   bsbot rift ID NAME           lights a rift and stands in it: exit 0
  *                                once the server took it below (und-)
  *   bsbot below ID NAME          exit 0 if it joins below (und-)
+ *   bsbot pvp ID on|off          two bots, one hits the other: exit 0 if it
+ *                                hurt (on) or did not (off) (MP-1)
+ *   bsbot cmd ID op|no           types !WHO, !NIGHT: exit 0 if told who is on
+ *                                and night made (op) or refused (no) (MP-2)
+ *   bsbot sleep ID               two bots (ID an admin): !NIGHT, both to bed:
+ *                                exit 0 if the night was slept (MP-3)
+ *   bsbot claim ID               two bots: one claims, the other digs there:
+ *                                exit 0 if refused and told whose (MP-5)
  *
  * Exit 1 means a check failed, 2 bad arguments, 4 no server. */
 
@@ -124,6 +132,14 @@ static void events(BsBot *b)
             break;
         case NETC_EV_CHAT:
             b->chats_seen++;
+            snprintf(b->last_chat, sizeof b->last_chat, "%s", ev.text);
+            break;
+        case NETC_EV_HURT:
+            b->hurts_seen++;
+            break;
+        case NETC_EV_MARK:
+            b->marks_seen++;
+            b->last_mark = b->nc.mark_ring[ev.slot % NETC_MARK_RING];
             break;
         case NETC_EV_BOX:
             b->boxes_seen++;
@@ -317,6 +333,16 @@ int main(int argc, char **argv)
                    atoi(argv[i + 5]));
     else if (!strcmp(argv[i], "rift") && i + 2 < argc)
         rc = bsbot_rift((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
+    else if (!strcmp(argv[i], "pvp") && i + 2 < argc)
+        rc = bsbot_pvp((uint8_t)atoi(argv[i + 1]), !strcmp(argv[i + 2], "on"));
+    else if (!strcmp(argv[i], "cmd") && i + 2 < argc)
+        rc = bsbot_cmd((uint8_t)atoi(argv[i + 1]), !strcmp(argv[i + 2], "op"));
+    else if (!strcmp(argv[i], "sleep") && i + 1 < argc)
+        rc = bsbot_sleep((uint8_t)atoi(argv[i + 1]));
+    else if (!strcmp(argv[i], "claim") && i + 1 < argc)
+        rc = bsbot_claim((uint8_t)atoi(argv[i + 1]));
+    else if (!strcmp(argv[i], "mark") && i + 1 < argc)
+        rc = bsbot_mark((uint8_t)atoi(argv[i + 1]));
     else if (!strcmp(argv[i], "below") && i + 2 < argc)
         rc = bsbot_below((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
     sock_stop();

@@ -44,6 +44,7 @@ static bool get_any(const uint8_t *p, int n)
         NetThings things;
         NetEdits edits;
         NetDim dim;
+        NetMark mark;
         char text[NET_CHAT_MAX + 1];
     } u;
     uint32_t v;
@@ -78,6 +79,8 @@ static bool get_any(const uint8_t *p, int n)
     case NET_S_HURT: return net_get_hurt(p, n, &u.hurt);
     case NET_S_TELEPORT: return net_get_pos(p, n, NET_S_TELEPORT, &u.pos);
     case NET_C_DIM: case NET_S_DIM: return net_get_dim(p, n, p[0], &u.dim); /* und- */
+    case NET_C_PVP: return net_get_pvp(p, n, &a); /* MP-1 */
+    case NET_C_MARK: case NET_S_MARK: return net_get_mark(p, n, p[0], &u.mark); /* UI-1 */
     case NET_C_USE: case NET_C_TRADE: case NET_S_PET: case NET_S_TRADED: return net_get_mob(p, n, p[0], &u.mob);
     }
     return false;
@@ -98,6 +101,7 @@ static int good_frames(uint8_t *buf, int cap)
     NetCellEdit ce;
     NetChat ch;
     NetDim dm;
+    NetMark mk;
     int st, i;
 
     netw_init(&w, buf, cap);
@@ -150,6 +154,13 @@ static int good_frames(uint8_t *buf, int cap)
     dm.pos.y = 30 * NET_POS_ONE;
     net_put_dim(&w, NET_S_DIM, &dm);
     net_put_dim(&w, NET_C_DIM, &dm);
+    net_put_pvp(&w, 3); /* MP-1 */
+    memset(&mk, 0, sizeof mk); /* UI-1 */
+    mk.index = 2, mk.flags = NET_MARK_LIVE | NET_MARK_SHARED, mk.color = 5, mk.x = -40, mk.z = 900;
+    strcpy(mk.name, "HOME");
+    strcpy(mk.owner, "ALICE");
+    net_put_mark(&w, NET_C_MARK, &mk);
+    net_put_mark(&w, NET_S_MARK, &mk);
     return w.err ? 0 : w.n;
 }
 
@@ -172,7 +183,7 @@ static void test_cut_short(void)
         frames++;
         at += 2 + len;
     }
-    CHECK_EQ_INT(frames, 14);
+    CHECK_EQ_INT(frames, 17);
     CHECK_EQ_INT(good, frames); /* every whole frame reads */
     CHECK_EQ_INT(cut_bad, cuts); /* and none cut short does */
     CHECK_EQ_INT((int)netr_over, 0);

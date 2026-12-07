@@ -3,6 +3,7 @@
 #include "block.h"
 #include "font.h"
 #include "framebuffer.h"
+#include "invsort.h"
 #include "item.h"
 #include "settings.h"
 #include "tool.h"
@@ -90,6 +91,20 @@ bool bag_touch(Bag *b, Hotbar *hb, int x, int y)
     }
     if (!b->open)
         return false;
+    if (invsort_bag_hit(x, y)) { /* UI-4: MOVE the held stack across, or SORT */
+        if (b->held != BAG_NONE) {
+            int *pn, *p = cell(b, hb, b->held, &pn);
+
+            if (b->held >= BAG_SLOTS)
+                inv_move_into(p, pn, b->block, b->count, BAG_SLOTS);
+            else
+                inv_move_into(p, pn, hb->block, hb->count, HOTBAR_SLOTS);
+        } else {
+            inv_sort(b->block, b->count, BAG_SLOTS);
+        }
+        b->held = BAG_NONE;
+        return true;
+    }
     s = bag_slot_at(x, y);
     if (s < 0) {
         k = hotbar_slot_at(x, y);
@@ -151,6 +166,8 @@ void bag_draw_bgr8(unsigned char *buf, int w, int h, const Bag *b, const uint32_
         hotbar_slot_draw_bgr8(buf, w, h, x0, y0, b->block[s], atlas);
         hotbar_stack_draw_bgr8(buf, w, h, x0, y0, b->block[s], b->count[s]);
     }
+    invsort_button_bgr8(buf, w, h, INVSORT_BAG_X, INVSORT_BAG_Y, INVSORT_BAG_W, INVSORT_BAG_H,
+                        b->held != BAG_NONE); /* UI-4 */
     if (b->held >= BAG_SLOTS)
         bag_gold_bgr8(buf, w, h, HOTBAR_X0 + (b->held - BAG_SLOTS) * HOTBAR_PITCH, HOTBAR_Y0);
     else if (b->held >= 0)

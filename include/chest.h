@@ -18,7 +18,9 @@
  * and again the chest. Stacks move as in the bag (bag_touch()): a tap
  * holds a slot (the chest's, the bag's or the hotbar's), a second tap
  * moves its stack there, and the held slot stays held while BAG switches
- * between them, so a stack goes from the chest to the bag that way.
+ * between them, so a stack goes from the chest to the bag that way. UI-4
+ * (invsort.h): on a chest's or barrel's screen SORT sorts the slots shown;
+ * with a slot held it reads MOVE and moves that stack across.
  *
  * It shuts on CLOSE, CRAFT, L again, dying, the chest going, or the
  * player walking more than CHEST_REACH blocks away (chest_gone()). A chest

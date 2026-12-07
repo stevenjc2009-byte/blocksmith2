@@ -14,6 +14,7 @@
 #include "net_list.h"
 #include "net_msg.h"
 #include "circuit.h" /* circ-; and water_flow.h */
+#include "srv_more.h" /* the v0.4.0 server picks */
 #include "under.h" /* und- */
 #include "under_link.h"
 #include "under_portal.h"
@@ -83,7 +84,7 @@
 
 enum { SRV_FREE, SRV_HELLO, SRV_PLAYING };
 
-typedef struct {
+typedef struct SrvConfig {
     int port;
     uint32_t seed;
     bool seed_set;   /* server.cfg named it (else srv_seed.c keeps it there) */
@@ -94,6 +95,8 @@ typedef struct {
     char dir[200];   /* the world's folder */
     bool proxy_protocol; /* connections from 127.x start with a PROXY header (playit.gg tunnel) */
     uint8_t diff, rules_off; /* MECH-1/27: server.cfg difficulty and the rules switched off (mech_rules.h) */
+    bool pvp; /* MP-1: server.cfg "pvp = on" (srv_more.h) */
+    uint8_t sleep; /* MP-3: server.cfg "sleep": the percent of players in bed that sleeps the night */
 } SrvConfig;
 
 /* What one player has been sent of another player, creature or drop. */
@@ -119,7 +122,7 @@ typedef struct { /* mp-: a box a player has open, and what it was last sent of i
     double sent_at;
 } SrvBox;
 
-typedef struct {
+typedef struct SrvConn {
     int phase; /* SRV_* */
     uint32_t ip;
     double since; /* when it connected */
@@ -171,6 +174,7 @@ typedef struct {
     int dim;       /* UNDER_OVER or UNDER_BELOW */
     bool crossing; /* sent NET_S_DIM, not yet told it was taken: what it says is for the world it left */
     UnderTimer rift;
+    SrvConnEx ex; /* the v0.4.0 picks' (srv_more.h) */
 } SrvConn;
 
 /* A cell changed this step, to go to the players whose square holds it. */
@@ -266,6 +270,7 @@ typedef struct Server {
     bool quit;
     bool echo;          /* log lines to stdout too */
     uint32_t addrs[4];  /* this machine's addresses, for invites (server_main.c) */
+    SrvExtra ex;        /* the v0.4.0 picks' (srv_more.h) */
     int addrs_n;
 } Server;
 
