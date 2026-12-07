@@ -10,7 +10,7 @@
  * a trade from the player's hotbar and bag. Plain C, no 3DS calls, so the
  * PC tests run it; the panel is trade_ui.h.
  *
- * Each job has TRADE_MAX offers, cost_n of cost for goods_n of goods:
+ * Each job has up to TRADE_MAX offers (PLAY-7: the grower six, the rest four), cost_n of cost for goods_n of goods:
  * some sell a job's goods for emeralds (ITEM_EMERALD), some buy what the
  * player gathers for one, so emeralds come from trading.
  *
@@ -25,7 +25,7 @@
  * the first empty slot, the hotbar's then the bag's, unless already held;
  * TRADE_FULL if there is no empty slot. */
 
-#define TRADE_MAX 4
+#define TRADE_MAX 6 /* PLAY-7: was 4; the grower sells carrots and potatoes too */
 
 typedef struct {
     int cost, cost_n;   /* what the player gives, how many */

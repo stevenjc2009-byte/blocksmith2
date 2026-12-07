@@ -32,7 +32,7 @@ static int put(World *w, int x, int y, int z, int face)
 static void check_rules(void)
 {
     CHECK_EQ_INT(BLOCK_VINE, BLOCK_LILY_PAD + 1);
-    CHECK_EQ_INT(BLOCK_VINE, BLOCK_MORE_LAST);
+    CHECK_EQ_INT(BLOCK_VINE, BLOCK_CARROTS - 1); /* PLAY-7's crops after it */
     CHECK_EQ_INT(block_is_plant(BLOCK_VINE), 0);
     CHECK_EQ_INT(block_solid(BLOCK_VINE) || block_opaque(BLOCK_VINE), 0);
     CHECK_NEAR(mine_time(BLOCK_VINE), 0.3, 1e-6);

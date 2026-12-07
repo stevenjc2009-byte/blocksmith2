@@ -323,8 +323,8 @@ static void tiles(void)
                 handle++;
     CHECK_EQ_INT(handle > 8, 1);
     /* A spare tile no group has taken is still the slate square (the armor sits straight after the swords now). */
-    CHECK_EQ_INT(px(TILE_FIRE_END, 0, 0), 0xA0B4D0FFu);
-    CHECK_EQ_INT(px(TILE_FIRE_END, 5, 3), 0x46566EFFu);
+    CHECK_EQ_INT(px(TILE_CROP_END, 0, 0), 0xA0B4D0FFu);
+    CHECK_EQ_INT(px(TILE_CROP_END, 5, 3), 0x46566EFFu);
 }
 
 static uint8_t s_buf[SAVE_INFO_SIZE];

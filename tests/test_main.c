@@ -213,6 +213,7 @@ int main(void)
     test_fire();
     test_fire_hurt();
     test_spare_groups();
+    test_crops();
     test_ao();
     test_sky();
     test_light();

@@ -227,7 +227,7 @@ void test_blocktex(void)
             tile_of(i) != TILE_BONE && /* pets-: the bone is cut out */
             tile_of(i) != TILE_EMERALD && /* vil-: the emerald is cut out */
             !(tile_of(i) >= TILE_ARMOR_FIRST && tile_of(i) < TILE_BOW_END) && /* PLAY-1, PLAY-2: the armor, bow and arrow pictures are cut out */
-            !(tile_of(i) >= TILE_FIRE_FIRST && tile_of(i) < TILE_FIRE_END) && /* PLAY-3: flint and steel, the flames: cut out */
+            !(tile_of(i) >= TILE_FIRE_FIRST && tile_of(i) < TILE_CROP_END) && /* PLAY-3: flint and steel, the flames; PLAY-7: the crops and their items: cut out */
             !(tile_of(i) >= TILE_STEM_0 && tile_of(i) < TILE_MELON_END) && /* mel-: stems, seeds, slice: cut out */
             !(tile_of(i) >= TILE_IM_FIRST && tile_of(i) < TILE_IM_END) && /* the v0.4.0 item picks: cut out */
             (s_atlas[i] & 0xFF) != 0xFF)

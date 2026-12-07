@@ -2,6 +2,7 @@
 
 #include "achieve.h"
 #include "blk.h"
+#include "crops.h"
 #include "block.h"
 #include "dye.h"
 #include "enchant.h"
@@ -59,7 +60,7 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
         made += pop(d, x, y, z, ITEM_APPLE, 1);
     if (!silk && sapling_drops(seed, x, y, z, block)) /* blk- */
         made += pop(d, x, y, z, blk_sapling_of(block), 1);
-    made += pop(d, x, y + 1, z, item_drop_of(above), 1);
+    made += pop(d, x, y + 1, z, item_drop_of(above), crop_drop_count(seed, x, y + 1, z, above)); /* PLAY-7 */
     made += seeds(d, seed, x, y, z, block);
     made += seeds(d, seed, x, y + 1, z, above);
     if (block == BLOCK_MELON && tool_harvests(block, tool)) /* mel-: seeds with the slices */
@@ -71,7 +72,8 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
               int above, int tool)
 {
     return broke(d, r, seed, x, y, z, block, item_drop_of(block),
-                 block == BLOCK_MELON ? melon_slices(seed, x, y, z) : dye_drop_count(seed, x, y, z, block), /* mel-, dye- */
+                 block == BLOCK_MELON ? melon_slices(seed, x, y, z) /* mel-, dye-; PLAY-7: ripe carrots, potatoes */
+                 : crop_drop_count(seed, x, y, z, block) > 1 ? crop_drop_count(seed, x, y, z, block) : dye_drop_count(seed, x, y, z, block),
                  above, tool);
 }
 

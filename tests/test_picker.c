@@ -20,7 +20,7 @@
 #define BW 320
 #define BH 240
 #define P HOTBAR_PITCH
-#define MORE (BLOCK_MORE_LAST - BLOCK_POLISHED_STONE + 1) /* the v0.4.0 blocks, after every older one */
+#define MORE (BLOCK_VINE - BLOCK_POLISHED_STONE + 1) /* the v0.4.0 blocks, after every older one */
 #define WATERS 9 /* BLOCK_WATER, the seven flows and BLOCK_FALL */
 #define TURNED 55 /* row 5-09: the chest and the furnace turned south, west and north (block_turned()); row 5-10 the ladder's other three, the door's other 15, the bed's other 7; row 6-06 the rail's other 9 shapes; row 7-10 the sign's other 3; dye- the cocoa pod's other 3; cocoa- and its 8 younger ones; circ- the lit lamp */
 
@@ -60,7 +60,7 @@ static void test_list(void)
     }
     CHECK_EQ_INT(waters, WATERS);
     CHECK_EQ_INT(turned, TURNED);
-    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 12 + picker_item_count()); /* mel-: no stems; bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
+    CHECK_EQ_INT(picker_count(), BLOCK_COUNT - 1 - WATERS - TURNED - 4 - 12 - 6 + picker_item_count()); /* PLAY-7: no carrot or potato stage; mel-: no stems; bkt-: and the three buckets; row 6-03: no wheat stage; fxi-: no flowing lava */
     CHECK_EQ_INT(picker_pages(), (picker_count() + PICKER_PER_PAGE - 1) / PICKER_PER_PAGE);
     CHECK_EQ_INT(picker_pages() >= 4, 1); /* blk-: 44 more blocks */
     CHECK_EQ_INT(picker_block(0), BLOCK_GRASS);

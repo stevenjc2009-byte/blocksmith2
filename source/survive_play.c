@@ -3,6 +3,7 @@
 
 #include "arrow.h"
 #include "armor.h"
+#include "crops.h"
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "fire.h"
@@ -10,6 +11,7 @@
 #include "item.h"
 #include "lava.h"
 #include "light.h"
+#include "meshes.h"
 #include "player.h"
 #include "raycast.h"
 #include "sfx.h"
@@ -34,6 +36,19 @@ bool survive_play_use(const SurviveParts *sp, bool online)
     if (armor_wear(armor_live(), sp->hotbar, sp->rules)) { /* PLAY-1: armor goes on */
         sound_play(SFX_PLACE, 0.8f);
         return true;
+    }
+    if (hotbar_block(sp->hotbar) == ITEM_BONE_MEAL) { /* PLAY-7: ripens the crop, grows the sapling L points at */
+        RayHit h;
+
+        if (!online && hand_looked_at(sp->world, sp->cam, &h) &&
+            crop_use_bone_meal(sp->world, sp->hotbar, sp->rules, h.x, h.y, h.z)) {
+            int at[3] = { h.x, h.y, h.z };
+
+            hand_dig();
+            sound_play(SFX_STEP_SOFT, 1.0f);
+            meshes_rebuild_grown(sp->world, at); /* a tree, or the crop's cell (sapling.h) */
+        }
+        return true; /* on a server the blocks are the server's: only held */
     }
     if (hotbar_block(sp->hotbar) == ITEM_FLINT_STEEL) { /* PLAY-3: lights what L points at */
         RayHit h;

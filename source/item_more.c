@@ -2,6 +2,7 @@
 
 #include "blocktex.h"
 #include "creature.h"
+#include "crops.h"
 #include "tool_more.h"
 
 bool item_more_is(int id)
@@ -25,7 +26,7 @@ int item_more_tile(int id)
     case ITEM_ZOOM_LENS:     return TILE_ZOOM_LENS;     /* ITM-14 */
     case ITEM_GLASS_BOTTLE:  return TILE_GLASS_BOTTLE;  /* ITM-20 */
     case ITEM_WATER_BOTTLE:  return TILE_WATER_BOTTLE;
-    default:               return tool_more_tile(id); /* ITM-13; -1 for the rest */
+    default:               return crop_item_tile(id) >= 0 ? crop_item_tile(id) : tool_more_tile(id); /* PLAY-7; ITM-13; -1 for the rest */
     }
 }
 
@@ -39,7 +40,7 @@ int item_more_food(int id)
     case ITEM_PUFFERFISH:    return ITEM_PUFFERFISH_FOOD;
     case ITEM_MILK_BUCKET:   return ITEM_MILK_FOOD;      /* ITM-6 */
     case ITEM_WATER_BOTTLE:  return ITEM_WATER_BOTTLE_FOOD; /* ITM-20 */
-    default:                return 0;
+    default:                return crop_item_food(id); /* PLAY-7; 0 for the rest */
     }
 }
 
@@ -72,7 +73,7 @@ bool item_more_is_fish(int id)
 
 int item_more_cook(int id)
 {
-    return id == ITEM_RAW_SALMON ? ITEM_COOKED_SALMON : BLOCK_AIR; /* ITM-12 */
+    return id == ITEM_RAW_SALMON ? ITEM_COOKED_SALMON : crop_cook(id); /* ITM-12; PLAY-7: a baked potato */
 }
 
 int item_more_eaten(int id)

@@ -151,4 +151,5 @@ enum {
 
 #include "item_more_tiles.h" /* the v0.4.0 item picks' icons, spare tiles from +88 */
 #include "fire_tiles.h" /* PLAY-3: flint and steel and the flames, spare tiles from +20 */
+#include "crop_tiles.h" /* PLAY-7: the carrots, potatoes and bone meal, spare tiles from +23 */
 #endif

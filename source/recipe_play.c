@@ -3,6 +3,7 @@
 #include <stddef.h>
 
 #include "block.h"
+#include "crops.h"
 #include "item.h"
 #include "tool.h"
 
@@ -30,6 +31,8 @@ static const Recipe RECIPES_PLAY[] = {
     { 1, 3, { ITEM_FLINT, ITEM_STICK, ITEM_FEATHER }, ITEM_ARROW, 4 },
     /* PLAY-3: flint and steel: an iron ingot beside a flint (either side: a shape matches turned too) */
     { 2, 1, { ITEM_IRON_INGOT, ITEM_FLINT }, ITEM_FLINT_STEEL, TOOL_FLINT_STEEL_USES },
+    /* PLAY-7: a bone ground to bone meal */
+    { 1, 1, { ITEM_BONE }, ITEM_BONE_MEAL, BONE_MEAL_PER_BONE },
 };
 
 #undef ARMOR

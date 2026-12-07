@@ -13,7 +13,7 @@
  *
  * Over the bag's place: the villager's job at the top left, the last
  * trade's outcome at the top right (TRADED, NOT ENOUGH, NO ROOM), and its
- * TRADE_MAX offers (trade.h) as buttons two by two, each the cost's slot,
+ * offers (trade.h) as buttons three to a row (PLAY-7: up to six), each the cost's slot,
  * an arrow and the goods' slot; green when the player holds enough, grey
  * when not. Tapping a button makes the trade (trade_make()); a tap on the
  * hotbar chooses a slot and keeps the panel; any other tap shuts it (and
@@ -22,10 +22,14 @@
 
 #define TRADE_UI_X0 BAG_X0 /* 7: the first column's buttons */
 #define TRADE_UI_Y0 BAG_Y0 /* 90: the first row's */
-#define TRADE_UI_WIDTH 150
+#define TRADE_UI_WIDTH 98 /* PLAY-7: three to a row (was two of 150) */
 #define TRADE_UI_HEIGHT 50
 #define TRADE_UI_GAP 6
-#define TRADE_UI_COLS 2
+#define TRADE_UI_COLS 3
+#define TRADE_UI_COST_DX 3   /* in a button: the cost's slot (HOTBAR_PITCH wide) .. */
+#define TRADE_UI_ARROW_DX 59 /* .. the arrow's tip .. */
+#define TRADE_UI_GOODS_DX 62 /* .. the goods' slot */
+#define TRADE_UI_ROWS ((TRADE_MAX + TRADE_UI_COLS - 1) / TRADE_UI_COLS)
 #define TRADE_UI_TOP 68 /* the panel's top (under the hearts and the experience bar) */
 #define TRADE_UI_R 92   /* the panel: warm brown */
 #define TRADE_UI_G 66

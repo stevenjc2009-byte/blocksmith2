@@ -209,6 +209,6 @@ void test_more_blk2(void)
     test_gen_more();
     test_gen_more2();
     for (b = BLOCK_POLISHED_STONE; b <= BLOCK_MORE_LAST; b++) /* the net's check lets every one of them through */
-        bad += !block_id_ok(b) || mb_in_picker(b) != 1;
+        bad += !block_id_ok(b) || mb_in_picker(b) != !block_is_crop(b); /* PLAY-7: crop stages are not held */
     CHECK_EQ_INT(bad, 0);
 }

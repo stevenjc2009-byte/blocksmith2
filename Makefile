@@ -105,7 +105,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/remoteplayer.c source/remoteplayer_tag.c \
 			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c \
 			source/sprint.c \
-			source/armor.c source/blocktex_armor.c source/hud_armor.c source/save_armor.c source/recipe_play.c source/arrow.c source/blocktex_bow.c source/fire.c source/fire_hurt.c source/blocktex_fire.c \
+			source/armor.c source/blocktex_armor.c source/hud_armor.c source/save_armor.c source/recipe_play.c source/arrow.c source/blocktex_bow.c source/fire.c source/fire_hurt.c source/blocktex_fire.c source/crops.c source/blocktex_crop.c \
 			source/framepipe.c
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC

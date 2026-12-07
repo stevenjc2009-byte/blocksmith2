@@ -170,6 +170,10 @@ enum {
     ITEM_ARROW,
     ITEM_FLINT,
     ITEM_FLINT_STEEL, /* PLAY-3 (fire.h): an iron ingot and a flint; lights a flammable block. A tool of no kind */
+    ITEM_CARROT,        /* PLAY-7 (crops.h): planted on farmland, carrots grow; food. The grower sells them */
+    ITEM_POTATO,        /* PLAY-7: planted the same; food raw, better baked */
+    ITEM_BAKED_POTATO,  /* PLAY-7: a potato from the furnace */
+    ITEM_BONE_MEAL,     /* PLAY-7: a bone makes three; L on a crop ripens it, on a sapling grows its tree */
     ITEM_END
 };
 

@@ -58,7 +58,7 @@ int trade_ui_offer_at(int x, int y)
 static bool on_panel(int x, int y)
 {
     return x >= BAG_X0 - BAG_PAD && x < 320 - BAG_X0 + BAG_PAD && y >= TRADE_UI_TOP &&
-           y < TRADE_UI_Y0 + 2 * TRADE_UI_HEIGHT + TRADE_UI_GAP + BAG_PAD;
+           y < TRADE_UI_Y0 + TRADE_UI_ROWS * (TRADE_UI_HEIGHT + TRADE_UI_GAP) - TRADE_UI_GAP + BAG_PAD;
 }
 
 bool trade_ui_touch(TradeUi *t, Hotbar *hb, Bag *bag, bool creative, int x, int y)
@@ -93,7 +93,7 @@ void trade_ui_draw_bgr8(unsigned char *buf, int w, int h, const TradeUi *t, cons
                         bool creative, const uint32_t *atlas)
 {
     static const char *const k_last[] = { "TRADED", "NOT ENOUGH", "NO ROOM" };
-    int k, n, bottom = TRADE_UI_Y0 + 2 * TRADE_UI_HEIGHT + TRADE_UI_GAP + BAG_PAD;
+    int k, n, bottom = TRADE_UI_Y0 + TRADE_UI_ROWS * (TRADE_UI_HEIGHT + TRADE_UI_GAP) - TRADE_UI_GAP + BAG_PAD;
     const TradeOffer *o = trade_offers(t->job, &n);
 
     if (!t->open)
@@ -116,10 +116,10 @@ void trade_ui_draw_bgr8(unsigned char *buf, int w, int h, const TradeUi *t, cons
             bag_rect_bgr8(buf, w, h, x, y, TRADE_UI_WIDTH, TRADE_UI_HEIGHT, TRADE_UI_OK_R, TRADE_UI_OK_G, TRADE_UI_OK_B);
         else
             bag_rect_bgr8(buf, w, h, x, y, TRADE_UI_WIDTH, TRADE_UI_HEIGHT, TRADE_UI_NO_R, TRADE_UI_NO_G, TRADE_UI_NO_B);
-        hotbar_slot_draw_bgr8(buf, w, h, x + 6, y + 8, o[k].cost, atlas);
-        hotbar_count_draw_bgr8(buf, w, h, x + 6, y + 8, o[k].cost_n);
-        arrow(buf, w, h, x + 72, y + 25);
-        hotbar_slot_draw_bgr8(buf, w, h, x + 80, y + 8, o[k].goods, atlas);
-        hotbar_count_draw_bgr8(buf, w, h, x + 80, y + 8, o[k].goods_n);
+        hotbar_slot_draw_bgr8(buf, w, h, x + TRADE_UI_COST_DX, y + 8, o[k].cost, atlas);
+        hotbar_count_draw_bgr8(buf, w, h, x + TRADE_UI_COST_DX, y + 8, o[k].cost_n);
+        arrow(buf, w, h, x + TRADE_UI_ARROW_DX, y + 25);
+        hotbar_slot_draw_bgr8(buf, w, h, x + TRADE_UI_GOODS_DX, y + 8, o[k].goods, atlas);
+        hotbar_count_draw_bgr8(buf, w, h, x + TRADE_UI_GOODS_DX, y + 8, o[k].goods_n);
     }
 }

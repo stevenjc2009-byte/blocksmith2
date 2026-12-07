@@ -17,6 +17,7 @@ static const SpareGroup k_groups[] = {
     { TILE_ARMOR_FIRST, TILE_ARMOR_END, blocktex_armor_texel },
     { TILE_BOW_FIRST, TILE_BOW_END, blocktex_bow_texel },
     { TILE_FIRE_FIRST, TILE_FIRE_END, blocktex_fire_texel },
+    { TILE_CROP_FIRST, TILE_CROP_END, blocktex_crop_texel },
     { TILE_PET_FIRST, TILE_PET_END, blocktex_pet_texel },
     { TILE_IM_FIRST, TILE_IM_END, blocktex_item_more_texel },
     { TILE_CIRC_FIRST, TILE_CIRC_END, blocktex_circ_texel },

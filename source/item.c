@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "bucket.h"
+#include "crops.h"
 #include "dye.h"
 #include "item_more.h"
 #include "melon.h"
@@ -219,8 +220,8 @@ int item_drop_of(int block)
     default:
         if (block_is_stem(block)) /* mel-: a stem gives its seeds back */
             return melon_seeds_of(block);
-        if (block_is_crop(block)) /* not yet ripe: its seed back */
-            return ITEM_SEEDS;
+        if (block_is_crop(block)) /* not yet ripe: its seed back (PLAY-7: a carrot or potato its own) */
+            return crop_item_of(block);
         if (block <= BLOCK_AIR || block >= BLOCK_COUNT || block_is_water(block))
             return BLOCK_AIR;
         return block_unturned(block); /* row 5-09: a chest or furnace, however it faced */
