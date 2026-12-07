@@ -46,6 +46,11 @@ int farm_use(World *w, int held, int x, int y, int z);
  * only one pick in FARM_DRY_ODDS as often. */
 #define FARM_WET_RANGE 4
 #define FARM_DRY_ODDS 3
+/* MECH-15: light. A crop (wheat, a stem) grows at full pace only with light:
+ * open sky over it (glass counts) or a torch of FARM_LIGHT_TORCH or more
+ * about; in the dark, under a roof and away from torches, it grows only one
+ * pick in FARM_DRY_ODDS as often (together with dry: not slower still). */
+#define FARM_LIGHT_TORCH 6
 #define FARM_REACH 2           /* chunks round the player's: 5 x 5 */
 #define FARM_SAMPLES_MAX 4096  /* cells a chunk a call at most (a long frame) */
 
@@ -56,6 +61,9 @@ typedef struct {
 } FarmClock;
 
 void farm_clock_init(FarmClock *f, uint32_t seed);
+
+/* MECH-15: does the crop in cell (x, y, z) have light (see FARM_LIGHT_TORCH)? */
+bool farm_lit(const World *w, int x, int y, int z);
 
 /* Is the farmland at (x, y, z) wet: rain, or water within FARM_WET_RANGE? */
 bool farm_wet(const World *w, bool rain, int x, int y, int z);
