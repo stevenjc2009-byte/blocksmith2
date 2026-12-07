@@ -8,6 +8,8 @@
 #include "hand.h"
 #include "item.h"
 #include "light.h"
+#include "mech.h"
+#include "player.h"
 #include "sfx.h"
 #include "sound.h"
 #include "survive_play.h"
@@ -47,6 +49,10 @@ void survive_play_step(const SurviveParts *sp, float dt)
 {
     int xp = 0;
 
+    /* MECH: the body's frame (jumps, swimming, sickness, the safety windows), here because
+     * survive.c is full: it runs on a server too. */
+    mech_frame(mech_live(), sp->survival, sp->rules, sp->player->vy, sp->player->on_ground,
+               player_in_water(sp->world, sp->player, NULL), dt);
     if (arrows_step(&s_sw->arrows, sp->world, survive_animals(), &s_sw->dropped, sp->rules, dt, &xp) > 0)
         sound_play(SFX_HIT, 0.8f);
     if (xp > 0)

@@ -39,7 +39,6 @@ void survive_life(const SurviveParts *sp, Dropped *dr, Creatures *cs, Monsters *
                       sp->player->z, look.light, dt);
         /* Row 6-02c: they chase the player and hit; a hit bumps them up,
          * and away from the monster (as on a server). */
-        mech_step(mech_live(), dt); /* MECH-30: the safety windows run down */
         hurt = mech_hit(mech_live(), sp->survival, sp->rules, /* PLAY-1: armor takes some of a hit off */
                         armor_hit(monsters_hunt(cs, sp->rules, !survival_dead(sp->survival),
                                       sp->player->x, sp->player->y, sp->player->z, dt)));
