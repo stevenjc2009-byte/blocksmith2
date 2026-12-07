@@ -4,6 +4,7 @@
 #include "achieve.h"
 #include "arrow.h"
 #include "armor.h"
+#include "deco.h"
 #include "gpu.h"
 #include "gpu_pipe.h"
 #include "fire.h"
@@ -12,6 +13,7 @@
 #include "lava.h"
 #include "light.h"
 #include "mech.h"
+#include "meshes.h"
 #include "player.h"
 #include "raycast.h"
 #include "sfx.h"
@@ -34,6 +36,18 @@ bool survive_play_use(const SurviveParts *sp, bool online)
     bool survival = sp->rules->mode == GAMEMODE_SURVIVAL;
     float f[3];
 
+    { /* BUILD-4: a banner dyed; a frame's thing in or out (not on a server: its Boxes are the server's) */
+        RayHit h;
+        int at = hand_looked_at(sp->world, sp->cam, &h) ? world_get(sp->world, h.x, h.y, h.z) : BLOCK_AIR;
+
+        if (deco_is(at) && (!online || at == BLOCK_BANNER) &&
+            deco_use(sp->world, sp->hotbar, survival, &s_sw->dropped, h.x, h.y, h.z)) {
+            hand_dig();
+            sound_play(SFX_PLACE, 0.6f);
+            meshes_rebuild_cell(sp->world, h.x, h.y, h.z);
+            return true;
+        }
+    }
     if (armor_wear(armor_live(), sp->hotbar, sp->rules)) { /* PLAY-1: armor goes on */
         sound_play(SFX_PLACE, 0.8f);
         return true;

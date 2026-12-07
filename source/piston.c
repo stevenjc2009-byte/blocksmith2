@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "blocktex.h"
+#include "deco.h"
 #include "shape_world.h"
 
 /* BUILD-5: pistons (piston.h). */
@@ -54,7 +55,7 @@ int piston_place_state(float yaw, float pitch)
 bool piston_movable(int b, int s)
 {
     if (!block_solid(b) || block_holds(b) || block_is_sign(b) || block_is_door(b) || block_is_bed(b) ||
-        block_is_lava(b) || b == BLOCK_OBSIDIAN || piston_is_head(b))
+        block_is_lava(b) || b == BLOCK_OBSIDIAN || piston_is_head(b) || deco_is(b)) /* BUILD-4: a frame's Box stays */
         return false;
     return !(piston_is_base(b) && (s & PISTON_OUT));
 }

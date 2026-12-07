@@ -5,6 +5,7 @@
 #include "block.h"
 #include "blocktex.h"
 #include "circ.h"
+#include "deco.h"
 #include "chunk_state.h"
 #include "piston.h"
 #include "shape_face.h"
@@ -48,7 +49,7 @@ static bool on_side(const ShapeBox *b, int f)
 
 /* Write or count the faces of n boxes. */
 static int faces(MeshVertex *out, float x, float y, float z, int block, int state, const ShapeBox *b, int n,
-                 int hide, float t, float tint)
+                 int hide, float t, const float tint[3])
 {
     int k, f, i, j, m = 0;
 
@@ -63,7 +64,7 @@ static int faces(MeshVertex *out, float x, float y, float z, int block, int stat
                 continue;
             }
             blocktex_tile_uv(piston_is_head(block) ? piston_tile(block, state, f) : block_face_tile(block, f), uv);
-            shade = mesh_face_shade(f) * tint; /* circ- */
+            shade = mesh_face_shade(f);
             for (i = 0; i < MESH_FACE_VERTS; i++) {
                 const signed char *p = mesh_face_corner(f, k_order[i]);
                 MeshVertex *v = &out[m++];
@@ -77,7 +78,9 @@ static int faces(MeshVertex *out, float x, float y, float z, int block, int stat
                 v->z = z + q[2];
                 v->u = uv[0] + (uv[2] - uv[0]) * fu;
                 v->v = uv[1] + (uv[3] - uv[1]) * fv;
-                v->r = v->g = v->b = shade;
+                v->r = shade * tint[0]; /* circ-: lit or not; BUILD-4: a banner's dye */
+                v->g = shade * tint[1];
+                v->b = shade * tint[2];
                 v->t = t;
             }
         }
@@ -111,8 +114,9 @@ int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int 
                     MeshVertex *out, float ox, float oz, float t)
 {
     ShapeBox b[SHAPE_BOXES_MAX];
-    int block = c->blocks[y][z][x], state = chunk_state(c, x, y, z), links = 0, n;
+    int block = c->blocks[y][z][x], state = chunk_state(c, x, y, z), links = 0, n, k;
     int kind = shape_kind(block);
+    float tint[3], lit = circ_tint(block, state);
 
     if (kind == SHAPE_FENCE || kind == SHAPE_PANE || block == BLOCK_RED_DUST) { /* circ-: dust joins */
         int around[FACE_COUNT] = { block_at(c, nb, x + 1, y, z), block_at(c, nb, x - 1, y, z),
@@ -122,15 +126,19 @@ int shape_mesh_cell(const Chunk *c, const Chunk *const nb[NB_COUNT], int x, int 
         links = shape_links(block, state, around);
     }
     n = shape_parts(block, state, links, b);
-    return faces(out, ox + (float)x, (float)y, oz + (float)z, block, state, b, n, hide, t, circ_tint(block, state));
+    deco_tint(block, state, tint);
+    for (k = 0; k < 3; k++)
+        tint[k] *= lit;
+    return faces(out, ox + (float)x, (float)y, oz + (float)z, block, state, b, n, hide, t, tint);
 }
 
 int shape_mesh_item(MeshVertex *out, float x, float y, float z, int block)
 {
+    static const float k_white[3] = { 1.0f, 1.0f, 1.0f };
     ShapeBox b[SHAPE_ITEM_BOXES];
     int n = shape_item(block, b);
 
-    return faces(out, x, y, z, block, 0, b, n, 0, 0.0f, 1.0f);
+    return faces(out, x, y, z, block, 0, b, n, 0, 0.0f, k_white);
 }
 
 int shape_mesh_hide(const uint8_t *p, const int step[FACE_COUNT], int opaque)

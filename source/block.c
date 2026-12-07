@@ -204,7 +204,7 @@ int block_face_tile(int block, int face)
             return und_face_tile(block, face);
         if (mor_is(block)) /* the v0.4.0 blocks: their table (more_blk.c) */
             return mor_face_tile(block, face);
-        if (bld_is(block) && shape_kind(block) == SHAPE_NONE) /* BUILD-5 and on: their table (build_blk.c) */
+        if (bld_is(block) && (shape_kind(block) == SHAPE_NONE || shape_base(block) == block)) /* BUILD-5 and on: their table (build_blk.c); BUILD-4: a banner, a frame are their own base */
             return bld_face_tile(block, face);
         if (block_is_stem(block)) /* mel-: by its stage */
             return TILE_STEM_0 + block_stem_stage(block);

@@ -25,7 +25,7 @@ float mine_time(int block)
         return 1.05f; /* 0.7 */
     if (block_is_circ(block)) /* circ- group: its table (circ.c) */
         return circ_mine_time(block);
-    if (shape_kind(block) != SHAPE_NONE) /* shp-: as long as what it is cut from */
+    if (shape_kind(block) != SHAPE_NONE && shape_base(block) != block) /* shp-: as long as what it is cut from (BUILD-4: not a banner, a frame: their own) */
         return mine_time(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_mine_time(block);

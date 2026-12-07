@@ -8,5 +8,7 @@
     BLOCK_HOPPER,     /* BUILD-6: moves things down into what keeps things (hopper.h) */
     BLOCK_DROPPER,    /* gives or throws one thing out of its front when powered */
     BLOCK_NOTE_BLOCK, /* plays its note when powered; tapped, the next note */
+    BLOCK_BANNER,     /* BUILD-4: a cloth hung on a block, dyed with any dye (deco.h) */
+    BLOCK_ITEM_FRAME, /* a board hung on a block, showing the one thing put in it */
     BLOCK_BUILD_END, /* one past the last of them */
     BLOCK_BUILD_LAST = BLOCK_BUILD_END - 1,

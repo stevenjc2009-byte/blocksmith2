@@ -109,6 +109,29 @@ static uint32_t note_side(int x, int y)
     return edge(x, y, blocktex_planks_texel(x, y), rgb(76, 50, 30));
 }
 
+/* BUILD-4: a banner's cloth, near white so its dye's tint shows true: a
+ * pale border, two pale stripes and a diamond across the middle. */
+static uint32_t banner(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 237), 8), g = 236 + d;
+
+    if (x <= 1 || x >= T - 2 || y >= T - 2)
+        g = 196 + d;
+    else if (y == 3 || y == 12 || abs(x - 7) + abs(y - 7) == 3)
+        g = 206 + d;
+    return rgb(g, g, g);
+}
+
+/* An item frame: a wooden rim round leather. */
+static uint32_t frame(int x, int y)
+{
+    int d = wobble(hash3((uint32_t)x, (uint32_t)y, 239), 14);
+
+    if (x <= 1 || y <= 1 || x >= T - 2 || y >= T - 2)
+        return x == 0 || y == 0 ? rgb(170 + d, 128 + d, 76) : rgb(120 + d, 86 + d, 48);
+    return rgb(150 + d, 96 + d, 58 + d / 2);
+}
+
 uint32_t blocktex_build_texel(int tile, int x, int y)
 {
     switch (tile) {
@@ -130,6 +153,10 @@ uint32_t blocktex_build_texel(int tile, int x, int y)
         return dropper_front(x, y);
     case TILE_NOTE_SIDE:
         return note_side(x, y);
+    case TILE_BANNER:
+        return banner(x, y);
+    case TILE_ITEM_FRAME:
+        return frame(x, y);
     default:
         return arm(x, y);
     }

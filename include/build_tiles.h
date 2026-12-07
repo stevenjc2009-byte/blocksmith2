@@ -16,6 +16,8 @@ enum {
     TILE_HOPPER_SIDE,  /* iron, narrowing to its spout */
     TILE_DROPPER_FRONT, /* cobble round a dark mouth */
     TILE_NOTE_SIDE,    /* planks with a dark grille */
+    TILE_BANNER,       /* BUILD-4: white cloth, a pale border and stripes (tinted by its dye) */
+    TILE_ITEM_FRAME,   /* a wooden rim round leather */
     TILE_BUILD_END
 };
 _Static_assert(TILE_BUILD_END <= TILE_SPARE_FIRST + 160, "the build tiles run into the und- group's");

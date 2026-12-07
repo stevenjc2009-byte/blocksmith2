@@ -167,7 +167,7 @@ int tool_wants(int block)
         return TOOL_PICKAXE;
     if (block_is_circ(block)) /* circ- group: its table (circ.c) */
         return circ_tool(block);
-    if (shape_kind(block) != SHAPE_NONE) /* shp-: what it is cut from wants */
+    if (shape_kind(block) != SHAPE_NONE && shape_base(block) != block) /* shp-: what it is cut from wants (BUILD-4: not a banner, a frame: their own) */
         return tool_wants(shape_base(block));
     if (blk_is(block)) /* the blk- group: its table (blk.c) */
         return blk_tool(block);
