@@ -79,4 +79,5 @@ static void deaths(Server *s)
 void srv_more_step(Server *s)
 {
     deaths(s);
+    srv_sleep_step(s); /* MP-3 (srv_sleep.c) */
 }

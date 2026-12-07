@@ -14,6 +14,22 @@ bool bed_night(float t)
     return t >= BED_NIGHT_FROM && t < BED_NIGHT_TO;
 }
 
+static bool s_shared, s_asked; /* MP-3 */
+
+void bed_shared(bool on)
+{
+    s_shared = on;
+    s_asked = false;
+}
+
+bool bed_sleep_asked(void)
+{
+    bool asked = s_asked;
+
+    s_asked = false;
+    return asked;
+}
+
 bool bed_use(Survival *s, float *daytime, int x, int y, int z)
 {
     s->bed = true;
@@ -22,6 +38,11 @@ bool bed_use(Survival *s, float *daytime, int x, int y, int z)
     s->bed_z = z;
     if (!bed_night(*daytime))
         return false;
+    if (s_shared) { /* MP-3: the server's night, slept by its players together */
+        s_asked = true;
+        achieve_earn(achieve_live(), ACHIEVE_SLEEP);
+        return false;
+    }
     /* The next morning (overnight 11-30: the night's moon is passed). */
     *daytime = sky_advance(floorf(*daytime) + 1.0f + BED_MORNING, 0.0f);
     achieve_earn(achieve_live(), ACHIEVE_SLEEP); /* row 7-07 */

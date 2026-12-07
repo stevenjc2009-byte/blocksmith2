@@ -23,6 +23,8 @@
  *                                hurt (on) or did not (off) (MP-1)
  *   bsbot cmd ID op|no           types !WHO, !NIGHT: exit 0 if told who is on
  *                                and night made (op) or refused (no) (MP-2)
+ *   bsbot sleep ID               two bots (ID an admin): !NIGHT, both to bed:
+ *                                exit 0 if the night was slept (MP-3)
  *
  * Exit 1 means a check failed, 2 bad arguments, 4 no server. */
 
@@ -329,6 +331,8 @@ int main(int argc, char **argv)
         rc = bsbot_pvp((uint8_t)atoi(argv[i + 1]), !strcmp(argv[i + 2], "on"));
     else if (!strcmp(argv[i], "cmd") && i + 2 < argc)
         rc = bsbot_cmd((uint8_t)atoi(argv[i + 1]), !strcmp(argv[i + 2], "op"));
+    else if (!strcmp(argv[i], "sleep") && i + 1 < argc)
+        rc = bsbot_sleep((uint8_t)atoi(argv[i + 1]));
     else if (!strcmp(argv[i], "below") && i + 2 < argc)
         rc = bsbot_below((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
     sock_stop();

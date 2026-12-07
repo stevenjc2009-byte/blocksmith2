@@ -94,6 +94,7 @@ void srv_config_default(SrvConfig *cfg)
     gamerules_new(&cfg->rules);
     cfg->max_players = 8;
     cfg->view = 6;
+    cfg->sleep = 50; /* MP-3 */
     cfg->diff = MECH_NORMAL;
     snprintf(cfg->motd, sizeof cfg->motd, "WELCOME");
     snprintf(cfg->dir, sizeof cfg->dir, "world");

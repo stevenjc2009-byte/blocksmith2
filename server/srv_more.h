@@ -49,6 +49,7 @@ typedef struct {
     int pvp_by;        /* the slot + 1 of the player that last hit it, 0 none */
     double pvp_by_at;  /* and when */
     bool was_dead;     /* dead at the last step (its death told once) */
+    bool in_bed;       /* MP-3: in bed at the last step (told once) */
 } SrvConnEx;
 
 struct Server;
@@ -65,6 +66,8 @@ void srv_chat_to(struct SrvConn *c, const char *text);
 /* srv_pvp.c: NET_C_PVP; each tick: deaths told. */
 bool srv_pvp_msg(struct Server *s, struct SrvConn *c, const uint8_t *p, int n);
 void srv_more_step(struct Server *s);
+/* srv_sleep.c: each tick, MP-3: who is in bed told, the night slept. */
+void srv_sleep_step(struct Server *s);
 /* srv_cmd.c: true if line was a command (then answered, not chat). */
 bool srv_cmd(struct Server *s, struct SrvConn *c, const char *line);
 /* srv_ops.c: ops.txt and homes.txt read (none, or junk lines: passed

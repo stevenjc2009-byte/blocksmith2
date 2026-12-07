@@ -327,6 +327,7 @@ int main(void)
     test_knock();
     test_mp1_pvp();
     test_mp2_cmd();
+    test_mp3_sleep();
     test_server_mobs();
     test_server_rift();
     test_melon();

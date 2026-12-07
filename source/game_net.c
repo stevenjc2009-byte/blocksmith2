@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "bed.h"
 #include "block.h"
 #include "box.h"
 #include "game_net.h"
@@ -14,6 +15,7 @@
 #include "netbox.h"
 #include "netchat.h"
 #include "netmobs.h"
+#include "netsleep.h"
 #include "netsock.h"
 #include "remoteplayer_draw.h"
 #include "ride.h"
@@ -41,6 +43,7 @@ static uint8_t s_hits;
 static bool s_was_dead;
 static float s_respawn;      /* seconds left to send NET_F_RESPAWN */
 static float s_last[2];      /* the feet last frame, for NET_F_WALK */
+static NetSleep s_sleep;     /* MP-3: in bed, the server's night */
 static char s_why[NP_REASON];
 static NetRemoteSync s_sync; /* the other players into remote_players() */
 
@@ -98,7 +101,7 @@ static void on_trade(int villager, int offer)
 
 static void take_time(void)
 {
-    *s_daytime = (float)(s_np.nc.daytime & 0xFFFFu) / 65536.0f;
+    *s_daytime = netsleep_daytime(s_np.nc.daytime); /* MP-3: the moon's day kept */
     s_weather->raining = s_np.nc.raining != 0;
     s_weather->strength = (float)s_np.nc.strength / 255.0f;
     s_weather->left = RAIN_FOREVER;
@@ -150,6 +153,8 @@ void game_net_play(const SurviveParts *sp, float *daytime, Weather *weather)
     s_hits = 0;
     s_was_dead = false;
     s_respawn = 0.0f;
+    memset(&s_sleep, 0, sizeof s_sleep);
+    bed_shared(true); /* MP-3: the server's night */
     s_last[0] = sp->player->x;
     s_last[1] = sp->player->z;
     memset(&s_sync, 0, sizeof s_sync);
@@ -316,6 +321,8 @@ static void send_state(const SurviveParts *sp, bool sneak, uint32_t down, float 
         st.flags |= NET_F_WATER;
     if (dead)
         st.flags |= NET_F_DEAD;
+    if (netsleep_step(&s_sleep, bed_sleep_asked(), p->x, p->z, dead, *s_daytime))
+        st.flags |= NET_F_SLEEP; /* MP-3 */
     if (s_was_dead && !dead)
         s_respawn = RESPAWN_SECS;
     s_was_dead = dead;
@@ -377,5 +384,6 @@ void game_net_free(void)
         remotes_clear(remote_players());
     }
     netplay_free(&s_np);
+    bed_shared(false);
     s_on = false;
 }

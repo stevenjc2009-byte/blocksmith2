@@ -9,7 +9,7 @@
 # (und-: below again after the restart), an edit kept over a
 # restart, and a ban kept over a restart; then a second server behind a
 # fake playit tunnel (PROXY v2 from two fake addresses); then the v0.4.0
-# picks' checks on a third server (MP-1 pvp = on, MP-2 commands). Prints
+# picks' checks on a third server (MP-1 pvp = on, MP-2 commands, MP-3 sleep). Prints
 # bytes a second idle and walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
 
@@ -171,9 +171,7 @@ wait "$SPID"
 # 6. the v0.4.0 picks on a server of their own: MP-1 pvp = on
 V=$((P + 20))
 mkdir -p "$W/vworld"
-printf 'seed = 0
-pvp = on
-' > "$W/vworld/server.cfg"
+printf 'seed = 0\npvp = on\nsleep = 100\n' > "$W/vworld/server.cfg"
 "$SRV" --dir "$W/vworld" --port "$V" --for 60 >> "$W/vserver.log" 2>&1 &
 SPID=$!
 i=0
@@ -204,6 +202,11 @@ vadmin "o CMDA" > /dev/null
 wait $H
 check $? "console O CMDA makes an admin: its !NIGHT makes it night"
 tail -1 "$W/cmd.log" | sed -n 's/^bsbot: /      /p'
+
+# MP-3 (sleep = 100): one of two in bed is told, both sleep the night
+timeout 30 "$BOT" --port "$V" sleep 47 > "$W/sleep.log" 2>&1
+check $? "one of two in bed is told to all; both in bed sleep the night"
+sed -n 's/^bsbot: /      /p' "$W/sleep.log"
 vadmin q > /dev/null 2>&1
 wait "$SPID"
 

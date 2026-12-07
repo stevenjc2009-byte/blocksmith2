@@ -56,3 +56,34 @@ int bsbot_cmd(uint8_t id, bool op)
     bsbot_close(&b);
     return !strncmp(who, "ON:", 3) && strstr(who, "CMDA") && !strcmp(b.last_chat, want) ? 0 : 1;
 }
+
+/* MP-3: in bed is a move's NET_F_SLEEP (netsleep.h). */
+static void to_bed(BsBot *b)
+{
+    NetState st = b->nc.state;
+
+    st.flags |= NET_F_SLEEP;
+    netclient_set_state(&b->nc, &st);
+}
+
+int bsbot_sleep(uint8_t id)
+{
+    static BsBot b[2];
+    char told[NET_CHAT_MAX + 1];
+
+    if (!bsbot_open(&b[0], id, "SLPA") || !bsbot_open(&b[1], (uint8_t)(id + 1), "SLPB"))
+        return 4;
+    if (!bsbot_join_all(b, 2, 5.0))
+        return 1;
+    netclient_chat(&b[0].nc, "!NIGHT");
+    bsbot_run(b, 2, 1.0);
+    to_bed(&b[0]);
+    bsbot_run(b, 2, 1.0);
+    snprintf(told, sizeof told, "%s", b[1].last_chat);
+    to_bed(&b[1]);
+    bsbot_run(b, 2, 1.0);
+    printf("bsbot: SLPA in bed -> %s; SLPB too -> %s\n", told, b[0].last_chat);
+    bsbot_close(&b[0]);
+    bsbot_close(&b[1]);
+    return !strcmp(told, "SLPA IS IN BED (1 OF 2)") && !strcmp(b[0].last_chat, "THE NIGHT WAS SLEPT AWAY") ? 0 : 1;
+}

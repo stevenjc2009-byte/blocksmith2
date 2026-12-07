@@ -96,6 +96,7 @@ typedef struct SrvConfig {
     bool proxy_protocol; /* connections from 127.x start with a PROXY header (playit.gg tunnel) */
     uint8_t diff, rules_off; /* MECH-1/27: server.cfg difficulty and the rules switched off (mech_rules.h) */
     bool pvp; /* MP-1: server.cfg "pvp = on" (srv_more.h) */
+    uint8_t sleep; /* MP-3: server.cfg "sleep": the percent of players in bed that sleeps the night */
 } SrvConfig;
 
 /* What one player has been sent of another player, creature or drop. */

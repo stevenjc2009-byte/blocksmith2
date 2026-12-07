@@ -103,7 +103,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 			source/net_buf.c source/net_msg.c source/net_msg2.c source/net_msg3.c source/net_list.c source/net_frame.c \
 			source/invite.c source/hostaddr.c source/netname.c source/net_gen.c source/netclient.c source/netclient_recv.c source/netclient_edits.c source/netclient_dim.c source/netclient_more.c \
 			source/remoteplayer.c source/remoteplayer_tag.c \
-			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/knock.c source/netmobs.c \
+			source/netplay.c source/joinform.c source/joinform_draw.c source/view_cull.c source/crosshair_mesh.c source/bottom_dirty.c source/game_net_mirror.c source/game_net_remotes.c source/survive_world.c source/netbox.c source/netchat.c source/chatinput.c source/netsleep.c source/knock.c source/netmobs.c \
 			source/sprint.c \
 			source/armor.c source/blocktex_armor.c source/hud_armor.c source/save_armor.c source/recipe_play.c source/arrow.c source/blocktex_bow.c source/fire.c source/fire_hurt.c source/blocktex_fire.c source/crops.c source/blocktex_crop.c source/shears.c source/blocktex_kit.c source/ench_play.c source/anvil.c source/anvil_ui.c \
 			source/framepipe.c \

@@ -43,6 +43,7 @@ If you run it again, it updates the program and keeps the world, the settings an
 | `motd` | up to 32 characters |
 | `proxy_protocol` | `on` or `off` (default `off`): read a PROXY header from a local tunnel, see "No port forwarding: playit.gg" |
 | `pvp` | `on` or `off` (default `off`): players can hurt each other with R (survival only). A kill is told to everyone in chat: `BOB WAS KILLED BY ALICE`. |
+| `sleep` | 1 to 100 (default `50`): the percent of players who must be in bed to sleep the night. Players count if they are alive, above and not crossing a rift. L on a bed at night puts you in it; getting up (walking a block away) or dying takes you out. Everyone is told `ALICE IS IN BED (1 OF 2)`; once enough are in bed it is the next morning for all: `THE NIGHT WAS SLEPT AWAY`. The game shows the server's moon too. |
 
 Restart the server to apply changes: `systemctl restart bs2server`.
 

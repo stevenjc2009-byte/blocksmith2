@@ -57,5 +57,9 @@ int bsbot_pvp(uint8_t id, bool want);
 /* MP-2: a bot types !WHO and !NIGHT: exit 0 if told who is on and, for
  * !NIGHT, made it night (op: the console made it an admin) or refused. */
 int bsbot_cmd(uint8_t id, bool op);
+/* MP-3: SLPA (id, an admin) makes it night; SLPA, then SLPB go to bed:
+ * exit 0 if SLPB was told SLPA is in bed and then all the night slept
+ * (the server's sleep = 100). */
+int bsbot_sleep(uint8_t id);
 
 #endif
