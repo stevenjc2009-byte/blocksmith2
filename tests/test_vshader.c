@@ -92,7 +92,8 @@ static void uniforms(const Scene *c, const Mat4 *mvp, bool packed, float ox, flo
     ok = ok && pica_set(&s_new, "posoff", 0, u.posoff) && pica_set(&s_new, "packk", 0, u.packk) &&
          pica_set(&s_new, "lightk", 0, u.lightk) && pica_set(&s_new, "lightd", 0, u.lightd) &&
          pica_set(&s_new, "cavek", 0, u.cavek) && pica_set(&s_new, "warmk", 0, u.warmk) &&
-         pica_set(&s_new, "fogk", 0, u.fogk);
+         pica_set(&s_new, "fogk", 0, u.fogk) && pica_set(&s_new, "heldoff", 0, u.heldoff) &&
+         pica_set(&s_new, "heldk", 0, u.heldk);
     CHECK(ok);
 }
 
@@ -244,7 +245,7 @@ void test_vshader(void)
     CHECK(pica_load(&s_old, "tests/vshader_before.pica"));
     CHECK(pica_load(&s_new, "source/vshader.v.pica"));
     CHECK(s_old.ops == 34);
-    CHECK(s_new.ops == 22);
+    CHECK(s_new.ops == 27); /* LIGHT-10: 22 and the held light's 5 */
     s_pix = s_tex = s_col = s_fog = s_depth = 0.0;
     s_far_pix[0] = s_far_pix[1] = s_far_fog[0] = s_far_fog[1] = 0.0;
     s_run = 0;

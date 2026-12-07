@@ -22,6 +22,7 @@ int main(void)
     test_lightning();
     test_specks();
     test_ripple();
+    test_held_light();
     test_blobshadow();
     test_mesh();
     test_look();

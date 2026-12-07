@@ -87,6 +87,11 @@ void gpu_set_look(float dip, float deep);
 /* PLAY-8: night sight (gpu_shade.h's shade_night()), 0 none. Stays until set again. */
 void gpu_set_night(float night);
 
+/* LIGHT-10: the light a held block gives (gpu_shade.h's shade_held_glow(),
+ * 0 none) at the eye (x, y, z), for the draws after it.
+ * gpu_frame_begin() sets it back to none. */
+void gpu_set_held(float glow, float x, float y, float z);
+
 /* Fog for the draws after it (row 3-04): none out to `start` blocks from
  * the eye at (ex, ez) across the ground (height not counted), all the fog's
  * colour from `end` on, an even mix between. `end` not past `start` is no

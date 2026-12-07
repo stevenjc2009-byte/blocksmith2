@@ -46,7 +46,8 @@ static void send(const ShadeUni *u)
     ok = ok && pica_set(&s_sh, "posoff", 0, u->posoff) && pica_set(&s_sh, "packk", 0, u->packk) &&
          pica_set(&s_sh, "lightk", 0, u->lightk) && pica_set(&s_sh, "lightd", 0, u->lightd) &&
          pica_set(&s_sh, "cavek", 0, u->cavek) && pica_set(&s_sh, "warmk", 0, u->warmk) &&
-         pica_set(&s_sh, "fogk", 0, u->fogk);
+         pica_set(&s_sh, "fogk", 0, u->fogk) && pica_set(&s_sh, "heldoff", 0, u->heldoff) &&
+         pica_set(&s_sh, "heldk", 0, u->heldk);
     CHECK(ok);
 }
 

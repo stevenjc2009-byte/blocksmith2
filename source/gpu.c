@@ -25,9 +25,9 @@ static DVLB_s *s_dvlb;
 static shaderProgram_s s_prog;
 static bool s_prog_ready;
 /* OPT-9: the vertex shader's uniforms (gpu_shade.h) and their registers. */
-enum { U_MVP, U_POSOFF, U_PACKK, U_LIGHTK, U_LIGHTD, U_CAVEK, U_WARMK, U_FOGK, U_COUNT };
-static const char *const k_uniform[U_COUNT] = { "mvp",    "posoff", "packk", "lightk",
-                                                "lightd", "cavek",  "warmk", "fogk" };
+enum { U_MVP, U_POSOFF, U_PACKK, U_LIGHTK, U_LIGHTD, U_CAVEK, U_WARMK, U_FOGK, U_HELDOFF, U_HELDK, U_COUNT };
+static const char *const k_uniform[U_COUNT] = { "mvp",    "posoff", "packk", "lightk", "lightd",
+                                                "cavek",  "warmk",  "fogk",  "heldoff", "heldk" };
 static s8 s_reg[U_COUNT];
 static Shade s_shade; /* the draws' light and fog */
 /* The last packed draw's, while the numbers the GPU holds are still its. */
@@ -93,6 +93,8 @@ static void send_shade(const ShadeUni *u)
     send_vec4(U_CAVEK, u->cavek);
     send_vec4(U_WARMK, u->warmk);
     send_vec4(U_FOGK, u->fogk);
+    send_vec4(U_HELDOFF, u->heldoff); /* LIGHT-10 */
+    send_vec4(U_HELDK, u->heldk);
 }
 
 void gpu_frame_begin(void)
@@ -106,6 +108,7 @@ void gpu_frame_begin(void)
     gpu_state_texture(s_tex, BLOCKTEX_SIZE, BLOCKTEX_HEIGHT);
     gpu_state_texenv();
     s_packed_on = false;
+    shade_held(&s_shade, 0.0f, 0.0f, 0.0f, 0.0f); /* LIGHT-10: nothing held until gpu_set_held() */
     gpu_set_light(1.0f);
     gpu_set_fog(0.0f, 0.0f, 0.0f, 0.0f);
 }
@@ -216,6 +219,12 @@ void gpu_set_night(float night)
 {
     s_packed_on = false;
     shade_night(&s_shade, night);
+}
+
+void gpu_set_held(float glow, float x, float y, float z)
+{
+    s_packed_on = false;
+    shade_held(&s_shade, glow, x, y, z);
 }
 
 void gpu_set_fog(float ex, float ez, float start, float end)
