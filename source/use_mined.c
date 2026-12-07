@@ -2,6 +2,7 @@
 #include "loot.h"
 #include "mech.h"
 
+#include "dim_story.h"
 #include "sign.h"
 
 int use_mined(Dropped *d, World *w, const GameRules *r, Survival *s, Hotbar *hb, const HandBroke *br,
@@ -19,5 +20,11 @@ int use_mined(Dropped *d, World *w, const GameRules *r, Survival *s, Hotbar *hb,
     use_chest_broke(d, &w->boxes, r, br->x, br->y, br->z, br->block); /* row 5-09: what it held drops */
     sign_broke(&w->signs, br->x, br->y, br->z, br->block); /* row 7-10: its words go */
     use_wore(hb, r, br->block);
+    if (r->mode == GAMEMODE_SURVIVAL) { /* DIM-12: a key found where it lies: its clue */
+        bool reached[DIM_COUNT];
+
+        dim_story_reached(reached);
+        dim_story_broke(dim_banner_live(), w->dim, br->block, reached);
+    }
     return n;
 }

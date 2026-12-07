@@ -53,6 +53,11 @@ typedef struct {
      * made, ghouls in three (the rest crawlers; monster.h). */
     unsigned spawn;
     int ghoul_in_three;
+    /* DIM-12: the story's chain (dim_story.h): the dimension this one's
+     * key is found in (-1: home, no key), and the clue that says what to
+     * look for there, in capitals (the font has no others). */
+    int key_from;
+    const char *clue;
 } DimInfo;
 
 /* Is dim a row of the table? */

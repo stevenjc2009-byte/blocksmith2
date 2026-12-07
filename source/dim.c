@@ -23,6 +23,7 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .gate_else = WORLD_HEIGHT / 2,
         .spawn = DIM_SPAWN_ALL,
         .ghoul_in_three = MONSTER_GHOUL_IN_THREE,
+        .key_from = -1,
     },
     [DIM_UNDER] = {
         .name = "Underworld",
@@ -41,6 +42,8 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .key = BLOCK_OBSIDIAN, /* DIM-2: a plain frame */
         .spawn = DIM_SPAWN_ALL, /* DIM-14: as at home */
         .ghoul_in_three = MONSTER_GHOUL_IN_THREE,
+        .key_from = DIM_HOME, /* DIM-12: obsidian, lava met by water */
+        .clue = "A FRAME OF OBSIDIAN OPENS THE DEEP",
     },
 };
 

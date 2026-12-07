@@ -5,6 +5,7 @@
 #include "camview.h"
 #include "controls.h"
 #include "dim_banner.h"
+#include "dim_story.h"
 #include "figure.h"
 #include "frame.h"
 #include "gpu.h"
@@ -130,7 +131,12 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
         photo_capture(&s->photo);
     else {
         frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: 0.3 s after a hit, and steady at 2 hearts or less */
-        dim_banner_see(dim_banner_live(), sp->world->dim); /* DIM-18: a new dimension's name */
+        if (dim_banner_see(dim_banner_live(), sp->world->dim)) { /* DIM-18: a new dimension's name */
+            bool reached[DIM_COUNT];
+
+            dim_story_reached(reached);
+            dim_story_arrive(dim_banner_live(), sp->world->dim, reached); /* DIM-12: then what to look for */
+        }
         if (camview_crosshair(s->camera))
             frame_banner(); /* only while an achievement's or a dimension's banner shows */
         dim_banner_tick(dim_banner_live());

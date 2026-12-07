@@ -9,6 +9,7 @@ void test_dim_gates(void); /* DIM-2: test_dim2.c */
 void test_dim_banner(void); /* DIM-18: test_dim18.c */
 void test_dim_spawn(void); /* DIM-14: test_dim14.c */
 void test_dim_weather(void); /* DIM-9: test_dim9.c */
+void test_dim_story(void); /* DIM-12: test_dim12.c */
 #include <stdint.h>
 void test_dim_parts(const uint8_t *v1, long n1); /* DIM-1: test_dim1_new.c, given a v1 under.dat */
 
