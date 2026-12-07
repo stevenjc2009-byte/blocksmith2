@@ -122,7 +122,7 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     if (photo)
         photo_capture(&s->photo);
     else {
-        frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: only for 0.3 s after a hit */
+        frame_hurt(hurtflash_level(&s_hurt)); /* LIGHT-19: 0.3 s after a hit, and steady at 2 hearts or less */
         if (camview_crosshair(s->camera))
             frame_banner(); /* only while an achievement's banner shows */
     }

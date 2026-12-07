@@ -44,6 +44,32 @@ static void stepping(void)
     CHECK_NEAR(hurtflash_level(&f), 0.0f, 1e-6); /* healing never flashes */
 }
 
+/* The steady edge at two hearts or less, alive; gone when healed or dead. */
+static void low(void)
+{
+    HurtFlash f;
+
+    memset(&f, 0, sizeof f);
+    hurtflash_step(&f, HURTFLASH_LOW_HALVES + 1, 0.03f);
+    CHECK_NEAR(hurtflash_level(&f), 0.0f, 1e-6); /* above it: none */
+    hurtflash_step(&f, HURTFLASH_LOW_HALVES, 0.03f);
+    CHECK_NEAR(hurtflash_level(&f), 1.0f, 1e-6); /* the hit still flashes full */
+    hurtflash_step(&f, HURTFLASH_LOW_HALVES, 1.0f);
+    CHECK_NEAR(hurtflash_level(&f), HURTFLASH_LOW_LEVEL, 1e-6); /* then stays, dim */
+    hurtflash_step(&f, HURTFLASH_LOW_HALVES, 60.0f);
+    CHECK_NEAR(hurtflash_level(&f), HURTFLASH_LOW_LEVEL, 1e-6);
+    CHECK_EQ_INT(HURTFLASH_LOW_LEVEL > 0.0f && HURTFLASH_LOW_LEVEL < 0.5f, 1);
+    hurtflash_step(&f, 1, 0.03f);
+    hurtflash_step(&f, 1, 1.0f);
+    CHECK_NEAR(hurtflash_level(&f), HURTFLASH_LOW_LEVEL, 1e-6); /* half a heart: still */
+    hurtflash_step(&f, 0, 0.03f);
+    hurtflash_step(&f, 0, 1.0f);
+    CHECK_NEAR(hurtflash_level(&f), 0.0f, 1e-6); /* dead: none */
+    hurtflash_step(&f, HURTFLASH_LOW_HALVES + 1, 1.0f);
+    CHECK_NEAR(hurtflash_level(&f), 0.0f, 1e-6); /* healed: gone */
+    CHECK_EQ_INT(HURTFLASH_LOW_HALVES, 4); /* two hearts */
+}
+
 static void drawing(void)
 {
     unsigned char mid_r, edge_r, edge_g, half_edge_r;
@@ -70,5 +96,6 @@ static void drawing(void)
 void test_hurtflash(void)
 {
     stepping();
+    low();
     drawing();
 }
