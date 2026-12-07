@@ -89,6 +89,7 @@ static void test_ids(void)
                                     : id >= ITEM_DYE_WHITE && id < ITEM_DYE_END ? TILE_DYE /* one, tinted */
                                     : id >= ITEM_ARMOR && id < ITEM_ARMOR_END ? TILE_ARMOR_FIRST + (id - ITEM_ARMOR) /* PLAY-1 */
                                     : id == ITEM_FLINT ? TILE_BOW_FIRST + 3 : id == ITEM_FLINT_STEEL ? TILE_FLINT_STEEL /* PLAY-3 */ : id == ITEM_SHEARS ? TILE_SHEARS /* ITM-1 */ : id >= ITEM_BOW && id <= ITEM_ARROW ? TILE_BOW_FIRST + (id - ITEM_BOW) /* PLAY-2 */
+                                    : id >= ITEM_FORTUNE && id < ITEM_SWORD_ENCH3_END ? item_tile(tool_base(id)) /* PLAY-9: as its plain tool */
                                     : item_more_is(id) ? item_more_tile(id) /* the v0.4.0 item picks (test_item_more.c) */
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */

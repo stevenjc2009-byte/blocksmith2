@@ -14,6 +14,7 @@
 #include "mine.h"
 #include "monster.h"
 #include "sapling.h"
+#include "ench_play.h"
 #include "shape.h"
 #include "shears.h"
 #include "silk.h"
@@ -56,6 +57,7 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
         drop = ITEM_STRING;
     if (!silk && item_flint_drops(seed, x, y, z, block)) /* PLAY-2: gravel breaks to flint now and then */
         drop = ITEM_FLINT;
+    n = silk ? n : ench_fortune_count(tool, block, n, seed, x, y, z); /* PLAY-9 */
     if (tool_harvests(block, tool))
         made += pop(d, x, y, z, cut != BLOCK_AIR ? cut : silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
     if (!silk && item_apple_drops(seed, x, y, z, block)) /* Silk Touch takes a leaf whole: no apple, no sapling */
@@ -148,6 +150,7 @@ bool use_open_chest(Chest *ch, Boxes *bs, Craft *c, Hotbar *hb, Bag *bag, const 
         ch->oven = block_is_furnace(block); /* its screen a furnace's (furnace_ui.h) */
         ch->barrel = block == BLOCK_BARREL; /* sto- */
         ch->table = block == BLOCK_ENCHANT_TABLE;
+        ch->anvil = block == BLOCK_ANVIL; /* PLAY-9 */
     }
     return true;
 }
@@ -204,7 +207,7 @@ int use_farm(World *w, Hotbar *hb, const GameRules *r, int x, int y, int z)
 /* Creature i took a hit that landed (got, creature_hit_half()'s answer):
  * a kill counts in the stats in either mode, and in a survival world drops
  * its meat (row 9-08: shared by use_hit() and use_sweep()). */
-static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got)
+static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got, int weapon)
 {
     const Creature *c = &cs->c[i];
 
@@ -216,7 +219,7 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
         int egg, egg_id;
 
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
-                    creature_meat_count(c->rng));
+                    creature_meat_count(c->rng) + ench_looting_extra(weapon, c->rng >> 8)); /* PLAY-9 */
         if (extra > 0)
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, breed_extra(c),
                         extra);
@@ -228,14 +231,21 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
 
 int use_hit(Dropped *d, Creatures *cs, Hotbar *hb, const GameRules *r, int i, float dx, float dz)
 {
-    int got = creature_hit_half(cs, i, creature_damage_half(hotbar_block(hb)), dx, dz);
+    int weapon = hotbar_block(hb), got = creature_hit_half(cs, i, creature_damage_half(weapon), dx, dz);
 
     if (got == CREATURE_HIT_NONE)
         return got;
     if (r->mode == GAMEMODE_SURVIVAL && tool_is(hotbar_block(hb)) && tool_kind(hotbar_block(hb)) != TOOL_NONE && /* fxi-: a rod hits as a hand */
         ench_wears(hotbar_block(hb))) /* sto-: Unbreaking */
         hotbar_take(hb);
-    settle(d, cs, r, i, got);
+    if (got == CREATURE_HIT_HURT && ench_knockback(weapon) > 0.0f) { /* PLAY-9: Knockback */
+        Creature *c = &cs->c[i];
+        float k = 1.0f + ench_knockback(weapon);
+
+        c->vx *= k;
+        c->vz *= k;
+    }
+    settle(d, cs, r, i, got, weapon);
     return got;
 }
 
@@ -244,7 +254,7 @@ int use_shot(Dropped *d, Creatures *cs, const GameRules *r, int i, int half, flo
     int got = creature_hit_half(cs, i, half, dx, dz);
 
     if (got != CREATURE_HIT_NONE)
-        settle(d, cs, r, i, got);
+        settle(d, cs, r, i, got, BLOCK_AIR);
     return got;
 }
 
@@ -273,7 +283,7 @@ int use_sweep(Dropped *d, Creatures *cs, const GameRules *r, int sword, int targ
         if (got == CREATURE_HIT_NONE)
             continue;
         hits++;
-        settle(d, cs, r, j, got);
+        settle(d, cs, r, j, got, sword);
         if (got == CREATURE_HIT_KILLED && r->mode == GAMEMODE_SURVIVAL && xp != NULL)
             *xp += xp_for_kill(c->kind);
     }

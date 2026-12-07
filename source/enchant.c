@@ -37,6 +37,19 @@ static int sword(int id)
     return -1;
 }
 
+/* PLAY-9: id's place in the Fortune range, v * 3 + level - 1 (v the tool's
+ * variant, ENCH_VARIANTS the iron pickaxe), or in the swords' Knockback and
+ * Looting range, sword * 6 + (Looting ? 3 : 0) + level - 1; -1 if not. */
+static int fortune(int id)
+{
+    return id >= ITEM_FORTUNE && id < ITEM_FORTUNE_END ? id - ITEM_FORTUNE : -1;
+}
+
+static int sword3(int id)
+{
+    return id >= ITEM_SWORD_ENCH3 && id < ITEM_SWORD_ENCH3_END ? id - ITEM_SWORD_ENCH3 : -1;
+}
+
 /* The enchanted id at place n (sword()'s numbering). */
 static int sword_id(int n)
 {
@@ -52,6 +65,10 @@ bool ench_can(int id)
 
 int ench_kind(int id)
 {
+    if (fortune(id) >= 0) /* PLAY-9 */
+        return ENCH_FORTUNE;
+    if (sword3(id) >= 0)
+        return sword3(id) % 6 >= ENCH_LEVEL_MAX ? ENCH_LOOTING : ENCH_KNOCKBACK;
     if (sword(id) >= 0) /* swd- */
         return sword(id) % 6 >= ENCH_LEVEL_MAX ? ENCH_SHARPNESS : ENCH_UNBREAKING;
     if (iron(id) >= 0) /* swd- */
@@ -65,6 +82,10 @@ int ench_kind(int id)
 
 int ench_level(int id)
 {
+    if (fortune(id) >= 0) /* PLAY-9 */
+        return 1 + fortune(id) % ENCH_LEVEL_MAX;
+    if (sword3(id) >= 0)
+        return 1 + sword3(id) % ENCH_LEVEL_MAX;
     if (sword(id) >= 0) /* swd- */
         return 1 + sword(id) % ENCH_LEVEL_MAX;
     if (iron(id) >= 0) /* swd- */
@@ -78,6 +99,11 @@ int ench_level(int id)
 
 int ench_strip(int id)
 {
+    if (fortune(id) >= 0) /* PLAY-9 */
+        return fortune(id) / ENCH_LEVEL_MAX == ENCH_VARIANTS ? ITEM_IRON_PICKAXE
+                                                             : tool_from_variant(fortune(id) / ENCH_LEVEL_MAX);
+    if (sword3(id) >= 0)
+        return SWORDS[sword3(id) / 6];
     if (sword(id) >= 0) /* swd- */
         return SWORDS[sword(id) / 6];
     if (iron(id) >= 0) /* swd- */
@@ -94,14 +120,16 @@ bool ench_allowed(int id, int kind)
     switch (tool_kind(id)) {
     case TOOL_PICKAXE:
     case TOOL_SHOVEL:
-        return kind == ENCH_EFFICIENCY || kind == ENCH_UNBREAKING || kind == ENCH_SILK_TOUCH;
+        return kind == ENCH_EFFICIENCY || kind == ENCH_UNBREAKING || kind == ENCH_SILK_TOUCH ||
+               kind == ENCH_FORTUNE; /* PLAY-9 */
     case TOOL_AXE:
         return kind == ENCH_EFFICIENCY || kind == ENCH_UNBREAKING || kind == ENCH_SHARPNESS ||
-               kind == ENCH_SILK_TOUCH;
+               kind == ENCH_SILK_TOUCH || kind == ENCH_FORTUNE;
     case TOOL_HOE:
         return kind == ENCH_UNBREAKING;
     case TOOL_SWORD: /* swd- */
-        return kind == ENCH_SHARPNESS || kind == ENCH_UNBREAKING;
+        return kind == ENCH_SHARPNESS || kind == ENCH_UNBREAKING || kind == ENCH_KNOCKBACK ||
+               kind == ENCH_LOOTING; /* PLAY-9 */
     default:
         return false;
     }
@@ -113,6 +141,15 @@ int ench_apply(int id, int kind, int level)
 
     if (!ench_can(id) || !ench_allowed(id, kind) || level < 1 || level > ENCH_LEVEL_MAX)
         return BLOCK_AIR;
+    if (kind == ENCH_FORTUNE) /* PLAY-9: its own range */
+        return ITEM_FORTUNE + (id == ITEM_IRON_PICKAXE ? ENCH_VARIANTS : v) * ENCH_LEVEL_MAX + level - 1;
+    if (kind == ENCH_KNOCKBACK || kind == ENCH_LOOTING) {
+        int s = 0;
+
+        while (SWORDS[s] != id)
+            s++;
+        return ITEM_SWORD_ENCH3 + s * 6 + (kind == ENCH_LOOTING) * ENCH_LEVEL_MAX + level - 1;
+    }
     if (id == ITEM_IRON_PICKAXE) /* swd-: its own range */
         return kind == ENCH_SILK_TOUCH ? (level == 1 ? ITEM_IRON_SILK : BLOCK_AIR)
                                        : ITEM_IRON_ENCH + (kind - 1) * ENCH_LEVEL_MAX + level - 1;
@@ -144,7 +181,10 @@ static uint32_t weight(int kind)
 {
     switch (kind) {
     case ENCH_UNBREAKING:  return 5;
+    case ENCH_KNOCKBACK:   return 5; /* PLAY-9 */
     case ENCH_SILK_TOUCH:  return 4;
+    case ENCH_FORTUNE:     return 2; /* PLAY-9: rare, as Minecraft's */
+    case ENCH_LOOTING:     return 2;
     default:               return 10;
     }
 }
@@ -235,6 +275,9 @@ const char *ench_name(int kind)
     case ENCH_UNBREAKING: return "UNBREAKING";
     case ENCH_SHARPNESS:  return "SHARPNESS";
     case ENCH_SILK_TOUCH: return "SILK TOUCH";
+    case ENCH_FORTUNE:    return "FORTUNE"; /* PLAY-9 */
+    case ENCH_KNOCKBACK:  return "KNOCKBACK";
+    case ENCH_LOOTING:    return "LOOTING";
     default:              return "";
     }
 }

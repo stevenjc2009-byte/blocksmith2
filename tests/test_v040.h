@@ -46,5 +46,7 @@ void test_spare_groups(void); /* no two spare tile groups share a tile */
 void test_crops(void); /* PLAY-7 */
 void test_breed(void); /* PLAY-6 */
 void test_shears(void); /* ITM-1 */
+void test_ench_play(void); /* PLAY-9 */
+void test_anvil(void);
 
 #endif

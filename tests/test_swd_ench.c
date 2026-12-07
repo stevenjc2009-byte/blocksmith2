@@ -103,7 +103,8 @@ static void offers(void)
             for (lvl = 0; lvl < 6; lvl++) {
                 ok &= ench_offers(k_sw[s], x, 64, x * 3, lvl, o) == ENCH_OFFERS;
                 for (k = 0; k < ENCH_OFFERS; k++) {
-                    ok &= o[k].kind == ENCH_SHARPNESS || o[k].kind == ENCH_UNBREAKING;
+                    ok &= o[k].kind == ENCH_SHARPNESS || o[k].kind == ENCH_UNBREAKING || o[k].kind == ENCH_KNOCKBACK ||
+                          o[k].kind == ENCH_LOOTING; /* PLAY-9: and these two */
                     ok &= o[k].level == k + 1 && o[k].cost == k + 1; /* as the pickaxes' */
                     ok &= SW(s, o[k].kind, o[k].level) != BLOCK_AIR;
                     sharp += o[k].kind == ENCH_SHARPNESS;

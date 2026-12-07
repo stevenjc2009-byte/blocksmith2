@@ -33,5 +33,6 @@
     BLOCK_CARROTS_RIPE = BLOCK_CARROTS + 2,
     BLOCK_POTATOES,
     BLOCK_POTATOES_RIPE = BLOCK_POTATOES + 2,
+    BLOCK_ANVIL, /* PLAY-9 (anvil.h): mends and joins tools; its screen is anvil_ui.h's */
     BLOCK_MORE_END, /* one past the last of them */
     BLOCK_MORE_LAST = BLOCK_MORE_END - 1,

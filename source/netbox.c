@@ -43,7 +43,7 @@ static void ask(NetBoxHalf *h, NetClient *nc, int x, int y, int z, bool oven)
 
 void netbox_sync(NetBoxSync *s, NetClient *nc, const Chest *ch, Boxes *bs)
 {
-    bool want = ch->open && !ch->table, twin = want && ch->twin;
+    bool want = ch->open && !ch->table && !ch->anvil, twin = want && ch->twin; /* PLAY-9: an anvil's own, as a table's */
     int i, k;
 
     if ((s->h[0].open && (!want || !half_at(&s->h[0], ch->x, ch->y, ch->z))) ||
@@ -117,7 +117,7 @@ static bool ready(const NetBoxHalf *h, int x, int y, int z)
 
 bool netbox_waiting(const NetBoxSync *s, const Chest *ch)
 {
-    if (!ch->open || ch->table)
+    if (!ch->open || ch->table || ch->anvil)
         return false;
     return !ready(&s->h[0], ch->x, ch->y, ch->z) || (ch->twin && !ready(&s->h[1], ch->tx, ch->ty, ch->tz));
 }

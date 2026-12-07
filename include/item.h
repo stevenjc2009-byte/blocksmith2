@@ -175,7 +175,11 @@ enum {
     ITEM_BAKED_POTATO,  /* PLAY-7: a potato from the furnace */
     ITEM_BONE_MEAL,     /* PLAY-7: a bone makes three; L on a crop ripens it, on a sapling grows its tree */
     ITEM_SHEARS,        /* ITM-1 (shears.h): two iron ingots corner to corner; a tool of no kind */
-    ITEM_END
+    ITEM_FORTUNE,       /* PLAY-9 (enchant.h): pickaxes, shovels and axes with Fortune I..III, each upgrade */
+    ITEM_FORTUNE_END = ITEM_FORTUNE + (3 * ITEM_TOOL_BASES + 1) * 3,
+    ITEM_SWORD_ENCH3 = ITEM_FORTUNE_END, /* PLAY-9: the 5 swords with Knockback, then Looting, I..III */
+    ITEM_SWORD_ENCH3_END = ITEM_SWORD_ENCH3 + 5 * 2 * 3,
+    ITEM_END = ITEM_SWORD_ENCH3_END
 };
 
 /* Overnight 11-30 (ids): a block never shares an id with an item, the
