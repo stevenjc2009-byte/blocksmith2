@@ -92,7 +92,8 @@ GameEnd game_loop(Game *g);
 bool game_save(Game *g, bool bg);
 /* Show how a save went, for SAVEUI_MSG_MS. */
 void game_show_saved(Game *g, bool ok);
-/* IMP-1: the "VIEW LOWERED" message in the same place. */
-void game_show_view(Game *g);
+/* IMP-1: the "VIEW LOWERED" message in the same place, or (up)
+ * "VIEW RAISED". */
+void game_show_view(Game *g, bool up);
 
 #endif

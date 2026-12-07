@@ -90,7 +90,7 @@ GameEnd game_loop(Game *g)
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
     bool run = false;   /* sprinting this frame (MECH-7) */
     int grown[3];       /* farm_grow()'s crop */
-    int view;           /* IMP-1: the setting less the steps taken down by itself */
+    int view, vstep;    /* IMP-1: the setting less the steps taken down by itself; what vauto did */
     BottomDirty bottom; /* OPT-7 */
 
     /* Making the world took a while: time, frame pacing and the frame count
@@ -261,9 +261,10 @@ GameEnd game_loop(Game *g)
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */
         if (g->settings.fps) /* PERF-1: only when it is shown */
             fps_sample(&g->fps, meshes_drawn(), meshes_held(), (int)(linearSpaceFree() >> 20));
-        /* IMP-1: late frames, not while chunks are still being made, step the view down. */
-        if (vauto_frame(&g->vauto, svcGetSystemTick(), meshes_busy(&g->world), g->settings.view, STREAM_VIEW_MIN))
-            game_show_view(g);
+        /* IMP-1: late frames, not while chunks are still being made, step the view down; good ones give it back. */
+        vstep = vauto_frame(&g->vauto, svcGetSystemTick(), meshes_busy(&g->world), g->settings.view, STREAM_VIEW_MIN);
+        if (vstep != VAUTO_SAME)
+            game_show_view(g, vstep == VAUTO_RAISE);
         frame_end(&g->fps, &g->paced);
     }
     return GAME_EXIT; /* the system closing the game, or out of memory for a mesh */

@@ -55,9 +55,9 @@ void game_show_saved(Game *g, bool ok)
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
-void game_show_view(Game *g)
+void game_show_view(Game *g, bool up)
 {
-    g->msg = SAVEUI_VIEW;
+    g->msg = up ? SAVEUI_VIEW_UP : SAVEUI_VIEW;
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
