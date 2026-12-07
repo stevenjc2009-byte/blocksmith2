@@ -52,6 +52,18 @@ static bool mem_save(void *ctx, const Chunk *c, int cx, int cz)
 
 static const WorldStore k_store = { mem_load, mem_save, NULL };
 
+/* The cells the world told its watcher of (netplay.h sends each one). */
+static int s_told;
+
+static void told(void *ctx, const struct World *w, int x, int y, int z)
+{
+    (void)ctx;
+    (void)w;
+    s_told += x == 2 && y == L + 1 && z == 2;
+}
+
+static const WorldWatch k_watch = { told, NULL, NULL };
+
 static void floor_world(void)
 {
     int x, z;
@@ -103,6 +115,7 @@ static void hung(void)
     CHECK_EQ_INT(n, 2);
     for (i = 0; i < n; i++) /* its bar against the wall, its cloth 1/16 out under it */
         CHECK_EQ_INT(b[i].lo[2] < 1.0f / 16.0f + 0.001f && b[i].hi[2] <= 2.0f / 16.0f + 0.001f, 1);
+    CHECK_EQ_INT(shape_item(BLOCK_BANNER, b) > 0 && shape_item(BLOCK_ITEM_FRAME, b) > 0, 1); /* held, drawn */
     CHECK_EQ_INT(shape_boxes(BLOCK_BANNER, 0, 0, b), 0);
     CHECK_EQ_INT(shape_boxes(BLOCK_ITEM_FRAME, 0, 0, b), 0);
     CHECK_EQ_INT(block_solid(BLOCK_BANNER) && !block_opaque(BLOCK_ITEM_FRAME), 1);
@@ -119,7 +132,11 @@ static void dyed(void)
     floor_world();
     world_set_shape(&s_w, 2, L + 1, 2, BLOCK_BANNER, deco_place_state(FACE_NEG_X, 0));
     held(ITEM_DYE_WHITE + 14, 3); /* red, wool's order */
+    world_set_watch(&s_w, &k_watch);
+    s_told = 0;
     CHECK_EQ_INT(deco_use(&s_w, &s_hb, true, &s_d, 2, L + 1, 2), 1);
+    world_set_watch(&s_w, NULL);
+    CHECK_EQ_INT(s_told, 1); /* its state alone changed, told: on a server it goes as an edit */
     s = world_shape_state(&s_w, 2, L + 1, 2);
     CHECK_EQ_INT(deco_dye_of(s), 14);
     CHECK_EQ_INT(shape_front(s), FACE_NEG_X);
