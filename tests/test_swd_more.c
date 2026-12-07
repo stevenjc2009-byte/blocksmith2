@@ -322,9 +322,10 @@ static void tiles(void)
                 (px(TILE_IRON_SWORD, x, y) >> 24) > 90 && x + y >= 11 && x + y <= 16)
                 handle++;
     CHECK_EQ_INT(handle > 8, 1);
-    /* The spare tile after the three is still the slate square. */
-    CHECK_EQ_INT(px(TILE_SWORDS_END, 0, 0), 0xA0B4D0FFu);
-    CHECK_EQ_INT(px(TILE_SWORDS_END, 5, 3), 0x46566EFFu);
+    /* The armor's pictures follow the three (blocktex_spare.h), then the bow's and the fire's; the spare tile after those is still the slate square. */
+    CHECK_EQ_INT(TILE_ARMOR_FIRST, TILE_SWORDS_END);
+    CHECK_EQ_INT(px(TILE_FIRE_END, 0, 0), 0xA0B4D0FFu);
+    CHECK_EQ_INT(px(TILE_FIRE_END, 5, 3), 0x46566EFFu);
 }
 
 static uint8_t s_buf[SAVE_INFO_SIZE];

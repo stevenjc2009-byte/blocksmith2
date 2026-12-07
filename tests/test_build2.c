@@ -1,0 +1,7 @@
+#include "test.h"
+#include "test_build2.h"
+
+void test_build2(void)
+{
+    test_build2_tiles();
+}

@@ -131,14 +131,14 @@ enum {
     TILE_MORE_END
 };
 
-/* PLAY-1: the twelve armor pieces' pictures (blocktex_armor.c), spare tiles from TILE_SPARE_FIRST + 56:
+/* PLAY-1: the twelve armor pieces' pictures (blocktex_armor.c), spare tiles from TILE_SPARE_FIRST + 3:
  * helmet, chestplate, leggings, boots of leather, then iron, then diamond (armor.h). */
-#define TILE_ARMOR_FIRST (TILE_SPARE_FIRST + 56)
+#define TILE_ARMOR_FIRST (TILE_SPARE_FIRST + 3) /* after the swords; was + 56, inside the v0.4.0 blocks' */
 #define TILE_ARMOR_END (TILE_ARMOR_FIRST + 12)
 
 /* PLAY-2: the bow, arrow, feather and flint item pictures, then the arrow in flight (blocktex_bow.c): spare
- * tiles from TILE_SPARE_FIRST + 68, straight after the armor's. */
-#define TILE_BOW_FIRST (TILE_SPARE_FIRST + 68)
+ * tiles from TILE_SPARE_FIRST + 15, straight after the armor's. */
+#define TILE_BOW_FIRST (TILE_SPARE_FIRST + 15)
 #define TILE_ARROW_FLIGHT (TILE_BOW_FIRST + 4)
 #define TILE_BOW_END (TILE_BOW_FIRST + 5)
 
@@ -150,5 +150,5 @@ enum {
 #define BLOB_SHADOW_ALPHA_OUT 0x80
 
 #include "item_more_tiles.h" /* the v0.4.0 item picks' icons, spare tiles from +88 */
-#include "fire_tiles.h" /* PLAY-3: flint and steel and the flames, spare tiles from +73 */
+#include "fire_tiles.h" /* PLAY-3: flint and steel and the flames, spare tiles from +20 */
 #endif
