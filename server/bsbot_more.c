@@ -125,3 +125,39 @@ int bsbot_claim(uint8_t id)
                ? 0
                : 1;
 }
+
+/* UI-1: MRKA saves "TOWER" for everyone and "STASH" for itself only (the
+ * map keyboard's two buttons, waypoint.h); MRKB hears of the tower only. */
+int bsbot_mark(uint8_t id)
+{
+    static BsBot b[2];
+    NetMark m;
+
+    if (!bsbot_open(&b[0], id, "MRKA") || !bsbot_open(&b[1], (uint8_t)(id + 1), "MRKB"))
+        return 4;
+    if (!bsbot_join_all(b, 2, 5.0))
+        return 1;
+    bsbot_run(b, 2, 0.5);
+    b[1].marks_seen = 0;
+    memset(&m, 0, sizeof m);
+    m.index = 0;
+    m.flags = NET_MARK_LIVE | NET_MARK_SHARED;
+    m.x = 40;
+    m.z = -12;
+    snprintf(m.name, sizeof m.name, "TOWER");
+    netclient_mark(&b[0].nc, &m);
+    m.index = 1;
+    m.flags = NET_MARK_LIVE;
+    m.x = -7;
+    snprintf(m.name, sizeof m.name, "STASH");
+    netclient_mark(&b[0].nc, &m);
+    bsbot_run(b, 2, 1.0);
+    printf("bsbot: MRKA shares TOWER, keeps STASH -> MRKB told %d: %s of %s at %d,%d\n", b[1].marks_seen,
+           b[1].last_mark.name, b[1].last_mark.owner, (int)b[1].last_mark.x, (int)b[1].last_mark.z);
+    bsbot_close(&b[0]);
+    bsbot_close(&b[1]);
+    return b[1].marks_seen == 1 && !strcmp(b[1].last_mark.name, "TOWER") && !strcmp(b[1].last_mark.owner, "MRKA") &&
+                   b[1].last_mark.x == 40 && b[1].last_mark.z == -12
+               ? 0
+               : 1;
+}

@@ -7,5 +7,7 @@ void test_mp1_pvp(void); /* MP-1: fighting other players on a server, switched b
 void test_mp2_cmd(void); /* MP-2: admin and chat commands on a server */
 void test_mp5_claim(void); /* MP-5: land claimed on a server, and who else may build on it */
 void test_mp3_sleep(void); /* MP-3: a server's night slept by a share of its players */
+void test_ui1_waypoint(void); /* UI-1: waypoints on the map, named, shared or not, in waypoints.dat */
+void test_ui1_mark(void); /* UI-1: waypoints on a server (marks.txt), the shared ones told to the others */
 
 #endif

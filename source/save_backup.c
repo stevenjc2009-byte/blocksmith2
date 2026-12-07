@@ -7,6 +7,7 @@
 #include "save_armor.h"
 #include "save_stats.h"
 #include "save_vehicles.h"
+#include "save_waypoints.h"
 #include "save_io.h"
 #include "save_region.h"
 #include "under_link.h"
@@ -27,6 +28,7 @@ _Static_assert(SAVE_BOXES_MAX <= SAVE_CHUNK_FILE_MAX && SAVE_CREATURES_MAX <= SA
                    SAVE_SIGNS_MAX <= SAVE_CHUNK_FILE_MAX,
                "every file fits s_copy");
 _Static_assert(SAVE_STATS_SIZE <= SAVE_CHUNK_FILE_MAX, "stats.dat fits s_copy");
+_Static_assert(SAVE_WP_SIZE <= SAVE_CHUNK_FILE_MAX, "waypoints.dat fits s_copy");
 
 /* OPT-14: a chunk file is checked by unpacking it here, as the game
  * would (its runs, then the shaped cells' states, shp-). */
@@ -62,6 +64,8 @@ static bool whole(const uint8_t *buf, long n, void *arg)
         return save_stats_ok(buf, n);
     if (strcmp(name, "achievements.dat") == 0) /* row 7-07 */
         return save_achieve_ok(buf, n);
+    if (strcmp(name, "waypoints.dat") == 0) /* UI-1 */
+        return save_waypoints_ok(buf, n);
     if (strcmp(name, "under.dat") == 0) { /* und- (row 9-21) */
         UnderLink l;
 
@@ -140,7 +144,7 @@ static bool copy_files(const char *from, const char *to)
             strcmp(name, "creatures.dat") == 0 || strcmp(name, "vehicles.dat") == 0 ||
             strcmp(name, "signs.dat") == 0 || strcmp(name, "map.dat") == 0 ||
             strcmp(name, "armor.dat") == 0 || strcmp(name, "stats.dat") == 0 || strcmp(name, "achievements.dat") == 0 ||
-            strcmp(name, "under.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
+            strcmp(name, "under.dat") == 0 || strcmp(name, "waypoints.dat") == 0 || save_chunk_name_parse(name, &cx, &cz))
             ok = copy_file(from, to, name) && ok;
         else if (save_region_name_parse(name, &cx, &cz, &tmp) && /* OPT-14 */
                  save_join(plain, from, name) && save_join(dst, to, name))

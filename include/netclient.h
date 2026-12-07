@@ -25,6 +25,7 @@
 #define NETC_OUT_CAP 32768
 #define NETC_EVENTS 512
 #define NETC_BOX_RING 4 /* mp-: boxes kept for their events (a double chest's two, again) */
+#define NETC_MARK_RING 64 /* UI-1: waypoints kept for their events (all told on joining fit) */
 #define NETC_CHUNKS 512      /* chunks whose edits are kept (a hash) */
 #define NETC_CREATURES 512
 #define NETC_DROPS 128
@@ -53,7 +54,8 @@ enum {
     NETC_EV_TIME,        /* NetClient.daytime / raining / strength changed */
     NETC_EV_PET,         /* mob: what our USE on a pet did (mp-) */
     NETC_EV_TRADED,      /* mob: what our TRADE did (mp-) */
-    NETC_EV_DIM          /* slot: the world we are in now (under.h), pos: our feet there (und-) */
+    NETC_EV_DIM,         /* slot: the world we are in now (under.h), pos: our feet there (und-) */
+    NETC_EV_MARK         /* slot: a waypoint told (UI-1): NetClient.mark_ring[slot] */
 };
 
 typedef struct {
@@ -148,6 +150,8 @@ typedef struct {
     NetBox box;
     bool box_open;
     NetBox box_ring[NETC_BOX_RING]; /* mp-: the last boxes sent, each NETC_EV_BOX's own */
+    NetMark mark_ring[NETC_MARK_RING]; /* UI-1: the last waypoints told, each NETC_EV_MARK's own */
+    int mark_next;
     int box_next;
     NetEvent ev[NETC_EVENTS];
     int ev_head, ev_n;
@@ -198,6 +202,8 @@ void netclient_dim(NetClient *nc, int dim);
  * drawn (alive) whose body the ray from (ox, oy, oz) along (dx, dy, dz)
  * meets within reach: its slot, *dist the blocks to it; -1 if none. */
 void netclient_pvp(NetClient *nc, int slot);
+/* UI-1: one of our waypoints set, shared or not, or gone (flags 0): NET_C_MARK. */
+void netclient_mark(NetClient *nc, const NetMark *m);
 int netclient_player_ray(const NetClient *nc, float ox, float oy, float oz, float dx, float dy, float dz,
                          float reach, float *dist);
 

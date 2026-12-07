@@ -3,6 +3,7 @@
 #include "mech.h"
 #include "stats.h"
 #include "survive_world.h"
+#include "waypoint.h"
 
 /* mp-: survive_world.h. */
 
@@ -25,6 +26,7 @@ void survive_world_reset(void)
     arrows_init(&sw->arrows); /* PLAY-2: none in the air */
     fires_init(&sw->fires); /* PLAY-3: nothing burning, the player not on fire */
     sw->burning = sw->burn_wait = 0.0f;
+    waypoints_clear(waypoints_live()); /* UI-1: none until waypoints.dat or the server tells */
 }
 
 void survive_world_swap_drops(void)

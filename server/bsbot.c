@@ -137,6 +137,10 @@ static void events(BsBot *b)
         case NETC_EV_HURT:
             b->hurts_seen++;
             break;
+        case NETC_EV_MARK:
+            b->marks_seen++;
+            b->last_mark = b->nc.mark_ring[ev.slot % NETC_MARK_RING];
+            break;
         case NETC_EV_BOX:
             b->boxes_seen++;
             break;
@@ -337,6 +341,8 @@ int main(int argc, char **argv)
         rc = bsbot_sleep((uint8_t)atoi(argv[i + 1]));
     else if (!strcmp(argv[i], "claim") && i + 1 < argc)
         rc = bsbot_claim((uint8_t)atoi(argv[i + 1]));
+    else if (!strcmp(argv[i], "mark") && i + 1 < argc)
+        rc = bsbot_mark((uint8_t)atoi(argv[i + 1]));
     else if (!strcmp(argv[i], "below") && i + 2 < argc)
         rc = bsbot_below((uint8_t)atoi(argv[i + 1]), argv[i + 2]);
     sock_stop();

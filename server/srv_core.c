@@ -382,6 +382,7 @@ bool srv_save(Server *s)
     ok = srv_under_write(s) && ok; /* und- */
     ok = srv_more_save(s) && ok; /* MP-2: homes.txt */
     ok = srv_claims_save(s) && ok; /* MP-5 */
+    ok = srv_marks_save(s) && ok; /* UI-1 */
     srv_log(s, ok ? "saved" : "SAVE FAILED");
     return ok;
 }

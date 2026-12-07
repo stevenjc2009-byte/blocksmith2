@@ -108,6 +108,7 @@ void srv_more_read(Server *s)
     ops_read(s);
     homes_read(s);
     srv_claims_read(s); /* MP-5 */
+    srv_marks_read(s); /* UI-1 */
 }
 
 static bool ops_write(const Server *s)

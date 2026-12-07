@@ -9,7 +9,7 @@
 # (und-: below again after the restart), an edit kept over a
 # restart, and a ban kept over a restart; then a second server behind a
 # fake playit tunnel (PROXY v2 from two fake addresses); then the v0.4.0
-# picks' checks on a third server (MP-1 pvp = on, MP-2 commands, MP-3 sleep, MP-5 claims). Prints
+# picks' checks on a third server (MP-1 pvp = on, MP-2 commands, MP-3 sleep, MP-5 claims, UI-1 waypoints). Prints
 # bytes a second idle and walking. Every step is bounded: the whole run is about a minute and a
 # half. Exit 0 only if every check held.
 
@@ -212,6 +212,11 @@ sed -n 's/^bsbot: /      /p' "$W/sleep.log"
 timeout 30 "$BOT" --port "$V" claim 61 > "$W/claim.log" 2>&1
 check $? "a claimed chunk refuses another player's dig, and says whose it is"
 sed -n 's/^bsbot: /      /p' "$W/claim.log"
+
+# UI-1: a waypoint shared is told to the others; one kept private is not
+timeout 30 "$BOT" --port "$V" mark 63 > "$W/mark.log" 2>&1
+check $? "a waypoint for everyone is told to the other player, a private one is not"
+sed -n 's/^bsbot: /      /p' "$W/mark.log"
 vadmin q > /dev/null 2>&1
 wait "$SPID"
 

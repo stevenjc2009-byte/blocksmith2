@@ -17,7 +17,8 @@ void bots_wipe(void)
 {
     const char *files[] = {"world.dat", "world.dat.tmp", "bans.txt", "bans.txt.tmp", "under/world.dat",
                            "under/world.dat.tmp", "ops.txt", "ops.txt.tmp", "homes.txt", "homes.txt.tmp", /* MP-2 */
-                           "claims.txt", "claims.txt.tmp"}; /* MP-5 */
+                           "claims.txt", "claims.txt.tmp", /* MP-5 */
+                           "marks.txt", "marks.txt.tmp"}; /* UI-1 */
     const char *dirs[] = {"regions", "under/regions"}; /* und-: the world below's too */
     char path[300];
     DIR *d;

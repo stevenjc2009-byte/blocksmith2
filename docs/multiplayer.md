@@ -108,6 +108,10 @@ A player types a chat line starting with `/` (sent as `!`) or `!`. The answer go
 
 On a claimed chunk only its owner, players they trust and admins may break or place blocks, open chests and furnaces, or write on signs. Anyone else's edit is put back and they are told `THIS LAND IS ALICE'S` (at most every 3 seconds). Claims and trust go by the 3DS's id, so a renamed player keeps them. Explosions, fire and flowing water still reach claimed land. Claims are kept in `claims.txt`.
 
+### Waypoints
+
+On the touch map, MARK turns on waypoint mode; a tap on a column then asks for a name (blank gives `MARK 1` and so on) and, on a server, who sees it: **Only me** or **Everyone**. A tap on one of your own (within 3 blocks) renames it, changes who sees it, or removes it. Each player has 8; up to 24 other players' shared waypoints are drawn as open squares in their colour, yours as filled squares, in the world you are in. In single player only the name is asked and they are kept in the world's `waypoints.dat`. On a server, yours are kept by the server (by the 3DS's id) and sent back when you join, with the others' shared ones; at most 256 are kept in all.
+
 The same lines work from a shell on the box: `bs2server --admin "k 3"`.
 The admin socket listens only on 127.0.0.1, on port+1.
 
@@ -229,6 +233,7 @@ number on the end, so `ALICE` becomes `ALICE2`.
 | Seed, time, weather, chests, signs, creatures, and each player's position and bag by id | `world.dat` |
 | Bans | `bans.txt` |
 | Claimed chunks and who is trusted on them | `claims.txt` |
+| Each player's waypoints (UI-1) | `marks.txt` |
 
 ## Client API (for the 3DS side)
 

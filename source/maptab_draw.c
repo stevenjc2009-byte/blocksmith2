@@ -8,6 +8,7 @@
 #include "maptab.h"
 #include "maptouch.h"
 #include "settings.h"
+#include "waypoint.h"
 #include "world_coords.h"
 
 /* The map's drawing (maptab.h, row 7-04). */
@@ -174,6 +175,7 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
             memcpy(buf + ((MAP_VIEW_X + i) * h + (h - MAP_VIEW_Y - VIEW_H)) * 3, s_view[i], VIEW_H * 3);
     font_draw_bgr8(buf, w, h, MAP_N_X + 1, MAP_N_Y + 1, "N", 2, 0, 0, 0); /* north, shadowed */
     font_draw_bgr8(buf, w, h, MAP_N_X, MAP_N_Y, "N", 2, 255, 255, 255);
+    waypoints_draw_bgr8(buf, w, h, m, waypoints_live()); /* UI-1: under the arrow */
     for (v = -2; v <= 2; v++)
         for (u = -2; u <= 2; u++)
             if (maptab_arrow_pixel(u, v, m->yaw))

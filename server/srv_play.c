@@ -184,6 +184,7 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
     srv_log(s, "%s joined (slot %d)", c->name, slot);
     srv_sim_load(srv_dim(s, c));
     srv_send_square(s, c);
+    srv_mark_join(s, c); /* UI-1: its waypoints and the others' shared ones */
 }
 
 void srv_leave(Server *s, SrvConn *c)
@@ -355,6 +356,8 @@ bool srv_handle(Server *s, SrvConn *c, const uint8_t *p, int n)
         return true;
     case NET_C_PVP: /* MP-1 */
         return srv_pvp_msg(s, c, p, n);
+    case NET_C_MARK: /* UI-1 */
+        return srv_mark_msg(s, c, p, n);
     }
     return srv_use(s, c, p, n);
 }

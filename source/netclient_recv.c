@@ -294,6 +294,13 @@ static bool on_other(NetClient *nc, int type, const uint8_t *p, int n)
         nc->box_next = (nc->box_next + 1) % NETC_BOX_RING;
         ev.type = NETC_EV_BOX;
         break;
+    case NET_S_MARK: /* UI-1 */
+        if (!net_get_mark(p, n, NET_S_MARK, &nc->mark_ring[nc->mark_next]))
+            return false;
+        ev.slot = nc->mark_next;
+        nc->mark_next = (nc->mark_next + 1) % NETC_MARK_RING;
+        ev.type = NETC_EV_MARK;
+        break;
     case NET_S_BOX_SLOT:
         if (!net_get_box_slot(p, n, NET_S_BOX_SLOT, &ev.box_slot))
             return false;

@@ -27,7 +27,13 @@
  *   !LAND says whose; !TRUST NAME, !UNTRUST NAME: who else may build on
  *   all the player's claims. On another's claim, unless trusted or an
  *   admin, a cell edit is put back, a chest or furnace stays shut and a
- *   sign keeps its words. Kept in claims.txt, written with the world. */
+ *   sign keeps its words. Kept in claims.txt, written with the world.
+ *  UI-1 waypoints (srv_mark.c): NET_C_MARK sets, shares or removes one of
+ *   the player's (NET_MARK_MAX each, by its 3DS's id); a shared one is
+ *   told to the others (NET_S_MARK with the owner's name), a private one
+ *   never; un-shared or removed, the others are told flags 0. On joining:
+ *   its own (owner "") and up to SRV_MARKS_JOIN of the others' shared.
+ *   Each costs an edit token. Kept in marks.txt, written with the world. */
 
 #define SRV_PVP_EVERY 0.4f    /* seconds between one player's hits on players */
 #define SRV_PVP_KILL_SECS 8.0 /* a death this soon after a player's hit is theirs */
@@ -39,6 +45,9 @@
 #define SRV_CLAIMS_EACH 4  /* by one player (an admin: no limit) */
 #define SRV_TRUST_MAX 64   /* owner and guest pairs */
 #define SRV_CLAIM_TOLD 3.0 /* seconds between one player's "THIS LAND IS X'S" */
+
+#define SRV_MARKS_MAX 256 /* UI-1: waypoints kept on the server */
+#define SRV_MARKS_JOIN 24 /* others' shared ones told on joining, at most (the game keeps WP_OTHER) */
 
 typedef struct {
     uint8_t id[NET_ID_BYTES]; /* whose */
@@ -59,6 +68,12 @@ typedef struct {
 } SrvTrust;
 
 typedef struct {
+    uint8_t owner[NET_ID_BYTES];
+    char who[NET_NAME_MAX + 1]; /* the owner's name, for the others */
+    NetMark m;                  /* m.owner unused */
+} SrvMark;
+
+typedef struct {
     bool pvp; /* MP-1: players may hurt each other now */
     uint8_t ops[SRV_OPS_MAX][NET_ID_BYTES]; /* MP-2: the admins */
     char op_name[SRV_OPS_MAX][NET_NAME_MAX + 1];
@@ -71,6 +86,9 @@ typedef struct {
     SrvTrust trust[SRV_TRUST_MAX];
     int trust_n;
     bool claims_dirty; /* claims.txt is behind */
+    SrvMark marks[SRV_MARKS_MAX]; /* UI-1 */
+    int marks_n;
+    bool marks_dirty; /* marks.txt is behind */
 } SrvExtra;
 
 typedef struct {
@@ -125,5 +143,12 @@ bool srv_claim_may(struct Server *s, struct SrvConn *c, int x, int z);
 bool srv_claim_cmd(struct Server *s, struct SrvConn *c, const char *cmd, const char *arg);
 void srv_claims_read(struct Server *s);
 bool srv_claims_save(struct Server *s);
+/* srv_mark.c (UI-1): NET_C_MARK (false: a bad frame); on joining, its own
+ * and the others' shared ones sent; marks.txt read (none or junk lines:
+ * passed over) and written if behind. */
+bool srv_mark_msg(struct Server *s, struct SrvConn *c, const uint8_t *p, int n);
+void srv_mark_join(struct Server *s, struct SrvConn *c);
+void srv_marks_read(struct Server *s);
+bool srv_marks_save(struct Server *s);
 
 #endif

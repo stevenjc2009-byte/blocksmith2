@@ -16,6 +16,17 @@ static void send(NetClient *nc, NetW *w)
         nc->out_n += w->n;
 }
 
+void netclient_mark(NetClient *nc, const NetMark *m)
+{
+    NetW w;
+
+    if (nc->phase != NETC_PLAYING)
+        return;
+    netw_init(&w, nc->out + nc->out_n, NETC_OUT_CAP - nc->out_n);
+    net_put_mark(&w, NET_C_MARK, m);
+    send(nc, &w);
+}
+
 void netclient_pvp(NetClient *nc, int slot)
 {
     NetW w;

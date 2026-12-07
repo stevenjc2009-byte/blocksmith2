@@ -80,4 +80,5 @@ void maptouch_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
     button(buf, w, h, MAP_BUILD_X, MAP_BUILD_W, "BUILD", m->build);
     if (m->build)
         button(buf, w, h, MAP_BREAK_X, MAP_BREAK_W, "BREAK", m->brk);
+    button(buf, w, h, MAP_WP_X, MAP_WP_W, "MARK", m->wp); /* UI-1 */
 }

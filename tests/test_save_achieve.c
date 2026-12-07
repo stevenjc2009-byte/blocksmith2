@@ -177,8 +177,8 @@ static void test_files(void)
     CHECK_EQ_INT(s_job.n == SAVE_JOB_FILES && s_job.failed == 1, 1);
     /* Room after every chunk slot, the five files with them, map.dat,
      * stats.dat and signs.dat: it is the last. */
-    CHECK_EQ_INT(SAVE_JOB_FILES, WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 11); /* und-: + under.dat; PLAY-1: + armor.dat; OPT-14b: + held */
-    s_job.n = WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 5 + 3 + 1 + 1; /* und-: under.dat, PLAY-1: armor.dat after it */
+    CHECK_EQ_INT(SAVE_JOB_FILES, WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 12); /* und-: + under.dat; PLAY-1: + armor.dat; OPT-14b: + held; UI-1: + waypoints.dat */
+    s_job.n = WORLD_SLOTS * WORLD_SLOTS + SAVE_PEND_MAX + 5 + 3 + 1 + 1 + 1; /* und-: under.dat, PLAY-1: armor.dat after it, UI-1: waypoints.dat */
     s_job.failed = 0;
     CHECK_EQ_INT(save_achieve_job_add(&s_job, &a, &s_sw), 1);
     CHECK_EQ_INT(s_job.n == SAVE_JOB_FILES && s_job.failed == 0, 1);

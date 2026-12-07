@@ -27,6 +27,8 @@ typedef struct {
     int boxes_seen;
     int hurts_seen;                  /* MP-1: NETC_EV_HURT */
     char last_chat[NET_CHAT_MAX + 1]; /* MP-2: the last chat line */
+    int marks_seen;                  /* UI-1: NETC_EV_MARK */
+    NetMark last_mark;               /* UI-1: the last waypoint told */
 } BsBot;
 
 extern uint32_t g_bs_ip;
@@ -63,5 +65,8 @@ int bsbot_cmd(uint8_t id, bool op);
 int bsbot_sleep(uint8_t id);
 /* MP-5: two bots: one claims its chunk, the other is refused there. */
 int bsbot_claim(uint8_t id);
+/* UI-1: MRKA saves a waypoint for everyone and one for itself only:
+ * exit 0 if MRKB was told the shared one, as MRKA's, and only it. */
+int bsbot_mark(uint8_t id);
 
 #endif

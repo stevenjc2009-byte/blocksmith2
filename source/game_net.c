@@ -22,6 +22,7 @@
 #include "survive_ride.h"
 #include "survive_vill.h"
 #include "trade_ui.h"
+#include "waypoint.h"
 #include "armor.h"
 #include "use.h"
 #include "world_coords.h"
@@ -226,6 +227,9 @@ static void on_event(void *ctx, const NetEvent *ev)
 
             hand_pet_burst(sp->world, c->x, c->y + creature_height(c->kind) + 0.1f, c->z, tamed);
         }
+        break;
+    case NETC_EV_MARK: /* UI-1: a waypoint of ours told back, or one shared with us */
+        waypoints_heard(waypoints_live(), &s_np.nc.mark_ring[ev->slot % NETC_MARK_RING]);
         break;
     case NETC_EV_DIM: /* und-: the server took us across */
         netbox_reset(&s_box);
