@@ -54,6 +54,8 @@ bool srv_init(Server *s, const SrvConfig *cfg)
     s->dirty_from = -1;
     if (!srv_mkdir(cfg->dir) || !srv_dims_init(s))
         return false;
+    mech_set_diff((MechDiff)cfg->diff); /* MECH-1/27 */
+    mech_set_rules_off(cfg->rules_off);
     weather_init(&s->weather, cfg->seed);
     s->daytime = SKY_NEW_WORLD;
     if (!srv_world_read(s)) {

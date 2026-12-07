@@ -56,7 +56,8 @@
  * At worst every block differs from the one before: 2 bytes each. */
 #define SAVE_RLE_MAX (2 * SAVE_CHUNK_BLOCKS)
 
-#define SAVE_INFO_SIZE 183    /* world.dat (version 11, sto-: experience) */
+#define SAVE_INFO_SIZE 185    /* world.dat (version 12, MECH-1/27: difficulty and rules) */
+#define SAVE_INFO_SIZE_V11 183 /* world.dat saved before MECH-1 (version 11, sto-: experience) */
 #define SAVE_INFO_SIZE_V10 179 /* world.dat saved before sto- (version 10, overnight 11-30: ids in 16 bits) */
 #define SAVE_INFO_SIZE_V9 143 /* world.dat saved before overnight 11-30 (version 9, row 5-10) */
 #define SAVE_INFO_SIZE_V8 130 /* world.dat saved before row 5-10 (version 8, row 5-09; version 7, row 5-05, the same) */
@@ -97,6 +98,7 @@ typedef struct {
     uint8_t bed;                  /* 1: a bed to come back to (row 5-10, survival.h) */
     int bed_x, bed_y, bed_z;      /* that bed's half L was pressed on; 0 with none */
     uint16_t xp_level, xp_points; /* sto-: experience (xp.h); 0 before version 11 */
+    uint8_t diff, rules_off;      /* MECH-1/27 (mech_rules.h): the difficulty, the rules switched off; NORMAL, none before version 12 */
     uint8_t version;              /* the version read; save_info_pack() ignores it */
 } SaveInfo;
 

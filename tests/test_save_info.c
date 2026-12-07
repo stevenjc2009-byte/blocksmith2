@@ -124,7 +124,7 @@ static void test_info(void)
     CHECK_EQ_INT(save_info_unpack(bad, sizeof bad, &out), 1);
     /* ...but another version, a chosen slot past the last, a slot with no
      * such block, or a number that is not finite does not. */
-    for (i = 1; i <= 12; i += i == 10 ? 2 : 1) { /* versions 1 to 10 at version 11's size (sto-), and 12 */
+    for (i = 1; i <= 11; i++) { /* versions 1 to 11 at version 12's size (MECH-1/27) */
         memcpy(bad, buf, sizeof bad);
         bad[4] = (uint8_t)i;
         reseal(bad, sizeof bad);
@@ -216,7 +216,7 @@ static void test_info_rules(void)
     CHECK_EQ_INT(SAVE_INFO_SIZE_V3, 59);
     sample_info(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 11); /* sto- */
+    CHECK_EQ_INT(buf[4], 12); /* MECH-1/27 */
     CHECK_EQ_INT(buf[46 + HOTBAR_SLOTS], GAMEMODE_SURVIVAL);
     CHECK_EQ_INT(buf[47 + HOTBAR_SLOTS], DEATH_KEEP_ITEMS);
     /* Every mode and rule reads back as it was, but a creative world's

@@ -120,11 +120,11 @@ static void test_life_kept(void)
     CHECK_EQ_INT(LIFE_AT + 6 + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE_V8);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 11); /* sto-: version 11 */
+    CHECK_EQ_INT(buf[4], 12); /* sto-: version 11 */
     CHECK_EQ_INT(buf[LIFE_AT] == 7 && buf[LIFE_AT + 1] == 13, 1);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 11);
+    CHECK_EQ_INT(out.version, 12);
     CHECK_EQ_INT(out.health == 7 && out.food == 13 && out.hunger == 33.5f, 1);
     /* An apple in a slot of each reads back as one. */
     CHECK_EQ_INT(out.hotbar[7] == ITEM_APPLE && out.chosen == 7, 1);

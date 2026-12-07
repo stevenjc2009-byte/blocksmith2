@@ -12,6 +12,7 @@
 #include "hand.h"
 #include "joinscreen.h"
 #include "look.h"
+#include "mech_rules.h"
 #include "meshes.h"
 #include "photo_play.h"
 #include "savebg.h"
@@ -97,8 +98,8 @@ GameEnd game_loop(Game *g)
             dt = 0.1f;
             bottom_dirty_force(&bottom); /* OPT-7: after a pause the screen may be another's */
         }
-        g->daytime = sky_advance(g->daytime, photo_time(&g->settings.photo, dt)); /* frozen? */
-        weather_step(&g->weather, dt);
+        g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
+        mech_weather(&g->weather, dt);
         hand_step(&g->world, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
         } else if (g->settings.open) {

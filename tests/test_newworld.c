@@ -231,6 +231,10 @@ static void test_draw(void)
     char a[SEED_TEXT_SIZE], b[SEED_TEXT_SIZE];
     GameRules sn = rules(GAMEMODE_SURVIVAL, DEATH_NORMAL);
     ScreenRect death_row = k_boxes[DEATH_BOX];
+    /* MECH-1/27: a survival world's two small boxes (difficulty, rules) are not drawn in creative. */
+    ScreenRect mech_row = { NEWWORLD_DIFF_X, NEWWORLD_MECH_Y,
+                            NEWWORLD_RULES_X + NEWWORLD_RULES_W - NEWWORLD_DIFF_X, NEWWORLD_MECH_H,
+                            NEWWORLD_DIFF };
     int m, d, x, y, in, out, outside_same = 1, inside_diff = 0;
 
     check_drawn(2026, sn, false);
@@ -287,7 +291,7 @@ static void test_draw(void)
         }
         for (y = 0; y < BH; y++)
             for (x = 0; x < BW; x++)
-                if (!in_box(&k_boxes[2], x, y) && !in_box(&death_row, x, y))
+                if (!in_box(&k_boxes[2], x, y) && !in_box(&death_row, x, y) && !in_box(&mech_row, x, y))
                     outside_both += memcmp(at(s_ref, x, y), at(s_pic, x, y), 3) != 0;
         CHECK_EQ_INT(outside_both, 0);
     }

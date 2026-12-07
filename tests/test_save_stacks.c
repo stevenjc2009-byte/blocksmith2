@@ -80,7 +80,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(COUNT_AT + HOTBAR_SLOTS + BAG_SLOTS + 4, SAVE_INFO_SIZE_V8);
     sample(&in);
     save_info_pack(&in, buf);
-    CHECK_EQ_INT(buf[4], 11); /* sto-: version 11 */
+    CHECK_EQ_INT(buf[4], 12); /* sto-: version 11 */
     for (k = 0; k < HOTBAR_SLOTS; k++)
         same += buf[COUNT_AT + k] == in.hotbar_count[k];
     for (k = 0; k < BAG_SLOTS; k++)
@@ -88,7 +88,7 @@ static void test_round_trip(void)
     CHECK_EQ_INT(same, HOTBAR_SLOTS + BAG_SLOTS);
     memset(&out, 0x5A, sizeof out);
     CHECK_EQ_INT(save_info_unpack(buf, sizeof buf, &out), 1);
-    CHECK_EQ_INT(out.version, 11);
+    CHECK_EQ_INT(out.version, 12);
     CHECK_EQ_INT(memcmp(out.hotbar_count, in.hotbar_count, HOTBAR_SLOTS), 0);
     CHECK_EQ_INT(memcmp(out.bag_count, in.bag_count, BAG_SLOTS), 0);
     CHECK_EQ_INT(out.health == 20 && out.food == 20 && out.bag[26] == BLOCK_COBBLESTONE, 1);

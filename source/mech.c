@@ -1,5 +1,7 @@
 #include "mech.h"
 
+#include "mech_rules.h"
+
 static Mech s_live;
 
 void mech_init(Mech *m)
@@ -70,6 +72,8 @@ void mech_frame(Mech *m, Survival *s, const GameRules *r, float vy, bool on_grou
         extra += dt * MECH_SICK_RATE;
         m->sick = m->sick > dt ? m->sick - dt : 0.0f;
     }
+    if (dt > 0.0f)
+        extra += dt * mech_hunger_extra(); /* MECH-1: HARD */
     m->exert = 0.0f;
     survival_tire(s, r, extra);
 }

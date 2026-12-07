@@ -56,6 +56,17 @@
 
 /* The colours: the settings screen's background and gold (settings.h), grey
  * buttons and a blue PLAY button. */
+/* MECH-1/27, survival only: two boxes left of BACK, drawn in the small size:
+ * "UP  DIFFICULTY  NORMAL" (mech_rules.h, D-pad up or a tap steps it) and
+ * "RULES MWD" (D-pad down or a tap steps the eight sets of rules; M monsters, W weather,
+ * D day cycle, each a "-" when off). */
+#define NEWWORLD_DIFF_X 4
+#define NEWWORLD_DIFF_W 150
+#define NEWWORLD_RULES_X 156
+#define NEWWORLD_RULES_W 62
+#define NEWWORLD_MECH_Y 4
+#define NEWWORLD_MECH_H 24
+
 #define NEWWORLD_BG_R SETTINGS_BG_R
 #define NEWWORLD_BG_G SETTINGS_BG_G
 #define NEWWORLD_BG_B SETTINGS_BG_B
@@ -74,7 +85,9 @@ typedef enum {
     NEWWORLD_PLAY,   /* make the world and start */
     NEWWORLD_BACK,   /* back to the world list */
     NEWWORLD_MODE,   /* the next game mode */
-    NEWWORLD_DEATH   /* the next death rule (survival only) */
+    NEWWORLD_DEATH,  /* the next death rule (survival only) */
+    NEWWORLD_DIFF,   /* MECH-1: the next difficulty (survival only) */
+    NEWWORLD_RULES   /* MECH-27: the next set of rules (survival only) */
 } NewWorldButton;
 
 /* The button at (x, y), or NEWWORLD_NONE; back: BACK is shown; mode: the

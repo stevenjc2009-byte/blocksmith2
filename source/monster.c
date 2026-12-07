@@ -4,6 +4,7 @@
 #include "block.h"
 #include "light.h"
 #include "monster.h"
+#include "mech_rules.h"
 #include "player.h"
 #include "world_coords.h"
 
@@ -170,7 +171,7 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
         if (!c->live || !monster_is(c->kind))
             continue;
         c->strike = c->strike > dt ? c->strike - dt : 0.0f;
-        if (!alive || r->mode != GAMEMODE_SURVIVAL || dx * dx + dz * dz > MONSTER_CHASE * MONSTER_CHASE ||
+        if (!alive || r->mode != GAMEMODE_SURVIVAL || !mech_monsters_on() || dx * dx + dz * dz > MONSTER_CHASE * MONSTER_CHASE ||
             fabsf(dy) > MONSTER_CHASE_UP) {
             give_up(c);
             continue;
@@ -183,7 +184,7 @@ int monsters_hunt(Creatures *cs, const GameRules *r, bool alive, float px, float
         if (c->walking || c->y >= py + PLAYER_HEIGHT || py >= c->y + creature_height(c->kind) ||
             c->strike > 0.0f)
             continue;
-        dealt += c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT : MONSTER_CRAWLER_HIT;
+        dealt += mech_scale_hit(c->kind == CREATURE_GHOUL ? MONSTER_GHOUL_HIT : MONSTER_CRAWLER_HIT); /* MECH-1 */
         cs->owner_foe = (int16_t)(k + 1); /* pets-: the owner's wolves go for it */
         c->strike = MONSTER_HIT_EVERY;
     }
@@ -205,7 +206,7 @@ int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r
 
         if (!c->live || !monster_is(c->kind))
             continue;
-        if (r->mode != GAMEMODE_SURVIVAL || !loaded(w, c->x, c->z) ||
+        if (r->mode != GAMEMODE_SURVIVAL || !mech_monsters_on() || !loaded(w, c->x, c->z) ||
             dx * dx + dz * dz > MONSTER_GONE * MONSTER_GONE)
             c->live = false;
         else if (sky_light >= MONSTER_DARK_SKY &&
@@ -213,7 +214,7 @@ int monsters_step(Monsters *m, Creatures *cs, const World *w, const GameRules *r
                  next(m) % MONSTER_FADE_ONE_IN == 0)
             c->live = false; /* faded in the sun */
     }
-    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= m->cap)
+    if (r->mode != GAMEMODE_SURVIVAL || monsters_live(cs) >= mech_monster_cap(m->cap))
         return 0;
     return try_make(m, cs, w, px, py, pz, sky_light);
 }

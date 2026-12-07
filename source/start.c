@@ -5,6 +5,7 @@
 #include "frame.h"
 #include "joinform.h"
 #include "joinscreen.h"
+#include "mech_rules.h"
 #include "newworld.h"
 #include "save.h"
 #include "scanscreen.h"
@@ -347,6 +348,10 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
             else if (((down & KEY_R) || tapped == NEWWORLD_DEATH) &&
                      rules->mode == GAMEMODE_SURVIVAL)
                 rules->death = death_next(rules->death);
+            else if (rules->mode == GAMEMODE_SURVIVAL && ((down & KEY_DUP) || tapped == NEWWORLD_DIFF))
+                mech_diff_next(); /* MECH-1 */
+            else if (rules->mode == GAMEMODE_SURVIVAL && ((down & KEY_DDOWN) || tapped == NEWWORLD_RULES))
+                mech_rules_next(); /* MECH-27 */
         }
 
         fb = gfxGetFramebuffer(GFX_BOTTOM, GFX_LEFT, &fw, &fh);
@@ -386,6 +391,7 @@ StartChoice start_choose_world(uint32_t *seed, GameRules *rules, SaveSettings *k
 {
     StartChoice c;
 
+    mech_rules_reset(); /* MECH-1/27: NORMAL, every rule on, till the new-world screen says */
     title_begin(backdrop);
     c = joinscreen_show_left(fps, paced, kept->fps) ? choose(seed, rules, kept, world, fps, paced)
                                                      : START_QUIT;
