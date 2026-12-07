@@ -5,6 +5,7 @@
 
 #include "block.h"
 #include "tool.h"
+#include "tool_more.h"
 
 /* Enchanting (enchant.h). */
 
@@ -206,7 +207,8 @@ bool ench_wears(int id)
     if (ench_kind(id) == ENCH_UNBREAKING && roll((uint32_t)ench_level(id) + 1) != 0)
         return false;
     /* row 9-08: a diamond sword's count is a seventh of its uses (tool.h) */
-    return tool_base(id) != ITEM_DIAMOND_SWORD || roll(TOOL_DIAMOND_SWORD_PER_UNIT) == 0;
+    /* ITM-13: so is a diamond axe's, shovel's or hoe's */
+    return (tool_base(id) != ITEM_DIAMOND_SWORD && !tool_more_diamond(id)) || roll(TOOL_DIAMOND_SWORD_PER_UNIT) == 0;
 }
 
 int ench_speed(int id)

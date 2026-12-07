@@ -55,6 +55,7 @@ typedef struct {
     bool (*box_wait)(const Chest *ch);
     const struct ChatLog *chat; /* mp-: a server's chat (netchat.h), shown when nothing is open; NULL: none */
     const FpsStats *fps_stats;  /* PERF-1: the stats line under the counter (SHOW FPS); NULL: none */
+    const float *daytime;       /* ITM-3: the time of day (sky.h), for a held clock; NULL: none */
 } BottomParts;
 
 typedef enum {

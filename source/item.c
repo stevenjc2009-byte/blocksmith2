@@ -6,8 +6,10 @@
 #include "blocktex.h"
 #include "bucket.h"
 #include "dye.h"
+#include "item_more.h"
 #include "melon.h"
 #include "tool.h"
+#include "tool_more.h"
 
 bool item_is(int id)
 {
@@ -42,7 +44,7 @@ int item_food(int id)
     case ITEM_RAW_FISH:    return ITEM_RAW_FISH_FOOD; /* sto- */
     case ITEM_COOKED_FISH: return ITEM_COOKED_FISH_FOOD;
     case ITEM_MELON_SLICE: return ITEM_MELON_SLICE_FOOD; /* mel- */
-    default:               return 0;
+    default:               return item_more_food(id); /* the v0.4.0 item picks */
     }
 }
 
@@ -50,6 +52,8 @@ int item_tile(int id)
 {
     int b = tool_base(id); /* an upgraded tool looks like its plain one (row 6-07) */
 
+    if (tool_more_is(id)) /* ITM-13: a tool, but its tile is in the item picks' */
+        return tool_more_tile(id);
     if (id == ITEM_FISHING_ROD) /* sto-: a tool of no kind, not in the tools' order */
         return TILE_FISHING_ROD;
     if (b == ITEM_WOOD_HOE || b == ITEM_STONE_HOE) /* row 6-03 */
@@ -100,7 +104,7 @@ int item_tile(int id)
     case ITEM_PUMPKIN_SEEDS: return TILE_PUMPKIN_SEEDS; /* mel- */
     case ITEM_MELON_SEEDS:   return TILE_MELON_SEEDS;
     case ITEM_MELON_SLICE:   return TILE_MELON_SLICE;
-    default:               return -1;
+    default:               return item_more_tile(id); /* the v0.4.0 item picks; -1 for the rest */
     }
 }
 
@@ -108,7 +112,8 @@ int item_count_max(int id)
 {
     if (id == ITEM_BUCKET) /* bkt- group: empties stack to 16, full ones alone */
         return BUCKET_STACK;
-    if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET)
+    if (id == ITEM_WATER_BUCKET || id == ITEM_LAVA_BUCKET || id == ITEM_MILK_BUCKET ||
+        id == ITEM_ZOOM_LENS || id == ITEM_WATER_BOTTLE) /* ITM-14: one lens, one slot; ITM-20: water alone */
         return 1;
     return tool_is(id) ? tool_uses(id) : STACK_MAX;
 }

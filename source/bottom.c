@@ -9,6 +9,7 @@
 #include "fps.h"
 #include "framebuffer.h"
 #include "hud.h"
+#include "item_clock.h"
 #include "maptouch.h"
 #include "trade_ui.h"
 
@@ -163,6 +164,8 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
                            bp->atlas); /* vil- */
         if (bp->map != NULL && !bp->map->open && !others_open(bp)) /* row 7-05: nothing open */
             compass_draw_bgr8(buf, w, h, bp->map);
+        if (bp->daytime != NULL && clock_held(bp->hotbar) && (bp->map == NULL || !bp->map->open) && !others_open(bp))
+            clock_draw_bgr8(buf, w, h, *bp->daytime); /* ITM-3: a held clock tells the time */
         if (bp->map != NULL)
             maptab_draw_bgr8(buf, w, h, bp->map);
         if (bp->chat != NULL && (bp->map == NULL || !bp->map->open) && !others_open(bp))

@@ -30,11 +30,13 @@
 #include "sky.h"
 #include "stats.h"
 #include "survive.h"
+#include "survive_bottle.h"
 #include "survive_bucket.h"
 #include "survive_close.h"
 #include "survive_fish.h"
 #include "survive_life.h"
 #include "survive_pet.h"
+#include "survive_milk.h"
 #include "survive_ride.h"
 #include "survive_sign.h"
 #include "survive_vill.h"
@@ -175,8 +177,9 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         return true;
     }
     if (s_net_use ? s_net_use(sp, animal_looked_at(sp, f)) /* mp-: the server's say */
-                  : survive_vill_use(sp, animal_looked_at(sp, f)) || survive_pet_use(sp, animal_looked_at(sp, f)))
-        return true; /* vil-: a trade panel, or shut it; pets-: tames, sits */
+                  : survive_vill_use(sp, animal_looked_at(sp, f)) || survive_pet_use(sp, animal_looked_at(sp, f)) ||
+                  survive_milk_use(sp, &s_sw->dropped, animal_looked_at(sp, f)))
+        return true; /* vil-: a trade panel; pets-: tames, sits; ITM-6: milks a cow */
     if (survive_fish_reels_first(sp)) /* fxi-: a cast bobber reels in before a door or chest */
         return survive_fish_use(sp, &s_sw->dropped);
     { /* row 5-09: L on a crafting table or a chest opens it */
@@ -215,6 +218,8 @@ bool survive_hands(const SurviveParts *sp, uint32_t down, uint32_t held, float d
         return true;
     if (survive_bucket_use(sp, &s_sw->dropped, &ok)) /* bkt- group: a bucket takes up or pours */
         return ok;
+    if (survive_bottle_use(sp, &s_sw->dropped)) /* ITM-20: a glass bottle fills at water */
+        return true;
     if (use_food(sp->hotbar, sp->survival, sp->rules)) {
         sound_play(SFX_EAT, 0.8f);
     } else {

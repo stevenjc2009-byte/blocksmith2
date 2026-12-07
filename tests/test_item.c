@@ -5,6 +5,7 @@
 #include "blocktex.h"
 #include "hotbar.h"
 #include "item.h"
+#include "item_more.h"
 #include "tool.h"
 #include "test.h"
 
@@ -36,6 +37,7 @@ static void test_ids(void)
                                     : id == ITEM_RAW_FISH ? ITEM_RAW_FISH_FOOD /* sto- */
                                     : id == ITEM_COOKED_FISH ? ITEM_COOKED_FISH_FOOD
                                     : id == ITEM_MELON_SLICE ? ITEM_MELON_SLICE_FOOD /* mel- */
+                                    : item_more_is(id) ? item_more_food(id)
                                                           : 0);
         CHECK_EQ_INT(item_tile(id), id == ITEM_APPLE   ? TILE_APPLE
                                     : id == ITEM_STICK ? TILE_STICK
@@ -85,6 +87,7 @@ static void test_ids(void)
                                     : id == ITEM_COCOA_BEANS ? TILE_COCOA
                                     : id == ITEM_LAPIS_LAZULI ? TILE_LAPIS
                                     : id >= ITEM_DYE_WHITE && id < ITEM_DYE_END ? TILE_DYE /* one, tinted */
+                                    : item_more_is(id) ? item_more_tile(id) /* the v0.4.0 item picks (test_item_more.c) */
                                     : want_item        ? TILE_WOOD_PICKAXE + (tool_base(id) - ITEM_WOOD_PICKAXE)
                                                        : -1); /* the tools: row 5-08 */
     }

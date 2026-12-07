@@ -12,6 +12,7 @@
 #include "heldpose.h"
 #include "held.h"
 #include "hurtflash.h"
+#include "item_zoom.h"
 #include "blob_shadow_draw.h"
 #include "meshes.h"
 #include "photo_play.h"
@@ -77,6 +78,9 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     Mat4 view, mvp;
     float dist = camview_place(sp->world, sp->cam, s->camera, &at);
     bool photo = s->photo.on; /* row 7-11: its camera, nothing over the picture */
+    Mat4 zoomed;
+    /* ITM-14: the world through the zoom lens when it is held (not in a photo); the hand keeps proj */
+    const Mat4 *wp = photo ? proj : zoom_proj(&zoomed, proj, hotbar_block(sp->hotbar));
 
     if (photo) {
         at = s->photo.cam;
@@ -92,9 +96,9 @@ void view_draw(const SurviveParts *sp, const Mat4 *proj, float daytime, const We
     hurtflash_step(&s_hurt, sp->survival ? sp->survival->health : 0, dt);
     seen.cam = &at;
     camera_view(&view, &at);
-    mat4_mul(&mvp, proj, &view);
+    mat4_mul(&mvp, wp, &view);
     gpu_frame_begin();
-    skydraw(daytime, weather, sp->world, &at, proj, &mvp, view_ring);
+    skydraw(daytime, weather, sp->world, &at, wp, &mvp, view_ring);
     meshes_draw(&mvp, at.x, at.z); /* OPT-20: nearest first */
     hand_draw_bits(&at, &mvp);
     survive_draw(&seen, &mvp);

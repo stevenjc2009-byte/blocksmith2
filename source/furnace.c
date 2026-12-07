@@ -5,6 +5,7 @@
 #include "block.h"
 #include "enchant.h"
 #include "item.h"
+#include "item_more.h"
 #include "recipe.h"
 #include "shape.h"
 #include "tool.h"
@@ -76,6 +77,8 @@ int furnace_result(int id)
         return ITEM_GOLD_INGOT;
     if (id == BLOCK_CACTUS)
         return ITEM_DYE_GREEN; /* dye- */
+    if (item_more_cook(id) != BLOCK_AIR)
+        return item_more_cook(id); /* ITM-12: salmon */
     return recipe_fills(RECIPE_ANY_LOG, id) ? ITEM_CHARCOAL : BLOCK_AIR;
 }
 

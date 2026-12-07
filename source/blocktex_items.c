@@ -139,6 +139,12 @@ static uint32_t charcoal(int x, int y)
     return rgb(44 + lit + d, 38 + lit + d, 34 + lit + d);
 }
 
+/* ITM-13: the axes (0), shovels (1) and hoes (2) in iron (metal 2), gold (3) and diamond (4), as the tools above. */
+uint32_t blocktex_tool_texel(int kind, int metal, int x, int y)
+{
+    return tool(kind == 0 ? AXE : kind == 1 ? SHOVEL : HOE, metal, x, y);
+}
+
 uint32_t blocktex_item_texel(int tile, int x, int y)
 {
     switch (tile) {

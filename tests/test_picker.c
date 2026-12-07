@@ -195,8 +195,14 @@ static void test_touch(void)
     CHECK_EQ_INT(picker_touch(&pk, &hb, sx(0), sy(0)), 1);
     CHECK_EQ_INT(hb.block[7], picker_block((picker_pages() - 1) * PICKER_PER_PAGE));
     before = hb;
-    CHECK_EQ_INT(picker_touch(&pk, &hb, sx(PICKER_PER_PAGE - 1), sy(PICKER_PER_PAGE - 1)), 1);
-    CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb), 0);
+    { /* the first slot past the last item (the last page is not always full: it was 12 of 27) */
+        int used = picker_count() - (picker_pages() - 1) * PICKER_PER_PAGE;
+
+        if (used < PICKER_PER_PAGE) {
+            CHECK_EQ_INT(picker_touch(&pk, &hb, sx(used), sy(used)), 1);
+            CHECK_EQ_INT(memcmp(&hb, &before, sizeof hb), 0);
+        }
+    }
     /* Somewhere that is nothing: not its tap (the label strip too). */
     CHECK_EQ_INT(picker_touch(&pk, &hb, 160, 60), 0);
     CHECK_EQ_INT(picker_touch(&pk, &hb, 20, PICKER_LABEL_Y + 4), 0);

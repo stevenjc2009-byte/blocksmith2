@@ -7,6 +7,7 @@
 #include "enchant.h"
 #include "farm.h"
 #include "item.h"
+#include "item_more.h"
 #include "melon.h"
 #include "mine.h"
 #include "monster.h"
@@ -160,12 +161,23 @@ int use_chest_broke(Dropped *d, Boxes *bs, const GameRules *r, int x, int y, int
 
 bool use_food(Hotbar *hb, Survival *s, const GameRules *r)
 {
-    int food = item_food(hotbar_block(hb));
+    int id = hotbar_block(hb), food = item_food(id), heal = item_more_heal(id), left;
+    bool ate;
 
     if (food <= 0)
         return false;
-    if (r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food)) {
+    ate = r->mode == GAMEMODE_SURVIVAL && survival_eat(s, food);
+    if (r->mode == GAMEMODE_SURVIVAL && heal > 0 && !survival_dead(s) && s->health < SURVIVAL_MAX) {
+        s->health = s->health + heal < SURVIVAL_MAX ? s->health + heal : SURVIVAL_MAX; /* ITM-7: even at a full food bar */
+        ate = true;
+    }
+    if (ate) {
         hotbar_take(hb);
+        left = item_more_eaten(id);
+        if (left != BLOCK_AIR && hb->count[hb->chosen] <= 0) { /* ITM-6: the pail stays */
+            hb->block[hb->chosen] = (uint16_t)left;
+            hb->count[hb->chosen] = 1;
+        }
         stats_bump(STATS_EATEN, 1); /* row 7-06 */
     }
     return true;
@@ -194,12 +206,16 @@ static void settle(Dropped *d, Creatures *cs, const GameRules *r, int i, int got
     stats_bump(monster_is(c->kind) ? STATS_MONSTERS : STATS_ANIMALS, 1);
     if (r->mode == GAMEMODE_SURVIVAL) {
         int extra = creature_extra_count(c->kind, c->rng); /* itm-: wool, leather */
+        int egg, egg_id;
 
         dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_meat(c->kind),
                     creature_meat_count(c->rng));
         if (extra > 0)
             dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, creature_extra(c->kind),
                         extra);
+        egg_id = item_more_drop(c->kind, c->rng, &egg); /* ITM-10 */
+        if (egg > 0)
+            dropped_pop(d, c->x, c->y + creature_height(c->kind) * 0.5f, c->z, egg_id, egg);
     }
 }
 

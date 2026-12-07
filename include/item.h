@@ -144,6 +144,24 @@ enum {
     ITEM_PUMPKIN_SEEDS,
     ITEM_MELON_SEEDS,
     ITEM_MELON_SLICE,
+    /* The v0.4.0 item picks (item_more.h): after every other item, so no saved id moves. */
+    ITEM_GOLD_NUGGET, /* ITM-23 */
+    ITEM_FEATHER,     /* ITM-22: a chicken drops it */
+    ITEM_EGG,         /* ITM-10: so does it */
+    ITEM_GOLDEN_APPLE, /* ITM-7: an apple and eight gold nuggets; heals a lot */
+    ITEM_COOKIE,       /* ITM-9: wheat, cocoa beans, wheat */
+    ITEM_RAW_SALMON,   /* ITM-12: the rod catches it too; the furnace cooks it */
+    ITEM_COOKED_SALMON,
+    ITEM_PUFFERFISH,   /* ITM-12: the small puffer fish: raw only */
+    ITEM_MILK_BUCKET,  /* ITM-6: an empty bucket milks a cow; drinking it gives the bucket back */
+    ITEM_CLOCK,        /* ITM-3: shows the time of day on the bottom screen while held */
+    /* ITM-13: iron, gold, diamond: the axes, the shovels, the hoes (tool_more.h) */
+    ITEM_IRON_AXE, ITEM_GOLD_AXE, ITEM_DIAMOND_AXE,
+    ITEM_IRON_SHOVEL, ITEM_GOLD_SHOVEL, ITEM_DIAMOND_SHOVEL,
+    ITEM_IRON_HOE, ITEM_GOLD_HOE, ITEM_DIAMOND_HOE,
+    ITEM_ZOOM_LENS,    /* ITM-14: a spyglass: held, the world is seen three times nearer (item_zoom.h) */
+    ITEM_GLASS_BOTTLE, /* ITM-20: L at a water source fills it (item_bottle.h) */
+    ITEM_WATER_BOTTLE, /* ITM-20: drunk, it fills one food point and gives the glass bottle back */
     ITEM_END
 };
 

@@ -114,6 +114,8 @@ static void check_draw(void)
             continue; /* mel-: the stems, seeds and slice, drawn in code */
         if (t >= TILE_MORE_FIRST && t < TILE_MORE_END)
             continue; /* the v0.4.0 blocks: drawn in code */
+        if (t >= TILE_IM_FIRST && t < TILE_IM_END)
+            continue; /* the v0.4.0 item picks: drawn in code */
         if (t == TILE_BLOB_SHADOW)
             continue; /* LIGHT-12: drawn in code */
         if (t >= TILE_CIRC_FIRST && t < TILE_CIRC_END)

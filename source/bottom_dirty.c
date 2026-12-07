@@ -3,6 +3,7 @@
 #include "bottom_dirty.h"
 #include "buildui.h"
 #include "compass.h"
+#include "item_clock.h"
 #include "netchat.h"
 #include "trade_ui.h"
 
@@ -64,6 +65,7 @@ uint32_t bottom_key(const BottomParts *bp, SaveUiMessage msg, int fps_shown, boo
     h = mix_int(h, bp->map != NULL);
     if (bp->map != NULL)
         h = mix_compass(h, bp->map);
+    h = mix_int(h, bp->daytime != NULL && clock_held(hb) ? clock_minute(*bp->daytime) : -1); /* ITM-3: only while held */
     h = mix_int(h, bp->chat != NULL);
     if (bp->chat != NULL) {
         h = mix_int(h, bp->chat->n);

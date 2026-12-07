@@ -104,6 +104,9 @@ uint32_t blocktex_under_texel(int tile, int x, int y);
 /* The v0.4.0 blocks: TILE_MORE_FIRST .. TILE_MORE_END - 1, source/blocktex_more.c
  * (its plants: blocktex_more2.c). blocktex_vnoise() and blocktex_wrap(): blocktex_looks.c. */
 uint32_t blocktex_more_texel(int tile, int x, int y);
+uint32_t blocktex_item_more_texel(int tile, int x, int y); /* TILE_IM_FIRST .. TILE_IM_END - 1: the item picks (item_more_tiles.h) */
+uint32_t blocktex_tool_texel(int kind, int metal, int x, int y); /* ITM-13: axe 0, shovel 1, hoe 2; metal 2 iron, 3 gold, 4 diamond (blocktex_items.c) */
+uint32_t blocktex_item_pal(const char *pal, char ch);       /* one picture letter of a palette (blocktex_item_more.c) */
 uint32_t blocktex_more2_texel(int tile, int x, int y);
 uint32_t blocktex_more3_texel(int tile, int x, int y); /* the plants */
 int blocktex_vnoise(int x, int y, int cell, int amp, uint32_t seed);

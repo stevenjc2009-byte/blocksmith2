@@ -138,4 +138,5 @@ enum {
 #define BLOB_SHADOW_ALPHA_IN 0x98
 #define BLOB_SHADOW_ALPHA_OUT 0x80
 
+#include "item_more_tiles.h" /* the v0.4.0 item picks' icons, spare tiles from +88 */
 #endif
