@@ -25,6 +25,7 @@
 #include "texpack_glue.h"
 #include "use.h"
 #include "view.h"
+#include "worldthumb.h"
 
 /* The game, made once, then each game played (game.h); the frames are in
  * game_loop.c. */
@@ -34,6 +35,19 @@
 /* The game as it stands (ctx: the Game), for lidsave.h to save when the
  * lid closes or HOME is pressed (libctru calls it from aptMainLoop(),
  * between frames). */
+/* FEAT-6: the world's picture (worldthumb.h) from the top screen's last
+ * frame, kept in its folder dir. */
+static void save_thumb(const char *dir)
+{
+    static uint32_t px[WORLDTHUMB_PX];
+    u16 fw = 0, fh = 0;
+    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
+
+    GSPGPU_InvalidateDataCache(fb, (u32)fw * fh * 3);
+    worldthumb_make(fb, fh, fw, px); /* on its side: fh is its width */
+    worldthumb_save(dir, px);
+}
+
 static bool save_live(void *ctx)
 {
     return game_save(ctx, false);
@@ -238,6 +252,8 @@ GameEnd game_play(Game *g)
     } else {
         lidsave_hook_stop();
         game_save(g, false); /* START, or the system closing the game */
+        if (g->saving)
+            save_thumb(g->save.dir); /* FEAT-6 */
         save_world_close(&g->save);
     }
     meshes_free();

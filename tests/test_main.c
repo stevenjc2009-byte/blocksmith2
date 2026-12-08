@@ -158,6 +158,7 @@ int main(void)
     test_mapothers(); /* FEAT-10 */
     test_infopanel(); /* FEAT-5 */
     test_ambient(); /* FEAT-9 */
+    test_worldthumb(); /* FEAT-6 */
     test_fps_stats();
     test_framepipe();
     test_overlap_set();

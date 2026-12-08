@@ -5,6 +5,7 @@
 #include "font.h"
 #include "gpu.h"
 #include "mat4.h"
+#include "save.h"
 #include "meshes.h"
 #include "skydraw.h"
 #include "terrain.h"
@@ -13,6 +14,7 @@
 #include "update_draw.h"
 #include "weather.h"
 #include "world_coords.h"
+#include "worldthumb.h"
 
 /* The title screen's top screen (title.h, row 7-01). */
 
@@ -25,6 +27,8 @@ static Mat4 s_proj;
 static int s_x, s_z, s_ground; /* the spawn the camera stands over */
 static u64 s_start;            /* osGetTime() when it began */
 static bool s_making;          /* false once out of memory for a mesh: what is made stays */
+static WorldThumbs s_thumbs;   /* FEAT-6: the world list's pictures */
+static const uint32_t *s_thumb; /* the chosen world's, shown this frame; NULL none */
 
 void title_begin(World *w)
 {
@@ -38,6 +42,7 @@ void title_begin(World *w)
     mat4_persp_tilt(&s_proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
     s_start = osGetTime();
     s_making = true;
+    worldthumbs_forget(&s_thumbs); /* FEAT-6: a world was played */
 }
 
 /* The name over the world, drawn by the CPU once the GPU has copied the
@@ -54,10 +59,12 @@ static void name(void)
                    TITLE_NAME_SCALE, 30, 30, 30);
     font_draw_bgr8(fb, fh, fw, x, TITLE_NAME_Y, TITLE_NAME, TITLE_NAME_SCALE, 255, 255, 255);
     upd_hint_draw_bgr8(fb, fh, fw); /* row 7-14: the version, SELECT CHECK FOR UPDATE */
+    if (s_thumb)
+        worldthumb_draw_bgr8(fb, fh, fw, s_thumb); /* FEAT-6 */
     GSPGPU_FlushDataCache(fb, size);
 }
 
-void title_top(void)
+static void top(void)
 {
     Camera cam;
     Mat4 view, mvp;
@@ -74,6 +81,18 @@ void title_top(void)
     meshes_draw_water(&mvp, cam.x, cam.z); /* overnight 11-30: water: far first */
     gpu_frame_end();
     name();
+}
+
+void title_top(void)
+{
+    s_thumb = NULL;
+    top();
+}
+
+void title_top_list(const WorldList *l, const int *ids)
+{
+    s_thumb = l ? worldthumbs_chosen(&s_thumbs, SAVE_ROOT, ids, l->count, l->top, l->sel) : NULL;
+    top();
 }
 
 void title_end(void)

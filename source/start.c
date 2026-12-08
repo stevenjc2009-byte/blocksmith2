@@ -378,7 +378,7 @@ static StartChoice choose(uint32_t *seed, GameRules *rules, SaveSettings *kept, 
         if (kept->fps) /* row 7-02: SHOW FPS */
             fps_draw_bgr8(fb, fh, fw, fps->shown);
         gfxFlushBuffers();
-        title_top(); /* row 7-01: the world turning behind, the name over it */
+        title_top_list(screen == SCREEN_LIST && !bgjob_started() ? &list : NULL, s_ids); /* 7-01, FEAT-6 */
         frame_end(fps, paced);
     }
     bgjob_wait(); /* the system closing the game */

@@ -2,6 +2,7 @@
 #define TITLE_H
 
 #include "world.h"
+#include "worldlist.h"
 
 /* Row 7-01: the title screen's top screen, behind the start screens
  * (start.h): a world of its own turning slowly under the game's name
@@ -16,6 +17,10 @@ void title_begin(World *w);
  * now stands, then the name over it. In place of gpu_frame_begin() and
  * gpu_frame_end(), before frame_end(). */
 void title_top(void);
+
+/* FEAT-6: title_top(), with the chosen world's picture (worldthumb.h)
+ * over it while l, the world list of the worlds ids, is up; NULL: none. */
+void title_top_list(const WorldList *l, const int *ids);
 
 /* Done: its meshes are freed. The world still holds its chunks; the game
  * empties it with world_init() for the world chosen. */
