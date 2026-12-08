@@ -10,6 +10,7 @@
 #include "save_waypoints.h"
 #include "save_io.h"
 #include "save_region.h"
+#include "dim.h"
 #include "under_link.h"
 
 #include <dirent.h>
@@ -157,25 +158,40 @@ static bool copy_files(const char *from, const char *to)
 bool save_under_delete(const char *dir)
 {
     char under[SAVE_PATH_MAX];
+    bool ok = true;
+    int k;
 
-    return save_join(under, dir, "under") && save_dir_delete(under);
+    for (k = 1; k < DIM_COUNT; k++) /* DIM-5: every dimension's folder, not only under/ */
+        ok = save_join(under, dir, dim_info(k)->folder) && save_dir_delete(under) && ok;
+    return ok;
 }
 
-/* und- (row 9-21): from's under/ folder (the underworld's files), if it has
- * one, copied to to's, any there before gone first. */
-static bool copy_under(const char *from, const char *to)
+/* und- (row 9-21): from's folder for dimension k (under/ the underworld's
+ * files), if it has one, copied to to's, any there before gone first. */
+static bool copy_dim(const char *from, const char *to, int k)
 {
     char a[SAVE_PATH_MAX], b[SAVE_PATH_MAX];
     DIR *d;
 
-    if (!save_join(a, from, "under") || !save_join(b, to, "under"))
+    if (!save_join(a, from, dim_info(k)->folder) || !save_join(b, to, dim_info(k)->folder))
         return false;
     save_dir_delete(b);
     d = opendir(a);
     if (d == NULL)
-        return true; /* never below */
+        return true; /* never there */
     closedir(d);
     return save_make_dirs(b) && copy_files(a, b);
+}
+
+/* DIM-5: every dimension's folder (copy_dim()). */
+static bool copy_under(const char *from, const char *to)
+{
+    bool ok = true;
+    int k;
+
+    for (k = 1; k < DIM_COUNT; k++)
+        ok = copy_dim(from, to, k) && ok;
+    return ok;
 }
 
 static bool dirs(const char *root, int id, char world[SAVE_PATH_MAX], char backup[SAVE_PATH_MAX])

@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "dim.h"
 #include "net_frame.h"
 #include "net_list.h"
 #include "net_msg.h"
@@ -95,9 +96,9 @@ static void test_dim(void)
     CHECK_EQ_INT(net_get_dim(buf + 2, w.n - 2, NET_S_DIM, &e), 1);
     CHECK_EQ_INT(e.dim == 1 && e.pos.x == d.pos.x && e.pos.y == d.pos.y, 1);
     CHECK_EQ_INT(net_get_dim(buf + 2, w.n - 2, NET_C_DIM, &e), 0); /* not the type asked for */
-    buf[3] = 2;
+    buf[3] = DIM_COUNT; /* not a row */
     CHECK_EQ_INT(net_get_dim(buf + 2, w.n - 2, NET_S_DIM, &e), 0);
-    d.dim = 2;
+    d.dim = DIM_COUNT;
     CHECK_EQ_INT(net_put_dim(&w, NET_C_DIM, &d), 0);
     memset(&wm, 0, sizeof wm);
     wm.view = 4;
@@ -111,7 +112,7 @@ static void test_dim(void)
     CHECK_EQ_INT(net_get_welcome(buf + 2, w.n - 2, &back) && back.dim == 0, 1);
     at = differ(buf, buf2, w.n);
     CHECK_EQ_INT(at < w.n, 1);
-    buf2[at] = 2;
+    buf2[at] = DIM_COUNT;
     CHECK_EQ_INT(net_get_welcome(buf2 + 2, w2.n - 2, &back), 0);
 }
 

@@ -187,7 +187,7 @@ static void saving(void)
     save_world_close(&s_sw);
     /* Backups copy under/ and under.dat, and put them back. */
     CHECK_EQ_INT(save_backup_make(ROOT, 1), 1);
-    CHECK_EQ_INT(is_dir(B1 "/under") && file_read(B1 "/under.dat", (uint8_t *)&s_c, 64) == UNDER_DAT_SIZE, 1);
+    CHECK_EQ_INT(is_dir(B1 "/under") && file_read(B1 "/under.dat", (uint8_t *)&s_c, UNDER_DAT_SIZE + 8) == UNDER_DAT_SIZE, 1);
     CHECK_EQ_INT(save_under_delete(W1), 1);
     CHECK_EQ_INT(is_dir(W1 "/under"), 0);
     CHECK_EQ_INT(save_backup_restore(ROOT, 1), 1);

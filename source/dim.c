@@ -1,6 +1,7 @@
 #include "dim.h"
 
 #include "block.h"
+#include "glass_gen.h"
 #include "item.h"
 #include "monster.h"
 #include "under.h"
@@ -48,6 +49,23 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .crop_from = BLOCK_ASHSAND, /* DIM-17: ember seeds in the ash */
         .crop_seed = ITEM_EMBER_SEEDS,
         .crop_yield = ITEM_EMBER_WHEAT,
+    },
+    [DIM_GLASS] = { /* DIM-5: open sand under the day's sky, spires of glass */
+        .name = "Glasswild",
+        .folder = "glass",
+        .gen = glass_gen_chunk,
+        .day = true,
+        .weather = false, /* DIM-9: a clear sky always, dry farmland */
+        .fog = SKY_FOG_START,
+        .sky_light = true,
+        .gate_lo = GLASS_GROUND_LO - 4, /* on the sand, never on a spire */
+        .gate_hi = GLASS_GROUND_LO + GLASS_GROUND_SPAN + 2,
+        .gate_else = GLASS_GROUND_LO + GLASS_GROUND_SPAN,
+        .key = BLOCK_EMBERGLOW, /* DIM-2: the underworld's glowing stone */
+        .spawn = DIM_SPAWN_MONSTERS, /* DIM-14: no animals or fish; crawlers in the dark */
+        .ghoul_in_three = 0,
+        .key_from = DIM_UNDER, /* DIM-12 */
+        .clue = "EMBERGLOW IN A FRAME OPENS THE GLASSWILD",
     },
 };
 

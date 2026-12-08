@@ -16,6 +16,7 @@
 enum {
     DIM_HOME,  /* the world above: its own generator, biomes, the day */
     DIM_UNDER, /* the underworld (under.h) */
+    DIM_GLASS, /* DIM-5: the Glasswild (glass_gen.h) */
     DIM_COUNT
 };
 

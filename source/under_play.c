@@ -29,6 +29,7 @@ static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int di
 {
     World *w = sp->world;
     SaveWorld *sw = under_save();
+    int from = w->dim; /* DIM-5: whose drops wait */
 
     if (sw != NULL)
         savebg_leave(w, survive_animals(), sw);
@@ -44,10 +45,13 @@ static bool swap(const SurviveParts *sp, WaterFlow *flow, Circuits *circ, int di
         rides_init(survive_rides());
     }
     if (flow != NULL) { /* bugs-1: each world's drops wait while the player is in the other */
-        survive_world_swap_drops();
+        survive_world_move_drops(from, dim);
     } else { /* a server's drops are its own (the mirror) */
+        int k;
+
         dropped_init(survive_drops());
-        dropped_init(&g_survive_world.other_drops);
+        for (k = 0; k < DIM_COUNT; k++)
+            dropped_init(&g_survive_world.parked[k]);
     }
     if (flow != NULL) { /* und-: none on a server (it runs them) */
         water_flow_init(flow);
