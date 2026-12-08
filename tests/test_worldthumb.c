@@ -16,6 +16,7 @@
 #include "save_io.h"
 #include "test.h"
 #include "worldthumb.h"
+#include "framebuffer.h"
 
 /* FEAT-6: the worlds' pictures. Files go in a folder of their own under
  * build-host, made and emptied here. */
@@ -64,6 +65,21 @@ static void test_make(void)
     CHECK_EQ_INT((int)(s_px[1] >> 24), 0);                   /* the next area: black */
     CHECK_EQ_INT((int)(s_px[WORLDTHUMB_PX - 1] >> 24), 160 / 16);
     CHECK_EQ_INT((int)(s_px[WORLDTHUMB_SIZE] >> 24), 0);    /* the second row's first area: black */
+}
+
+/* The crosshair on the last frame is not part of the picture. */
+static void test_no_crosshair(void)
+{
+    int x, y, i, off = 0;
+
+    for (x = 0; x < 400; x++)
+        for (y = 0; y < 240; y++)
+            set_rgb(x, y, 40, 90, 160);
+    fb_crosshair_bgr8(s_fb, 400, 240);
+    worldthumb_make(s_fb, 400, 240, s_px);
+    for (i = 0; i < WORLDTHUMB_PX; i++)
+        off += s_px[i] != ((uint32_t)40 << 24 | (uint32_t)90 << 16 | (uint32_t)160 << 8 | 0xFFu);
+    CHECK_EQ_INT(off, 0);
 }
 
 static void dir_of(char out[SAVE_PATH_MAX], int id)
@@ -192,6 +208,7 @@ static void test_chosen(void)
 void test_worldthumb(void)
 {
     test_make();
+    test_no_crosshair();
     test_files();
     test_draw();
     test_chosen();

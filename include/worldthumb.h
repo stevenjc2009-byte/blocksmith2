@@ -6,7 +6,8 @@
 
 /* FEAT-6: a small picture of each world. When a single-player world is
  * left, the middle square of the last picture on the top screen, shrunk to
- * WORLDTHUMB_SIZE square (each pixel the mean of the pixels it covers), is
+ * WORLDTHUMB_SIZE square (each pixel the mean of the pixels it covers; the
+ * crosshair's box is filled from the rows over it), is
  * kept in the world's folder as WORLDTHUMB_FILE, a PNG (png.h). On the
  * world list the chosen world's picture shows on the top screen, over the
  * turning title world: WORLDTHUMB_SCALE times its size with a white frame

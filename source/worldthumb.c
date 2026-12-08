@@ -12,6 +12,8 @@
 void worldthumb_make(const uint8_t *fb, int w, int h, uint32_t px[WORLDTHUMB_PX])
 {
     int side = w < h ? w : h, x0 = (w - side) / 2, y0 = (h - side) / 2, u, v, x, y;
+    /* fb_crosshair_bgr8()'s box, left out: the rows just over it stand in */
+    int lo = -(FB_CROSS_LEN / 2) - 1, hi = FB_CROSS_LEN / 2;
 
     for (v = 0; v < WORLDTHUMB_SIZE; v++)
         for (u = 0; u < WORLDTHUMB_SIZE; u++) {
@@ -21,7 +23,9 @@ void worldthumb_make(const uint8_t *fb, int w, int h, uint32_t px[WORLDTHUMB_PX]
 
             for (x = xa; x < xb; x++)
                 for (y = ya; y < yb; y++) {
-                    const uint8_t *p = fb + ((size_t)x * (size_t)h + (size_t)(h - 1 - y)) * 3;
+                    bool aim = x - w / 2 >= lo && x - w / 2 <= hi && y - h / 2 >= lo && y - h / 2 <= hi;
+                    int from = aim ? y - (hi - lo + 1) : y;
+                    const uint8_t *p = fb + ((size_t)x * (size_t)h + (size_t)(h - 1 - from)) * 3;
 
                     b += p[0];
                     g += p[1];
