@@ -159,7 +159,9 @@ static void drop(Server *s, SrvConn *c, const NetDrop *m)
 {
     float x = net_unfix(m->pos.x), y = net_unfix(m->pos.y), z = net_unfix(m->pos.z);
 
-    if (m->count == 0 || m->item == 0 || c->dead || c->tokens < 1.0f || !reach(c, x, y, z, 0.0f))
+    /* hunt: dead or not, as the spill on RESPAWN (game_net_spill()) goes
+     * while the player's last state still says dead */
+    if (m->count == 0 || m->item == 0 || c->tokens < 1.0f || !reach(c, x, y, z, 0.0f))
         return;
     c->tokens -= 1.0f;
     dropped_pop(&srv_dim(s, c)->drops, x, y, z, m->item, m->count);
