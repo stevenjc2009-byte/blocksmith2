@@ -58,5 +58,7 @@ uint32_t blocktex_spare_texel(int tile, int x, int y)
         return blocktex_brew_texel(tile, x, y);
     if (tile >= TILE_W1_FIRST && tile < TILE_W1_END) /* WORLD-1 .. 5 */
         return blocktex_world1_texel(tile, x, y);
+    if (tile >= TILE_DIM_FIRST && tile < TILE_DIM_END) /* DIM-17 */
+        return blocktex_dim_texel(tile, x, y);
     return spare_texel(x, y);
 }

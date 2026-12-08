@@ -1,6 +1,7 @@
 #include "dim.h"
 
 #include "block.h"
+#include "item.h"
 #include "monster.h"
 #include "under.h"
 #include "under_portal.h"
@@ -44,6 +45,9 @@ static const DimInfo k_dims[DIM_COUNT] = {
         .ghoul_in_three = MONSTER_GHOUL_IN_THREE,
         .key_from = DIM_HOME, /* DIM-12: obsidian, lava met by water */
         .clue = "A FRAME OF OBSIDIAN OPENS THE DEEP",
+        .crop_from = BLOCK_ASHSAND, /* DIM-17: ember seeds in the ash */
+        .crop_seed = ITEM_EMBER_SEEDS,
+        .crop_yield = ITEM_EMBER_WHEAT,
     },
 };
 

@@ -6,11 +6,13 @@
 #include "cocoa.h"
 #include "crops.h"
 #include "dim.h"
+#include "dim_crop.h"
 #include "item.h"
 #include "light.h"
 #include "melon.h"
 #include "monster.h"
 #include "sapling.h"
+#include "shape_world.h"
 #include "stats.h"
 #include "tool.h"
 
@@ -50,6 +52,8 @@ int farm_use(World *w, int held, int x, int y, int z)
         world_set(w, x, y, z, BLOCK_FARMLAND);
         return FARM_TILLED;
     }
+    if (dim_crop_planted(held) > 0 && b == BLOCK_FARMLAND) /* DIM-17: wheat marked with its dimension */
+        return world_set_shape(w, x, y + 1, z, BLOCK_WHEAT, dim_crop_planted(held)) ? FARM_PLANTED : FARM_NONE;
     if (crop_planted_by(held) != BLOCK_AIR && b == BLOCK_FARMLAND) { /* PLAY-7: carrots, potatoes too */
         world_set(w, x, y + 1, z, crop_planted_by(held));
         return FARM_PLANTED;
@@ -191,7 +195,7 @@ bool farm_grow(FarmClock *f, World *w, int pcx, int pcz, float dt, int at[3])
                 if ((!farm_wet(w, f->rain, at[0], at[1] - 1, at[2]) || !farm_lit(w, at[0], at[1], at[2])) &&
                     next(&f->rng) % FARM_DRY_ODDS != 0)
                     continue; /* dry or dark: slower (MECH-15) */
-                world_set(w, at[0], at[1], at[2], b[i] + 1);
+                dim_crop_set(w, at[0], at[1], at[2], b[i] + 1); /* DIM-17: keeps a shifted crop's mark */
                 if (b[i] + 1 == BLOCK_WHEAT_RIPE)
                     stats_bump(STATS_CROPS, 1); /* MECH-24 */
                 return true;

@@ -124,6 +124,8 @@ uint32_t blocktex_brew_texel(int tile, int x, int y);
 
 /* The opt/world1 picks' icons, TILE_W1_FIRST .. TILE_W1_END - 1, source/blocktex_world1.c. */
 uint32_t blocktex_world1_texel(int tile, int x, int y);
+/* DIM-17: TILE_DIM_FIRST .. TILE_DIM_END - 1, source/blocktex_dim.c. */
+uint32_t blocktex_dim_texel(int tile, int x, int y);
 
 /* circ-: the circuit group's tiles, in source/blocktex_circ.c. */
 uint32_t blocktex_circ_texel(int tile, int x, int y);    /* TILE_CIRC_FIRST .. TILE_CIRC_END - 1 */

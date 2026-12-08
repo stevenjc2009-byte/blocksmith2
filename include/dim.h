@@ -58,6 +58,9 @@ typedef struct {
      * look for there, in capitals (the font has no others). */
     int key_from;
     const char *clue;
+    /* DIM-17: the crop found there (dim_crop.h): the block that now and
+     * then breaks to its seed, the seed, and what it grows into; 0 for none. */
+    int crop_from, crop_seed, crop_yield;
 } DimInfo;
 
 /* Is dim a row of the table? */

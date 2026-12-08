@@ -136,7 +136,7 @@ static void test_items_pick(void)
     /* The last page holds the last item, and past its end is nothing. */
     hotbar_init(&hb);
     pick(picker_count() - 1, &hb);
-    CHECK_EQ_INT(hb.block[3], ITEM_COOKED_RABBIT); /* WORLD-5: cooked rabbit (WORLD-3: the snowball, PLAY-10: the dark heart, before it PLAY-8: the last item there is, the potions after PLAY-9's enchanted ids (once the melon slice; the item picks come after)) */
+    CHECK_EQ_INT(hb.block[3], ITEM_EMBER_WHEAT); /* DIM-17: ember wheat (WORLD-5: cooked rabbit (WORLD-3: the snowball, PLAY-10: the dark heart, before it PLAY-8: the last item there is, the potions after PLAY-9's enchanted ids (once the melon slice; the item picks come after))) */
 }
 
 void test_picker_items(void)
