@@ -155,7 +155,7 @@ void held_place(Mat4 *out, const Held *h)
 
     mat4_translate(out, HELD_X - 0.5f * HELD_SWING_DIP * d, HELD_Y - HELD_SWING_DIP * d,
                    HELD_Z - 0.5f * HELD_SWING_DIP * d);
-    mat4_rotate_x(&r, -HELD_SWING_TIP * d);
+    mat4_rotate_x(&r, HELD_TILT - HELD_SWING_TIP * d);
     mat4_mul(out, out, &r);
     mat4_rotate_y(&r, HELD_TURN);
     mat4_mul(out, out, &r);

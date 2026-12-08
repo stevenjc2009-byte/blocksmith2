@@ -197,8 +197,43 @@ static void test_swing_place(void)
     CHECK_EQ_INT(memcmp(&end, &still, sizeof end), 0);
 }
 
+/* The cube must read as a cube, not a flat slab: at rest the eye sees its
+ * top and two of its sides, none of them edge on. */
+static void test_faces_seen(void)
+{
+    static const float k_n[5][3] = { { 0, 1, 0 }, { 1, 0, 0 }, { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
+    Held h;
+    Mat4 m;
+    float c[3], top = 0.0f;
+    int f, i, sides = 0;
+
+    held_init(&h);
+    held_place(&m, &h);
+    for (f = 0; f < 5; f++) {
+        float n[3], len = 0.0f, eye = 0.0f, dot = 0.0f;
+
+        for (i = 0; i < 3; i++) {
+            n[i] = m.m[i][0] * k_n[f][0] + m.m[i][1] * k_n[f][1] + m.m[i][2] * k_n[f][2];
+            c[i] = m.m[i][3] + 0.5f * n[i];
+            len += n[i] * n[i];
+        }
+        for (i = 0; i < 3; i++) {
+            eye += c[i] * c[i];
+            dot -= c[i] * n[i];
+        }
+        dot /= sqrtf(len * eye); /* 1: face on, 0: edge on, below: turned away */
+        if (f == 0)
+            top = dot;
+        else
+            sides += dot > 0.45f;
+    }
+    CHECK_EQ_INT(top > 0.35f, 1);
+    CHECK_EQ_INT(sides, 2);
+}
+
 void test_held(void)
 {
+    test_faces_seen();
     test_swing();
     test_build();
     test_still_place();

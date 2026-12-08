@@ -16,13 +16,15 @@
  *
  * Its place is in view space (the camera at the origin looking down -z,
  * +x right, +y up, camera.h): its middle at (HELD_X, HELD_Y, HELD_Z), turned
- * HELD_TURN radians about the vertical, HELD_SIZE blocks across. */
+ * HELD_TURN radians about the vertical and tipped HELD_TILT towards the eye,
+ * HELD_SIZE blocks across. */
 
 #define HELD_X 0.72f
 #define HELD_Y -0.31f
 #define HELD_Z -1.3f
-#define HELD_TURN 0.7853982f  /* 45 degrees: a corner towards the eye */
-#define HELD_SIZE 0.45f
+#define HELD_TURN 0.28f   /* about the vertical: a corner towards the eye, which sees it from the left */
+#define HELD_TILT 0.35f   /* its top tipped towards the eye, so the top face shows */
+#define HELD_SIZE 0.40f
 #define HELD_VERTS_MAX ITEMMODEL_MAX_VERTS /* the most held_build() writes: a block's 108 at most, else an item's model */
 #define HELD_SWING_TIME 0.25f /* seconds */
 #define HELD_SWING_TIP 0.6f   /* radians it tips forward at the swing's deepest */
