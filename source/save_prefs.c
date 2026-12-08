@@ -11,6 +11,7 @@
 #define PREFS_HINTS_AT 8
 #define PREFS_TEXT_AT 9 /* FEAT-2: 1 LARGE TEXT on; anything else off */
 #define PREFS_FOV_AT 10 /* FEAT-11: degrees; out of range (0 too) is the default */
+#define PREFS_DEAD_AT 11 /* FEAT-3: the same */
 
 static uint8_t s_card[SAVE_PREFS_SIZE]; /* the prefs last read or written, packed */
 static bool s_card_known;               /* s_card is set (not: out of the box) */
@@ -20,6 +21,7 @@ void save_prefs_default(SaveSettings *s)
     s->hints = 0; /* FEAT-1: none seen */
     s->big_text = 0;
     s->fov = SETTINGS_FOV_DEFAULT;
+    s->dead = SETTINGS_DEAD_DEFAULT;
 }
 
 void save_prefs_pack(const SaveSettings *s, uint8_t out[SAVE_PREFS_SIZE])
@@ -28,6 +30,7 @@ void save_prefs_pack(const SaveSettings *s, uint8_t out[SAVE_PREFS_SIZE])
     out[PREFS_HINTS_AT] = s->hints;
     out[PREFS_TEXT_AT] = s->big_text == 1;
     out[PREFS_FOV_AT] = s->fov;
+    out[PREFS_DEAD_AT] = s->dead;
     seal_as(out, SAVE_PREFS_SIZE, "BS2P", SAVE_PREFS_VERSION);
 }
 
@@ -39,6 +42,8 @@ bool save_prefs_unpack(const uint8_t *in, size_t n, SaveSettings *s)
     s->big_text = in[PREFS_TEXT_AT] == 1;
     s->fov = in[PREFS_FOV_AT] >= SETTINGS_FOV_MIN && in[PREFS_FOV_AT] <= SETTINGS_FOV_MAX ? in[PREFS_FOV_AT]
                                                                                        : SETTINGS_FOV_DEFAULT;
+    s->dead = in[PREFS_DEAD_AT] >= SETTINGS_DEAD_MIN && in[PREFS_DEAD_AT] <= SETTINGS_DEAD_MAX ? in[PREFS_DEAD_AT]
+                                                                                          : SETTINGS_DEAD_DEFAULT;
     return true;
 }
 

@@ -5,13 +5,14 @@
 #include "hotbar.h"
 #include "hud.h"
 #include "keymap.h"
+#include "look.h"
 #include "save_internal.h"
 #include "save_prefs.h"
 #include "settings.h"
 #include "test.h"
 
 /* v0.4.0's MORE SETTINGS page (settings_more.c) and what its rows do:
- * FEAT-2 LARGE TEXT, FEAT-11 FIELD OF VIEW. */
+ * FEAT-2 LARGE TEXT, FEAT-11 FIELD OF VIEW, FEAT-3 DEAD ZONE. */
 
 #define BW 320
 #define BH 240
@@ -245,6 +246,70 @@ static void test_fov_kept(void)
     CHECK_EQ_INT(back.fov, 60);
 }
 
+/* FEAT-3 DEAD ZONE: 15 out of the box (as LOOK_STICK_DEAD), 5 .. 45 in
+ * steps of 5 on a New 3DS, "--" and unmoved on an Old one; kept in
+ * prefs.dat byte 11; and look_rates() ignores pushes up to it. */
+static void test_dead(void)
+{
+    Settings *s = &s_set;
+    SaveSettings kept, back;
+    uint8_t buf[SAVE_PREFS_SIZE];
+    LookInput in = { 0 };
+    float yaw, pitch, small;
+    char text[8];
+    int i;
+
+    settings_init(s);
+    CHECK_EQ_INT(s->dead, LOOK_STICK_DEAD);
+    settings_more_open(s);
+    settings_key(s, KEYMAP_BIT_DDOWN);
+    settings_key(s, KEYMAP_BIT_DDOWN);
+    CHECK_EQ_INT(s->more_row, SETTINGS_MORE_DEAD);
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DRIGHT), 0); /* an Old 3DS: no C-stick */
+    CHECK_EQ_INT(s->dead, 15);
+    settings_more_value_text(s, SETTINGS_MORE_DEAD, text);
+    CHECK_EQ_INT(strcmp(text, "--"), 0);
+    s->new3ds = true;
+    CHECK_EQ_INT(settings_key(s, KEYMAP_BIT_DRIGHT), 1);
+    CHECK_EQ_INT(s->dead, 20);
+    settings_more_value_text(s, SETTINGS_MORE_DEAD, text);
+    CHECK_EQ_INT(strcmp(text, "20"), 0);
+    for (i = 0; i < 10; i++)
+        settings_key(s, KEYMAP_BIT_DLEFT);
+    CHECK_EQ_INT(s->dead, 5);
+    for (i = 0; i < 10; i++)
+        settings_key(s, KEYMAP_BIT_A);
+    CHECK_EQ_INT(s->dead, 45);
+    in.cx = 30; /* a push of 30: turns at the default, not inside 45 */
+    look_rates(&in, 120.0f, false, &yaw, &pitch);
+    small = yaw;
+    CHECK_EQ_INT(small > 0.0f, 1);
+    in.dead = s->dead;
+    look_rates(&in, 120.0f, false, &yaw, &pitch);
+    CHECK_EQ_INT(yaw == 0.0f, 1);
+    in.cx = LOOK_STICK_FULL; /* full push: full speed whatever the zone */
+    look_rates(&in, 120.0f, false, &yaw, &pitch);
+    CHECK_NEAR(yaw, 120.0f * 3.14159265f / 180.0f, 0.001f);
+    in.cx = 30;
+    in.dead = 25;
+    look_rates(&in, 120.0f, false, &yaw, &pitch);
+    CHECK_EQ_INT(yaw > 0.0f && yaw < small, 1);
+    memset(&kept, 0, sizeof kept);
+    settings_keep(s, &kept);
+    save_prefs_pack(&kept, buf);
+    CHECK_EQ_INT(buf[11], 45);
+    CHECK_EQ_INT(save_prefs_unpack(buf, sizeof buf, &back), 1);
+    settings_init(s);
+    settings_take(s, &back);
+    CHECK_EQ_INT(s->dead, 45);
+    buf[11] = 50;
+    seal_as(buf, SAVE_PREFS_SIZE, "BS2P", SAVE_PREFS_VERSION);
+    CHECK_EQ_INT(save_prefs_unpack(buf, sizeof buf, &back), 1);
+    CHECK_EQ_INT(back.dead, 15);
+    save_prefs_default(&back);
+    CHECK_EQ_INT(back.dead, 15);
+}
+
 void test_more_page(void)
 {
     test_font_hud();
@@ -255,4 +320,5 @@ void test_more_page(void)
     test_more_draw();
     test_fov();
     test_fov_kept();
+    test_dead(); /* FEAT-3 */
 }

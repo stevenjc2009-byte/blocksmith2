@@ -202,6 +202,7 @@ typedef struct {
     int more_row;   /* its chosen row, 0 .. SETTINGS_MORE_ROWS - 1 */
     bool big_text;  /* FEAT-2: LARGE TEXT (font_hud()); kept */
     int fov;        /* FEAT-11: FIELD OF VIEW, SETTINGS_FOV_MIN .. _MAX degrees; kept */
+    int dead;       /* FEAT-3: the C-stick's DEAD ZONE, SETTINGS_DEAD_MIN .. _MAX (look.h); kept */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
@@ -350,8 +351,16 @@ void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
 enum {
     SETTINGS_MORE_TEXT, /* FEAT-2: LARGE TEXT */
     SETTINGS_MORE_FOV,  /* FEAT-11: FIELD OF VIEW */
+    SETTINGS_MORE_DEAD, /* FEAT-3: DEAD ZONE */
     SETTINGS_MORE_ROWS
 };
+/* FEAT-3: how far the C-stick (a New 3DS's) is pushed before it turns the
+ * view, SETTINGS_DEAD_STEP a step; LOOK_STICK_DEAD out of the box, as
+ * before. An Old 3DS has no C-stick: its row shows "--" and does not move. */
+#define SETTINGS_DEAD_MIN 5
+#define SETTINGS_DEAD_MAX 45
+#define SETTINGS_DEAD_STEP 5
+#define SETTINGS_DEAD_DEFAULT 15
 /* FEAT-11: the view's height in degrees, SETTINGS_FOV_STEP a step. A wider
  * view shows (and draws) more chunks, so an Old 3DS goes no wider than
  * SETTINGS_FOV_OLD_MAX: a wider choice kept from a New 3DS is used as that. */

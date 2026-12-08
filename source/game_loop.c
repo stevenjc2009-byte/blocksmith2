@@ -151,6 +151,7 @@ GameEnd game_loop(Game *g)
             player_step(player, &g->world, 0.0f, 0.0f, dt); /* dead: still, but falls */
         } else {
             read_look(&in, stale);
+            in.dead = g->settings.dead; /* FEAT-3 */
             look_rates(&in, settings_look_deg(&g->settings), g->settings.invert, &yaw_rate,
                        &pitch_rate);
             camera_turn(cam, yaw_rate * dt, pitch_rate * dt);

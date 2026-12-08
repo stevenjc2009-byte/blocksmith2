@@ -130,6 +130,7 @@ typedef struct {
     uint8_t hints;     /* FEAT-1: the first-time hints seen (hints.h); in prefs.dat (save_prefs.h) */
     uint8_t big_text;  /* FEAT-2: LARGE TEXT on (1) or off; in prefs.dat */
     uint8_t fov;       /* FEAT-11: FIELD OF VIEW, degrees; in prefs.dat */
+    uint8_t dead;      /* FEAT-3: the C-stick's DEAD ZONE; in prefs.dat */
 } SaveSettings;
 
 /* A set of chunk positions: which chunks of a world have a file. */

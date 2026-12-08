@@ -34,6 +34,14 @@ static bool step(Settings *s, int by)
         s->fov = s->fov < SETTINGS_FOV_MIN ? SETTINGS_FOV_MIN : s->fov;
         s->fov = settings_fov_used(s);
         return s->fov != was;
+    case SETTINGS_MORE_DEAD: /* FEAT-3: a New 3DS's C-stick only */
+        was = s->dead;
+        if (s->new3ds) {
+            s->dead += by * SETTINGS_DEAD_STEP;
+            s->dead = s->dead < SETTINGS_DEAD_MIN ? SETTINGS_DEAD_MIN : s->dead;
+            s->dead = s->dead > SETTINGS_DEAD_MAX ? SETTINGS_DEAD_MAX : s->dead;
+        }
+        return s->dead != was;
     default:
         return false;
     }
@@ -79,6 +87,11 @@ void settings_more_value_text(const Settings *s, int r, char *text)
     case SETTINGS_MORE_FOV: /* two digits: no printf (settings.c's number()) */
         text[0] = (char)('0' + settings_fov_used(s) / 10);
         text[1] = (char)('0' + settings_fov_used(s) % 10);
+        text[2] = '\0';
+        break;
+    case SETTINGS_MORE_DEAD: /* FEAT-3: "--" with no C-stick */
+        text[0] = s->new3ds ? (char)('0' + s->dead / 10) : '-';
+        text[1] = s->new3ds ? (char)('0' + s->dead % 10) : '-';
         text[2] = '\0';
         break;
     default:
