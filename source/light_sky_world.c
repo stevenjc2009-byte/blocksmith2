@@ -109,7 +109,7 @@ int light_sky_world(const World *w, int x, int y, int z)
 {
     int f, best = 0;
 
-    if (y >= WORLD_HEIGHT || w->dim == UNDER_BELOW) /* und-: the haze below lights every cell */
+    if (y >= WORLD_HEIGHT || !dim_info(w->dim)->sky_light) /* und-: a haze (the one below) lights every cell */
         return LIGHT_SKY;
     if (y < 0)
         return 0;

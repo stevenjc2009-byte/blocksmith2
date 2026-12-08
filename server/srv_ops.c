@@ -91,7 +91,7 @@ static void homes_read(Server *s)
         SrvHome *h;
 
         if (sscanf(line, "%39s %d %f %f %f", idt, &dim, &x, &y, &z) != 5 || strlen(idt) != 2 * NET_ID_BYTES ||
-            !srv_unhex(idt, id) || (dim != UNDER_OVER && dim != UNDER_BELOW) || !isfinite(x) || !isfinite(y) ||
+            !srv_unhex(idt, id) || !dim_ok(dim) || !isfinite(x) || !isfinite(y) ||
             !isfinite(z) || fabsf(x) > 1e7f || fabsf(z) > 1e7f || fabsf(y) > 1e4f ||
             (h = srv_home(s, id, true)) == NULL)
             continue;

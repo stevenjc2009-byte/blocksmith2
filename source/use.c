@@ -6,6 +6,8 @@
 #include "breed.h"
 #include "crops.h"
 #include "block.h"
+#include "dim.h"
+#include "dim_crop.h"
 #include "dye.h"
 #include "enchant.h"
 #include "farm.h"
@@ -62,6 +64,8 @@ static int broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, in
         drop = ITEM_STRING;
     if (!silk && item_flint_drops(seed, x, y, z, block)) /* PLAY-2: gravel breaks to flint now and then */
         drop = ITEM_FLINT;
+    if (!silk && dim_crop_seed_drop(seed, x, y, z, block)) /* DIM-17: ash breaks to ember seeds now and then */
+        drop = dim_crop_seed_drop(seed, x, y, z, block);
     n = silk ? n : ench_fortune_count(tool, block, n, seed, x, y, z); /* PLAY-9 */
     if (tool_harvests(block, tool))
         made += pop(d, x, y, z, cut != BLOCK_AIR ? cut : silk ? silk_drop_of(block) : drop, silk && block_is_ore(block) ? 1 : n); /* dye-: one lapis ore */
@@ -86,11 +90,28 @@ int use_broke(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z
                  above, tool);
 }
 
+/* DIM-17: a shifted crop broken (dim_crop.h): ripe, its yield and its
+ * seeds (as many as wheat's); young, its seed back. */
+static int shifted(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block, int row)
+{
+    const DimInfo *di = dim_info(row);
+
+    stats_bump(STATS_BROKEN, 1);
+    achieve_broke(achieve_live(), block);
+    if (r->mode != GAMEMODE_SURVIVAL)
+        return 0;
+    if (block != BLOCK_WHEAT_RIPE)
+        return pop(d, x, y, z, di->crop_seed, 1);
+    return pop(d, x, y, z, di->crop_yield, 1) + pop(d, x, y, z, di->crop_seed, farm_seeds(seed, x, y, z, block));
+}
+
 int use_broke_cell(Dropped *d, const GameRules *r, uint32_t seed, int x, int y, int z, int block,
                    int state, int above, int tool)
 {
     int slab = (state & SHAPE_DOUBLE) ? shape_slab_of(block) : -1;
 
+    if (dim_crop_of(block, state) > 0)
+        return shifted(d, r, seed, x, y, z, block, dim_crop_of(block, state));
     if (block == BLOCK_SNOW_LAYER) /* WORLD-3: a ball for each layer */
         return broke(d, r, seed, x, y, z, block, ITEM_SNOWBALL, snow_layers(block, state), above, tool);
     if (slab < 0)

@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "dim.h"
 #include "save.h"
 #include "save_job.h"
 #include "under_portal.h"
@@ -27,13 +28,23 @@
  * player comes back where they went down. Pure C (no 3DS calls), so the
  * PC tests run it; the game's side is under_play.c. */
 
+/* DIM-1: a pair of rifts joined, home's and one dimension's. */
 typedef struct {
-    int dim;      /* UNDER_OVER or UNDER_BELOW (under.h) */
     bool linked;  /* over and below are a pair */
-    UnderGate over, below;
+    UnderGate over, below; /* over: home's rift; below: the dimension's */
+} UnderPair;
+
+typedef struct {
+    int dim;                  /* the dimension the player is in (dim.h) */
+    UnderPair pair[DIM_COUNT]; /* each dimension's pair with home; [DIM_HOME] unused */
 } UnderLink;
 
-#define UNDER_DAT_SIZE 52
+/* DIM-1: under.dat version 2: dim, the number of pairs, then each pair
+ * (dimension 1 up). Version 1 (before DIM-1, 52 bytes) held the
+ * underworld's pair only and still reads. */
+#define UNDER_DAT_V1_SIZE 52
+#define UNDER_DAT_PAIR 36
+#define UNDER_DAT_SIZE (20 + UNDER_DAT_PAIR * (DIM_COUNT - 1))
 
 /* cross- (12-02): the stream jobs run on the spot at arrival (meshes_stream(),
  * under_play.c); the rest of the view streams in over the next frames (7 ms
@@ -47,7 +58,9 @@ typedef struct {
 
 void under_link_pack(const UnderLink *l, uint8_t out[UNDER_DAT_SIZE]);
 
-/* False, with *l as it was, unless buf (n bytes) is a whole under.dat. */
+/* False, with *l as it was, unless buf (n bytes) is a whole under.dat
+ * (version 1 or 2; one with fewer pairs than DIM_COUNT - 1 has the rest
+ * unlinked). */
 bool under_link_unpack(const uint8_t *buf, long n, UnderLink *l);
 
 /* The game's link (one world open at a time). */
@@ -75,20 +88,25 @@ bool under_job_add(SaveJob *j, const SaveWorld *sw);
  * A rift whose frame is no longer whole goes out (back to air). */
 bool under_gate_at(World *w, float x, float y, float z, UnderGate *g);
 
-/* Cross to the other world: every chunk put away (changed ones saved
- * through w's store), w->dim the other, sw's chunks the other folder
- * (under/ made when first needed; sw may be NULL: a world with no folder),
- * the sky light set, and w's store save_here(sw)'s (a game wanting its own
- * store sets it again before loading). False only if the underworld's
- * folder would not open (nothing changed then). */
-bool under_switch(World *w, SaveWorld *sw);
+/* Cross to world dim (DIM-1: a row of dim.h's table): every chunk put
+ * away (changed ones saved through w's store), w->dim dim, sw's chunks
+ * that dimension's folder (made when first needed; sw may be NULL: a world
+ * with no folder), the sky light set, and w's store save_here(sw)'s (a
+ * game wanting its own store sets it again before loading). False only if
+ * the folder would not open, or dim is not a row (nothing changed then). */
+bool under_switch(World *w, SaveWorld *sw, int dim);
+
+/* DIM-2: where rift g in w leads: from home, the dimension its keystone
+ * picks; from any other, home. */
+int under_gate_to(const World *w, const UnderGate *g);
 
 /* Arrive in w's world (after under_switch()), having left by rift from:
  * the chunks round the far rift loaded, the rift found or built, the pair
- * noted, and the player's feet put in its bottom row (pos). */
+ * noted, and the player's feet put in its bottom row (pos). Into a
+ * dimension: its pair; home: the pair of the dimension left (DIM-1). */
 void under_arrive(World *w, const UnderGate *from, float pos[3]);
 /* mp-: the same with the pair kept in link, not the game's (a server's:
- * it never opens a SaveWorld). */
-void under_arrive_link(World *w, UnderLink *link, const UnderGate *from, float pos[3]);
+ * it never opens a SaveWorld), and left the dimension crossed from. */
+void under_arrive_link(World *w, UnderLink *link, int left, const UnderGate *from, float pos[3]);
 
 #endif

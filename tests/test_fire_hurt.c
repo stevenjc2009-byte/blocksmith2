@@ -217,9 +217,9 @@ static void fire_t_reset(void)
     CHECK_EQ_INT(sw->fires.n == 0 && sw->burning == 0.0f, 1);
     CHECK_EQ_INT(fire_light(&sw->fires, &s_w, 1, 5, 1), 1);
     sw->burning = 2.0f;
-    survive_world_swap_drops(); /* the rift crossed: the fire left behind is out */
+    survive_world_move_drops(DIM_HOME, DIM_UNDER); /* the rift crossed: the fire left behind is out */
     CHECK_EQ_INT(sw->fires.n == 0 && sw->burning == 0.0f, 1);
-    survive_world_swap_drops();
+    survive_world_move_drops(DIM_UNDER, DIM_HOME);
     survive_world_reset();
 }
 

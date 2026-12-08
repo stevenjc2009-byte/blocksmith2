@@ -1,4 +1,5 @@
 #include "netclient.h"
+#include "dim.h" /* DIM-1: DIM_COUNT */
 
 #include <stdlib.h>
 #include <string.h>
@@ -50,7 +51,7 @@ void netclient_dim(NetClient *nc, int dim)
     NetDim m;
     NetW w;
 
-    if (nc->phase != NETC_PLAYING || dim < 0 || dim > 1)
+    if (nc->phase != NETC_PLAYING || !dim_ok(dim))
         return;
     memset(&m, 0, sizeof m);
     m.dim = (uint8_t)dim;

@@ -2,6 +2,7 @@
 
 #include "net_msg.h"
 #include "net_msg_in.h"
+#include "dim.h" /* DIM-1: DIM_COUNT */
 
 /* mp-: the multiplayer messages, part two: the roster, boxes, the bag,
  * drops, signs, time and the rest (net_msg.h). */
@@ -365,7 +366,7 @@ bool net_put_dim(NetW *w, int type, const NetDim *m)
 {
     int s;
 
-    if ((type != NET_C_DIM && type != NET_S_DIM) || m->dim > 1) {
+    if ((type != NET_C_DIM && type != NET_S_DIM) || m->dim >= DIM_COUNT) {
         w->err = true;
         return false;
     }
@@ -386,5 +387,5 @@ bool net_get_dim(const uint8_t *p, int n, int type, NetDim *m)
     m->dim = (uint8_t)netr_u8(&r);
     if (type == NET_S_DIM)
         net_msg_get_pos(&r, &m->pos);
-    return !r.err && m->dim <= 1;
+    return !r.err && m->dim < DIM_COUNT;
 }

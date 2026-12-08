@@ -156,4 +156,5 @@ enum {
 #include "build_tiles.h" /* BUILD-5 and on: pistons and the rest, spare tiles from +128 */
 #include "brew_tiles.h" /* PLAY-8: the brewing stand and the potions, spare tiles from +234 */
 #include "world1_tiles.h" /* WORLD-1 .. 5: their icons, spare tiles from +180 */
+#include "dim_tiles.h" /* DIM-17: the dimension crops' icons, spare tiles from +186 */
 #endif

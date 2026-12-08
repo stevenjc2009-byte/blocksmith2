@@ -13,9 +13,11 @@ SurviveWorld g_survive_world;
 void survive_world_reset(void)
 {
     SurviveWorld *sw = &g_survive_world;
+    int k;
 
     dropped_init(&sw->dropped);
-    dropped_init(&sw->other_drops);
+    for (k = 0; k < DIM_COUNT; k++)
+        dropped_init(&sw->parked[k]);
     mine_init(&sw->mine);
     fish_init(&sw->fish, SURVIVE_FISH_SEED);
     sw->lava_wait = 0.0f;
@@ -31,13 +33,18 @@ void survive_world_reset(void)
     waypoints_clear(waypoints_live()); /* UI-1: none until waypoints.dat or the server tells */
 }
 
-void survive_world_swap_drops(void)
+void survive_world_move_drops(int from, int to)
 {
     SurviveWorld *sw = &g_survive_world;
-    Dropped t = sw->dropped;
 
-    sw->dropped = sw->other_drops;
-    sw->other_drops = t;
+    if (dim_ok(from))
+        sw->parked[from] = sw->dropped;
+    if (dim_ok(to) && to != from) {
+        sw->dropped = sw->parked[to];
+        dropped_init(&sw->parked[to]);
+    } else if (!dim_ok(to)) {
+        dropped_init(&sw->dropped);
+    }
     fires_init(&sw->fires); /* PLAY-3: the fire left behind is put out (its cells are the other world's) */
     sw->burning = sw->burn_wait = 0.0f;
 }

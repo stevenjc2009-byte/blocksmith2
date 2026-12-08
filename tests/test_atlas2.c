@@ -133,6 +133,8 @@ static void check_draw(void)
             continue;
         if (t >= TILE_W1_FIRST && t < TILE_W1_END) /* WORLD-3 and on: drawn in code */
             continue;
+        if (t >= TILE_DIM_FIRST && t < TILE_DIM_END) /* DIM-17: drawn in code */
+            continue;
         if (t >= TILE_SWORDS_END) /* 9-08: the three swords took the first spare tiles */
             wrong_spare += c != SPARE_EDGE || s_atlas[(ty + 5) * BLOCKTEX_SIZE + tx + 9] == SPARE_EDGE;
         else

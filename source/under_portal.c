@@ -3,6 +3,7 @@
 #include <math.h>
 
 #include "block.h"
+#include "dim.h"
 
 /* The rift's frame, lighting and timer (under_portal.h). */
 
@@ -32,8 +33,9 @@ static bool whole(const World *w, const UnderGate *g)
 
             under_gate_cell(g, u, v, c);
             b = world_get(w, c[0], c[1], c[2]);
-            if (in ? !doorway(b) : b != BLOCK_OBSIDIAN)
-                return false;
+            if (in ? !doorway(b)
+                   : b != BLOCK_OBSIDIAN && !(u == UNDER_KEY_U && v == UNDER_KEY_V && dim_of_key(b) > 0))
+                return false; /* DIM-2: a key block in the keystone */
         }
     return true;
 }
@@ -74,6 +76,24 @@ bool under_portal_light(World *w, int x, int y, int z)
         return false;
     under_gate_fill(w, &g, BLOCK_RIFT);
     return true;
+}
+
+int under_gate_key(const World *w, const UnderGate *g)
+{
+    int c[3], d;
+
+    under_gate_cell(g, UNDER_KEY_U, UNDER_KEY_V, c);
+    d = dim_of_key(world_get(w, c[0], c[1], c[2]));
+    return d > 0 ? d : DIM_UNDER;
+}
+
+void under_gate_build_key(World *w, const UnderGate *g, int dim)
+{
+    int c[3], key = dim_info(dim)->key;
+
+    under_gate_build(w, g);
+    under_gate_cell(g, UNDER_KEY_U, UNDER_KEY_V, c);
+    world_set(w, c[0], c[1], c[2], dim_ok(dim) && dim != DIM_HOME && key != 0 ? key : BLOCK_OBSIDIAN);
 }
 
 void under_gate_build(World *w, const UnderGate *g)

@@ -112,11 +112,11 @@ static void go(float pos[3], double *t_sw, double *t_arr)
     double a;
     bool up = s_w.dim == UNDER_OVER;
 
-    CHECK_EQ_INT(under_gate_at(&s_w, up ? 1.0f : (float)under_link()->below.at[0] + 1.0f,
-                               up ? 70.0f : (float)under_link()->below.at[1],
-                               up ? 0.5f : (float)under_link()->below.at[2] + 0.5f, &g), 1);
+    CHECK_EQ_INT(under_gate_at(&s_w, up ? 1.0f : (float)under_link()->pair[UNDER_BELOW].below.at[0] + 1.0f,
+                               up ? 70.0f : (float)under_link()->pair[UNDER_BELOW].below.at[1],
+                               up ? 0.5f : (float)under_link()->pair[UNDER_BELOW].below.at[2] + 0.5f, &g), 1);
     a = now_ms();
-    CHECK_EQ_INT(under_switch(&s_w, &s_sw), 1);
+    CHECK_EQ_INT(under_switch(&s_w, &s_sw, up ? UNDER_BELOW : UNDER_OVER), 1);
     *t_sw = now_ms() - a;
     rebind();
     a = now_ms();
@@ -326,12 +326,12 @@ static void arrive_ground(void)
             test_world_cleared(&s_w);
             under_gate_build(&s_w, &home);
             g = home;
-            CHECK_EQ_INT(under_switch(&s_w, NULL), 1);
+            CHECK_EQ_INT(under_switch(&s_w, NULL, UNDER_BELOW), 1);
             under_arrive(&s_w, &g, pos); /* down (side 0) */
             if (side == 1) {
-                UnderGate back = under_link()->below;
+                UnderGate back = under_link()->pair[UNDER_BELOW].below;
 
-                CHECK_EQ_INT(under_switch(&s_w, NULL), 1);
+                CHECK_EQ_INT(under_switch(&s_w, NULL, UNDER_OVER), 1);
                 under_arrive(&s_w, &back, pos); /* and up */
             }
             j = jobs_to_floor(block_to_chunk((int)pos[0]), block_to_chunk((int)pos[2]), UNDER_ARRIVE_JOBS);

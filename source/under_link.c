@@ -14,12 +14,14 @@
 /* The two worlds' link and the crossing (under_link.h). */
 
 #define UNDER_MARK "BS2U"
-#define UNDER_VERSION 1u
+#define UNDER_VERSION 2u /* DIM-1: a pair per dimension */
+#define UNDER_VERSION_1 1u /* before DIM-1: the underworld's pair only */
 
 static UnderLink s_link;
 static bool s_used;      /* under.dat read, or the world has been below */
-static SaveWorld s_under; /* the underworld's folder, open while below */
+static SaveWorld s_under; /* the folder of the dimension the player is in, open while not home */
 static SaveWorld *s_top;  /* the world's own, from under_open() */
+static int s_left;        /* the dimension under_switch() left */
 
 static void put_gate(uint8_t *p, const UnderGate *g)
 {
@@ -37,26 +39,54 @@ static void get_gate(const uint8_t *p, UnderGate *g)
     g->axis = (int32_t)get32(p + 12);
 }
 
+static void put_pair(uint8_t *p, const UnderPair *a)
+{
+    put32(p, a->linked ? 1u : 0u);
+    put_gate(p + 4, &a->over);
+    put_gate(p + 20, &a->below);
+}
+
+/* False if its gates' axes are not 0 or 1. */
+static bool get_pair(const uint8_t *p, UnderPair *a)
+{
+    a->linked = get32(p) != 0u;
+    get_gate(p + 4, &a->over);
+    get_gate(p + 20, &a->below);
+    return !(a->over.axis & ~1) && !(a->below.axis & ~1);
+}
+
 void under_link_pack(const UnderLink *l, uint8_t out[UNDER_DAT_SIZE])
 {
+    int d;
+
     put32(out + 8, (uint32_t)l->dim);
-    put32(out + 12, l->linked ? 1u : 0u);
-    put_gate(out + 16, &l->over);
-    put_gate(out + 32, &l->below);
+    put32(out + 12, DIM_COUNT - 1);
+    for (d = 1; d < DIM_COUNT; d++)
+        put_pair(out + 16 + UNDER_DAT_PAIR * (d - 1), &l->pair[d]);
     seal_as(out, UNDER_DAT_SIZE, UNDER_MARK, UNDER_VERSION);
 }
 
 bool under_link_unpack(const uint8_t *buf, long n, UnderLink *l)
 {
     UnderLink got;
+    uint32_t pairs, d;
+    bool ok = true;
 
-    if (n != UNDER_DAT_SIZE || !sealed_as(buf, UNDER_DAT_SIZE, UNDER_MARK, UNDER_VERSION))
-        return false;
-    got.dim = (int32_t)get32(buf + 8);
-    got.linked = get32(buf + 12) != 0u;
-    get_gate(buf + 16, &got.over);
-    get_gate(buf + 32, &got.below);
-    if ((got.dim != UNDER_OVER && got.dim != UNDER_BELOW) || (got.over.axis & ~1) || (got.below.axis & ~1))
+    memset(&got, 0, sizeof got);
+    if (n == UNDER_DAT_V1_SIZE && sealed_as(buf, UNDER_DAT_V1_SIZE, UNDER_MARK, UNDER_VERSION_1)) {
+        got.dim = (int32_t)get32(buf + 8); /* v1: dim, linked, over, below */
+        ok = get_pair(buf + 12, &got.pair[DIM_UNDER]);
+    } else {
+        if (n < 20 || !sealed_as(buf, (size_t)n, UNDER_MARK, UNDER_VERSION))
+            return false;
+        got.dim = (int32_t)get32(buf + 8);
+        pairs = get32(buf + 12);
+        if (pairs > DIM_COUNT - 1 || n != 20 + UNDER_DAT_PAIR * (long)pairs)
+            return false;
+        for (d = 1; d <= pairs; d++)
+            ok = get_pair(buf + 16 + UNDER_DAT_PAIR * (d - 1), &got.pair[d]) && ok;
+    }
+    if (!ok || !dim_ok(got.dim))
         return false;
     *l = got;
     return true;
@@ -75,7 +105,8 @@ SaveWorld *under_save(void)
 void under_reset(void)
 {
     memset(&s_link, 0, sizeof s_link);
-    s_link.dim = UNDER_OVER;
+    s_link.dim = DIM_HOME;
+    s_left = DIM_HOME;
     s_used = false;
     s_top = NULL;
     save_world_close(&s_under);
@@ -90,14 +121,17 @@ static bool file_ok(const uint8_t *buf, long n, void *arg)
     return under_link_unpack(buf, n, &l);
 }
 
-/* sw's underworld folder opened as its chunks' (made if make). */
-static bool open_below(SaveWorld *sw, bool make)
+/* sw's folder for dimension dim (not home) opened as its chunks' (made if
+ * make). */
+static bool open_below(SaveWorld *sw, int dim, bool make)
 {
     char dir[SAVE_PATH_MAX];
 
-    if (s_under.dir[0] != '\0' && sw->chunks == &s_under)
+    if (s_under.dir[0] != '\0' && sw->chunks == &s_under && s_link.dim == dim)
         return true;
-    if (!save_join(dir, sw->dir, "under") || !save_world_open_dir(&s_under, dir, sw->id, make)) {
+    save_world_close(&s_under);
+    sw->chunks = NULL;
+    if (!save_join(dir, sw->dir, dim_info(dim)->folder) || !save_world_open_dir(&s_under, dir, sw->id, make)) {
         save_world_close(&s_under);
         return false;
     }
@@ -109,25 +143,24 @@ static void set_dim(World *w, int dim)
 {
     w->dim = dim;
     s_link.dim = dim;
-    light_sky_open(dim == UNDER_BELOW);
+    light_sky_open(!dim_info(dim)->sky_light);
 }
 
 bool under_open(World *w, SaveWorld *sw)
 {
     char path[SAVE_PATH_MAX];
-    uint8_t buf[UNDER_DAT_SIZE];
+    uint8_t buf[UNDER_DAT_SIZE + UNDER_DAT_V1_SIZE]; /* room for either version */
+    long n;
     bool ok = true;
 
     under_reset();
     s_top = sw;
     sw->chunks = NULL;
     if (save_join(path, sw->dir, "under.dat") &&
-        save_read_file(path, buf, sizeof buf, file_ok, NULL) == UNDER_DAT_SIZE) {
-        under_link_unpack(buf, UNDER_DAT_SIZE, &s_link);
+        (n = save_read_file(path, buf, sizeof buf, file_ok, NULL)) > 0 && under_link_unpack(buf, n, &s_link))
         s_used = true;
-    }
-    if (s_link.dim == UNDER_BELOW && !open_below(sw, false)) {
-        s_link.dim = UNDER_OVER;
+    if (s_link.dim != DIM_HOME && !open_below(sw, s_link.dim, false)) {
+        s_link.dim = DIM_HOME;
         ok = false;
     }
     set_dim(w, s_link.dim);
@@ -175,11 +208,11 @@ bool under_gate_at(World *w, float x, float y, float z, UnderGate *g)
     return false;
 }
 
-bool under_switch(World *w, SaveWorld *sw)
+bool under_switch(World *w, SaveWorld *sw, int dim)
 {
-    int dim = w->dim == UNDER_BELOW ? UNDER_OVER : UNDER_BELOW, i, k;
+    int i, k;
 
-    if (sw != NULL && dim == UNDER_BELOW && !open_below(sw, true))
+    if (!dim_ok(dim) || (sw != NULL && dim != DIM_HOME && !open_below(sw, dim, true)))
         return false;
     /* Put away through the store of the world being left. */
     for (k = 0; k < WORLD_SLOTS; k++)
@@ -190,13 +223,14 @@ bool under_switch(World *w, SaveWorld *sw)
                 world_unload(w, s->cx, s->cz);
         }
     if (sw != NULL) {
-        if (dim == UNDER_OVER) {
+        if (dim == DIM_HOME) {
             sw->chunks = NULL;
             save_world_close(&s_under);
         }
         world_set_store(w, &save_here(sw)->store);
     }
     s_used = true;
+    s_left = w->dim;
     set_dim(w, dim);
     return true;
 }
@@ -206,29 +240,33 @@ static bool same_gate(const UnderGate *a, const UnderGate *b)
     return a->at[0] == b->at[0] && a->at[1] == b->at[1] && a->at[2] == b->at[2] && a->axis == b->axis;
 }
 
-/* The height for a new gate at column (x, z): below, the first cavern floor
- * over the lava sea (or a fixed height in rock); above, on the ground. */
+/* The height for a new gate at column (x, z), by its dimension's row
+ * (dim.h): below, the first cavern floor over the lava sea (or a fixed
+ * height in rock); above, on the ground. */
 static int gate_y(const World *w, int x, int z)
 {
+    const DimInfo *d = dim_info(w->dim);
     int y;
 
-    if (w->dim == UNDER_BELOW) {
-        for (y = UNDER_LAVA_Y + 3; y < UNDER_CEIL_BOTTOM - UNDER_GATE_H - 4; y++)
+    if (d->gate_ground != NULL) /* DIM-5 */
+        return d->gate_ground(w->seed, x, z) + 1;
+    if (d->gate_lo >= 0) {
+        for (y = d->gate_lo; y < d->gate_hi; y++)
             if (world_get(w, x, y, z) == BLOCK_AIR && block_solid(world_get(w, x, y - 1, z)))
                 return y;
-        return UNDER_LAVA_Y + 6;
+        return d->gate_else;
     }
     for (y = WORLD_HEIGHT - UNDER_GATE_H - 3; y > 1; y--)
         if (block_solid(world_get(w, x, y - 1, z)))
             return y;
-    return WORLD_HEIGHT / 2;
+    return d->gate_else;
 }
 
 /* A new gate at column (x, z): a pocket carved round it (three deep, its
  * floor obsidian), then the gate built in it. */
-static void gate_new(World *w, int x, int z, int axis, UnderGate *g)
+static void gate_new(World *w, int x, int z, int axis, UnderGate *g, int key)
 {
-    int u, v, d, c[3];
+    int u, v, d, c[3], top = UNDER_GATE_H + dim_info(w->dim)->gate_clear; /* DIM-5 */
 
     g->axis = axis;
     g->at[0] = x;
@@ -236,49 +274,59 @@ static void gate_new(World *w, int x, int z, int axis, UnderGate *g)
     g->at[2] = z;
     for (d = -1; d <= 1; d++)
         for (u = -2; u <= UNDER_GATE_W + 1; u++)
-            for (v = -1; v <= UNDER_GATE_H; v++) {
+            for (v = -1; v <= top; v++) {
                 int o = axis == 0 ? 2 : 0;
 
                 under_gate_cell(g, u, v, c);
                 c[o] += d;
                 world_set(w, c[0], c[1], c[2], v < 0 ? BLOCK_OBSIDIAN : BLOCK_AIR);
             }
-    under_gate_build(w, g);
+    under_gate_build_key(w, g, key); /* DIM-2: home's, keyed to the dimension it leads to */
 }
 
 /* g's gate whole and lit, built again if it is not. */
-static void gate_mend(World *w, const UnderGate *g)
+static void gate_mend(World *w, const UnderGate *g, int key)
 {
     UnderGate found;
 
     if (under_gate_find(w, g->at[0], g->at[1], g->at[2], &found) && same_gate(&found, g))
         under_gate_fill(w, g, BLOCK_RIFT);
     else
-        under_gate_build(w, g);
+        under_gate_build_key(w, g, key);
+}
+
+int under_gate_to(const World *w, const UnderGate *g)
+{
+    return w->dim == DIM_HOME ? under_gate_key(w, g) : DIM_HOME;
 }
 
 void under_arrive(World *w, const UnderGate *from, float pos[3])
 {
-    under_arrive_link(w, &s_link, from, pos);
+    under_arrive_link(w, &s_link, s_left, from, pos);
 }
 
-void under_arrive_link(World *w, UnderLink *link, const UnderGate *from, float pos[3])
+void under_arrive_link(World *w, UnderLink *link, int left, const UnderGate *from, float pos[3])
 {
+    static UnderPair none;
     UnderGate to;
     int cx = block_to_chunk(from->at[0]), cz = block_to_chunk(from->at[2]), i, k;
+    bool home = w->dim == DIM_HOME;
+    /* DIM-1: the pair of the dimension gone to, or come home from */
+    UnderPair *p = home ? (left != DIM_HOME && dim_ok(left) ? &link->pair[left] : &none) : &link->pair[w->dim];
 
-    if (w->dim == UNDER_BELOW) {
-        if (link->linked && same_gate(&link->over, from)) {
-            to = link->below;
+    none.linked = false;
+    if (!home) {
+        if (p->linked && same_gate(&p->over, from)) {
+            to = p->below;
         } else {
             to.axis = -1; /* a new one, below the rift left */
-            link->over = *from;
+            p->over = *from;
         }
-    } else if (link->linked) {
-        to = link->over; /* home: always the rift the player went down by */
+    } else if (p->linked) {
+        to = p->over; /* home: always the rift the player went down by */
     } else {
         to.axis = -1;
-        link->below = *from;
+        p->below = *from;
     }
     if (to.axis >= 0) {
         cx = block_to_chunk(to.at[0]);
@@ -288,14 +336,14 @@ void under_arrive_link(World *w, UnderLink *link, const UnderGate *from, float p
         for (i = -1; i <= 1; i++)
             world_load(w, cx + i, cz + k);
     if (to.axis >= 0) {
-        gate_mend(w, &to);
+        gate_mend(w, &to, home ? left : w->dim);
     } else {
-        gate_new(w, from->at[0], from->at[2], from->axis, &to);
-        if (w->dim == UNDER_BELOW)
-            link->below = to;
+        gate_new(w, from->at[0], from->at[2], from->axis, &to, home ? left : w->dim);
+        if (!home)
+            p->below = to;
         else
-            link->over = to;
-        link->linked = true;
+            p->over = to;
+        p->linked = true;
     }
     pos[0] = (float)to.at[0] + (to.axis == 0 ? 1.0f : 0.5f);
     pos[1] = (float)to.at[1];

@@ -2,6 +2,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "dim.h"
 #include "terrain_noise.h"
 #include "wild.h"
 #include "world_coords.h"
@@ -125,6 +126,8 @@ int creatures_make_chunk(Creatures *cs, const World *w, int cx, int cz)
     if (world_chunk(w, cx, cz) == NULL || creatures_made(cs, cx, cz))
         return 0;
     remember(cs, cx, cz);
+    if (!dim_spawns(w->dim, DIM_SPAWN_WILD))
+        return 0; /* DIM-14: none here */
     n = wild_chunk_group(w, cx, cz, &kind, &mx, &mz); /* WORLD-5: rabbits on snow and sand, horses */
     for (k = 0; k < n; k++) {
         uint32_t h = noise_hash(w->seed ^ PLACE_SALT ^ ((uint32_t)k * 0x9E3779B9u), cx, cz);

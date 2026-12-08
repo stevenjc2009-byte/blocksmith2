@@ -48,7 +48,7 @@ static bool entry(const uint8_t *e, int index, Waypoint *p)
     memset(p, 0, sizeof *p);
     if (e[0] == 0)
         return true; /* none here */
-    if (e[0] > 3 || !(e[0] & 1) || e[1] >= NET_MARK_COLORS || e[2] > UNDER_BELOW || x <= -WP_FAR || x >= WP_FAR ||
+    if (e[0] > 3 || !(e[0] & 1) || e[1] >= NET_MARK_COLORS || e[2] >= DIM_COUNT || x <= -WP_FAR || x >= WP_FAR ||
         z <= -WP_FAR || z >= WP_FAR || e[12 + NET_MARK_NAME] != 0)
         return false;
     for (k = 0; k < NET_MARK_NAME && e[12 + k]; k++)

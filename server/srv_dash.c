@@ -88,8 +88,14 @@ int srv_dash_text(const Server *s, char *buf, int cap)
     Out o = {buf, cap, 0};
     char t[16];
     int i, l;
+    unsigned long cells = 0;
+    bool failed = false;
 
     buf[0] = 0;
+    for (i = 0; i < DIM_COUNT; i++) { /* DIM-1: every dimension's edits */
+        cells += s->dim[i].edits.cells;
+        failed = failed || s->dim[i].edits.failed;
+    }
     clock_text(s->last_tick < 0.0 ? 0.0 : s->now - s->started, t);
     put(&o, "BLOCKSMITH 2 SERVER   port %d   up %s   players %d/%d\n", s->cfg.port, t, srv_players(s),
         s->cfg.max_players);
@@ -98,8 +104,7 @@ int srv_dash_text(const Server *s, char *buf, int cap)
         s->weather.raining ? "rain" : "clear");
     put(&o, "tick %.2f ms   in %.1f KB/s   out %.1f KB/s   edits %lu (%lu refused, %lu kept)%s\n", s->tick_ms,
         s->rate_in / 1024.0f, s->rate_out / 1024.0f, s->edits_total, s->edits_refused,
-        s->dim[0].edits.cells + s->dim[1].edits.cells,
-        s->dim[0].edits.failed || s->dim[1].edits.failed ? "   SAVE FAILED" : "");
+        cells, failed ? "   SAVE FAILED" : "");
     put(&o, "\nSLOT NAME              PING      X     Y      Z  ONLINE    ADDRESS\n");
     for (i = 0; i < NET_SLOTS; i++) {
         const SrvConn *c = s->player[i];

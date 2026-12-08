@@ -28,7 +28,7 @@
 #include "sound.h"
 #include "sneak.h"
 #include "survive_world.h" /* PLAY-3: the fires */
-#include "under.h" /* PLAY-3: UNDER_OVER, the only world it rains in */
+#include "under.h" /* PLAY-3: the worlds it rains in (DIM-1: dim.h's rows with a day) */
 #include "stats.h"
 #include "remoteplayer_draw.h"
 #include "survive_chat.h"
@@ -130,14 +130,14 @@ GameEnd game_loop(Game *g)
         }
         g->daytime = sky_advance(g->daytime, mech_time(photo_time(&g->settings.photo, dt))); /* frozen? MECH-27 */
         mech_weather(&g->weather, dt);
-        mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
-        if (lightning_step(lightning_live(), g->weather.strength, g->world.dim == UNDER_OVER, dt))
+        mech_rain(mech_live(), g->weather.strength >= 0.5f && dim_info(g->world.dim)->weather); /* MECH-16, DIM-9 */
+        if (lightning_step(lightning_live(), g->weather.strength, dim_info(g->world.dim)->weather, dt))
             sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
         run = false;
         hand_step(&g->world, dt);
-        hand_rain(&g->world, g->world.dim == UNDER_OVER ? g->weather.strength : 0.0f,
+        hand_rain(&g->world, dim_info(g->world.dim)->weather ? g->weather.strength : 0.0f,
                   player->x, player->z, dt); /* LIGHT-14 */
-        hand_air(&g->world, g->world.dim == UNDER_BELOW, player->x, player->y + PLAYER_EYE, player->z, dt);
+        hand_air(&g->world, dim_info(g->world.dim)->specks, player->x, player->y + PLAYER_EYE, player->z, dt);
         if (photo_step(sp, &g->settings, &stale, dt)) { /* row 7-11: photo mode, photo_play.h */
         } else if (g->settings.open) {
             /* The settings screen: the player stands still; a drag into
@@ -231,7 +231,7 @@ GameEnd game_loop(Game *g)
             fired(&g->circ, player); /* BUILD-6 */
             if (!meshes_water_changed(&g->world, g_survive_world.fires.changed,
                                       fire_update(&g_survive_world.fires, &g->world,
-                                                  g->weather.raining && g->world.dim == UNDER_OVER, dt)))
+                                                  g->weather.raining && dim_info(g->world.dim)->weather, dt)))
                 break; /* PLAY-3: the blocks burned away, as the water's */
             if (save_due(osGetTime(), saved_at) ||
                 (g->saving && save_pend_due(save_here(&g->save)) && osGetTime() - saved_at >= 10000)) {

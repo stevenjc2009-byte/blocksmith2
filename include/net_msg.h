@@ -22,7 +22,7 @@
  * gives false for anything wrong. Nothing a peer sends is trusted. */
 
 #define NET_MAGIC 0x4D325342u /* "BS2M" */
-#define NET_VERSION 9 /* 9: MP-1 C_PVP, UI-1 C_MARK and S_MARK; 8: WORLD-4 vaults in the underworld land (and world1 after it); 7: the build picks' blocks (block_build_ids.h); 6: the v0.4.0 blocks (block_more_ids.h); mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
+#define NET_VERSION 10 /* 10: DIM-5 the Glasswild (dimension 2), DIM-17 ember seeds and wheat; 9: MP-1 C_PVP, UI-1 C_MARK and S_MARK; 8: WORLD-4 vaults in the underworld land (and world1 after it); 7: the build picks' blocks (block_build_ids.h); 6: the v0.4.0 blocks (block_more_ids.h); mp-: 2 added USE, TRADE, PET and TRADED; 3 NET_T_STEP; 4 the underworld (DIM),
                        * a player's short step; 5 the stems (ids 202 up) and the
                        * pumpkin patches in the land: an older game would draw other land */
 #define NET_PORT 25570

@@ -3,6 +3,7 @@
 
 #include "block.h"
 #include "creature.h"
+#include "dim.h"
 #include "light.h"
 #include "test.h"
 
@@ -132,6 +133,11 @@ static void test_on_grass(void)
     floor_world(seed, BLOCK_SNOWY_GRASS);
     creatures_init(&s_cs);
     CHECK_EQ_INT(creatures_make_chunk(&s_cs, &s_w, 0, 0), 0);
+    floor_world(seed, BLOCK_GRASS); /* DIM-5/14: nor on grass in the Glasswild */
+    s_w.dim = DIM_GLASS;
+    creatures_init(&s_cs);
+    CHECK_EQ_INT(creatures_make_chunk(&s_cs, &s_w, 0, 0), 0);
+    s_w.dim = DIM_HOME;
     floor_world(seed, BLOCK_GRASS);
     for (k = 0; k < CHUNK_SIZE * CHUNK_SIZE; k++)
         world_set(&s_w, k % CHUNK_SIZE, 11, k / CHUNK_SIZE, BLOCK_WATER);

@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "arrow.h"
+#include "dim.h"
 #include "dropped.h"
 #include "fish.h"
 #include "fire.h"
@@ -20,7 +21,7 @@
 
 typedef struct {
     Dropped dropped;
-    Dropped other_drops; /* the world not entered's (survive_world_swap_drops()) */
+    Dropped parked[DIM_COUNT]; /* DIM-5: each world not entered's, by dimension (survive_world_move_drops()) */
     Mine mine;
     Fish fish;
     Arrows arrows; /* PLAY-2: the bow's, in the air */
@@ -33,10 +34,11 @@ typedef struct {
 extern SurviveWorld g_survive_world;
 
 /* PLAY-3: and puts out every fire, the player's too. */
-/* Exchange the drops lying about with those of the other world (the rift
- * crossed): each world's wait, kept, while the player is in the other.
- * PLAY-3: every fire is put out, the player's too. */
-void survive_world_swap_drops(void);
+/* The rift crossed from dimension from to to: the drops lying about wait,
+ * kept, with from's, and to's that waited lie about again; each world's
+ * wait while the player is anywhere else (DIM-5: one for each dimension,
+ * not one other). PLAY-3: every fire is put out, the player's too. */
+void survive_world_move_drops(int from, int to);
 
 /* All of it as at a new world's start: before the world's files are read
  * in (savebg.h), or a server's game begins (game_net.h). */

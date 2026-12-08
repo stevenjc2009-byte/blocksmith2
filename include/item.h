@@ -187,6 +187,8 @@ enum {
     ITEM_SADDLE,     /* WORLD-5 (wild.h): L on a horse puts it on; alone in a slot */
     ITEM_RAW_RABBIT, /* WORLD-5: a rabbit's meat; food, and a furnace cooks it */
     ITEM_COOKED_RABBIT,
+    ITEM_EMBER_SEEDS, /* DIM-17 (dim_crop.h): now and then from the underworld's ash; planted on farmland */
+    ITEM_EMBER_WHEAT, /* DIM-17: ripe ember wheat's crop; food */
     ITEM_END
 };
 

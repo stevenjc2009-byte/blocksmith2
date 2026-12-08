@@ -1,6 +1,7 @@
 #include "crops.h"
 
 #include "blocktex.h"
+#include "dim_crop.h"
 #include "sapling.h"
 
 /* PLAY-7: carrots, potatoes and bone meal (crops.h). */
@@ -62,7 +63,7 @@ bool crop_bone_meal(World *w, int x, int y, int z, uint32_t salt)
     int b = world_get(w, x, y, z);
 
     if (crop_grows(b)) {
-        world_set(w, x, y, z, crop_ripe_of(b));
+        dim_crop_set(w, x, y, z, crop_ripe_of(b)); /* DIM-17: a shifted crop keeps its mark */
         return true;
     }
     if (b >= BLOCK_OAK_SAPLING && b <= BLOCK_ACACIA_SAPLING)
@@ -86,7 +87,7 @@ int crop_item_tile(int id)
     case ITEM_POTATO: return TILE_POTATO;
     case ITEM_BAKED_POTATO: return TILE_BAKED_POTATO;
     case ITEM_BONE_MEAL: return TILE_BONE_MEAL;
-    default: return -1;
+    default: return dim_crop_tile(id); /* DIM-17; -1 for the rest */
     }
 }
 
@@ -96,7 +97,7 @@ int crop_item_food(int id)
     case ITEM_CARROT: return ITEM_CARROT_FOOD;
     case ITEM_POTATO: return ITEM_POTATO_FOOD;
     case ITEM_BAKED_POTATO: return ITEM_BAKED_POTATO_FOOD;
-    default: return 0;
+    default: return dim_crop_food(id); /* DIM-17; 0 for the rest */
     }
 }
 

@@ -118,7 +118,7 @@ void srv_join(Server *s, SrvConn *c, const NetHello *h)
     memset(&c->st, 0, sizeof c->st);
     c->dim = UNDER_OVER;
     if (seen && seen->y > 0.0f) {
-        c->dim = seen->dim == UNDER_BELOW ? UNDER_BELOW : UNDER_OVER; /* und-: back in the world it left */
+        c->dim = dim_ok(seen->dim) ? seen->dim : DIM_HOME; /* und-: back in the world it left */
         c->x = seen->x;
         c->y = seen->y;
         c->z = seen->z;

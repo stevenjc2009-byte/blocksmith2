@@ -138,12 +138,12 @@ static void load(World *w, int cx, int cz, const Chunk *made)
     } else if (w->store == NULL || !w->store->load(w->store->ctx, s->chunk, cx, cz)) {
         if (made != NULL) /* core- */
             memcpy(s->chunk, made, sizeof *made);
-        else if (w->dim == UNDER_BELOW) { /* und-: the underworld's own ground */
+        else if (dim_info(w->dim)->gen != NULL) { /* und-: the dimension's own ground (DIM-1: its row) */
             memset(s->chunk->biome, 0, sizeof s->chunk->biome); /* core-: not the chunk before's */
-            under_gen_chunk(s->chunk, w->seed, cx, cz);
+            dim_info(w->dim)->gen(s->chunk, w->seed, cx, cz);
         } else
             world_gen_chunk(s->chunk, w->seed, cx, cz);
-    } else if (w->dim != UNDER_BELOW) {
+    } else if (dim_info(w->dim)->gen == NULL) {
         terrain_fill_biomes(s->chunk, w->seed, cx, cz); /* saves keep blocks only */
     } else {
         memset(s->chunk->biome, 0, sizeof s->chunk->biome); /* und-: one biome below */

@@ -129,7 +129,7 @@ static void marks_line(Server *s, char *line)
         at <= 0 || (tab = strchr(line + at, '\t')) == NULL || tab == line + at || !tab[1] ||
         strlen(idt) != 2 * NET_ID_BYTES || !srv_unhex(idt, id) || index < 0 || index >= NET_MARK_MAX ||
         flags < 1 || flags > (NET_MARK_LIVE | NET_MARK_SHARED) || !(flags & NET_MARK_LIVE) || color < 0 ||
-        color >= NET_MARK_COLORS || (dim != UNDER_OVER && dim != UNDER_BELOW) || x <= -MARK_FAR || x >= MARK_FAR ||
+        color >= NET_MARK_COLORS || !dim_ok(dim) || x <= -MARK_FAR || x >= MARK_FAR ||
         z <= -MARK_FAR || z >= MARK_FAR || mark_index(s, id, index) >= 0 || s->ex.marks_n >= SRV_MARKS_MAX)
         return;
     *tab = '\0';
