@@ -1,3 +1,4 @@
+#include "armor.h"
 #include "block.h"
 #include "game_net.h"
 
@@ -23,4 +24,7 @@ void game_net_spill(const SurviveParts *sp)
         if (id != BLOCK_AIR && n > 0) /* a tool's uses past 255 go as 255 */
             netclient_drop(nc, id, n > 255 ? 255 : n, p->x, p->y + 0.5f, p->z);
     }
+    for (i = 0; i < ARMOR_PLACES; i++) /* hunt: what is worn too (armor_spill() puts it in the game's own drops, */
+        if (armor_live()->worn[i] != 0) /* which a server's copy wipes) */
+            netclient_drop(nc, armor_live()->worn[i], 1, p->x, p->y + 0.5f, p->z);
 }
