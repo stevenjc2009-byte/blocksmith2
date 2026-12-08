@@ -29,7 +29,7 @@ typedef struct {
 static const Rest k_rest[HOLD_KINDS] = {
     [HOLD_BLOCK] = { 0 },
     [HOLD_ITEM] = { 0.48f, -0.22f, -1.0f, -0.55f, -0.15f, 0.15f, 0.38f, 0.0f, 0.0f },
-    [HOLD_PICKAXE] = TOOL(0.80f, 0.62f, 0.95f),
+    [HOLD_PICKAXE] = TOOL(0.62f, 0.62f, 0.85f), /* its head sticks out both sides of the handle: further in, smaller */
     [HOLD_AXE] = TOOL(0.86f, 0.62f, 0.95f), /* its blade is on the crosshair side: further out */
     [HOLD_SHOVEL] = TOOL(0.80f, 0.62f, 0.95f),
     [HOLD_HOE] = TOOL(0.86f, 0.62f, 0.95f), /* its blade is on the crosshair side: further out */

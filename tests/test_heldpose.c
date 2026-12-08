@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "block.h"
@@ -134,6 +135,18 @@ static void test_tool_rest(void)
         }
         CHECK_EQ_INT(off, 0);
         CHECK_EQ_INT(fabsf(b.x) < 0.98f && fabsf(b.y) < 0.98f, 1); /* the head is in view */
+        { /* all of the head: nothing above the fist runs off the right edge */
+            float far = -9.0f;
+
+            for (k = 0; k < m; k++) {
+                to_screen(&pl, &s_v[k], &c);
+                if (c.y > -0.5f && c.x > far)
+                    far = c.x;
+            }
+            CHECK_EQ_INT(far < 0.98f, 1);
+            if (far >= 0.98f)
+                printf("tool %d kind %d reaches x %.3f\n", ids[i], heldpose_kind(ids[i]), far);
+        }
         /* The sprite's front normal, turned by the place, against the view axis. */
         nz = pl.m[2][2] / sqrtf(pl.m[0][2] * pl.m[0][2] + pl.m[1][2] * pl.m[1][2] + pl.m[2][2] * pl.m[2][2]);
         CHECK_EQ_INT(fabsf(nz) > 0.3f && fabsf(nz) < 0.93f, 1); /* slanted, not flat on */
