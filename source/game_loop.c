@@ -258,6 +258,7 @@ GameEnd game_loop(Game *g)
 
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
+        g->map.others = g->net ? remote_players() : NULL; /* FEAT-10: the others as dots */
         maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
         waypoints_live()->dim = (uint8_t)g->world.dim; /* UI-1: this world's waypoints drawn */
         { /* FEAT-1: a first-time hint, kept with the settings at the next save */
