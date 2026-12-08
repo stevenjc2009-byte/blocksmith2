@@ -155,6 +155,7 @@ int main(void)
     test_vauto();
     test_hints(); /* FEAT-1 */
     test_more_page(); /* FEAT-2 */
+    test_infopanel(); /* FEAT-5 */
     test_fps_stats();
     test_framepipe();
     test_overlap_set();

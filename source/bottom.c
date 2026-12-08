@@ -12,6 +12,7 @@
 #include "fps.h"
 #include "framebuffer.h"
 #include "hud.h"
+#include "infopanel.h"
 #include "item_clock.h"
 #include "maptouch.h"
 #include "mech.h"
@@ -181,8 +182,11 @@ void bottom_draw_bgr8(unsigned char *buf, int w, int h, const BottomParts *bp, S
         }
         trade_ui_draw_bgr8(buf, w, h, trade_ui_get(), bp->hotbar, bp->bag, bp->rules->mode == GAMEMODE_CREATIVE,
                            bp->atlas); /* vil- */
-        if (bp->map != NULL && !bp->map->open && !others_open(bp)) /* row 7-05: nothing open */
+        if (bp->map != NULL && !bp->map->open && !others_open(bp)) { /* row 7-05: nothing open */
             compass_draw_bgr8(buf, w, h, bp->map);
+            if (bp->daytime != NULL) /* FEAT-5: the part of the day and the moon */
+                infopanel_draw_bgr8(buf, w, h, *bp->daytime);
+        }
         if (bp->daytime != NULL && clock_held(bp->hotbar) && (bp->map == NULL || !bp->map->open) && !others_open(bp))
             clock_draw_bgr8(buf, w, h, *bp->daytime); /* ITM-3: a held clock tells the time */
         if (bp->map != NULL)
