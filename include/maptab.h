@@ -27,6 +27,8 @@
  * never show together with the map: opening one shuts the others
  * (bottom.c). */
 
+#include "remoteplayer.h" /* FEAT-10 */
+
 #define MAP_TAB_X 52
 #define MAP_TAB_W 44
 #define MAP_TAB_Y SAVEUI_Y
@@ -78,6 +80,7 @@ typedef struct {
     bool wp;         /* UI-1: waypoint mode: a tap asks about a waypoint, */
     bool wp_ask;     /* ...which the game is still to ask: at column (wp_x, wp_z) */
     int wp_x, wp_z;
+    const RemotePlayers *others; /* FEAT-10: other players, dots on the map; NULL: none */
 } MapTab;
 
 /* Shut, nothing seen. */
@@ -102,6 +105,12 @@ void maptab_height(MapTab *m, float y);
  * the nearest edge in orange (MAP_MARK_FAR_RGB) so it points the way. */
 #define MAP_MARK_RGB 0xFF2828
 #define MAP_MARK_FAR_RGB 0xFF9020
+/* FEAT-10: the other players on a server (others, remoteplayer.h), each a
+ * dot in their own colour (maptab_other_rgb()) MAP_OTHER_DOT pixels square
+ * in a black frame one pixel wide, on their column; drawn over the
+ * waypoints, under the arrow. One off the view is not drawn. */
+#define MAP_OTHER_DOT 4
+int maptab_other_rgb(int id);
 void maptab_mark(MapTab *m, bool on, int x, int z);
 
 /* The colour of world column (x, z) as the map shows it, into rgb[3]: its

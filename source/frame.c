@@ -1,6 +1,7 @@
 #include <3ds.h>
 
 #include "achieve_draw.h"
+#include "hints.h"
 #include "blocktex.h"
 #include "crosshair_mesh.h"
 #include "dim_banner.h"
@@ -89,13 +90,16 @@ static void draw_banner(void)
     u8 *fb;
     u32 size;
 
-    if (achieve_live()->banner == ACHIEVE_NONE && !dim_banner_on(dim_banner_live()))
+    if (achieve_live()->banner == ACHIEVE_NONE && !dim_banner_on(dim_banner_live()) &&
+        hints_live()->showing == HINTS_NONE)
         return; /* OPT-6: the picture is not touched */
     fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
     size = (u32)fw * fh * 3;
     GSPGPU_InvalidateDataCache(fb, size);
-    achieve_banner_draw_bgr8(fb, fh, fw, achieve_live()); /* row 7-07 */
+    if (achieve_live()->banner != ACHIEVE_NONE)
+        achieve_banner_draw_bgr8(fb, fh, fw, achieve_live()); /* row 7-07 */
     dim_banner_draw_bgr8(fb, fh, fw, dim_banner_live()); /* DIM-18: under it */
+    hints_draw_bgr8(fb, fh, fw, hints_live()); /* FEAT-1, low on the screen */
     GSPGPU_FlushDataCache(fb, size);
 }
 

@@ -9,7 +9,9 @@
 #include "gpu_pipe.h"
 #include "game.h"
 #include "game_net.h"
+#include "bed.h" /* FEAT-1: bed_night() */
 #include "hand.h"
+#include "hints.h" /* FEAT-1 */
 #include "hopper.h"
 #include "sfx.h"
 #include "sound.h"
@@ -37,12 +39,16 @@
 #include "texpack_glue.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
+#include "ambient.h"   /* FEAT-9 */
+#include "light_sky.h" /* FEAT-9: the sky light at the head */
 #include "walk.h"
 #include "waypoint.h" /* UI-1 */
 
 /* A game's frames (game.h), moved out of main.c. On a server (row 9-15,
  * g->net) nothing is saved, the server grows the crops, runs the water
  * and keeps the stats, and the game ends back on the start screens. */
+
+static Ambient s_ambient; /* FEAT-9: zeroed, it works as it is */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -90,7 +96,7 @@ GameEnd game_loop(Game *g)
     bool sneak = false; /* D-pad Down: sneaking (row 5-11, sneak.h) */
     bool run = false;   /* sprinting this frame (MECH-7) */
     int grown[3];       /* farm_grow()'s crop */
-    int view;           /* IMP-1: the setting less the steps taken down by itself */
+    int view, vstep;    /* IMP-1: the setting less the steps taken down by itself; what vauto did */
     BottomDirty bottom; /* OPT-7 */
 
     /* Making the world took a while: time, frame pacing and the frame count
@@ -101,6 +107,7 @@ GameEnd game_loop(Game *g)
     g->paced = svcGetSystemTick();
     fps_init(&g->fps, g->paced);
     vauto_init(&g->vauto); /* IMP-1: a new game starts from the player's own view */
+    hints_init(hints_live()); /* FEAT-1: a bed the world already has is not news */
     bottom_dirty_init(&bottom);
     hidScanInput();
     stale = keys_held();
@@ -133,6 +140,16 @@ GameEnd game_loop(Game *g)
         mech_rain(mech_live(), g->weather.strength >= 0.5f && dim_info(g->world.dim)->weather); /* MECH-16, DIM-9 */
         if (lightning_step(lightning_live(), g->weather.strength, dim_info(g->world.dim)->weather, dt))
             sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
+        if (ambient_due(&s_ambient, dt)) { /* FEAT-9: drips, wind, birds, crickets */
+            float vol = 0.0f;
+            int id = ambient_pick(&s_ambient,
+                                  light_sky_world(&g->world, (int)floorf(player->x),
+                                                  (int)floorf(player->y + PLAYER_EYE), (int)floorf(player->z)),
+                                  g->daytime, g->weather.strength, g->world.dim == UNDER_OVER, &vol);
+
+            if (id >= 0)
+                sound_play(id, vol);
+        }
         run = false;
         hand_step(&g->world, dt);
         hand_rain(&g->world, dim_info(g->world.dim)->weather ? g->weather.strength : 0.0f,
@@ -148,6 +165,7 @@ GameEnd game_loop(Game *g)
             player_step(player, &g->world, 0.0f, 0.0f, dt); /* dead: still, but falls */
         } else {
             read_look(&in, stale);
+            in.dead = g->settings.dead; /* FEAT-3 */
             look_rates(&in, settings_look_deg(&g->settings), g->settings.invert, &yaw_rate,
                        &pitch_rate);
             camera_turn(cam, yaw_rate * dt, pitch_rate * dt);
@@ -254,16 +272,24 @@ GameEnd game_loop(Game *g)
 
         maptab_follow(&g->map, player->x, player->z, cam->yaw);
         maptab_height(&g->map, player->y);
+        g->map.others = g->net ? remote_players() : NULL; /* FEAT-10: the others as dots */
         maptab_mark(&g->map, mech_live()->has_death && mech_live()->death_dim == g->world.dim, mech_live()->death_x, mech_live()->death_z); /* MECH-10 */
         waypoints_live()->dim = (uint8_t)g->world.dim; /* UI-1: this world's waypoints drawn */
+        { /* FEAT-1: a first-time hint, kept with the settings at the next save */
+            HintsFrame hf = { g->rules.mode == GAMEMODE_SURVIVAL, g->bag.open, g->craft.open, g->survival.bed,
+                              g->world.dim == UNDER_OVER && bed_night(g->daytime) };
+            hints_step(hints_live(), &g->settings.hints, &hf, dt);
+        }
         draw_bottom(g, &bottom); /* flushes what it draws (OPT-7) */
 
+        mat4_persp_tilt(&g->proj, settings_fov_rad(&g->settings), 400.0f / 240.0f, 0.1f, 160.0f); /* FEAT-11: as chosen now */
         view_draw(sp, &g->proj, g->daytime, &g->weather, &g->settings, view, sneak, dt); /* row 7-08 */
         if (g->settings.fps) /* PERF-1: only when it is shown */
             fps_sample(&g->fps, meshes_drawn(), meshes_held(), (int)(linearSpaceFree() >> 20));
-        /* IMP-1: late frames, not while chunks are still being made, step the view down. */
-        if (vauto_frame(&g->vauto, svcGetSystemTick(), meshes_busy(&g->world), g->settings.view, STREAM_VIEW_MIN))
-            game_show_view(g);
+        /* IMP-1: late frames, not while chunks are still being made, step the view down; good ones give it back. */
+        vstep = vauto_frame(&g->vauto, svcGetSystemTick(), meshes_busy(&g->world), g->settings.view, STREAM_VIEW_MIN);
+        if (vstep != VAUTO_SAME)
+            game_show_view(g, vstep == VAUTO_RAISE);
         frame_end(&g->fps, &g->paced);
     }
     return GAME_EXIT; /* the system closing the game, or out of memory for a mesh */

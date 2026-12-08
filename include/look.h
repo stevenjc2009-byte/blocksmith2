@@ -10,6 +10,7 @@
 typedef struct {
     bool up, down, left, right; /* X, B, Y, A held */
     int cx, cy;                 /* C-stick, right and up positive; 0 on Old 3DS */
+    int dead;                   /* FEAT-3: pushes this small or smaller are ignored; 0: LOOK_STICK_DEAD */
 } LookInput;
 
 #define LOOK_DEG_PER_S 120.0f /* full turning speed at the first look speed (settings.h) */

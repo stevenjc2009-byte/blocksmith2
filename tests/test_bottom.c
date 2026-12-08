@@ -9,6 +9,7 @@
 #include "framebuffer.h"
 #include "hud.h"
 #include "test.h"
+#include "buildui.h"
 
 /* Row 5-04: the bottom screen while playing, moved out of main.c: what a
  * tap does and what it shows, alive and dead, survival and creative. */
@@ -290,6 +291,44 @@ static void test_online(void)
     CHECK_EQ_INT(bottom_touch(&p.bp, SAVE_X, SAVE_Y), BOTTOM_SAVE);
 }
 
+/* FEAT-4: put down on the hotbar and slid along it, the slot under the
+ * finger is chosen; not from off the bar, not with the bag open (its
+ * stacks move by tap there), not too far above it, not after letting go. */
+static void test_slide(void)
+{
+    Parts p;
+
+    build_get()->open = false; /* another test's TOOLS left open */
+    parts_new(&p, GAMEMODE_SURVIVAL, DEATH_NORMAL);
+    bottom_input(&p.bp, true, true, hx(1), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 1);
+    bottom_input(&p.bp, false, true, hx(4), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 4);
+    bottom_input(&p.bp, false, true, hx(7), HOTBAR_Y0 - HOTBAR_SLIDE_UP); /* drifted up */
+    CHECK_EQ_INT(p.hotbar.chosen, 7);
+    bottom_input(&p.bp, false, true, hx(2), HOTBAR_Y0 - HOTBAR_SLIDE_UP - 1); /* too far up */
+    CHECK_EQ_INT(p.hotbar.chosen, 7);
+    bottom_input(&p.bp, false, false, 0, 0);
+    bottom_input(&p.bp, false, true, hx(3), hy()); /* not put down again */
+    CHECK_EQ_INT(p.hotbar.chosen, 7);
+    bottom_input(&p.bp, false, false, 0, 0);
+    bottom_input(&p.bp, true, true, 160, 100); /* off the bar */
+    bottom_input(&p.bp, false, true, hx(0), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 7);
+    bottom_input(&p.bp, false, false, 0, 0);
+    p.bag.open = true;
+    bottom_input(&p.bp, true, true, hx(2), hy());
+    p.hotbar.chosen = 2;
+    bottom_input(&p.bp, false, true, hx(6), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 2);
+    bottom_input(&p.bp, false, false, 0, 0);
+    parts_new(&p, GAMEMODE_CREATIVE, DEATH_NORMAL); /* creative, the picker shut: the same */
+    bottom_input(&p.bp, true, true, hx(8), hy());
+    bottom_input(&p.bp, false, true, hx(5), hy());
+    CHECK_EQ_INT(p.hotbar.chosen, 5);
+    bottom_input(&p.bp, false, false, 0, 0);
+}
+
 void test_bottom(void)
 {
     test_dead();
@@ -297,4 +336,5 @@ void test_bottom(void)
     test_craft_routes();
     test_draw();
     test_online();
+    test_slide(); /* FEAT-4 */
 }

@@ -30,6 +30,7 @@ bool photo_step(const SurviveParts *sp, Settings *s, u32 *stale, float dt)
     held = keys_held() & ~*stale;
     down = keys_down();
     read_look(&in, *stale);
+    in.dead = s->dead; /* FEAT-3 */
     look_rates(&in, settings_look_deg(s), s->invert, &yaw_rate, &pitch_rate);
     hidCircleRead(&pad);
     rise = ((held & KEY_DUP) != 0) - ((held & KEY_DDOWN) != 0); /* camera view, sneak */

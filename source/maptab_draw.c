@@ -153,6 +153,41 @@ static void draw_mark(unsigned char *buf, int w, int h, const MapTab *m, int x0,
         fb_put_bgr8(buf, w, h, cx, cy, 255, 255, 255);
 }
 
+int maptab_other_rgb(int id)
+{
+    static const int RGB[8] = { 0x3C78FF, 0xFFD020, 0x30E0E0, 0xE040E0, 0x80FF40, 0xFF80C0, 0xA060FF, 0x40C080 };
+
+    return RGB[(id % 8 + 8) % 8];
+}
+
+/* FEAT-10: each other player heard of, a dot on their column. */
+static void draw_others(unsigned char *buf, int w, int h, const MapTab *m, int x0, int z0)
+{
+    int i, u, v;
+
+    for (i = 0; m->others != NULL && i < REMOTE_MAX; i++) {
+        const RemotePlayer *p = &m->others->p[i];
+        int cu, cv, px, py, rgb;
+
+        if (!p->live || !p->have)
+            continue;
+        cu = (int)floorf(p->x) - x0;
+        cv = (int)floorf(p->z) - z0;
+        if (cu < 1 || cu >= MAP_COLS - 1 || cv < 1 || cv >= MAP_ROWS - 1)
+            continue;
+        px = MAP_VIEW_X + cu * MAP_PX - 1;
+        py = MAP_VIEW_Y + cv * MAP_PX - 1;
+        rgb = maptab_other_rgb(p->id);
+        for (v = -1; v <= MAP_OTHER_DOT; v++)
+            for (u = -1; u <= MAP_OTHER_DOT; u++) {
+                bool edge = u < 0 || v < 0 || u == MAP_OTHER_DOT || v == MAP_OTHER_DOT;
+
+                fb_put_bgr8(buf, w, h, px + u, py + v, edge ? 0 : rgb >> 16, edge ? 0 : (rgb >> 8) & 255,
+                            edge ? 0 : rgb & 255);
+            }
+    }
+}
+
 void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
 {
     int x0 = (int)floorf(m->x) - MAP_COLS / 2, z0 = (int)floorf(m->z) - MAP_ROWS / 2;
@@ -176,6 +211,7 @@ void maptab_draw_bgr8(unsigned char *buf, int w, int h, const MapTab *m)
     font_draw_bgr8(buf, w, h, MAP_N_X + 1, MAP_N_Y + 1, "N", 2, 0, 0, 0); /* north, shadowed */
     font_draw_bgr8(buf, w, h, MAP_N_X, MAP_N_Y, "N", 2, 255, 255, 255);
     waypoints_draw_bgr8(buf, w, h, m, waypoints_live()); /* UI-1: under the arrow */
+    draw_others(buf, w, h, m, x0, z0);                   /* FEAT-10 */
     for (v = -2; v <= 2; v++)
         for (u = -2; u <= 2; u++)
             if (maptab_arrow_pixel(u, v, m->yaw))

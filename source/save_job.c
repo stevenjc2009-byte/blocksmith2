@@ -3,6 +3,7 @@
 #include "save_creatures.h"
 #include "save_vehicles.h"
 #include "save_io.h"
+#include "save_prefs.h"
 #include "save_region.h"
 
 #include <stdlib.h>
@@ -177,6 +178,13 @@ void save_job_take(SaveJob *j, World *w, const Creatures *cs, const Rides *rides
     f = add_file(j, root, "settings.dat", SAVE_SETTINGS_SIZE);
     if (f != NULL)
         save_settings_pack(s, f->data);
+    if (save_prefs_changed(s)) { /* v0.4.0 (save_prefs.h): only when they moved */
+        f = add_file(j, root, "prefs.dat", SAVE_PREFS_SIZE);
+        if (f != NULL) {
+            save_prefs_pack(s, f->data);
+            save_prefs_mark(s);
+        }
+    }
 }
 
 /* Is file i of j a chunk file not written whose region file no chunk

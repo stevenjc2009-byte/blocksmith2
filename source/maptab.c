@@ -16,6 +16,7 @@ void maptab_init(MapTab *m)
     m->qn = 0;
     m->mark = false;
     m->mark_x = m->mark_z = 0;
+    m->others = NULL; /* FEAT-10 */
 }
 
 void maptab_start(MapTab *m, World *w)

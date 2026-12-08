@@ -85,6 +85,18 @@ int font_text_width(const char *text, int scale)
     return n ? (n * (FONT_W + 1) - 1) * scale : 0;
 }
 
+static int s_big; /* FEAT-2: LARGE TEXT is on */
+
+void font_set_big(int on)
+{
+    s_big = on != 0;
+}
+
+int font_hud(int scale)
+{
+    return s_big ? 2 * scale : scale;
+}
+
 void font_draw_bgr8(unsigned char *buf, int w, int h, int x, int y, const char *text, int scale,
                     unsigned char r, unsigned char g, unsigned char b)
 {

@@ -150,8 +150,27 @@ static void test_draw(void)
     CHECK_EQ_INT(SAVEUI_MSG_MS == 2000, 1);
 }
 
+/* IMP-1 (v0.4.0): the view put back up has its own words, white like
+ * "VIEW LOWERED" but not the same picture. */
+static void test_view_msgs(void)
+{
+    static unsigned char down[BW * BH * 3];
+    int x, y, lit = 0;
+
+    fb_fill_bgr8(down, BW * BH, 80, 150, 60);
+    saveui_draw_bgr8(down, BW, BH, SAVEUI_VIEW);
+    fb_fill_bgr8(s_pic, BW * BH, 80, 150, 60);
+    saveui_draw_bgr8(s_pic, BW, BH, SAVEUI_VIEW_UP);
+    for (y = SAVEUI_MSG_Y; y < SAVEUI_MSG_Y + SAVEUI_MSG_H; y++)
+        for (x = 0; x < BW; x++)
+            lit += is_rgb(at(s_pic, x, y), 255, 255, 255);
+    CHECK_EQ_INT(lit > 100, 1);
+    CHECK_EQ_INT(memcmp(down, s_pic, sizeof down) != 0, 1);
+}
+
 void test_saveui(void)
 {
     test_hit();
     test_draw();
+    test_view_msgs();
 }

@@ -14,6 +14,7 @@
 #include "mech_rules.h"
 #include "meshes.h"
 #include "netsock.h"
+#include "save_prefs.h"
 #include "savebg.h"
 #include "sky.h"
 #include "start.h"
@@ -24,6 +25,7 @@
 #include "texpack_glue.h"
 #include "use.h"
 #include "view.h"
+#include "worldthumb.h"
 
 /* The game, made once, then each game played (game.h); the frames are in
  * game_loop.c. */
@@ -33,6 +35,19 @@
 /* The game as it stands (ctx: the Game), for lidsave.h to save when the
  * lid closes or HOME is pressed (libctru calls it from aptMainLoop(),
  * between frames). */
+/* FEAT-6: the world's picture (worldthumb.h) from the top screen's last
+ * frame, kept in its folder dir. */
+static void save_thumb(const char *dir)
+{
+    static uint32_t px[WORLDTHUMB_PX];
+    u16 fw = 0, fh = 0;
+    u8 *fb = gfxGetFramebuffer(GFX_TOP, GFX_LEFT, &fw, &fh);
+
+    GSPGPU_InvalidateDataCache(fb, (u32)fw * fh * 3);
+    worldthumb_make(fb, fh, fw, px); /* on its side: fh is its width */
+    worldthumb_save(dir, px);
+}
+
 static bool save_live(void *ctx)
 {
     return game_save(ctx, false);
@@ -52,12 +67,14 @@ bool game_save(Game *g, bool bg)
 void game_show_saved(Game *g, bool ok)
 {
     g->msg = ok ? SAVEUI_SAVED : SAVEUI_FAILED;
+    if (!ok) /* FEAT-1: prefs.dat may not have got there */
+        save_prefs_forget();
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
-void game_show_view(Game *g)
+void game_show_view(Game *g, bool up)
 {
-    g->msg = SAVEUI_VIEW;
+    g->msg = up ? SAVEUI_VIEW_UP : SAVEUI_VIEW;
     g->msg_until = osGetTime() + SAVEUI_MSG_MS;
 }
 
@@ -218,7 +235,7 @@ GameEnd game_play(Game *g)
         use_new_world(&g->hotbar, &g->bag, &g->rules); /* survival: empty-handed */
         game_save(g, false); /* so the new world can be carried on at once */
     }
-    mat4_persp_tilt(&g->proj, 60.0f * PI / 180.0f, 400.0f / 240.0f, 0.1f, 160.0f);
+    mat4_persp_tilt(&g->proj, settings_fov_rad(&g->settings), 400.0f / 240.0f, 0.1f, 160.0f); /* FEAT-11 */
     if (!g->net) {
         lidsave_init(&g->lid, save_live, g);
         lidsave_hook_start(&g->lid);
@@ -235,6 +252,8 @@ GameEnd game_play(Game *g)
     } else {
         lidsave_hook_stop();
         game_save(g, false); /* START, or the system closing the game */
+        if (g->saving)
+            save_thumb(g->save.dir); /* FEAT-6 */
         save_world_close(&g->save);
     }
     meshes_free();

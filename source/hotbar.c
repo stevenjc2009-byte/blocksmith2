@@ -84,6 +84,17 @@ bool hotbar_tap(Hotbar *hb, int x, int y)
     return true;
 }
 
+bool hotbar_slide(Hotbar *hb, int x, int y)
+{
+    int s = hotbar_slot_at(x, HOTBAR_Y0);
+    int was = hb->chosen;
+
+    if (s < 0 || y < HOTBAR_Y0 - HOTBAR_SLIDE_UP || y >= HOTBAR_Y0 + HOTBAR_PITCH)
+        return false;
+    hb->chosen = s;
+    return s != was;
+}
+
 bool hotbar_keys(Hotbar *hb, uint32_t down)
 {
     int by = ((down & KEYMAP_BIT_ZR) != 0) - ((down & KEYMAP_BIT_ZL) != 0);
@@ -166,23 +177,23 @@ void hotbar_slot_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int
 void hotbar_count_draw_bgr8(unsigned char *buf, int w, int h, int x0, int y0, int count)
 {
     char text[4];
-    int x, y;
+    int x, y, sc = font_hud(1); /* FEAT-2 */
 
     if (count <= 1)
         return;
     text[0] = (char)('0' + count / 10 % 10);
     text[1] = (char)('0' + count % 10);
     text[2] = 0;
-    x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, 1);
-    y = y0 + HOTBAR_PITCH - 3 - FONT_H;
+    x = x0 + HOTBAR_PITCH - 3 - font_text_width(count >= 10 ? text : text + 1, sc);
+    y = y0 + HOTBAR_PITCH - 3 - FONT_H * sc;
     /* a dark edge all round, so the white digits read on snow and white wool */
     static const int edge[5][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}};
     const char *shown = count >= 10 ? text : text + 1;
     int i;
 
     for (i = 0; i < 5; i++)
-        font_draw_bgr8(buf, w, h, x + edge[i][0], y + edge[i][1], shown, 1, 0, 0, 0);
-    font_draw_bgr8(buf, w, h, x, y, shown, 1, 255, 255, 255);
+        font_draw_bgr8(buf, w, h, x + edge[i][0], y + edge[i][1], shown, sc, 0, 0, 0);
+    font_draw_bgr8(buf, w, h, x, y, shown, sc, 255, 255, 255);
 }
 
 /* Row 6-07: an upgraded tool's level, pips along the slot's top left,

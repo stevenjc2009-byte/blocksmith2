@@ -122,10 +122,10 @@ void hud_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
 void hud_xp_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
 {
     char text[8];
-    int x, y, tw, x1, lit;
+    int x, y, tw, x1, lit, sc = font_hud(1); /* FEAT-2 */
 
     snprintf(text, sizeof text, "%d", s->xp_level);
-    tw = font_text_width(text, 1);
+    tw = font_text_width(text, sc);
     x1 = HUD_FOOD_X0 + HUD_ICON - tw - 4; /* the bar's right end, before the number */
     lit = HUD_HEART_X0 + (int)(xp_fill(s) * (float)(x1 - HUD_HEART_X0) + 0.5f);
     for (y = HUD_XP_Y; y < HUD_XP_Y + HUD_XP_H; y++)
@@ -135,5 +135,5 @@ void hud_xp_draw_bgr8(unsigned char *buf, int w, int h, const Survival *s)
             else
                 fb_put_bgr8(buf, w, h, x, y, 30, 60, 24);
         }
-    font_draw_bgr8(buf, w, h, x1 + 4, HUD_XP_TEXT_Y, text, 1, 150, 255, 90);
+    font_draw_bgr8(buf, w, h, x1 + 4, HUD_XP_TEXT_Y, text, sc, 150, 255, 90);
 }

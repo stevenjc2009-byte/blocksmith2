@@ -154,6 +154,12 @@ int main(void)
     test_fps();
     test_sky_enclosed();
     test_vauto();
+    test_hints(); /* FEAT-1 */
+    test_more_page(); /* FEAT-2 */
+    test_mapothers(); /* FEAT-10 */
+    test_infopanel(); /* FEAT-5 */
+    test_ambient(); /* FEAT-9 */
+    test_worldthumb(); /* FEAT-6 */
     test_fps_stats();
     test_framepipe();
     test_overlap_set();

@@ -77,7 +77,10 @@ BottomTap bottom_touch(const BottomParts *bp, int x, int y);
 /* The touch screen this frame, the settings screen shut: down if the
  * finger touched it this frame (a tap, bottom_touch()), else held if it is
  * still down at (x, y) (a drag moving, craft_move()), else it let go (a
- * drag ending, craft_release()). Dead, any drag is dropped. */
+ * drag ending, craft_release()). Dead, any drag is dropped. FEAT-4: a
+ * finger put down on the hotbar with nothing open over it (no bag, CRAFT,
+ * chest, picker, tools or trade: those drag stacks from it) chooses each
+ * slot it slides over (hotbar_slide()) until it lets go. */
 BottomTap bottom_input(const BottomParts *bp, bool down, bool held, int x, int y);
 
 /* Draw the screen (w by h; main.c passes the framebuffer's sizes swapped),

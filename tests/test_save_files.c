@@ -149,7 +149,7 @@ static void chunk_path(char *out, int id, int cx, int cz) /* OPT-14: its region 
 static void test_files(void)
 {
     SaveInfo in, out;
-    SaveSettings st, st2;
+    SaveSettings st = { 0 }, st2; /* overlap and speed are packed too */
     char path[SAVE_PATH_MAX], tmp[SAVE_PATH_MAX + 8];
     long n;
 

@@ -33,4 +33,10 @@ int font_glyph_index(char c);
  * i is not a letter's. */
 const unsigned char *font_glyph_rows(int i);
 
+/* FEAT-2, LARGE TEXT: the scale the bottom screen's small HUD words (the
+ * XP level, a stack's count) draw at: scale, or twice it with LARGE TEXT
+ * on. font_set_big() is told it from the settings (controls.c). */
+void font_set_big(int on);
+int font_hud(int scale);
+
 #endif

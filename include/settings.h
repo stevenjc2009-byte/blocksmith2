@@ -197,6 +197,12 @@ typedef struct {
     uint8_t outfit[OUTFIT_PARTS];  /* the look chosen (outfit.h); kept */
     bool outfit_changed;           /* not yet painted (settings_outfit_apply()) */
     Photo photo; /* row 7-11: photo mode (photo.h) */
+    uint8_t hints; /* FEAT-1: the first-time hints seen (hints.h); kept */
+    bool more_page; /* v0.4.0: the MORE SETTINGS page is up over the list */
+    int more_row;   /* its chosen row, 0 .. SETTINGS_MORE_ROWS - 1 */
+    bool big_text;  /* FEAT-2: LARGE TEXT (font_hud()); kept */
+    int fov;        /* FEAT-11: FIELD OF VIEW, SETTINGS_FOV_MIN .. _MAX degrees; kept */
+    int dead;       /* FEAT-3: the C-stick's DEAD ZONE, SETTINGS_DEAD_MIN .. _MAX (look.h); kept */
 } Settings;
 
 /* Closed, the first row chosen, view distance STREAM_VIEW_DEFAULT, both
@@ -334,5 +340,49 @@ void settings_value_text(const Settings *s, int r, char *text);
  * bottom screen's picture: BGR8, w x h seen (320 x 240), kept the way
  * fb_put_bgr8() describes (settings_draw.c). */
 void settings_draw_bgr8(unsigned char *buf, int w, int h, const Settings *s);
+
+/* v0.4.0, the MORE SETTINGS page (settings_more.c): R on the list, or a
+ * tap on its R MORE tab (left of the title, as the PHOTO box is right of
+ * it), opens it. Its rows are laid out as the list's (SETTINGS_ROW_Y0 ..,
+ * the arrow boxes), the chosen one gold; D-pad Up and Down or a tap
+ * choose a row; Left and Right, A, or a tap on an arrow box change it; B,
+ * R or a tap off the rows go back to the list. The choices are kept in
+ * prefs.dat (save_prefs.h). */
+enum {
+    SETTINGS_MORE_TEXT, /* FEAT-2: LARGE TEXT */
+    SETTINGS_MORE_FOV,  /* FEAT-11: FIELD OF VIEW */
+    SETTINGS_MORE_DEAD, /* FEAT-3: DEAD ZONE */
+    SETTINGS_MORE_ROWS
+};
+/* FEAT-3: how far the C-stick (a New 3DS's) is pushed before it turns the
+ * view, SETTINGS_DEAD_STEP a step; LOOK_STICK_DEAD out of the box, as
+ * before. An Old 3DS has no C-stick: its row shows "--" and does not move. */
+#define SETTINGS_DEAD_MIN 5
+#define SETTINGS_DEAD_MAX 45
+#define SETTINGS_DEAD_STEP 5
+#define SETTINGS_DEAD_DEFAULT 15
+/* FEAT-11: the view's height in degrees, SETTINGS_FOV_STEP a step. A wider
+ * view shows (and draws) more chunks, so an Old 3DS goes no wider than
+ * SETTINGS_FOV_OLD_MAX: a wider choice kept from a New 3DS is used as that. */
+#define SETTINGS_FOV_MIN 60
+#define SETTINGS_FOV_MAX 90
+#define SETTINGS_FOV_OLD_MAX 70
+#define SETTINGS_FOV_STEP 5
+#define SETTINGS_FOV_DEFAULT 60 /* as before FEAT-11 */
+/* The FIELD OF VIEW this 3DS uses, in degrees and as the fovy radians mat4_persp_tilt() takes. */
+int settings_fov_used(const Settings *s);
+float settings_fov_rad(const Settings *s);
+#define SETTINGS_MORE_TAB_X 40
+#define SETTINGS_MORE_TAB_Y 4
+#define SETTINGS_MORE_TAB_W 60
+#define SETTINGS_MORE_TAB_H 22
+bool settings_more_tab_hit(int x, int y);
+void settings_more_open(Settings *s);
+/* The page's buttons (key bits, keymap.h) and touches: true if a kept
+ * choice changed. */
+bool settings_more_key(Settings *s, uint32_t down);
+bool settings_more_touch(Settings *s, int x, int y);
+/* Row r's value ("ON", "75") into text (SETTINGS_TEXT). */
+void settings_more_value_text(const Settings *s, int r, char *text);
 
 #endif

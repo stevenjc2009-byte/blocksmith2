@@ -33,8 +33,9 @@
 #define SAVEUI_FAIL_G 110
 #define SAVEUI_FAIL_B 90
 
-/* SAVEUI_VIEW (IMP-1): "VIEW LOWERED", the view stepped down by itself. */
-typedef enum { SAVEUI_NONE, SAVEUI_SAVED, SAVEUI_FAILED, SAVEUI_VIEW } SaveUiMessage;
+/* SAVEUI_VIEW (IMP-1): "VIEW LOWERED", the view stepped down by itself;
+ * SAVEUI_VIEW_UP (v0.4.0): "VIEW RAISED", a step given back. */
+typedef enum { SAVEUI_NONE, SAVEUI_SAVED, SAVEUI_FAILED, SAVEUI_VIEW, SAVEUI_VIEW_UP } SaveUiMessage;
 
 /* mp-: a server game saves nothing, so the same spot is CHAT (bottom.c):
  * drawn like SAVE, "CHAT" in its middle. Hit-tested with saveui_hit(). */
