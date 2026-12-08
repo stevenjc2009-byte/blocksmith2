@@ -344,6 +344,7 @@ int main(void)
     test_mp3_sleep();
     test_mp5_claim();
     test_mp_spill();
+    test_net_spill();
     test_ui1_waypoint();
     test_ui1_mark();
     test_ui4_sort();
