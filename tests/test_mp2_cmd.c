@@ -165,7 +165,7 @@ static void homes(float x, float y, float z)
     CHECK_EQ_INT(bots_events(B, NETC_EV_TELEPORT), 1);
     b->dim = 1;
     CHECK_EQ_INT(strcmp(say(B, "!HOME"), "YOUR HOME IS IN THE OTHER WORLD"), 0);
-    CHECK_EQ_INT(strcmp(say(B, "!SPAWN"), "NOT FROM THE UNDERWORLD"), 0);
+    CHECK_EQ_INT(strcmp(say(B, "!SPAWN"), "NOT FROM ANOTHER WORLD"), 0);
     b->dim = 0;
     b->dead = true;
     CHECK_EQ_INT(strcmp(say(B, "!HOME"), "NOT WHILE DEAD"), 0);

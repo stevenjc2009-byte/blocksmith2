@@ -202,7 +202,7 @@ bool srv_cmd(Server *s, SrvConn *c, const char *line)
         clock_time(s, c);
     else if (!strcmp(cmd, "SPAWN")) {
         if (c->dim != UNDER_OVER)
-            reply(c, "NOT FROM THE UNDERWORLD");
+            reply(c, "NOT FROM ANOTHER WORLD");
         else if (movable(c))
             move_to(s, c, (float)s->spawn_x + 0.5f, (float)srv_spawn_y(s, s->spawn_x, s->spawn_z),
                     (float)s->spawn_z + 0.5f);

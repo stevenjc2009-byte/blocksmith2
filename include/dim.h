@@ -46,6 +46,11 @@ typedef struct {
      * to gate_hi; gate_lo < 0: the first from the top of the world down.
      * None: gate_else. */
     int gate_lo, gate_hi, gate_else;
+    /* DIM-5: if set, a new rift's floor is this instead: the land's own
+     * top at column (x, z) plus one (its generator's, so never a spire);
+     * and gate_clear more rows of air are cut over the rift's pocket. */
+    int (*gate_ground)(uint32_t seed, int x, int z);
+    int gate_clear;
     /* DIM-2: the block set in a rift frame's keystone (under_portal.h)
      * that tunes the rift to this dimension; the underworld's is
      * obsidian (any plain frame); home's is none (0). */

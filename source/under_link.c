@@ -248,6 +248,8 @@ static int gate_y(const World *w, int x, int z)
     const DimInfo *d = dim_info(w->dim);
     int y;
 
+    if (d->gate_ground != NULL) /* DIM-5 */
+        return d->gate_ground(w->seed, x, z) + 1;
     if (d->gate_lo >= 0) {
         for (y = d->gate_lo; y < d->gate_hi; y++)
             if (world_get(w, x, y, z) == BLOCK_AIR && block_solid(world_get(w, x, y - 1, z)))
@@ -264,7 +266,7 @@ static int gate_y(const World *w, int x, int z)
  * floor obsidian), then the gate built in it. */
 static void gate_new(World *w, int x, int z, int axis, UnderGate *g, int key)
 {
-    int u, v, d, c[3];
+    int u, v, d, c[3], top = UNDER_GATE_H + dim_info(w->dim)->gate_clear; /* DIM-5 */
 
     g->axis = axis;
     g->at[0] = x;
@@ -272,7 +274,7 @@ static void gate_new(World *w, int x, int z, int axis, UnderGate *g, int key)
     g->at[2] = z;
     for (d = -1; d <= 1; d++)
         for (u = -2; u <= UNDER_GATE_W + 1; u++)
-            for (v = -1; v <= UNDER_GATE_H; v++) {
+            for (v = -1; v <= top; v++) {
                 int o = axis == 0 ? 2 : 0;
 
                 under_gate_cell(g, u, v, c);

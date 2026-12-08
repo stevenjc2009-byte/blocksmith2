@@ -143,4 +143,5 @@ void test_dim1(void)
     test_dim_story();
     test_dim_crop();
     test_dim_glass();
+    test_dim_glass_cross();
 }
