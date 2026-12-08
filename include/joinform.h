@@ -44,8 +44,8 @@ bool joinform_write(const JoinForm *f, const char *path);
 #define JOINFORM_LIST_Y 6
 #define JOINFORM_LIST_W 34
 #define JOINFORM_LIST_H 20
-#define JOINFORM_NEW_X 52
-#define JOINFORM_NEW_Y 4
+#define JOINFORM_NEW_X 4 /* left of SEED, mirroring SCAN QR (seedqr.h) */
+#define JOINFORM_NEW_Y 54
 #define JOINFORM_NEW_W 94
 #define JOINFORM_NEW_H 22
 

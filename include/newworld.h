@@ -57,11 +57,11 @@
 /* The colours: the settings screen's background and gold (settings.h), grey
  * buttons and a blue PLAY button. */
 /* MECH-1/27, survival only: two boxes left of BACK, drawn in the small size:
- * "UP  DIFFICULTY  NORMAL" (mech_rules.h, D-pad up or a tap steps it) and
+ * "UP DIFF NORMAL" (mech_rules.h, D-pad up or a tap steps it) and
  * "RULES MWD" (D-pad down or a tap steps the eight sets of rules; M monsters, W weather,
  * D day cycle, each a "-" when off). */
-#define NEWWORLD_DIFF_X 4
-#define NEWWORLD_DIFF_W 150
+#define NEWWORLD_DIFF_X 50 /* right of SHOW FPS's box (fps.h) */
+#define NEWWORLD_DIFF_W 104
 #define NEWWORLD_RULES_X 156
 #define NEWWORLD_RULES_W 62
 #define NEWWORLD_MECH_Y 4

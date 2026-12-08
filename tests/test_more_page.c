@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "fps.h"
 #include "font.h"
 #include "framebuffer.h"
 #include "hotbar.h"
@@ -125,6 +126,7 @@ static void test_more_page_keys(void)
     CHECK_EQ_INT(s->more_page, 0);
     CHECK_EQ_INT(SETTINGS_MORE_TAB_X + SETTINGS_MORE_TAB_W <=
                      BW / 2 - font_text_width("SETTINGS", 2) / 2, 1); /* clear of the title */
+    CHECK_EQ_INT(SETTINGS_MORE_TAB_X >= FPS_BOX_X + font_text_width("30 FPS", FPS_SCALE) + 2 * FPS_PAD, 1); /* and of SHOW FPS's box */
     CHECK_EQ_INT(SETTINGS_MORE_TAB_Y + SETTINGS_MORE_TAB_H <= SETTINGS_ROW_Y0, 1);
 }
 

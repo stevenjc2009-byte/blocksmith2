@@ -73,13 +73,13 @@ enum {
 /* Where the rows go: row i takes y ROW_Y0 + i * ROW_H .. that + ROW_H - 1. */
 #define SETTINGS_TITLE_Y 8  /* "SETTINGS" or "CONTROLS", twice the font's size */
 #define SETTINGS_ROW_Y0 26
-#define SETTINGS_ROW_H 15 /* OPT-3: 12 rows end at 206, above the hint; the words are 14 high */
+#define SETTINGS_ROW_H 16 /* OPT-3: 12 rows end at 218, above the hint; the words are 14 high */
 #define SETTINGS_LABEL_X 10 /* each row's name */
 #define SETTINGS_LESS_X 172 /* the left arrow box, ARROW_W wide */
 #define SETTINGS_MORE_X 288 /* the right arrow box, to the screen's edge */
 #define SETTINGS_ARROW_W 32
 #define SETTINGS_VALUE_X 246 /* the value's middle column, between the boxes */
-#define SETTINGS_HINT_Y 218  /* "SELECT TO CLOSE" */
+#define SETTINGS_HINT_Y 222  /* "SELECT TO CLOSE" */
 #define SETTINGS_TEXT 16     /* settings_value_text()'s room, its 0 included */
 
 /* The controls page (row 7-03): a row for each action that can be given
@@ -372,7 +372,7 @@ enum {
 /* The FIELD OF VIEW this 3DS uses, in degrees and as the fovy radians mat4_persp_tilt() takes. */
 int settings_fov_used(const Settings *s);
 float settings_fov_rad(const Settings *s);
-#define SETTINGS_MORE_TAB_X 40
+#define SETTINGS_MORE_TAB_X 50 /* right of SHOW FPS's box (fps.h) */
 #define SETTINGS_MORE_TAB_Y 4
 #define SETTINGS_MORE_TAB_W 60
 #define SETTINGS_MORE_TAB_H 22

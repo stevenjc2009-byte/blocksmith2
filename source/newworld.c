@@ -86,12 +86,12 @@ void newworld_draw_bgr8(unsigned char *buf, int w, int h, uint32_t seed, const G
     if (rules->mode == GAMEMODE_SURVIVAL) { /* MECH-1/27 */
         char code[4];
 
-        snprintf(line, sizeof line, "UP  DIFFICULTY  %s", mech_diff_word(mech_diff()));
+        snprintf(line, sizeof line, "UP DIFF %s", mech_diff_word(mech_diff()));
         rect(buf, w, h, NEWWORLD_DIFF_X, NEWWORLD_MECH_Y, NEWWORLD_DIFF_W, NEWWORLD_MECH_H,
              NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
         centred(buf, w, h, NEWWORLD_DIFF_X + NEWWORLD_DIFF_W / 2, NEWWORLD_MECH_Y + 8, line, 1, 255, 255, 255);
         mech_rules_code(code);
-        snprintf(line, sizeof line, "RULES  %s", code);
+        snprintf(line, sizeof line, "RULES %s", code);
         rect(buf, w, h, NEWWORLD_RULES_X, NEWWORLD_MECH_Y, NEWWORLD_RULES_W, NEWWORLD_MECH_H,
              NEWWORLD_BUTTON_R, NEWWORLD_BUTTON_G, NEWWORLD_BUTTON_B);
         centred(buf, w, h, NEWWORLD_RULES_X + NEWWORLD_RULES_W / 2, NEWWORLD_MECH_Y + 8, line, 1, 255, 255, 255);

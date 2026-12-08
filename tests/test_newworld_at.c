@@ -1,10 +1,13 @@
 #include <string.h>
 
 #include "font.h"
+#include "fps.h"
 #include "framebuffer.h"
 #include "gamemode.h"
+#include "joinform.h"
 #include "newworld.h"
 #include "seed.h"
+#include "seedqr.h"
 #include "test.h"
 
 /* Rows 2-03, 2-05 and 5-01: where the new-world screen's buttons answer a
@@ -163,8 +166,35 @@ static void test_back_at(void)
     CHECK_EQ_INT(NEWWORLD_BACK_X > BW / 2 && NEWWORLD_BACK_X + NEWWORLD_BACK_W < BW, 1);
 }
 
+/* Every button the screen draws, whoever owns it (start.c), and the
+ * frames-a-second box over them: no two share a pixel. */
+static void test_screen_boxes_apart(void)
+{
+    static const struct { int x, y, w, h; } k[] = {
+        { NEWWORLD_BACK_X, NEWWORLD_BACK_Y, NEWWORLD_BACK_W, NEWWORLD_BACK_H },
+        { NEWWORLD_DIFF_X, NEWWORLD_MECH_Y, NEWWORLD_DIFF_W, NEWWORLD_MECH_H },
+        { NEWWORLD_RULES_X, NEWWORLD_MECH_Y, NEWWORLD_RULES_W, NEWWORLD_MECH_H },
+        { JOINFORM_NEW_X, JOINFORM_NEW_Y, JOINFORM_NEW_W, JOINFORM_NEW_H },
+        { SEEDQR_SCAN_X, SEEDQR_SCAN_Y, SEEDQR_SCAN_W, SEEDQR_SCAN_H },
+        { NEWWORLD_BUTTON_X, NEWWORLD_RANDOM_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H },
+        { NEWWORLD_TYPE_X, NEWWORLD_TYPE_Y, NEWWORLD_HALF_W, NEWWORLD_BUTTON_H },
+        { NEWWORLD_BUTTON_X, NEWWORLD_MODE_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H },
+        { NEWWORLD_BUTTON_X, NEWWORLD_DEATH_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H },
+        { NEWWORLD_BUTTON_X, NEWWORLD_PLAY_Y, NEWWORLD_BUTTON_W, NEWWORLD_BUTTON_H },
+        { FPS_BOX_X, FPS_BOX_Y, 6 * (FONT_W + 1) - 1 + 2 * FPS_PAD, FONT_H + 2 * FPS_PAD },
+    };
+    int n = (int)(sizeof k / sizeof k[0]), i, j, meet = 0;
+
+    for (i = 0; i < n; i++)
+        for (j = i + 1; j < n; j++)
+            meet += k[i].x < k[j].x + k[j].w && k[j].x < k[i].x + k[i].w &&
+                    k[i].y < k[j].y + k[j].h && k[j].y < k[i].y + k[i].h;
+    CHECK_EQ_INT(meet, 0);
+}
+
 void test_newworld_at(void)
 {
     test_buttons_at();
     test_back_at();
+    test_screen_boxes_apart();
 }
