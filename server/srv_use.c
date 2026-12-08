@@ -64,7 +64,7 @@ static void edit_one(Server *s, SrvConn *c, const NetCell *e)
             sign_broke(&w->signs, x, y, z, old);
         if (srv_box_block(old)) /* what it held drops (survival); its Box goes */
             use_chest_broke(&d->drops, &w->boxes, &s->cfg.rules, x, y, z, old);
-        else if (e->block == BLOCK_AIR)
+        if (e->block == BLOCK_AIR) /* hunt: a chest's or barrel's self too, as single play's (use_mined()) */
             use_broke_cell(&d->drops, &s->cfg.rules, s->cfg.seed, x, y, z, old, old_state,
                            world_get(w, x, y + 1, z), c->st.held);
     }

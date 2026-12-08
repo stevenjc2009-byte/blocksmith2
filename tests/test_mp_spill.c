@@ -20,6 +20,26 @@ static int lying(int id)
     return n;
 }
 
+/* hunt: a chest or barrel broken on a server drops itself, as in
+ * single play (use_mined()), not only what it held. */
+static void box_self(float x, float y, float z)
+{
+    const int kinds[] = {BLOCK_CHEST, BLOCK_BARREL, BLOCK_DIRT};
+    int cx = (int)x + 3, cy = (int)y, cz = (int)z, k;
+
+    for (k = 0; k < (int)(sizeof kinds / sizeof kinds[0]); k++) {
+        int before = lying(kinds[k]);
+
+        netclient_edit(&g_bot[0].nc, cx, cy, cz, kinds[k], 0);
+        bots_run(0.5);
+        CHECK_EQ_INT(world_get(&g_srv->dim[0].world, cx, cy, cz), kinds[k]);
+        netclient_edit(&g_bot[0].nc, cx, cy, cz, BLOCK_AIR, 0);
+        bots_run(0.1);
+        CHECK_EQ_INT(world_get(&g_srv->dim[0].world, cx, cy, cz), BLOCK_AIR);
+        CHECK_EQ_INT(lying(kinds[k]) - before, 1);
+    }
+}
+
 void test_mp_spill(void)
 {
     float x, y, z;
@@ -49,5 +69,6 @@ void test_mp_spill(void)
     netclient_drop(&g_bot[0].nc, BLOCK_SAND, 1, x + 40.0f, y + 0.5f, z);
     bots_run(0.2);
     CHECK_EQ_INT(lying(BLOCK_SAND), 0);
+    box_self(x, y, z);
     bots_server_stop();
 }
