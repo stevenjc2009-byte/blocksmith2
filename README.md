@@ -3,7 +3,7 @@
 A block building game for the Nintendo 3DS, written from scratch in C with
 libctru and its own PICA200 graphics code.
 
-Version 0.1 - early setup. Nothing playable yet.
+Download the latest version from the [Releases](https://github.com/stevenjc2009-byte/blocksmith2/releases) page.
 
 ## Build
 

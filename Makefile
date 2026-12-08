@@ -38,8 +38,8 @@ ICON		:=	meta/icon.png
 
 # Version (kickoff answer K-7: start at 0.1).
 VERSION_MAJOR	:=	0
-VERSION_MINOR	:=	3
-VERSION_MICRO	:=	1
+VERSION_MINOR	:=	4
+VERSION_MICRO	:=	0
 
 #---------------------------------------------------------------------------------
 # PC tests: pure C files that build with the host compiler, plus tests/*.c
