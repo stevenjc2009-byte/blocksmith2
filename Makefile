@@ -114,6 +114,7 @@ CORE_SOURCES	:=	source/world_coords.c source/framebuffer.c source/mat4.c \
 CORE_SOURCES	+=	source/hints.c source/save_prefs.c # v0.4.0 FEAT-1
 CORE_SOURCES	+=	source/settings_more.c # v0.4.0 FEAT-2
 CORE_SOURCES	+=	source/infopanel.c # v0.4.0 FEAT-5
+CORE_SOURCES	+=	source/ambient.c # v0.4.0 FEAT-9
 TEST_SOURCES	:=	$(wildcard tests/*.c)
 # mp-: the dedicated server's world and rules (no sockets), tested on the PC
 SERVER_CORE	:=	$(wildcard server/srv_*.c)

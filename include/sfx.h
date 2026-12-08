@@ -30,6 +30,10 @@ enum {
     SFX_SQUID_DIE,   /* a squid killed: a longer soft sigh downwards */
     SFX_NOTE,        /* BUILD-6: a note block's pluck, F sharp (sound_play_rate() for the others) */
     SFX_THUNDER,     /* LIGHT-5: thunder after lightning: a long low rumble */
+    SFX_DRIP,        /* FEAT-9 (ambient.h): a drop falling in a cave, a falling plink */
+    SFX_WIND,        /* FEAT-9: a slow low rush of wind */
+    SFX_BIRD,        /* FEAT-9: three rising chirps */
+    SFX_CRICKET,     /* FEAT-9: six short high trills */
     SFX_COUNT
 };
 

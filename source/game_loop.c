@@ -39,12 +39,16 @@
 #include "texpack_glue.h"
 #include "under_play.h" /* und-; survive_ride.h too */
 #include "view.h"
+#include "ambient.h"   /* FEAT-9 */
+#include "light_sky.h" /* FEAT-9: the sky light at the head */
 #include "walk.h"
 #include "waypoint.h" /* UI-1 */
 
 /* A game's frames (game.h), moved out of main.c. On a server (row 9-15,
  * g->net) nothing is saved, the server grows the crops, runs the water
  * and keeps the stats, and the game ends back on the start screens. */
+
+static Ambient s_ambient; /* FEAT-9: zeroed, it works as it is */
 
 /* The bottom screen (bottom.h), the save message while it lasts. Its
  * picture stands on its side like the top screen's (gfxGetFramebuffer()
@@ -136,6 +140,16 @@ GameEnd game_loop(Game *g)
         mech_rain(mech_live(), g->weather.strength >= 0.5f); /* MECH-16 */
         if (lightning_step(lightning_live(), g->weather.strength, g->world.dim == UNDER_OVER, dt))
             sound_play(SFX_THUNDER, 1.0f); /* LIGHT-5 */
+        if (ambient_due(&s_ambient, dt)) { /* FEAT-9: drips, wind, birds, crickets */
+            float vol = 0.0f;
+            int id = ambient_pick(&s_ambient,
+                                  light_sky_world(&g->world, (int)floorf(player->x),
+                                                  (int)floorf(player->y + PLAYER_EYE), (int)floorf(player->z)),
+                                  g->daytime, g->weather.strength, g->world.dim == UNDER_OVER, &vol);
+
+            if (id >= 0)
+                sound_play(id, vol);
+        }
         run = false;
         hand_step(&g->world, dt);
         hand_rain(&g->world, g->world.dim == UNDER_OVER ? g->weather.strength : 0.0f,

@@ -43,6 +43,10 @@ static const SfxShape k_shapes[SFX_COUNT] = {
     [SFX_SQUID_DIE] = { 420, 0.5f, 0.10f, 0.5f, 260, 70, 25, 1, 0.50f },
     [SFX_NOTE] = { 500, 0.0f, 0.0f, 1.0f, 370, 370, 3, 1, 0.70f },
     [SFX_THUNDER] = { 900, 1.0f, 0.03f, 0.4f, 60, 35, 30, 2, 0.90f }, /* LIGHT-5 */
+    [SFX_DRIP] = { 140, 0.0f, 0.0f, 1.0f, 1500, 700, 2, 1, 0.55f },  /* FEAT-9 */
+    [SFX_WIND] = { 850, 1.0f, 0.02f, 0.0f, 0, 0, 350, 1, 0.45f },
+    [SFX_BIRD] = { 360, 0.0f, 0.0f, 1.0f, 2600, 3800, 4, 3, 0.45f },
+    [SFX_CRICKET] = { 480, 0.05f, 0.5f, 1.0f, 4400, 4400, 2, 6, 0.35f },
 };
 
 #define SFX_FADE_MS 5 /* every clip ends at silence: no click */
