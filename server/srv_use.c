@@ -8,6 +8,7 @@
 #include "box.h"
 #include "chest_pair.h"
 #include "hotbar.h"
+#include "loot.h"
 #include "shape_world.h"
 #include "sign.h"
 #include "use.h"
@@ -62,6 +63,7 @@ static void edit_one(Server *s, SrvConn *c, const NetCell *e)
     if (old != e->block) {
         if (block_is_sign(old))
             sign_broke(&w->signs, x, y, z, old);
+        loot_broke(&w->boxes, w->seed, x, y, z, old, old_state); /* WORLD-4: a made chest's treasure first */
         if (srv_box_block(old)) /* what it held drops (survival); its Box goes */
             use_chest_broke(&d->drops, &w->boxes, &s->cfg.rules, x, y, z, old);
         if (e->block == BLOCK_AIR) /* hunt: a chest's or barrel's self too, as single play's (use_mined()) */
@@ -97,7 +99,11 @@ static void box_open(Server *s, SrvConn *c, const NetAt *at)
     int twin[3];
     Box *b;
 
-    if (!box_reach(s, c, at) || !(b = box_get(&w->boxes, at->x, at->y, at->z)))
+    if (!box_reach(s, c, at))
+        return;
+    if (s->cfg.rules.mode == GAMEMODE_SURVIVAL) /* WORLD-4: a made chest is filled as it first opens */
+        loot_take(w, at->x, at->y, at->z);
+    if (!(b = box_get(&w->boxes, at->x, at->y, at->z)))
         return;
     if (sb->open && block_is_chest(world_get(w, sb->x, sb->y, sb->z)) &&
         chest_partner(w, sb->x, sb->y, sb->z, twin) && twin[0] == at->x && twin[1] == at->y &&
